@@ -25,6 +25,7 @@
 - Browse occupied squares and legal destinations in a text board, with keyboard play for games, promotions and puzzles.
 - Find saved games by player, event, result or game number. Keep the selected game consistent when opening or exporting a filtered result.
 - Recognize closed pawn barriers as dead positions when neither king can open the barrier or reach the other king.
+- Filter puzzles by unsolved or attempted without a clean solve. Show the latest attempt and best solve time from local history.
 
 The dated entries below preserve the development history incorporated into this snapshot.
 
