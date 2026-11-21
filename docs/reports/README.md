@@ -24,6 +24,8 @@ Hier nur tatsächlich ausgeführte Prüfberichte/Agentenübergaben unter `YYYY-M
 
 [W08/W09 – Wiederholtraining und Versuchsverlauf](2026-11-21_W08-W09-wiederholtraining.md)
 
+[W08 und W09 – Rätselneustart und Partiewiedergabe](2026-11-21_W08-W09-raetselneustart-partiewiedergabe.md)
+
 [W05/W09 – FEN-Stellungen austauschen und spielen](2026-11-21_W05-W09-fen-austausch.md)
 
 [W05/W09 – Tote Stellungen und ältere Aufzeichnungen](2026-11-21_W05-tote-stellungen-und-altpartien.md)

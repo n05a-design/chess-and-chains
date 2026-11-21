@@ -26,6 +26,8 @@
 - Find saved games by player, event, result or game number. Keep the selected game consistent when opening or exporting a filtered result.
 - Recognize closed pawn barriers as dead positions when neither king can open the barrier or reach the other king.
 - Filter puzzles by unsolved or attempted without a clean solve. Show the latest attempt and best solve time from local history.
+- Replay current or saved games on a separate board. Browse individual plies while keeping the active game and stored record intact.
+- Restart the current puzzle and reveal the source piece and target square in two stages. Wrap the piece label at high text scaling.
 
 The dated entries below preserve the development history incorporated into this snapshot.
 
