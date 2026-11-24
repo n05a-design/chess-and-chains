@@ -16,11 +16,12 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT))
 
-from chess_and_chains.chess import Color, DrawClaim, GameStatus, Move, parse_square  # noqa: E402
+from chess_and_chains.chess import Color, DrawClaim, GameStatus, Move, Piece, PieceType, parse_square  # noqa: E402
 from chess_and_chains.engines.bot import EngineConfig, UCIBot  # noqa: E402
 from chess_and_chains.game import BotStatus, GameSetup  # noqa: E402
 from chess_and_chains.storage import DataLayout, load_settings  # noqa: E402
 from chess_and_chains.ui.app import ChessApp  # noqa: E402
+from chess_and_chains.ui.branding import brand_image  # noqa: E402
 from chess_and_chains.ui.pieces import PIECE_FILE_NAMES, GeometricTestPieces, validate_svg_piece_set  # noqa: E402
 from tests.tk_support import create_root  # noqa: E402
 
@@ -46,31 +47,13 @@ class AppTestCase(unittest.TestCase):
         return self.app
 
     def pump_until(self, predicate, timeout=10.0):
-        reached = False
-        check_job = None
-
-        def check():
-            nonlocal reached, check_job
-            check_job = None
-            reached = bool(predicate())
-            if reached:
-                self.root.quit()
-            else:
-                check_job = self.root.after(5, check)
-
-        stop_job = self.root.after(int(timeout * 1000), self.root.quit)
-        check_job = self.root.after(0, check)
-        try:
-            self.root.mainloop()
-        finally:
-            self.root.after_cancel(stop_job)
-            if check_job is not None:
-                self.root.after_cancel(check_job)
-        self.assertTrue(reached, "condition not reached while pumping Tk events")
-
-    def pump_for(self, seconds):
-        deadline = time.monotonic() + seconds
-        self.pump_until(lambda: time.monotonic() >= deadline, timeout=seconds + 1)
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            self.root.update()
+            if predicate():
+                return
+            time.sleep(0.005)
+        self.fail("condition not reached while pumping Tk events")
 
 
 class PromotionUiTests(AppTestCase):
@@ -150,15 +133,13 @@ class BotVerticalSliceTests(AppTestCase):
         self.assertIn("thinking", app.bot_text.get())
         self.assertEqual(app.board._legal_moves, (), "board is locked while the bot thinks")
         gaps, last = [], time.monotonic()
-
-        def bot_replied():
-            nonlocal last
+        while len(app.game.moves) < 2 and time.monotonic() - start < 10:
+            self.root.update()
             now = time.monotonic()
             gaps.append(now - last)
             last = now
-            return len(app.game.moves) == 2
-
-        self.pump_until(bot_replied)
+            time.sleep(0.01)
+        self.assertEqual(len(app.game.moves), 2)
         self.assertLess(max(gaps), 0.25, "Tk loop stalled while engine computed")
 
     def test_bot_plays_white_and_board_orients_for_black(self):
@@ -175,7 +156,10 @@ class BotVerticalSliceTests(AppTestCase):
         app._undo()
         self.assertEqual(app.game.moves, [])
         app.start_game("human-vs-human")
-        self.pump_for(0.8)
+        deadline = time.monotonic() + 0.8
+        while time.monotonic() < deadline:
+            self.root.update()
+            time.sleep(0.01)
         self.assertEqual(app.game.moves, [])
         self.assertIn("TWO PLAYERS", app.header_mode_text.get())
 
@@ -223,17 +207,20 @@ class PuzzleUiTests(AppTestCase):
             app.tab_rail.set_active("puzzles")
             self.assertEqual(app.active_panel, "puzzles")
             self.assertIn("PUZZLE LAB", app.header_mode_text.get())
+            self.assertEqual(app.puzzle_atlas._stations[0], (1, "open", True))
             session = app.puzzle
             self.assertIs(app.board._state, session.state)
             app._play_move(Move.from_uci("a1a2"))  # not legal: board would never offer it
             app._play_move(session.expected_move)
             self.assertEqual(app.puzzle_feedback_text.get(), "Solved!")
             self.assertEqual(app.db.solved_puzzle_ids("demo"), {session.puzzle.puzzle_id})
+            self.assertEqual(app.puzzle_atlas._stations[0], (1, "solved", True))
             app._next_puzzle()
             app._puzzle_hint()
             self.assertEqual(app.board._hint_square, app.puzzle.expected_move.from_square)
             app._puzzle_reveal()
             self.assertIn("Solution:", app.puzzle_feedback_text.get())
+            self.assertEqual(app.puzzle_atlas._stations[:2], ((1, "solved", False), (2, "revealed", True)))
             self.assertEqual(app.db.statistics().puzzles_attempted, 2)
             app.tab_rail.set_active("play")
             self.assertIs(app.board._state, app.game.state)
@@ -242,15 +229,12 @@ class PuzzleUiTests(AppTestCase):
     def test_puzzle_filters_show_stored_progress_and_handle_empty_matches(self):
         with tempfile.TemporaryDirectory() as tmp:
             app = self.make_app(data_layout=DataLayout(Path(tmp) / "data"))
-            self.root.deiconify()
             app.db.record_puzzle_attempt("demo", "ccSC01", solved=True, mistakes=0, hints_used=0, duration_ms=500)
             app.tab_rail.set_active("puzzles")
-            self.root.update()
             self.assertEqual(app.puzzle_progress_text.get(), "Solved 1 of 5 in this selection.")
 
             app.puzzle_theme_filter.current(app.puzzle_theme_filter.cget("values").index("opening"))
-            app.puzzle_theme_filter.event_generate("<<ComboboxSelected>>", when="tail")
-            self.root.update()
+            app.puzzle_theme_filter.event_generate("<<ComboboxSelected>>")
             self.assertEqual(app.puzzle.puzzle.puzzle_id, "ccSC01")
             self.assertEqual(app.puzzle_progress_text.get(), "Solved 1 of 2 in this selection.")
             app._next_puzzle()
@@ -259,21 +243,20 @@ class PuzzleUiTests(AppTestCase):
             self.assertEqual(app.board.orientation, "black")
 
             app.puzzle_rating_filter.current(2)
-            app.puzzle_rating_filter.event_generate("<<ComboboxSelected>>", when="tail")
-            self.root.update()
+            app.puzzle_rating_filter.event_generate("<<ComboboxSelected>>")
             self.assertIsNone(app.puzzle)
             self.assertIsNone(app.board._state)
             self.assertEqual(app.panel_text.get(), "No puzzles match the filters.")
             self.assertEqual(app.next_puzzle_button.cget("state"), tk.DISABLED)
+            self.assertEqual(app.puzzle_atlas._stations, ())
+            self.assertEqual(app.atlas_section.winfo_manager(), "")
 
             app.tab_rail.set_active("play")
             self.assertIs(app.board._state, app.game.state)
             self.assertEqual(app.board.orientation, "white")
             app.tab_rail.set_active("puzzles")
-            self.root.update()
             app.puzzle_theme_filter.current(0)
-            app.puzzle_theme_filter.event_generate("<<ComboboxSelected>>", when="tail")
-            self.root.update()
+            app.puzzle_theme_filter.event_generate("<<ComboboxSelected>>")
             self.assertEqual(app.puzzle.puzzle.puzzle_id, "ccSM02")
             self.assertEqual(app.puzzle_progress_text.get(), "Solved 0 of 1 in this selection.")
             app.close()
@@ -284,6 +267,35 @@ class PuzzleUiTests(AppTestCase):
         app.tab_rail.set_active("puzzles")
         app._undo()
         self.assertEqual(len(app.game.moves), 1)
+
+
+class BrandingUiTests(AppTestCase):
+    def test_packaged_brand_marks_load_when_tk_cannot_read_svg(self):
+        root = create_root(self)
+        photo_image = tk.PhotoImage
+
+        def without_svg(*args, **kwargs):
+            if kwargs.get("format", ())[0] == "svg":
+                raise tk.TclError("image format svg is not supported")
+            return photo_image(*args, **kwargs)
+
+        with patch("chess_and_chains.ui.branding.tk.PhotoImage", side_effect=without_svg):
+            for name, size in (("signet", 40), ("app-icon", 64)):
+                image = brand_image(root, name, size)
+                self.assertEqual((image.width(), image.height()), (size, size))
+                self.assertTrue(image.transparency_get(0, 0))
+
+    def test_test_piece_letter_fits_its_disc_at_double_text_scale(self):
+        root = create_root(self)
+        scale = root.tk.call("tk", "scaling")
+        self.addCleanup(root.tk.call, "tk", "scaling", scale)
+        root.tk.call("tk", "scaling", 8 / 3)
+        canvas = tk.Canvas(root)
+        queen = Piece(Color.WHITE, PieceType.QUEEN)
+        GeometricTestPieces().draw(canvas, 40, 40, 46, queen)
+        disc, glyph = (canvas.bbox(item) for item in canvas.find_withtag("piece"))
+        self.assertLessEqual(disc[0], glyph[0])
+        self.assertLessEqual(glyph[2], disc[2])
 
 
 class StorageAndLocaleUiTests(AppTestCase):
