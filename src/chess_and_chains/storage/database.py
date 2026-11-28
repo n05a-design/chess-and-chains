@@ -505,7 +505,11 @@ class Database:
                         for report in staged_db.analysis_reports():
                             staged_db.load_analysis_report(report.run_id)
                         staged_db.analysis_training_candidates()
-                        staged_db.personal_exercises(include_archived=True, include_history=True)
+                        for entry in staged_db.personal_exercises(include_archived=True, include_history=True):
+                            try:
+                                entry.exercise.verify_rule_proof()
+                            except ValueError as error:
+                                raise StorageError(f"Invalid personal exercise proof: {error}") from error
                         safety = self.path.with_name(f"{self.path.name}.pre-restore-{_stamp()}.bak")
                         self._copy(self._conn, safety)
                         staged.backup(self._conn)

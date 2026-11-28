@@ -10,6 +10,7 @@ from hashlib import sha256
 import json
 
 from ..chess import ChessGame, Color, GameStatus, Move, parse_fen, to_fen
+from .mate_proof import prove_forced_mate
 
 EXERCISE_SCHEMA = 1
 MAX_EXERCISE_BYTES = 32 * 1024
@@ -45,6 +46,9 @@ class PersonalExercise:
     movetime_ms: int | None = None
     comparisons: tuple[tuple[str, str, int], ...] = ()
     nodes: int | None = None
+    engine_binary: str | None = None
+    engine_version: str | None = None
+    engine_options: tuple[tuple[str, str | int | bool], ...] = ()
 
     @property
     def exercise_id(self) -> str:
@@ -95,12 +99,21 @@ class PersonalExercise:
                 or self.played_move not in game.rules.legal_moves(game.state)):
             raise ValueError("Invalid start of personal exercise.")
         if self.method is ProofMethod.RULES:
-            if self.goal is not ExerciseGoal.MATE or self.mate_in not in (1, 2, 3) or not self.nodes:
+            if (self.goal is not ExerciseGoal.MATE or self.mate_in not in (1, 2, 3)
+                    or type(self.nodes) is not int or not 1 <= self.nodes <= 50_000):
                 raise ValueError("Missing rule proof information.")
         elif (self.goal is ExerciseGoal.MATE or not self.engine_ref or not self.engine_ref.startswith("uci1:")
               or type(self.movetime_ms) is not int or not 1 <= self.movetime_ms <= 30_000
               or not self.comparisons or len(self.comparisons) > 218):
             raise ValueError("Missing approved engine comparison.")
+        if self.engine_binary is not None and (len(self.engine_binary) != 64 or
+                                             any(c not in "0123456789abcdef" for c in self.engine_binary)):
+            raise ValueError("Invalid approved engine hash.")
+        if len(self.engine_options) > 128 or any(
+            not isinstance(name, str) or not name or type(value) not in (str, int, bool)
+            for name, value in self.engine_options
+        ):
+            raise ValueError("Invalid engine options.")
         if self.method is ProofMethod.ENGINE:
             scores = {move: (kind, value) for move, kind, value in self.comparisons}
             if (len(scores) != len(self.comparisons)
@@ -127,6 +140,14 @@ class PersonalExercise:
             for _ in line:
                 game.undo()
 
+    def verify_rule_proof(self) -> None:
+        if self.method is not ProofMethod.RULES:
+            return
+        proof = prove_forced_mate(parse_fen(self.initial_fen), self.history,
+                                  max_moves=self.mate_in, node_budget=self.nodes)
+        if proof is None or proof.mate_in != self.mate_in or proof.lines != self.lines:
+            raise ValueError("Saved rule proof is incomplete or does not reproduce.")
+
     def encode(self) -> str:
         payload = json.dumps({
             "schema": EXERCISE_SCHEMA, "candidate": self.candidate_id, "game": self.source_game_id,
@@ -135,6 +156,8 @@ class PersonalExercise:
             "lines": [[m.to_uci() for m in line] for line in self.lines], "themes": self.themes,
             "revision": self.revision, "mate_in": self.mate_in, "engine_ref": self.engine_ref,
             "movetime_ms": self.movetime_ms, "comparisons": self.comparisons, "nodes": self.nodes,
+            "engine_binary": self.engine_binary, "engine_version": self.engine_version,
+            "engine_options": self.engine_options,
         }, separators=(",", ":"))
         if len(payload.encode()) > MAX_EXERCISE_BYTES:
             raise ValueError("Personal exercise exceeds its size limit.")
@@ -155,6 +178,8 @@ class PersonalExercise:
                 tuple(tuple(Move.from_uci(m) for m in line) for line in raw["lines"]),
                 tuple(raw["themes"]), raw["revision"], raw["mate_in"], raw["engine_ref"],
                 raw["movetime_ms"], tuple(tuple(score) for score in raw["comparisons"]), raw["nodes"],
+                raw.get("engine_binary"), raw.get("engine_version"),
+                tuple(tuple(option) for option in raw.get("engine_options", ())),
             )
             exercise.validate()
             return exercise

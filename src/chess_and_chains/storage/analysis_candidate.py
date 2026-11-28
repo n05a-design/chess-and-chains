@@ -86,9 +86,11 @@ class AnalysisTrainingCandidate:
         if progress.status is not JobStatus.COMPLETED or len(progress.results) != 1:
             raise ValueError("Exercise validation search did not complete.")
         result, = progress.results
+        provenance = result.validation_provenance
         if (result.initial_fen != self.result.initial_fen or result.history != self.result.history
                 or result.configuration.is_mock or not result.configuration.engine_id.startswith("uci1:")
-                or not result.validation_lines or result.cached):
+                or not result.validation_lines or result.cached or provenance is None
+                or provenance.reference != result.configuration.engine_id):
             raise ValueError("No compatible approved validation search.")
         scores = {}
         for line in result.validation_lines:
@@ -125,6 +127,8 @@ class AnalysisTrainingCandidate:
             self.played_move, goal, ProofMethod.ENGINE, accepted,
             engine_ref=result.configuration.engine_id, movetime_ms=result.configuration.movetime_ms,
             comparisons=tuple((move.to_uci(), *score) for move, score in scores.items()),
+            engine_binary=provenance.binary_sha256, engine_version=provenance.version or provenance.name,
+            engine_options=provenance.effective_options or (),
         )
 
     def encode(self) -> str:

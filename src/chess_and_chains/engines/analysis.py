@@ -16,7 +16,7 @@ from uuid import uuid4
 
 from ..chess import ChessError, ChessGame, Color, GameStatus, INITIAL_FEN, Move, parse_fen, to_fen
 from .analysis_cache import PersistentAnalysisCache
-from .bot import EngineConfig
+from .bot import EngineConfig, EngineProvenance
 from .uci import UCIEngine, UCIEngineError
 
 ANALYSIS_SCHEMA = 1
@@ -215,6 +215,7 @@ class AnalysisResult:
     cached: bool = False
     comparison: tuple[AnalysisLine, AnalysisLine] | None = None
     validation_lines: tuple[AnalysisLine, ...] = ()
+    validation_provenance: EngineProvenance | None = None
 
 
 class JobStatus(StrEnum):
@@ -422,11 +423,18 @@ class AnalysisService:
         )
         comparison = None
         validation_lines = ()
+        validation_provenance = None
         if validating and best_move is not None and not job._cancel.is_set():
             if len(lines) != variants or any(line.moves[0] not in legal for line in lines.values()):
                 raise ValueError("Engine did not complete the requested MultiPV search.")
             roots = tuple(dict.fromkeys((best_move, *(line.moves[0] for line in lines.values()), request.validate_played)))
             validation_lines = _search_root_moves(engine, request, job, game, initial_fen, roots) or ()
+            if validation_lines:
+                provenance = self._config.provenance
+                assert provenance is not None
+                options = dict(self._config.approved_options)
+                options.update((name, 1 if name.casefold() == "multipv" else value) for name, value in applied)
+                validation_provenance = replace(provenance, effective_options=tuple(options.items()))
         if (self._config.provenance is not None and played is not None and best_move is not None
                 and best_move != played and not job._cancel.is_set()):
             comparison = _compare_root_moves(engine, request, job, game, initial_fen, best_move, played)
@@ -434,6 +442,7 @@ class AnalysisService:
             initial_fen, history, fen, turn, configuration,
             tuple(lines[rank] for rank in sorted(lines)), best_move,
             round((time.monotonic() - started) * 1000), comparison=comparison, validation_lines=validation_lines,
+            validation_provenance=validation_provenance,
         )
         if not validating and (self._cache_size or persistent is not None) and result.lines and best_move is not None:
             if not job._cancel.is_set():
