@@ -847,6 +847,10 @@ class PuzzleUiTests(AppTestCase):
                 app._open_personal_collection()
             self.assertEqual(app.puzzle.puzzle, exercise)
             self.assertEqual(app.puzzle.exercise_moves, ())
+            app._pause_learning_chain()
+            with patch.object(app, "_choose_item", return_value=0):
+                app._choose_learning_chain()
+            self.assertEqual(app.puzzle.puzzle, exercise)
             app._puzzle_move(alternative)
             key = PuzzleKey.personal(exercise.exercise_id, exercise.revision)
             self.assertTrue(app.db.puzzle_progress(key.pack_id, key.puzzle_id).solved)

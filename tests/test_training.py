@@ -178,6 +178,16 @@ class LearningStatisticsTests(unittest.TestCase):
         self.assertIsNone(points[0].performance.solve_rate)
         self.assertEqual(points[2].performance.repeat_clean_rate, 1)
 
+    def test_difficulty_advice_uses_curated_first_attempts_in_the_rating_window(self):
+        from chess_and_chains.application.learning_analytics import difficulty_advice
+
+        rows = tuple(replace(attempt(n, key=PuzzleKey("study", str(n))), rating=1400) for n in range(10))
+        repetitions = tuple(replace(item, attempt_id=f"repeat-{item.attempt_id}", hints_used=2) for item in rows)
+        self.assertEqual(difficulty_advice((*rows, *repetitions), minimum_rating=1300).direction, "higher")
+        self.assertEqual(difficulty_advice(rows, minimum_rating=1500).direction, "insufficient-data")
+        struggling = tuple(replace(item, hints_used=1) for item in rows)
+        self.assertEqual(difficulty_advice(struggling).direction, "lower")
+
     def test_review_at_exact_boundary_and_absent_sources(self):
         from chess_and_chains.application.learning_analytics import review_summary
 

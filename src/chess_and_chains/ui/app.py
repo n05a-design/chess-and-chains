@@ -44,7 +44,9 @@ from glide_shell.custom_controls import (
 
 from .. import DISPLAY_VERSION
 from ..application.learning import TrainingCatalog, adaptive_queue
-from ..application.learning_analytics import learning_history, learning_statistics, review_summary, weakness_profile
+from ..application.learning_analytics import (
+    difficulty_advice, learning_history, learning_statistics, review_summary, weakness_profile,
+)
 from ..chess import (
     CapturedMaterial,
     ChessError,
@@ -3747,6 +3749,8 @@ class ChessApp:
             ("learning.weakness", partial(self._create_learning_chain, ChainKind.WEAKNESS)),
             ("learning.thematic", partial(self._create_learning_chain, ChainKind.THEMATIC)),
             ("learning.statistics", self._show_learning_statistics),
+            ("learning.pause", self._pause_learning_chain),
+            ("learning.skip", self._skip_learning_task),
             ("learning.cancel_validation", self._cancel_exercise_validation),
         )
         selected = self._choose_item(self.t("learning.menu"), [self.t(key) for key, _ in actions],
@@ -3992,6 +3996,34 @@ class ChessApp:
         self._update_puzzle_history()
         self._refresh()
 
+    def _pause_learning_chain(self) -> None:
+        if self._chain is not None and self._save_mate_chain():
+            self._leave_mate_chain()
+            self._start_puzzle(0)
+            self.interaction_text.set(self.t("learning.paused"))
+
+    def _skip_learning_task(self) -> None:
+        if self._chain is None or self._chain.current is None or self._chain.current.finished:
+            return
+        if not messagebox.askyesno(self.t("learning.skip"), self.t("learning.skip_confirm"),
+                                   parent=self.root, default=messagebox.NO):
+            return
+        self._chain.finish_current(datetime.now(timezone.utc), unfinished=AttemptStatus.SKIPPED)
+        if not self._save_mate_chain():
+            return
+        if self._chain.exhausted:
+            self._pause_learning_chain()
+            return
+        self.puzzle_index = len(self._chain.attempts)
+        self.puzzle, _ = self._chain.start_next(datetime.now(timezone.utc))
+        self._puzzle_recorded = False
+        self._puzzle_hint_stage = 0
+        self.puzzle_feedback_text.set("")
+        self.board.set_orientation("white" if self.puzzle.player_color is Color.WHITE else "black")
+        self._save_mate_chain()
+        self._update_puzzle_history()
+        self._refresh()
+
     def _show_learning_statistics(self) -> None:
         history = self.db.training_attempts()
         report = learning_statistics(history)
@@ -4003,6 +4035,11 @@ class ChessApp:
         for item in weakness_profile(report):
             labels.append(self.t("learning.theme_line", theme=self.t.puzzle_theme_label(item.theme), tasks=item.tasks,
                                  priority=self.t(f"learning.priority.{item.priority}")))
+        rating_index = self.puzzle_rating_filter.current()
+        lower, upper = PUZZLE_RATING_RANGES[rating_index - 1] if rating_index > 0 else (0, None)
+        advice = difficulty_advice(history, minimum_rating=lower, maximum_rating=upper)
+        if advice.direction != "insufficient-data":
+            labels.append(self.t(f"learning.difficulty.{advice.direction}", tasks=advice.first_tasks))
         for point in learning_history(history, start=now - timedelta(days=7), end=now):
             if point.performance.graded:
                 labels.append(self.t("learning.history_line", date=point.day.isoformat(),

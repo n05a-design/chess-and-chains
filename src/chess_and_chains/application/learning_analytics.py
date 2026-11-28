@@ -95,6 +95,29 @@ def review_summary(
     )
 
 
+@dataclass(frozen=True, slots=True)
+class DifficultyAdvice:
+    first_tasks: int
+    clean_rate: float | None
+    direction: str
+
+
+def difficulty_advice(
+    history: Iterable[TrainingAttempt], *, minimum_rating: int = 0, maximum_rating: int | None = None,
+) -> DifficultyAdvice:
+    """Suggest a rating window change only from curated first attempts."""
+    observations = [
+        attempt for attempt, first in _observations(history) if first and attempt.counted
+        and attempt.key.source is PuzzleSource.CATALOG and attempt.rating is not None
+        and minimum_rating <= attempt.rating and (maximum_rating is None or attempt.rating <= maximum_rating)
+    ]
+    count = len(observations)
+    if count < 10:
+        return DifficultyAdvice(count, None, "insufficient-data")
+    rate = sum(attempt.clean for attempt in observations) / count
+    return DifficultyAdvice(count, rate, "higher" if rate >= 0.8 else "lower" if rate < 0.4 else "keep")
+
+
 def _rate(value: int, count: int) -> float | None:
     return value / count if count else None
 
