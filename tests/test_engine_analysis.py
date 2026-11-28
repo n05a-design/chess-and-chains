@@ -268,7 +268,7 @@ class AnalysisServiceTests(unittest.TestCase):
     def test_personal_revision_and_progress_survive_source_deletion_and_restore(self):
         from chess_and_chains.puzzles.personal import ExerciseGoal, PersonalExercise, ProofMethod
         from chess_and_chains.puzzles.session import PuzzleSession, Verdict
-        from chess_and_chains.application.learning import TrainingCatalog
+        from chess_and_chains.application.learning import TrainingCatalog, adaptive_queue
         from chess_and_chains.puzzles import PackLibrary
         from chess_and_chains.puzzles.training import ChainKind, DEMO_MATE_CHAIN, PuzzleKey, TrainingChain
 
@@ -305,6 +305,12 @@ class AnalysisServiceTests(unittest.TestCase):
             mixed = TrainingChain("mixed", "Mixed", "Practice", (key, DEMO_MATE_CHAIN.tasks[0]), kind=ChainKind.MIXED)
             personal = TrainingChain("personal", "Personal", "Practice", (key,), kind=ChainKind.PERSONAL)
             resolver = TrainingCatalog(db, PackLibrary(path.parent / "packs"))
+            queue = adaptive_queue(resolver, as_of=now, seed=42, limit=4)
+            self.assertEqual(queue, adaptive_queue(resolver, as_of=now, seed=42, limit=4))
+            self.assertIn(second.puzzle_id, {item.key.puzzle_id for item in queue.items})
+            self.assertEqual(len({item.key for item in queue.items}), len(queue.items))
+            self.assertEqual(adaptive_queue(resolver, as_of=now, minimum_rating=5000,
+                                           include_personal=False).items, ())
             for chain in (mixed, personal):
                 tasks = resolver.resolve(chain.tasks)
                 db.save_training_chain(chain, tasks)
