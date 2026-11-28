@@ -899,6 +899,15 @@ class Database:
         if candidate.status is CandidateStatus.LEGAL_POSITION:
             self._replace_candidate_status(candidate, CandidateStatus.FREE_PRACTICE)
 
+    def record_candidate_validation(self, candidate_id: str, *, validated: bool, note: str) -> None:
+        if not isinstance(note, str) or not 1 <= len(note) <= 1024:
+            raise ValueError("Invalid candidate validation note.")
+        candidate = self._analysis_candidate(candidate_id)
+        status = CandidateStatus.VALIDATED_EXERCISE if validated else CandidateStatus.FREE_PRACTICE
+        if candidate.status in (CandidateStatus.PERSONAL_PUZZLE, CandidateStatus.VALIDATED_EXERCISE):
+            status = candidate.status
+        self._replace_candidate_status(candidate, status, note=note)
+
     def _analysis_candidate(self, candidate_id: str) -> AnalysisTrainingCandidate:
         row = self._conn.execute(
             "SELECT payload FROM analysis_training_candidates WHERE candidate_id = ?", (candidate_id,),
@@ -910,10 +919,12 @@ class Database:
             raise StorageError("Analysis training candidate identity differs.")
         return candidate
 
-    def _replace_candidate_status(self, candidate: AnalysisTrainingCandidate, status: CandidateStatus) -> None:
+    def _replace_candidate_status(
+        self, candidate: AnalysisTrainingCandidate, status: CandidateStatus, *, note: str | None = None,
+    ) -> None:
         changed = self._conn.execute(
             "UPDATE analysis_training_candidates SET payload = ? WHERE candidate_id = ? AND payload = ?",
-            (replace(candidate, status=status).encode(), candidate.candidate_id, candidate.encode()),
+            (replace(candidate, status=status, validation_note=note).encode(), candidate.candidate_id, candidate.encode()),
         )
         if changed.rowcount != 1:
             raise StorageError("The training candidate changed in another window.")
@@ -1133,8 +1144,11 @@ class Database:
                 attempt = TrainingAttempt.from_legacy(*row[:8])
                 uid, status, themes, rating = row[8:]
                 if status is not None:
+                    decoded_themes = json.loads(themes) if themes is not None else None
+                    if decoded_themes is not None and not isinstance(decoded_themes, list):
+                        raise ValueError("Invalid historical theme snapshot.")
                     attempt = replace(attempt, attempt_id=uid, status=AttemptStatus(status),
-                                      themes=tuple(json.loads(themes)) if themes is not None else None, rating=rating)
+                                      themes=tuple(decoded_themes) if decoded_themes is not None else None, rating=rating)
                     if attempt.status is AttemptStatus.STARTED or (attempt.status is AttemptStatus.SOLVED) != bool(row[4]):
                         raise ValueError("Inconsistent persisted attempt status.")
                 result.append(attempt)
@@ -1157,6 +1171,13 @@ class Database:
             previous = self.load_training_checkpoint(checkpoint.chain_id)
             if (previous[1] if previous else 0) != expected_revision:
                 raise StorageError("The training chain was changed by another window.")
+            if previous is not None:
+                old = previous[0]
+                if old.session_id == checkpoint.session_id:
+                    if checkpoint.attempts[:len(old.attempts)] != old.attempts:
+                        raise StorageError("Saved training attempts cannot be changed.")
+                elif len(old.attempts) < len(chain.tasks):
+                    raise StorageError("Complete or keep the existing training session before restarting.")
             self._conn.execute(
                 "INSERT INTO training_checkpoints(chain_id, revision, hint_stage, payload) VALUES (?, ?, ?, ?) "
                 "ON CONFLICT(chain_id) DO UPDATE SET revision = excluded.revision, "

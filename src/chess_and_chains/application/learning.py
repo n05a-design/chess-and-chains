@@ -67,7 +67,7 @@ def adaptive_queue(
     resolver: TrainingCatalog, *, as_of: datetime, seed: int = 0, limit: int = 10,
     pack_ids: tuple[str, ...] = (DEMO_PACK_ID,), include_personal: bool = True,
     theme: str | None = None, minimum_rating: int = 0, maximum_rating: int | None = None,
-    review_only: bool = False, quotas: tuple[int, int, int, int] = (4, 3, 2, 1),
+    review_only: bool = False, weakness_only: bool = False, quotas: tuple[int, int, int, int] = (4, 3, 2, 1),
 ) -> AdaptiveQueue:
     """Choose by ID first, with stable seed-based tie-breaking and source filters."""
     if (as_of.utcoffset() is None or not 1 <= limit <= 100 or len(quotas) != 4
@@ -135,6 +135,8 @@ def adaptive_queue(
 
     if review_only:
         take(due, "due", limit)
+    elif weakness_only:
+        take(high_priority, "weak-theme", limit)
     else:
         for (keys, reason), quota in zip(groups, quotas, strict=True):
             take(keys, reason, quota)

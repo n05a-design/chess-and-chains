@@ -38,6 +38,7 @@ class AnalysisTrainingCandidate:
     result: AnalysisResult
     profile_id: str = "local"
     status: CandidateStatus = CandidateStatus.LEGAL_POSITION
+    validation_note: str | None = None
 
     @property
     def ply(self) -> int:
@@ -133,6 +134,7 @@ class AnalysisTrainingCandidate:
             "kind": self.category, "played": self.played_move.to_uci(),
             "initial_fen": self.result.initial_fen, "history": [move.to_uci() for move in self.result.history],
             "position": encode_position(self.result),
+            **({"validation_note": self.validation_note} if self.validation_note is not None else {}),
         }
         return json.dumps(data, ensure_ascii=True, separators=(",", ":"))
 
@@ -174,7 +176,11 @@ class AnalysisTrainingCandidate:
             status = CandidateStatus(raw["status"])
             if status is CandidateStatus.UNCHECKED:
                 raise ValueError("Unsupported candidate validation status.")
-            candidate = cls(raw["id"], raw["game_id"], raw["report_id"], played, raw["kind"], result, status=status)
+            note = raw.get("validation_note")
+            if note is not None and (not isinstance(note, str) or not 1 <= len(note) <= 1024):
+                raise ValueError("Invalid candidate validation note.")
+            candidate = cls(raw["id"], raw["game_id"], raw["report_id"], played, raw["kind"], result,
+                            status=status, validation_note=note)
             if candidate.candidate_id != candidate.content_id:
                 raise ValueError("Training candidate content identity differs.")
             return candidate

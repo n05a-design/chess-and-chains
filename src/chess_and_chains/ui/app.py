@@ -17,7 +17,7 @@ from functools import partial
 from queue import Empty, SimpleQueue
 from weakref import proxy
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from tkinter import filedialog, font, messagebox, ttk
 from typing import Callable, Sequence
@@ -44,7 +44,7 @@ from glide_shell.custom_controls import (
 
 from .. import DISPLAY_VERSION
 from ..application.learning import TrainingCatalog, adaptive_queue
-from ..application.learning_analytics import learning_statistics, review_summary, weakness_profile
+from ..application.learning_analytics import learning_history, learning_statistics, review_summary, weakness_profile
 from ..chess import (
     CapturedMaterial,
     ChessError,
@@ -3740,8 +3740,12 @@ class ChessApp:
             ("learning.create", self._create_personal_exercise),
             ("learning.collection", self._open_personal_collection),
             ("learning.resume", self._choose_learning_chain),
-            ("learning.daily", partial(self._create_learning_chain, False)),
-            ("learning.review", partial(self._create_learning_chain, True)),
+            ("learning.daily", partial(self._create_learning_chain, ChainKind.MIXED)),
+            ("learning.review", partial(self._create_learning_chain, ChainKind.REVIEW)),
+            ("learning.curated", partial(self._create_learning_chain, ChainKind.CURATED)),
+            ("learning.personal_chain", partial(self._create_learning_chain, ChainKind.PERSONAL)),
+            ("learning.weakness", partial(self._create_learning_chain, ChainKind.WEAKNESS)),
+            ("learning.thematic", partial(self._create_learning_chain, ChainKind.THEMATIC)),
             ("learning.statistics", self._show_learning_statistics),
             ("learning.cancel_validation", self._cancel_exercise_validation),
         )
@@ -3778,6 +3782,7 @@ class ChessApp:
     def _validate_personal_exercise(self, candidate: AnalysisTrainingCandidate, goal: ExerciseGoal) -> None:
         self._cancel_exercise_validation()
         generation = self._exercise_generation
+        panel = self.active_panel
         self.interaction_text.set(self.t("learning.validating"))
         results: SimpleQueue[PersonalExercise | None | str] = SimpleQueue()
         if goal is ExerciseGoal.MATE:
@@ -3794,6 +3799,9 @@ class ChessApp:
 
         def poll() -> None:
             if generation != self._exercise_generation:
+                return
+            if panel != self.active_panel:
+                self._cancel_exercise_validation()
                 return
             try:
                 if goal is not ExerciseGoal.MATE:
@@ -3812,14 +3820,23 @@ class ChessApp:
                     if isinstance(exercise, str):
                         raise ValueError(exercise)
                     if exercise is None:
+                        self.db.record_candidate_validation(candidate.candidate_id, validated=False, note="mate-proof-not-found")
                         self.interaction_text.set(self.t("learning.no_proof"))
                         return
+                self.db.record_candidate_validation(candidate.candidate_id, validated=True, note=exercise.method.value)
                 prompt = self.t("learning.confirm_save", count=len({line[0] for line in exercise.lines}),
                                 proof=self.t(f"learning.proof.{exercise.method.value}"))
                 if messagebox.askyesno(self.t("learning.collection"), prompt, parent=self.root, default=messagebox.NO):
                     self.db.save_personal_exercise(exercise)
                     self.interaction_text.set(self.t("learning.saved"))
-            except (StorageError, sqlite3.Error, ValueError) as error:
+            except ValueError as error:
+                try:
+                    self.db.record_candidate_validation(candidate.candidate_id, validated=False, note=str(error)[:1024])
+                except (StorageError, sqlite3.Error, ValueError) as storage_error:
+                    self.interaction_text.set(self.t("learning.error", error=storage_error))
+                    return
+                self.interaction_text.set(self.t("learning.error", error=error))
+            except (StorageError, sqlite3.Error) as error:
                 self.interaction_text.set(self.t("learning.error", error=error))
 
         self.scope.after(50, poll)
@@ -3851,12 +3868,34 @@ class ChessApp:
                                  if item.candidate_id == entry.exercise.candidate_id)
                 self._validate_personal_exercise(candidate, entry.exercise.goal)
 
+        def add_to_chain(index: int | None) -> None:
+            if index is None or entries[index].archived:
+                return
+            exercise = entries[index].exercise
+            key = PuzzleKey.personal(exercise.exercise_id, exercise.revision)
+            chains = tuple(item for item in self.db.training_chains() if key not in item.tasks and len(item.tasks) < 100)
+            target = self._choose_item(self.t("learning.add_to_chain"), [item.name_key for item in chains],
+                                       self.t("learning.open"), empty=self.t("learning.empty"))
+            if target is None:
+                return
+            old = chains[target]
+            chain = replace(
+                old, chain_id=str(uuid4()), tasks=(*old.tasks, key), revision=old.revision + 1,
+                name_key=self.t("learning.chain_revision", name=old.name_key, revision=old.revision + 1),
+                kind=ChainKind.MIXED if old.kind is ChainKind.CURATED else old.kind,
+                reasons=(*old.reasons, "personal") if old.reasons else (),
+            )
+            catalog = TrainingCatalog(self.db, self._pack_library).resolve(chain.tasks)
+            self.db.save_training_chain(chain, catalog)
+            self.interaction_text.set(self.t("learning.saved"))
+
         chosen = self._choose_item(self.t("learning.collection"), labels, self.t("learning.open"),
                                    empty=self.t("learning.empty"), searchable=True, actions=(
                                        (self.t("learning.favorite"), partial(change, "favorite"), True),
                                        (self.t("learning.archive"), partial(change, "archived"), True),
                                        (self.t("learning.remove"), partial(change, "removed"), True),
                                        (self.t("learning.validate"), revalidate, True),
+                                       (self.t("learning.add_to_chain"), add_to_chain, True),
                                    ))
         if chosen is None or entries[chosen].archived:
             return
@@ -3864,9 +3903,11 @@ class ChessApp:
         key = PuzzleKey.personal(exercise.exercise_id, exercise.revision)
         chain = TrainingChain(f"personal:{exercise.puzzle_id}", self.t("learning.collection"),
                               self.t(f"learning.goal.{exercise.goal.value}"), (key,), kind=ChainKind.PERSONAL)
-        resolver = TrainingCatalog(self.db, self._pack_library)
-        self.db.save_training_chain(chain, resolver.resolve(chain.tasks))
-        self._activate_learning_chain(chain)
+        saved = next((item for item in self.db.training_chains() if item.chain_id == chain.chain_id), None)
+        if saved is None:
+            resolver = TrainingCatalog(self.db, self._pack_library)
+            self.db.save_training_chain(chain, resolver.resolve(chain.tasks))
+        self._activate_learning_chain(saved or chain)
 
     def _choose_learning_chain(self) -> None:
         chains = self.db.training_chains()
@@ -3875,24 +3916,39 @@ class ChessApp:
         if selected is not None:
             self._activate_learning_chain(chains[selected])
 
-    def _create_learning_chain(self, reviews: bool) -> None:
+    def _create_learning_chain(self, kind: ChainKind) -> None:
         resolver = TrainingCatalog(self.db, self._pack_library)
         theme_index = self.puzzle_theme_filter.current()
         theme = self._puzzle_themes[theme_index - 1] if theme_index > 0 else None
         rating_index = self.puzzle_rating_filter.current()
         minimum, maximum = PUZZLE_RATING_RANGES[rating_index - 1] if rating_index > 0 else (0, None)
         now = datetime.now(timezone.utc)
-        pack_id = self.pack.manifest.pack_id
-        queue = adaptive_queue(resolver, as_of=now, pack_ids=(pack_id,), theme=theme,
-                               minimum_rating=minimum, maximum_rating=maximum, review_only=reviews)
+        if kind is ChainKind.THEMATIC and theme is None:
+            labels = [self.t.puzzle_theme_label(item) for item in self._puzzle_themes]
+            selection = self._choose_item(self.t("learning.thematic"), labels, self.t("learning.open"),
+                                          empty=self.t("learning.empty"))
+            if selection is None:
+                return
+            theme = self._puzzle_themes[selection]
+        pack_ids = () if kind is ChainKind.PERSONAL else (self.pack.manifest.pack_id,)
+        queue = adaptive_queue(
+            resolver, as_of=now, pack_ids=pack_ids, include_personal=kind is not ChainKind.CURATED,
+            theme=theme, minimum_rating=minimum, maximum_rating=maximum,
+            review_only=kind is ChainKind.REVIEW, weakness_only=kind is ChainKind.WEAKNESS,
+        )
         if not queue.items:
             self.interaction_text.set(self.t("learning.empty"))
             return
-        label = self.t("learning.review" if reviews else "learning.daily")
+        labels = {
+            ChainKind.MIXED: "learning.daily", ChainKind.REVIEW: "learning.review",
+            ChainKind.PERSONAL: "learning.personal_chain", ChainKind.CURATED: "learning.curated",
+            ChainKind.WEAKNESS: "learning.weakness", ChainKind.THEMATIC: "learning.thematic",
+        }
+        label = self.t(labels[kind])
         chain = TrainingChain(
             str(uuid4()), f"{label} · {now.astimezone():%Y-%m-%d %H:%M}", label,
             tuple(item.key for item in queue.items), (theme,) if theme else (),
-            kind=ChainKind.REVIEW if reviews else ChainKind.MIXED,
+            kind=kind,
             selected_at=queue.as_of, seed=queue.seed, reasons=tuple(item.reason for item in queue.items),
         )
         self.db.save_training_chain(chain, resolver.resolve(chain.tasks))
@@ -3939,13 +3995,18 @@ class ChessApp:
     def _show_learning_statistics(self) -> None:
         history = self.db.training_attempts()
         report = learning_statistics(history)
-        review = review_summary(history, now=datetime.now().astimezone())
+        now = datetime.now().astimezone()
+        review = review_summary(history, now=now)
         data = report.overall
         labels = [self.t("learning.stats_line", tasks=data.tasks, clean=data.clean, graded=data.graded,
                          due=len(review.now), unknown=report.unknown_theme_history)]
         for item in weakness_profile(report):
             labels.append(self.t("learning.theme_line", theme=self.t.puzzle_theme_label(item.theme), tasks=item.tasks,
                                  priority=self.t(f"learning.priority.{item.priority}")))
+        for point in learning_history(history, start=now - timedelta(days=7), end=now):
+            if point.performance.graded:
+                labels.append(self.t("learning.history_line", date=point.day.isoformat(),
+                                     clean=point.performance.clean, graded=point.performance.graded))
         self._choose_item(self.t("learning.statistics"), labels, self.t("learning.open"))
 
     def _open_training_positions(self) -> None:
