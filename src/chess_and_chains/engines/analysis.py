@@ -151,6 +151,7 @@ class AnalysisRequest:
     selected_plies: tuple[int, ...] = ()
     movetime_ms: int = 100
     multipv: int = 1
+    validate_played: Move | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.job_id, str) or not 1 <= len(self.job_id) <= 128 or not isinstance(self.mode, AnalysisMode):
@@ -165,6 +166,11 @@ class AnalysisRequest:
             raise ValueError(f"Analysis MultiPV must be between 1 and {MAX_VARIANTS}.")
         if len(self.moves) > MAX_PLIES or any(not isinstance(move, Move) for move in self.moves):
             raise ValueError(f"Analysis accepts at most {MAX_PLIES} chess moves.")
+        if self.validate_played is not None and (
+            not isinstance(self.validate_played, Move) or self.mode is not AnalysisMode.POSITION
+            or self.multipv < 2
+        ):
+            raise ValueError("Validation requires a played move and a MultiPV position request.")
         if self.mode is AnalysisMode.SELECTED:
             if not self.selected_plies or any(
                 type(ply) is not int or not 0 <= ply <= len(self.moves) for ply in self.selected_plies
@@ -208,6 +214,7 @@ class AnalysisResult:
     outcome: str = "active"
     cached: bool = False
     comparison: tuple[AnalysisLine, AnalysisLine] | None = None
+    validation_lines: tuple[AnalysisLine, ...] = ()
 
 
 class JobStatus(StrEnum):
@@ -283,6 +290,10 @@ class AnalysisService:
         self._job: AnalysisJob | None = None
 
     def start(self, request: AnalysisRequest) -> AnalysisJob:
+        if request.validate_played is not None and (
+            self._config.is_mock or self._config.provenance is None or self._config.before_launch is None
+        ):
+            raise ValueError("Personal exercise validation requires an approved real engine.")
         with self._lock:
             if self._job is not None and not self._job.wait(0):
                 raise RuntimeError("An analysis job is already running.")
@@ -368,13 +379,16 @@ class AnalysisService:
             self._config.source, self._config.is_mock,
         )
         played = request.moves[len(history)] if request.mode is AnalysisMode.GAME and len(history) < len(request.moves) else None
+        validating = request.validate_played is not None
+        if validating and request.validate_played not in legal:
+            raise ValueError("The historical move is not legal in the validation position.")
         key = ANALYSIS_SCHEMA, initial_fen, history, configuration, request.mode, played
-        if key in self._cache:
+        if not validating and key in self._cache:
             self._cache.move_to_end(key)
             return replace(self._cache[key], cached=True)
         persistent = self._persistent
         persistent_key = None
-        if persistent is not None:
+        if persistent is not None and not validating:
             assert self._config.provenance is not None
             persistent_key = persistent.key(
                 initial_fen, tuple(move.to_uci() for move in history), configuration,
@@ -407,15 +421,21 @@ class AnalysisService:
             cancelled=job._cancel, on_info=receive,
         )
         comparison = None
+        validation_lines = ()
+        if validating and best_move is not None and not job._cancel.is_set():
+            if len(lines) != variants or any(line.moves[0] not in legal for line in lines.values()):
+                raise ValueError("Engine did not complete the requested MultiPV search.")
+            roots = tuple(dict.fromkeys((best_move, *(line.moves[0] for line in lines.values()), request.validate_played)))
+            validation_lines = _search_root_moves(engine, request, job, game, initial_fen, roots) or ()
         if (self._config.provenance is not None and played is not None and best_move is not None
                 and best_move != played and not job._cancel.is_set()):
             comparison = _compare_root_moves(engine, request, job, game, initial_fen, best_move, played)
         result = AnalysisResult(
             initial_fen, history, fen, turn, configuration,
             tuple(lines[rank] for rank in sorted(lines)), best_move,
-            round((time.monotonic() - started) * 1000), comparison=comparison,
+            round((time.monotonic() - started) * 1000), comparison=comparison, validation_lines=validation_lines,
         )
-        if (self._cache_size or persistent is not None) and result.lines and best_move is not None:
+        if not validating and (self._cache_size or persistent is not None) and result.lines and best_move is not None:
             if not job._cancel.is_set():
                 pending.append((key, persistent_key, result))
         return result
@@ -425,11 +445,19 @@ def _compare_root_moves(
     engine: UCIEngine, request: AnalysisRequest, job: AnalysisJob, game: ChessGame,
     initial_fen: str, best: Move, played: Move,
 ) -> tuple[AnalysisLine, AnalysisLine] | None:
+    lines = _search_root_moves(engine, request, job, game, initial_fen, (best, played))
+    return (lines[0], lines[1]) if lines is not None else None
+
+
+def _search_root_moves(
+    engine: UCIEngine, request: AnalysisRequest, job: AnalysisJob, game: ChessGame,
+    initial_fen: str, roots: tuple[Move, ...],
+) -> tuple[AnalysisLine, ...] | None:
     legal = game.rules.legal_moves(game.state)
     candidates: list[AnalysisLine] = []
     try:
         _set_analysis_options(engine, 1)
-        for root_move in (best, played):
+        for root_move in roots:
             if job._cancel.is_set():
                 return None
             candidate = exact = None
@@ -460,7 +488,7 @@ def _compare_root_moves(
     except (UCIEngineError, ValueError):
         engine.close()
         return None
-    return candidates[0], candidates[1]
+    return tuple(candidates)
 
 
 def _set_analysis_options(engine: UCIEngine, variants: int) -> tuple[tuple[str, int], ...]:

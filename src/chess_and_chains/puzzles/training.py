@@ -18,6 +18,7 @@ from ..chess import Move, parse_fen, to_fen
 from .importer import MAX_SOLUTION_PLIES
 from .model import Puzzle, ValidationStatus
 from .pack import DEMO_PACK_ID, PuzzlePack
+from .personal import PersonalExercise
 from .session import PuzzleSession, Verdict
 
 
@@ -58,17 +59,17 @@ class PuzzleKey:
         return PuzzleSource.PERSONAL if self.pack_id == _PERSONAL_NAMESPACE else PuzzleSource.CATALOG
 
     @classmethod
-    def personal(cls, candidate_id: str, revision: int) -> PuzzleKey:
+    def personal(cls, exercise_id: str, revision: int) -> PuzzleKey:
         if type(revision) is not int:
             raise ValueError("A personal puzzle requires an integer revision.")
-        return cls(_PERSONAL_NAMESPACE, f"{candidate_id}@{revision}")
+        return cls(_PERSONAL_NAMESPACE, f"{exercise_id}@{revision}")
 
     @property
     def personal_revision(self) -> tuple[str, int] | None:
         if self.source is PuzzleSource.CATALOG:
             return None
-        candidate_id, revision = self.puzzle_id.split("@", 1)
-        return candidate_id, int(revision)
+        exercise_id, revision = self.puzzle_id.split("@", 1)
+        return exercise_id, int(revision)
 
 
 class AttemptStatus(StrEnum):
@@ -204,11 +205,16 @@ def summarize_attempts(
 @dataclass(frozen=True, slots=True)
 class TrainingTask:
     key: PuzzleKey
-    puzzle: Puzzle
+    puzzle: Puzzle | PersonalExercise
 
     def __post_init__(self) -> None:
-        if self.key.puzzle_id != self.puzzle.puzzle_id or self.puzzle.validation is not ValidationStatus.VALID:
-            raise ValueError("Training tasks require a matching, validated catalog puzzle.")
+        if self.key.puzzle_id != self.puzzle.puzzle_id:
+            raise ValueError("Training task ID does not match the puzzle.")
+        if isinstance(self.puzzle, PersonalExercise):
+            if self.key != PuzzleKey.personal(self.puzzle.exercise_id, self.puzzle.revision):
+                raise ValueError("Training task does not match the personal revision.")
+        elif self.key.source is not PuzzleSource.CATALOG or self.puzzle.validation is not ValidationStatus.VALID:
+            raise ValueError("Training tasks require a validated catalog puzzle.")
 
 
 class QueueMode(StrEnum):
@@ -240,10 +246,11 @@ class TrainingSelection:
         puzzle = task.puzzle
         if self.theme is not None and self.theme not in puzzle.themes:
             return False
-        if self.minimum_rating is not None and puzzle.rating < self.minimum_rating:
-            return False
-        if self.maximum_rating is not None and puzzle.rating > self.maximum_rating:
-            return False
+        if puzzle.rating is not None:
+            if self.minimum_rating is not None and puzzle.rating < self.minimum_rating:
+                return False
+            if self.maximum_rating is not None and puzzle.rating > self.maximum_rating:
+                return False
         if progress is None:
             return self.mode in {QueueMode.NEW, QueueMode.MIXED}
         if self.mode is QueueMode.NEW:
@@ -273,6 +280,7 @@ def build_training_queue(
         key=lambda task: (
             task.key not in progress,
             progress[task.key].due_at if task.key in progress else as_of,
+            task.puzzle.rating is None,
             task.puzzle.rating,
             task.key,
         ),
@@ -302,7 +310,7 @@ class ActivePuzzleCheckpoint:
             (self.started.mistakes, self.started.hints_used, self.started.duration_ms is not None)
         ):
             raise ValueError("The active puzzle needs an ungraded starting attempt.")
-        if not 1 <= len(self.moves) <= MAX_SOLUTION_PLIES:
+        if not int(self.started.key.source is PuzzleSource.CATALOG) <= len(self.moves) <= MAX_SOLUTION_PLIES:
             raise ValueError("Invalid saved puzzle moves.")
         if self.status not in {AttemptStatus.STARTED, AttemptStatus.SOLVED, AttemptStatus.REVEALED}:
             raise ValueError("Invalid active puzzle status.")
@@ -477,6 +485,8 @@ class TrainingChain:
 
     def _signature(self, tasks: tuple[TrainingTask, ...]) -> str:
         puzzle_lines = [
+            (task.key.pack_id, task.key.puzzle_id, task.puzzle.content_sha256)
+            if isinstance(task.puzzle, PersonalExercise) else
             (task.key.pack_id, task.key.puzzle_id, to_fen(task.puzzle.initial_state()), task.puzzle.setup_move.to_uci(),
              [move.to_uci() for move in task.puzzle.solution])
             for task in tasks
@@ -525,7 +535,7 @@ class TrainingSession:
                 status = AttemptStatus.REVEALED
             time_ms = current.duration_ms if current.duration_ms is not None else int(elapsed() * 1000)
             active = ActivePuzzleCheckpoint(
-                started, tuple(current.game.moves), status, current.mistakes, current.hints_used, time_ms,
+                started, current.exercise_moves, status, current.mistakes, current.hints_used, time_ms,
             )
         return TrainingCheckpoint(self._chain_id, self._session_id, self._signature, self.attempts, active)
 
@@ -559,10 +569,10 @@ class TrainingSession:
             if checkpoint.status is AttemptStatus.REVEALED:
                 puzzle.reveal()
             else:
-                for move in checkpoint.moves[1::2]:
+                for move in checkpoint.moves[int(task.key.source is PuzzleSource.CATALOG)::2]:
                     if puzzle.finished or puzzle.submit(move).verdict not in {Verdict.CORRECT, Verdict.SOLVED}:
                         raise ValueError("Illegal move in the saved puzzle.")
-            if tuple(puzzle.game.moves) != checkpoint.moves or puzzle.solved != (checkpoint.status is AttemptStatus.SOLVED):
+            if puzzle.exercise_moves != checkpoint.moves or puzzle.solved != (checkpoint.status is AttemptStatus.SOLVED):
                 raise ValueError("The saved moves do not match the puzzle state.")
             puzzle.mistakes = checkpoint.mistakes
             puzzle.hints_used = checkpoint.hints_used

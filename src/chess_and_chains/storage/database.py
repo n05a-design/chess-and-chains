@@ -20,7 +20,7 @@ import sqlite3
 import tempfile
 import unicodedata
 from contextlib import closing
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -31,11 +31,12 @@ from ..engines.analysis_report import MAX_REPORT_BYTES, decode_report, encode_re
 from ..game.clock import TimeControl
 from ..game.session import GameSessionSnapshot, MAX_SNAPSHOT_BYTES, SessionLifecycle
 from ..puzzles import load_demo_pack
+from ..puzzles.personal import ExerciseGoal, MAX_EXERCISE_BYTES, PersonalExercise
 from ..puzzles.training import (
     DEMO_MATE_CHAIN, MAX_TRAINING_CHECKPOINT_BYTES, AttemptStatus, TrainingAttempt, TrainingCandidate,
     TrainingCheckpoint, demo_chain_catalog, summarize_attempts,
 )
-from .analysis_candidate import AnalysisTrainingCandidate, MAX_CANDIDATE_BYTES
+from .analysis_candidate import AnalysisTrainingCandidate, CandidateStatus, MAX_CANDIDATE_BYTES
 from .exchange import write_atomic_export
 
 MAX_PGN_FILE_BYTES = 256 * 1024
@@ -140,6 +141,25 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         CREATE INDEX training_from_game ON analysis_training_candidates(source_game_id);
         CREATE INDEX training_from_report ON analysis_training_candidates(source_report_id);
+    """),
+    (9, """
+        CREATE TABLE personal_exercise_revisions (
+            exercise_id TEXT NOT NULL,
+            revision INTEGER NOT NULL CHECK (revision > 0),
+            candidate_id TEXT NOT NULL REFERENCES analysis_training_candidates(candidate_id),
+            checksum TEXT NOT NULL,
+            payload TEXT NOT NULL CHECK (length(CAST(payload AS BLOB)) <= 32768),
+            created_utc TEXT NOT NULL,
+            PRIMARY KEY (exercise_id, revision)
+        );
+        CREATE TABLE personal_exercises (
+            exercise_id TEXT PRIMARY KEY NOT NULL,
+            title TEXT NOT NULL DEFAULT '',
+            note TEXT NOT NULL DEFAULT '',
+            favorite INTEGER NOT NULL DEFAULT 0 CHECK (favorite IN (0, 1)),
+            archived INTEGER NOT NULL DEFAULT 0 CHECK (archived IN (0, 1)),
+            removed INTEGER NOT NULL DEFAULT 0 CHECK (removed IN (0, 1))
+        );
     """),
 )
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -279,6 +299,17 @@ class Statistics:
     puzzles_attempted: int
     puzzles_solved: int
     puzzles_clean: int
+
+
+@dataclass(frozen=True, slots=True)
+class PersonalExerciseEntry:
+    exercise: PersonalExercise
+    title: str
+    note: str
+    favorite: bool
+    archived: bool
+    removed: bool
+    created_utc: str
 
 
 class Database:
@@ -442,6 +473,7 @@ class Database:
                         for report in staged_db.analysis_reports():
                             staged_db.load_analysis_report(report.run_id)
                         staged_db.analysis_training_candidates()
+                        staged_db.personal_exercises(include_archived=True, include_history=True)
                         safety = self.path.with_name(f"{self.path.name}.pre-restore-{_stamp()}.bak")
                         self._copy(self._conn, safety)
                         staged.backup(self._conn)
@@ -829,6 +861,108 @@ class Database:
         except (ValueError, TypeError) as error:
             raise StorageError(f"Invalid analysis training candidate: {error}") from error
         return tuple(candidates)
+
+    def update_candidate_practice(self, candidate_id: str) -> None:
+        candidate = self._analysis_candidate(candidate_id)
+        if candidate.status is CandidateStatus.LEGAL_POSITION:
+            self._replace_candidate_status(candidate, CandidateStatus.FREE_PRACTICE)
+
+    def _analysis_candidate(self, candidate_id: str) -> AnalysisTrainingCandidate:
+        row = self._conn.execute(
+            "SELECT payload FROM analysis_training_candidates WHERE candidate_id = ?", (candidate_id,),
+        ).fetchone()
+        if row is None:
+            raise StorageError("The analysis training candidate is missing.")
+        candidate = AnalysisTrainingCandidate.decode(row[0])
+        if candidate.candidate_id != candidate_id:
+            raise StorageError("Analysis training candidate identity differs.")
+        return candidate
+
+    def _replace_candidate_status(self, candidate: AnalysisTrainingCandidate, status: CandidateStatus) -> None:
+        changed = self._conn.execute(
+            "UPDATE analysis_training_candidates SET payload = ? WHERE candidate_id = ? AND payload = ?",
+            (replace(candidate, status=status).encode(), candidate.candidate_id, candidate.encode()),
+        )
+        if changed.rowcount != 1:
+            raise StorageError("The training candidate changed in another window.")
+
+    def save_personal_exercise(self, exercise: PersonalExercise) -> PersonalExercise:
+        """Save a content revision idempotently while preserving existing provenance."""
+        exercise.validate()
+        self._conn.execute("BEGIN IMMEDIATE")
+        try:
+            candidate = self._analysis_candidate(exercise.candidate_id)
+            if (exercise.source_game_id, exercise.report_id, exercise.initial_fen, exercise.history,
+                    exercise.played_move) != (
+                candidate.source_game_id, candidate.report_id, candidate.result.initial_fen,
+                candidate.result.history, candidate.played_move,
+            ):
+                raise StorageError("The exercise does not match its training candidate.")
+            old = self._conn.execute(
+                "SELECT revision, checksum, payload FROM personal_exercise_revisions WHERE exercise_id = ? "
+                "ORDER BY revision DESC LIMIT 1", (exercise.exercise_id,),
+            ).fetchone()
+            if old is not None and old[1] == exercise.content_sha256:
+                saved = PersonalExercise.decode(old[2])
+            else:
+                saved = replace(exercise, revision=old[0] + 1 if old else 1)
+                self._conn.execute(
+                    "INSERT INTO personal_exercise_revisions VALUES (?, ?, ?, ?, ?, ?)",
+                    (saved.exercise_id, saved.revision, saved.candidate_id, saved.content_sha256, saved.encode(), _now()),
+                )
+            self._conn.execute(
+                "INSERT INTO personal_exercises (exercise_id) VALUES (?) ON CONFLICT(exercise_id) DO NOTHING",
+                (saved.exercise_id,),
+            )
+            if candidate.status is not CandidateStatus.PERSONAL_PUZZLE:
+                self._replace_candidate_status(candidate, CandidateStatus.PERSONAL_PUZZLE)
+            self._conn.execute("COMMIT")
+        except BaseException:
+            self._conn.execute("ROLLBACK")
+            raise
+        return saved
+
+    def update_personal_exercise(
+        self, exercise_id: str, *, title: str, note: str, favorite: bool, archived: bool, removed: bool = False,
+    ) -> None:
+        if len(title) > 120 or len(note) > 2048:
+            raise ValueError("Personal exercise metadata is too long.")
+        changed = self._conn.execute(
+            "UPDATE personal_exercises SET title = ?, note = ?, favorite = ?, archived = ?, removed = ? "
+            "WHERE exercise_id = ? AND removed = 0",
+            (title, note, int(favorite), int(archived or removed), int(removed), exercise_id),
+        )
+        if changed.rowcount != 1:
+            raise StorageError("The personal exercise no longer exists.")
+
+    def _read_personal_exercise(self, row: tuple) -> PersonalExerciseEntry:
+        identity, revision, candidate, checksum, payload, title, note, favorite, archived, removed, created = row
+        exercise = PersonalExercise.decode(payload)
+        if ((exercise.exercise_id, exercise.revision, exercise.candidate_id, exercise.content_sha256)
+                != (identity, revision, candidate, checksum)):
+            raise StorageError("Stored personal exercise revision differs from its index.")
+        return PersonalExerciseEntry(exercise, title, note, bool(favorite), bool(archived), bool(removed), created)
+
+    def personal_exercises(
+        self, *, include_archived: bool = False, include_history: bool = False,
+        goal: ExerciseGoal | None = None, theme: str | None = None,
+    ) -> tuple[PersonalExerciseEntry, ...]:
+        rows = self._conn.execute(
+            "SELECT r.exercise_id, r.revision, r.candidate_id, r.checksum, "
+            "CASE WHEN length(CAST(r.payload AS BLOB)) <= ? THEN r.payload END, "
+            "e.title, e.note, e.favorite, e.archived, e.removed, r.created_utc "
+            "FROM personal_exercise_revisions r JOIN personal_exercises e USING(exercise_id) "
+            "WHERE (? OR (e.archived = 0 AND e.removed = 0)) "
+            "AND (? OR r.revision = (SELECT MAX(revision) FROM personal_exercise_revisions "
+            "WHERE exercise_id = r.exercise_id)) ORDER BY r.created_utc DESC, r.exercise_id, r.revision",
+            (MAX_EXERCISE_BYTES, include_archived, include_history),
+        )
+        try:
+            entries = (self._read_personal_exercise(row) for row in rows)
+            return tuple(entry for entry in entries if (goal is None or entry.exercise.goal is goal)
+                         and (theme is None or theme in entry.exercise.themes))
+        except (TypeError, ValueError) as error:
+            raise StorageError(f"Invalid personal exercise: {error}") from error
 
     def _validate_training_candidate(self, candidate: TrainingCandidate) -> None:
         positions = self.load_game(candidate.source_game_id).to_game().played_positions()

@@ -1,0 +1,162 @@
+"""Versioned personal exercises with a bounded, position-aware solution tree.
+
+SPDX-License-Identifier: MPL-2.0
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import StrEnum
+from hashlib import sha256
+import json
+
+from ..chess import ChessGame, Color, GameStatus, Move, parse_fen, to_fen
+
+EXERCISE_SCHEMA = 1
+MAX_EXERCISE_BYTES = 32 * 1024
+
+
+class ExerciseGoal(StrEnum):
+    MATE = "mate"
+    BEST_MOVE = "best-move"
+    CORRECT_MISTAKE = "correct-mistake"
+    DEFEND = "defend"
+
+
+class ProofMethod(StrEnum):
+    RULES = "rules"
+    ENGINE = "engine"
+
+
+@dataclass(frozen=True, slots=True)
+class PersonalExercise:
+    candidate_id: str
+    source_game_id: int
+    report_id: str
+    initial_fen: str
+    history: tuple[Move, ...]
+    played_move: Move
+    goal: ExerciseGoal
+    method: ProofMethod
+    lines: tuple[tuple[Move, ...], ...]
+    themes: tuple[str, ...] = ()
+    revision: int = 1
+    mate_in: int | None = None
+    engine_ref: str | None = None
+    movetime_ms: int | None = None
+    comparisons: tuple[tuple[str, str, int], ...] = ()
+    nodes: int | None = None
+
+    @property
+    def exercise_id(self) -> str:
+        return sha256(f"{self.candidate_id}:{self.goal}".encode()).hexdigest()
+
+    @property
+    def puzzle_id(self) -> str:
+        return f"{self.exercise_id}@{self.revision}"
+
+    @property
+    def rating(self) -> None:
+        return None
+
+    @property
+    def solution(self) -> tuple[Move, ...]:
+        return self.lines[0]
+
+    @property
+    def player_color(self) -> Color:
+        return self.new_game().state.turn
+
+    def new_game(self) -> ChessGame:
+        game = ChessGame(parse_fen(self.initial_fen), adjudicate_forced_capture_draws=False)
+        for move in self.history:
+            game.play(move)
+        return game
+
+    @property
+    def content_sha256(self) -> str:
+        return sha256(json.dumps((
+            self.initial_fen, [move.to_uci() for move in self.history], self.goal, self.method,
+            self.mate_in, [[move.to_uci() for move in line] for line in self.lines],
+            sorted(move for move, _, _ in self.comparisons),
+        ), separators=(",", ":")).encode()).hexdigest()
+
+    def validate(self) -> None:
+        if (len(self.candidate_id) != 64 or any(c not in "0123456789abcdef" for c in self.candidate_id)
+                or type(self.revision) is not int or not 1 <= self.revision <= 999_999_999
+                or type(self.source_game_id) is not int or self.source_game_id < 1
+                or not 1 <= len(self.report_id) <= 128
+                or not 1 <= len(self.lines) <= 218 or len(self.history) > 512
+                or len(self.themes) > 16 or any(not isinstance(theme, str) or not 1 <= len(theme) <= 64
+                                              for theme in self.themes)
+                or len(set(self.lines)) != len(self.lines)):
+            raise ValueError("Invalid personal exercise metadata.")
+        game = self.new_game()
+        if (self.initial_fen != to_fen(game.initial_state) or game.outcome().status is not GameStatus.ACTIVE
+                or self.played_move not in game.rules.legal_moves(game.state)):
+            raise ValueError("Invalid start of personal exercise.")
+        if self.method is ProofMethod.RULES:
+            if self.goal is not ExerciseGoal.MATE or self.mate_in not in (1, 2, 3) or not self.nodes:
+                raise ValueError("Missing rule proof information.")
+        elif (self.goal is ExerciseGoal.MATE or not self.engine_ref or not self.engine_ref.startswith("uci1:")
+              or type(self.movetime_ms) is not int or not 1 <= self.movetime_ms <= 30_000
+              or not self.comparisons or len(self.comparisons) > 218):
+            raise ValueError("Missing approved engine comparison.")
+        if self.method is ProofMethod.ENGINE:
+            scores = {move: (kind, value) for move, kind, value in self.comparisons}
+            if (len(scores) != len(self.comparisons)
+                    or any(kind not in ("cp", "mate") or type(value) is not int
+                           or Move.from_uci(move) not in game.rules.legal_moves(game.state)
+                           for move, kind, value in self.comparisons)):
+                raise ValueError("Invalid engine comparison.")
+        attacker = game.state.turn
+        terminals = set(self.lines)
+        for line in self.lines:
+            if not 1 <= len(line) <= 5 or len(line) % 2 == 0:
+                raise ValueError("Personal solution must end on a player move.")
+            if self.method is ProofMethod.ENGINE and (len(line) != 1 or line[0].to_uci() not in scores):
+                raise ValueError("The solution is absent from the engine comparison.")
+            for index, move in enumerate(line, start=1):
+                game.play(move)
+                if index < len(line) and line[:index] in terminals:
+                    raise ValueError("A solved exercise cannot have further moves.")
+            if self.method is ProofMethod.RULES:
+                outcome = game.outcome()
+                if (outcome.status is not GameStatus.CHECKMATE or outcome.winner is not attacker
+                        or len(line) > 2 * self.mate_in - 1):
+                    raise ValueError("The solution does not end in the claimed mate.")
+            for _ in line:
+                game.undo()
+
+    def encode(self) -> str:
+        payload = json.dumps({
+            "schema": EXERCISE_SCHEMA, "candidate": self.candidate_id, "game": self.source_game_id,
+            "report": self.report_id, "fen": self.initial_fen, "history": [m.to_uci() for m in self.history],
+            "played": self.played_move.to_uci(), "goal": self.goal, "method": self.method,
+            "lines": [[m.to_uci() for m in line] for line in self.lines], "themes": self.themes,
+            "revision": self.revision, "mate_in": self.mate_in, "engine_ref": self.engine_ref,
+            "movetime_ms": self.movetime_ms, "comparisons": self.comparisons, "nodes": self.nodes,
+        }, separators=(",", ":"))
+        if len(payload.encode()) > MAX_EXERCISE_BYTES:
+            raise ValueError("Personal exercise exceeds its size limit.")
+        return payload
+
+    @classmethod
+    def decode(cls, payload: str) -> PersonalExercise:
+        try:
+            if not isinstance(payload, str) or len(payload.encode()) > MAX_EXERCISE_BYTES:
+                raise ValueError("Invalid personal exercise size.")
+            raw = json.loads(payload)
+            if type(raw["schema"]) is not int or raw["schema"] != EXERCISE_SCHEMA:
+                raise ValueError("Unsupported personal exercise format.")
+            exercise = cls(
+                raw["candidate"], raw["game"], raw["report"], raw["fen"],
+                tuple(Move.from_uci(m) for m in raw["history"]), Move.from_uci(raw["played"]),
+                ExerciseGoal(raw["goal"]), ProofMethod(raw["method"]),
+                tuple(tuple(Move.from_uci(m) for m in line) for line in raw["lines"]),
+                tuple(raw["themes"]), raw["revision"], raw["mate_in"], raw["engine_ref"],
+                raw["movetime_ms"], tuple(tuple(score) for score in raw["comparisons"]), raw["nodes"],
+            )
+            exercise.validate()
+            return exercise
+        except (TypeError, KeyError, AttributeError, RecursionError) as error:
+            raise ValueError("Invalid personal exercise data.") from error

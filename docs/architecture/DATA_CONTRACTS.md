@@ -259,13 +259,14 @@ Paketfortschritt und eigenständige Trainingsversuche bleiben erhalten.
 `PuzzleKey` verwendet für Katalogaufgaben weiterhin Paket-ID und
 Puzzle-ID. Für persönliche Rätsel ist `personal:local` die reservierte
 Kennung. Installierbare Paket-IDs schließen Doppelpunkte aus. Die
-persönliche Aufgabe verwendet die Kandidaten-ID mit ihrer positiven
-Revision im Format `<Kandidaten-ID>@<Revision>`.
+persönliche Aufgabe verwendet die aus Kandidaten-ID und Lernziel
+abgeleitete Aufgaben-ID mit positiver Revision im Format
+`<Aufgaben-ID>@<Revision>`.
 
 Eine neue persönliche Revision erhält einen eigenen Fortschritt. Frühere
 Versuche und gespeicherte Katalogschlüssel behalten ihre Identität.
 `PuzzleKey.source` und `personal_revision` liefern die Quelle und
-gegebenenfalls die Kandidaten-ID mit Revisionsnummer.
+gegebenenfalls die Aufgaben-ID mit Revisionsnummer.
 
 Für persönliche Mattübungen bietet
 `AnalysisTrainingCandidate.prove_mate()` einen Schachregelbeweis auf der
@@ -276,6 +277,18 @@ Mattdistanz und für jeden gleichwertigen Erstzug eine der längsten
 Verteidigungsvarianten zurück. Der Standard untersucht höchstens zwei
 Angreiferzüge und 10.000 besuchte Stellungen. Ein abgebrochener oder
 ergebnisloser Beweis liefert keine bewertbare Lösung.
+
+SQLite v9 speichert persönliche Lösungsrevisionen und Sammlungsmetadaten
+getrennt im Profil. Die Lösung besteht aus begrenzten, legal überprüften
+Pfaden ab der tatsächlichen Trainingsstellung. Gemeinsame Präfixe
+bilden den Verzweigungsbaum, danach folgt eine zum Spielerzug passende
+geskriptete Antwort. Persönliche Aufgaben haben kein Katalograting.
+
+Die Engine-Validierung vergleicht die durch MultiPV ermittelten Züge
+und den historischen Zug einzeln mit identischem Suchzeitbudget.
+Sie benötigt eine registrierte lokale Engine und exakte Werte.
+Die Validierung verwendet eine eigene frische Suche. Ungeprüfte
+Züge sind im Training von abgelehnten Zügen unterscheidbar.
 
 ## Analyseberichte und Mattkette
 

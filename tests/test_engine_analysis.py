@@ -265,6 +265,47 @@ class AnalysisServiceTests(unittest.TestCase):
             db.restore(backup)
             self.assertEqual(db.analysis_training_candidates(), (candidate,))
 
+    def test_personal_revision_and_progress_survive_source_deletion_and_restore(self):
+        from chess_and_chains.puzzles.personal import ExerciseGoal, PersonalExercise, ProofMethod
+        from chess_and_chains.puzzles.session import PuzzleSession, Verdict
+        from chess_and_chains.puzzles.training import PuzzleKey
+
+        path = self.log.with_suffix(".sqlite3")
+        game = ChessGame()
+        game.play_uci("e2e4")
+        game.play_uci("e7e5")
+        report = self.run_job(self.service(), AnalysisRequest("exercise", moves=tuple(game.moves), mode=AnalysisMode.GAME))
+        with Database.open(path) as db:
+            game_id = db.save_game(game, mode="human-vs-human")
+            db.save_analysis_report(game_id, report)
+            candidate = db.save_analysis_training_candidate(report.job_id, 0)
+            db.update_candidate_practice(candidate.candidate_id)
+            self.assertEqual(db.analysis_training_candidates()[0].status.value, "free-practice")
+            exercise = PersonalExercise(
+                candidate.candidate_id, game_id, report.job_id, INITIAL_FEN, (), move("e2e4"),
+                ExerciseGoal.BEST_MOVE, ProofMethod.ENGINE, ((move("d2d4"),), (move("g1f3"),)),
+                engine_ref="uci1:fixture", movetime_ms=250,
+                comparisons=(("d2d4", "cp", 110), ("g1f3", "cp", 106), ("e2e4", "cp", 30)),
+            )
+            first = db.save_personal_exercise(exercise)
+            self.assertEqual(db.save_personal_exercise(exercise), first)
+            session = PuzzleSession(first)
+            self.assertIsNone(first.rating)
+            self.assertEqual(session.exercise_moves, ())
+            self.assertIs(session.submit(move("b1c3")).verdict, Verdict.UNCHECKED)
+            self.assertTrue(session.submit(move("g1f3")).alternative)
+            key = PuzzleKey.personal(first.exercise_id, first.revision)
+            db.record_puzzle_attempt(key.pack_id, key.puzzle_id, solved=True, mistakes=0, hints_used=0, duration_ms=10)
+            second = db.save_personal_exercise(replace(exercise, lines=exercise.lines[:1]))
+            self.assertEqual(second.revision, 2)
+            db.delete_game(game_id)
+            backup = db.backup(path.with_suffix(".backup"))
+            db.restore(backup)
+            entries = db.personal_exercises(include_history=True)
+            self.assertEqual({entry.exercise for entry in entries}, {first, second})
+            self.assertTrue(db.puzzle_progress(key.pack_id, key.puzzle_id).solved)
+            self.assertIsNone(db.puzzle_progress(key.pack_id, second.puzzle_id))
+
     def test_complete_report_roundtrips_and_invalid_backup_preserves_live_report(self):
         path = self.log.with_suffix(".sqlite3")
         moves = (move("e2e4"), move("e7e5"))
