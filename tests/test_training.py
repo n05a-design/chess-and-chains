@@ -15,6 +15,7 @@ from chess_and_chains.puzzles.training import (
     DEMO_MATE_CHAIN,
     MAX_TRAINING_CHECKPOINT_BYTES,
     PuzzleKey,
+    PuzzleSource,
     QueueMode,
     ReviewSchedule,
     TrainingAttempt,
@@ -42,6 +43,32 @@ def attempt(
     return TrainingAttempt(
         str(index), key, NOW + timedelta(days=offset), status, mistakes, hints, milliseconds,
     )
+
+
+class PuzzleIdentityTests(unittest.TestCase):
+    def test_personal_revisions_and_catalog_keys_keep_independent_progress(self):
+        candidate_id = "a" * 64
+        first = PuzzleKey.personal(candidate_id, 1)
+        second = PuzzleKey.personal(candidate_id, 2)
+        catalog = PuzzleKey("study", first.puzzle_id)
+
+        self.assertIs(first.source, PuzzleSource.PERSONAL)
+        self.assertIs(catalog.source, PuzzleSource.CATALOG)
+        self.assertEqual(first.personal_revision, (candidate_id, 1))
+        self.assertIsNone(catalog.personal_revision)
+        self.assertEqual(PuzzleKey(first.pack_id, first.puzzle_id), first)
+        progress = summarize_attempts((
+            attempt(1, key=first),
+            attempt(2, key=second, hints=1),
+            attempt(3, key=catalog, status=AttemptStatus.REVEALED),
+        ))
+        self.assertEqual([progress[key].clean_solves for key in (first, second, catalog)], [1, 0, 0])
+        self.assertEqual([progress[key].solved for key in (first, second, catalog)], [1, 1, 0])
+
+    def test_invalid_personal_identities_cannot_be_loaded(self):
+        for candidate_id, revision in (("unknown", 1), ("a" * 64, 0), ("a" * 64, True)):
+            with self.subTest(candidate_id=candidate_id, revision=revision), self.assertRaises(ValueError):
+                PuzzleKey.personal(candidate_id, revision)
 
 
 class AttemptProjectionTests(unittest.TestCase):

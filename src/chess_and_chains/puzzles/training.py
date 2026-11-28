@@ -10,6 +10,7 @@ from datetime import datetime, timedelta, timezone
 from enum import StrEnum
 from hashlib import sha256
 import json
+import re
 from time import monotonic
 from uuid import UUID, uuid4
 
@@ -26,16 +27,48 @@ def _utc(value: datetime) -> datetime:
     return value.astimezone(timezone.utc)
 
 
+class PuzzleSource(StrEnum):
+    CATALOG = "catalog"
+    PERSONAL = "personal"
+
+
+# Installed pack IDs cannot contain a colon. Existing attempt and checkpoint
+# storage can therefore distinguish personal revisions without rewriting pack IDs.
+_PERSONAL_NAMESPACE = "personal:local"
+_PERSONAL_ID = re.compile(r"[0-9a-f]{64}@[1-9][0-9]{0,8}")
+
+
 @dataclass(frozen=True, slots=True, order=True)
 class PuzzleKey:
-    """Identify an installed puzzle across packs sharing the same puzzle IDs."""
+    """Identify one trainable task, including the revision of a personal exercise."""
 
     pack_id: str
     puzzle_id: str
 
     def __post_init__(self) -> None:
-        if not self.pack_id or not self.puzzle_id:
-            raise ValueError("A puzzle key requires both pack and puzzle IDs.")
+        if not isinstance(self.pack_id, str) or not isinstance(self.puzzle_id, str) or not (
+            self.pack_id and self.puzzle_id
+        ):
+            raise ValueError("A puzzle key requires both namespace and puzzle IDs.")
+        if self.source is PuzzleSource.PERSONAL and not _PERSONAL_ID.fullmatch(self.puzzle_id):
+            raise ValueError("Invalid personal puzzle identity.")
+
+    @property
+    def source(self) -> PuzzleSource:
+        return PuzzleSource.PERSONAL if self.pack_id == _PERSONAL_NAMESPACE else PuzzleSource.CATALOG
+
+    @classmethod
+    def personal(cls, candidate_id: str, revision: int) -> PuzzleKey:
+        if type(revision) is not int:
+            raise ValueError("A personal puzzle requires an integer revision.")
+        return cls(_PERSONAL_NAMESPACE, f"{candidate_id}@{revision}")
+
+    @property
+    def personal_revision(self) -> tuple[str, int] | None:
+        if self.source is PuzzleSource.CATALOG:
+            return None
+        candidate_id, revision = self.puzzle_id.split("@", 1)
+        return candidate_id, int(revision)
 
 
 class AttemptStatus(StrEnum):

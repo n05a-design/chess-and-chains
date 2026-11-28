@@ -254,6 +254,19 @@ Beim Löschen einer Partie löscht die aktuelle Datenbank die abhängigen
 Analyseberichte, Tags und stellungsbezogenen Trainingskandidaten per Fremdschlüssel.
 Paketfortschritt und eigenständige Trainingsversuche bleiben erhalten.
 
+## Aufgabenidentität für Connected Learning
+
+`PuzzleKey` verwendet für Katalogaufgaben weiterhin Paket-ID und
+Puzzle-ID. Für persönliche Rätsel ist `personal:local` die reservierte
+Kennung. Installierbare Paket-IDs schließen Doppelpunkte aus. Die
+persönliche Aufgabe verwendet die Kandidaten-ID mit ihrer positiven
+Revision im Format `<Kandidaten-ID>@<Revision>`.
+
+Eine neue persönliche Revision erhält einen eigenen Fortschritt. Frühere
+Versuche und gespeicherte Katalogschlüssel behalten ihre Identität.
+`PuzzleKey.source` und `personal_revision` liefern die Quelle und
+gegebenenfalls die Kandidaten-ID mit Revisionsnummer.
+
 ## Analyseberichte und Mattkette
 
 SQLite v5 speichert vollständige Bibliotheksanalysen in `analysis_reports`.
