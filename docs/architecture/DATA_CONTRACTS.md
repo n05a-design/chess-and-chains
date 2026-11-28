@@ -267,6 +267,16 @@ Versuche und gespeicherte Katalogschlüssel behalten ihre Identität.
 `PuzzleKey.source` und `personal_revision` liefern die Quelle und
 gegebenenfalls die Kandidaten-ID mit Revisionsnummer.
 
+Für persönliche Mattübungen bietet
+`AnalysisTrainingCandidate.prove_mate()` einen Schachregelbeweis auf der
+eingebetteten Zuggeschichte. Matt in einem Zug prüft sämtliche legalen
+Erstzüge. Mehrzügige Beweise berücksichtigen alle legalen Verteidigungen
+sowie deren Remisansprüche. Die Suche gibt die kürzeste nachgewiesene
+Mattdistanz und für jeden gleichwertigen Erstzug eine der längsten
+Verteidigungsvarianten zurück. Der Standard untersucht höchstens zwei
+Angreiferzüge und 10.000 besuchte Stellungen. Ein abgebrochener oder
+ergebnisloser Beweis liefert keine bewertbare Lösung.
+
 ## Analyseberichte und Mattkette
 
 SQLite v5 speichert vollständige Bibliotheksanalysen in `analysis_reports`.

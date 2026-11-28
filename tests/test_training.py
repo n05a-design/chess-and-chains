@@ -7,7 +7,8 @@ from datetime import datetime, timedelta, timezone
 import json
 import unittest
 
-from chess_and_chains.chess import INITIAL_FEN, Move
+from chess_and_chains.chess import Color, GameStatus, INITIAL_FEN, ChessGame, Move, parse_fen
+from chess_and_chains.puzzles.mate_proof import prove_forced_mate
 from chess_and_chains.puzzles.pack import load_demo_pack
 from chess_and_chains.puzzles.training import (
     AttemptStatus,
@@ -69,6 +70,39 @@ class PuzzleIdentityTests(unittest.TestCase):
         for candidate_id, revision in (("unknown", 1), ("a" * 64, 0), ("a" * 64, True)):
             with self.subTest(candidate_id=candidate_id, revision=revision), self.assertRaises(ValueError):
                 PuzzleKey.personal(candidate_id, revision)
+
+
+class PersonalMateProofTests(unittest.TestCase):
+    def test_finds_all_mates_in_one_for_the_correct_side(self):
+        start = parse_fen("7k/8/6K1/8/5Q2/8/8/8 w - - 0 1")
+        proof = prove_forced_mate(start, max_moves=1)
+        self.assertIs(proof.attacker, Color.WHITE)
+        self.assertEqual(proof.mate_in, 1)
+        self.assertEqual({line[0].to_uci() for line in proof.lines}, {"f4b8", "f4f8"})
+        initial = parse_fen(INITIAL_FEN)
+        fools_mate = prove_forced_mate(
+            initial, tuple(Move.from_uci(move) for move in ("f2f3", "e7e5", "g2g4")), max_moves=1,
+        )
+        self.assertIs(fools_mate.attacker, Color.BLACK)
+        self.assertEqual(fools_mate.lines, ((Move.from_uci("d8h4"),),))
+
+    def test_forced_mates_require_a_completed_search(self):
+        start = parse_fen("7k/8/5K2/8/8/Q7/8/8 w - - 0 1")
+        self.assertIsNone(prove_forced_mate(start, max_moves=1))
+        self.assertIsNone(prove_forced_mate(start, node_budget=100))
+        proof = prove_forced_mate(start)
+        self.assertEqual(proof.mate_in, 2)
+        self.assertEqual(len(proof.lines), 6)
+        self.assertLessEqual(proof.positions_checked, 10_000)
+        for line in proof.lines:
+            game = ChessGame(start)
+            for move in line:
+                game.play(move)
+            self.assertIs(game.outcome().status, GameStatus.CHECKMATE)
+
+    def test_defenders_can_prevent_a_proof_by_claiming_draw(self):
+        start = parse_fen("7k/8/5K2/8/8/Q7/8/8 w - - 98 70")
+        self.assertIsNone(prove_forced_mate(start))
 
 
 class AttemptProjectionTests(unittest.TestCase):

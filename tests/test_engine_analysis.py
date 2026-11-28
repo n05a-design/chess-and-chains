@@ -259,6 +259,7 @@ class AnalysisServiceTests(unittest.TestCase):
             self.assertEqual(db.analysis_reports(), ())
             item, = db.analysis_training_candidates()
             self.assertEqual(item, candidate)
+            self.assertIsNone(item.prove_mate(max_moves=1))
             self.assertEqual((item.status.value, item.fen, item.played_move), ("legal-position", INITIAL_FEN, move("e2e4")))
             backup = db.backup(path.with_suffix(".backup"))
             db.restore(backup)

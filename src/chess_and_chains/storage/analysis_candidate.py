@@ -12,6 +12,7 @@ import json
 from ..chess import ChessGame, Move, parse_fen, to_fen
 from ..engines.analysis import AnalysisProgress, AnalysisResult, MAX_PLIES, critical_moments
 from ..engines.analysis_report import decode_position, encode_position
+from ..puzzles.mate_proof import MateProof, prove_forced_mate
 
 CANDIDATE_SCHEMA = 1
 MAX_CANDIDATE_BYTES = 256 * 1024
@@ -54,6 +55,13 @@ class AnalysisTrainingCandidate:
             self.played_move.to_uci(), best.to_uci() if best else None, sorted(variations),
         ]
         return hashlib.sha256(json.dumps(identity, separators=(",", ":")).encode("ascii")).hexdigest()
+
+    def prove_mate(self, *, max_moves: int = 2, node_budget: int = 10_000) -> MateProof | None:
+        """Verify the playable position using its saved rule history."""
+        return prove_forced_mate(
+            parse_fen(self.result.initial_fen), self.result.history,
+            max_moves=max_moves, node_budget=node_budget,
+        )
 
     def encode(self) -> str:
         data = {
