@@ -161,6 +161,33 @@ class AttemptProjectionTests(unittest.TestCase):
         self.assertEqual(summarize_attempts((shaky, clean))[BACK_RANK].clean_streak, 1)
 
 
+class LearningStatisticsTests(unittest.TestCase):
+    def test_first_repeat_and_multitheme_history_keep_distinct_denominators(self):
+        from chess_and_chains.application.learning_analytics import learning_history, learning_statistics, weakness_profile
+
+        first = replace(attempt(1, mistakes=1, hints=1), themes=("fork", "fork", "mate"))
+        repeat = replace(attempt(2, offset=1, milliseconds=100), themes=("fork",))
+        skipped = replace(attempt(3, status=AttemptStatus.SKIPPED), themes=("mate",))
+        report = learning_statistics((first, repeat, skipped, first))
+        self.assertEqual((report.overall.graded, report.overall.tasks, report.overall.skipped), (2, 1, 1))
+        self.assertEqual((report.overall.first_clean_rate, report.overall.repeat_clean_rate), (0, 1))
+        self.assertEqual([theme.performance.graded for theme in report.themes], [2, 1])
+        self.assertIsNone(report.overall.median_solve_ms)
+        self.assertTrue(all(item.priority == "insufficient-data" for item in weakness_profile(report)))
+        points = learning_history((first, repeat), start=NOW - timedelta(days=1), end=NOW + timedelta(days=2))
+        self.assertIsNone(points[0].performance.solve_rate)
+        self.assertEqual(points[2].performance.repeat_clean_rate, 1)
+
+    def test_review_at_exact_boundary_and_absent_sources(self):
+        from chess_and_chains.application.learning_analytics import review_summary
+
+        history = (attempt(1, offset=-1), attempt(2, key=SCHOLAR, offset=-2))
+        summary = review_summary(history, now=NOW, available={BACK_RANK})
+        self.assertEqual(summary.now, (BACK_RANK,))
+        self.assertEqual(summary.overdue, ())
+        self.assertEqual(summary.unavailable, (SCHOLAR,))
+
+
 class TrainingQueueTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

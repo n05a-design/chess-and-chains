@@ -91,12 +91,20 @@ class TrainingAttempt:
     mistakes: int = 0
     hints_used: int = 0
     duration_ms: int | None = None
+    themes: tuple[str, ...] | None = None
+    rating: int | None = None
 
     def __post_init__(self) -> None:
         if not self.attempt_id or min(self.mistakes, self.hints_used) < 0:
             raise ValueError("Invalid attempt identity or counters.")
         if self.duration_ms is not None and self.duration_ms < 0:
             raise ValueError("Attempt duration must be non-negative.")
+        if self.themes is not None and (
+            len(self.themes) > 128 or any(not isinstance(theme, str) or not 1 <= len(theme) <= 128 for theme in self.themes)
+        ):
+            raise ValueError("Invalid historical themes.")
+        if self.rating is not None and (type(self.rating) is not int or self.rating < 0):
+            raise ValueError("Invalid historical rating.")
         object.__setattr__(self, "recorded_at", _utc(self.recorded_at))
 
     @property
@@ -128,6 +136,9 @@ class ReviewSchedule:
 
     clean_intervals: tuple[int, ...] = (1, 3, 7, 14, 30)
     retry_delay: timedelta = timedelta(minutes=15)
+
+    POLICY_ID = "clean-streak"
+    POLICY_VERSION = 1
 
     def __post_init__(self) -> None:
         intervals = self.clean_intervals
@@ -429,6 +440,7 @@ def _attempt_record(attempt: TrainingAttempt) -> dict[str, object]:
         "mistakes": attempt.mistakes,
         "hints_used": attempt.hints_used,
         "duration_ms": attempt.duration_ms,
+        **({"themes": attempt.themes, "rating": attempt.rating} if attempt.themes is not None else {}),
     }
 
 
@@ -441,6 +453,8 @@ def _read_attempt(record: dict[str, object]) -> TrainingAttempt:
         AttemptStatus(record["status"]),
         _checkpoint_integer(record["mistakes"]), _checkpoint_integer(record["hints_used"]),
         _checkpoint_integer(duration) if duration is not None else None,
+        tuple(_checkpoint_text(theme) for theme in record["themes"]) if "themes" in record else None,
+        _checkpoint_integer(record["rating"]) if record.get("rating") is not None else None,
     )
 
 
@@ -677,8 +691,12 @@ class TrainingSession:
             raise ValueError("An unfinished puzzle requires a disposition.")
         if _utc(at) < started.recorded_at:
             raise ValueError("An attempt cannot finish before it started.")
+        duration = current.duration_ms
+        if duration is None and self._elapsed is not None:
+            duration = int(self._elapsed() * 1000)
         attempt = TrainingAttempt(
-            started.attempt_id, started.key, at, status, current.mistakes, current.hints_used, current.duration_ms,
+            started.attempt_id, started.key, at,
+            status, current.mistakes, current.hints_used, duration, current.puzzle.themes, current.puzzle.rating,
         )
         self._attempts.append(attempt)
         self._current = None

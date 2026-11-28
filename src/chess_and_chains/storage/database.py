@@ -16,6 +16,7 @@ Safety rules
 
 from __future__ import annotations
 
+import json
 import sqlite3
 import tempfile
 import unicodedata
@@ -174,6 +175,22 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             completed_utc TEXT NOT NULL,
             passed INTEGER NOT NULL CHECK (passed IN (0, 1))
         );
+    """),
+    (11, """
+        ALTER TABLE puzzle_attempts ADD COLUMN status TEXT CHECK (
+            status IN ('solved', 'revealed', 'skipped', 'abandoned', 'interrupted', 'unsolved')
+        );
+        ALTER TABLE puzzle_attempts ADD COLUMN themes TEXT CHECK (length(themes) <= 16384);
+        ALTER TABLE puzzle_attempts ADD COLUMN rating INTEGER CHECK (rating >= 0);
+        DROP VIEW puzzle_progress;
+        CREATE VIEW puzzle_progress AS
+            SELECT pack_id, puzzle_id, COUNT(*) AS attempts, MAX(solved) AS solved,
+                   SUM(CASE WHEN solved = 1 AND mistakes = 0 AND hints_used = 0 THEN 1 ELSE 0 END) AS clean_solves,
+                   MIN(CASE WHEN solved = 1 THEN duration_ms END) AS best_duration_ms,
+                   MAX(attempted_utc) AS last_attempt_utc
+            FROM puzzle_attempts
+            WHERE status IS NULL OR status IN ('solved', 'revealed', 'unsolved')
+            GROUP BY pack_id, puzzle_id;
     """),
 )
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -473,6 +490,7 @@ class Database:
                         for candidate in staged_db.training_candidates():
                             staged_db._validate_training_candidate(candidate)
                         staged_db.training_chains()
+                        staged_db.training_attempts()
                         for (chain_id,) in staged.execute("SELECT chain_id FROM training_checkpoints"):
                             saved = staged_db.load_training_checkpoint(chain_id)
                             if saved is None:
@@ -481,8 +499,7 @@ class Database:
                             try:
                                 staged_db._validate_training_checkpoint(checkpoint)
                                 for attempt in checkpoint.attempts:
-                                    if attempt.counted:
-                                        staged_db._verify_chain_attempt(attempt)
+                                    staged_db._verify_chain_attempt(attempt)
                             except ValueError as error:
                                 raise StorageError(f"Invalid saved training chain: {error}") from error
                         for report in staged_db.analysis_reports():
@@ -1080,11 +1097,50 @@ class Database:
 
     def _verify_chain_attempt(self, attempt: TrainingAttempt) -> None:
         row = self._conn.execute(
-            "SELECT pack_id, puzzle_id, attempted_utc, solved, mistakes, hints_used, duration_ms "
+            "SELECT pack_id, puzzle_id, attempted_utc, solved, mistakes, hints_used, duration_ms, status, themes, rating "
             "FROM puzzle_attempts WHERE attempt_uid = ?", (attempt.attempt_id,),
         ).fetchone()
-        if row != self._chain_attempt_values(attempt):
+        if row is None and not attempt.counted and attempt.themes is None:
+            return  # Historical checkpoints did not persist ungraded attempts.
+        themes = json.dumps(attempt.themes, separators=(",", ":")) if attempt.themes is not None else None
+        if (row is None or row[:7] != self._chain_attempt_values(attempt)
+                or (row[7] is not None and row[7:] != (attempt.status.value, themes, attempt.rating))
+                or (row[7] is None and (not attempt.counted or attempt.themes is not None))):
             raise StorageError("Training attempt differs from its checkpoint.")
+
+    def record_training_attempt(self, attempt: TrainingAttempt) -> None:
+        if attempt.status is AttemptStatus.STARTED:
+            raise ValueError("A running attempt belongs in a checkpoint.")
+        themes = json.dumps(attempt.themes, separators=(",", ":")) if attempt.themes is not None else None
+        result = self._conn.execute(
+            "INSERT INTO puzzle_attempts(pack_id, puzzle_id, attempted_utc, solved, mistakes, hints_used, "
+            "duration_ms, attempt_uid, status, themes, rating) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+            "ON CONFLICT(attempt_uid) DO NOTHING",
+            (*self._chain_attempt_values(attempt), attempt.attempt_id, attempt.status, themes, attempt.rating),
+        )
+        if not result.rowcount:
+            self._verify_chain_attempt(attempt)
+
+    def training_attempts(self, pack_id: str | None = None) -> tuple[TrainingAttempt, ...]:
+        result = []
+        rows = self._conn.execute(
+            "SELECT id, pack_id, puzzle_id, attempted_utc, solved, mistakes, hints_used, duration_ms, "
+            "attempt_uid, status, themes, rating FROM puzzle_attempts WHERE (? IS NULL OR pack_id = ?) ORDER BY id",
+            (pack_id, pack_id),
+        )
+        try:
+            for row in rows:
+                attempt = TrainingAttempt.from_legacy(*row[:8])
+                uid, status, themes, rating = row[8:]
+                if status is not None:
+                    attempt = replace(attempt, attempt_id=uid, status=AttemptStatus(status),
+                                      themes=tuple(json.loads(themes)) if themes is not None else None, rating=rating)
+                    if attempt.status is AttemptStatus.STARTED or (attempt.status is AttemptStatus.SOLVED) != bool(row[4]):
+                        raise ValueError("Inconsistent persisted attempt status.")
+                result.append(attempt)
+        except (ValueError, OverflowError, TypeError) as error:
+            raise StorageError(f"Invalid training history: {error}") from error
+        return tuple(result)
 
     def save_training_checkpoint(
         self, checkpoint: TrainingCheckpoint, *, expected_revision: int, hint_stage: int,
@@ -1108,15 +1164,7 @@ class Database:
                 (checkpoint.chain_id, revision, hint_stage, payload),
             )
             for attempt in checkpoint.attempts:
-                if attempt.counted:
-                    result = self._conn.execute(
-                        "INSERT INTO puzzle_attempts(pack_id, puzzle_id, attempted_utc, solved, mistakes, hints_used, "
-                        "duration_ms, attempt_uid) VALUES (?, ?, ?, ?, ?, ?, ?, ?) "
-                        "ON CONFLICT(attempt_uid) DO NOTHING",
-                        (*self._chain_attempt_values(attempt), attempt.attempt_id),
-                    )
-                    if not result.rowcount:
-                        self._verify_chain_attempt(attempt)
+                self.record_training_attempt(attempt)
             if len(checkpoint.attempts) == len(chain.tasks):
                 passed = all(
                     attempt.clean if chain.completion.value == "clean" else attempt.status is AttemptStatus.SOLVED
@@ -1192,20 +1240,14 @@ class Database:
         """Project due reviews from the attempts of the selected pack."""
         if now.utcoffset() is None:
             raise ValueError("Review time must include a timezone.")
-        rows = self._conn.execute(
-            "SELECT id, pack_id, puzzle_id, attempted_utc, solved, mistakes, hints_used, duration_ms "
-            "FROM puzzle_attempts WHERE pack_id = ? ORDER BY id", (pack_id,),
-        )
-        try:
-            progress = summarize_attempts(TrainingAttempt.from_legacy(*row) for row in rows)
-        except (ValueError, OverflowError, TypeError) as error:
-            raise StorageError(f"Invalid training history for {pack_id}: {error}") from error
+        progress = summarize_attempts(self.training_attempts(pack_id))
         return {key.puzzle_id for key, item in progress.items() if item.due_at <= now}
 
     def latest_puzzle_attempt(self, pack_id: str, puzzle_id: str) -> PuzzleAttempt | None:
         row = self._conn.execute(
             "SELECT solved, mistakes, hints_used, duration_ms FROM puzzle_attempts"
-            " WHERE pack_id = ? AND puzzle_id = ? ORDER BY id DESC LIMIT 1", (pack_id, puzzle_id),
+            " WHERE pack_id = ? AND puzzle_id = ? AND (status IS NULL OR status IN ('solved','revealed','unsolved'))"
+            " ORDER BY id DESC LIMIT 1", (pack_id, puzzle_id),
         ).fetchone()
         return PuzzleAttempt(bool(row[0]), row[1], row[2], row[3]) if row is not None else None
 
