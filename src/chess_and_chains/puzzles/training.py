@@ -14,7 +14,7 @@ import re
 from time import monotonic
 from uuid import UUID, uuid4
 
-from ..chess import Move, parse_fen, to_fen
+from ..chess import Color, GameState, Move, parse_fen, to_fen
 from .importer import MAX_SOLUTION_PLIES
 from .model import Puzzle, ValidationStatus
 from .pack import DEMO_PACK_ID, PuzzlePack
@@ -564,6 +564,22 @@ class TrainingChain:
         return sha256(json.dumps(signature).encode()).hexdigest()
 
 
+@dataclass(frozen=True, slots=True)
+class TrainingSessionView:
+    session_id: str
+    task: PuzzleKey | None
+    position: GameState | None
+    color: Color | None
+    legal_moves: tuple[Move, ...]
+    index: int
+    total: int
+    hints: int
+    mistakes: int
+    elapsed_ms: int
+    exhausted: bool
+    passed: bool
+
+
 class TrainingSession:
     """Run a bounded queue using the existing PuzzleSession rules.
 
@@ -591,6 +607,19 @@ class TrainingSession:
     @property
     def current(self) -> PuzzleSession | None:
         return self._current
+
+    def view(self) -> TrainingSessionView:
+        current = self._current
+        elapsed = current.duration_ms if current is not None else None
+        if elapsed is None and self._elapsed is not None:
+            elapsed = int(self._elapsed() * 1000)
+        return TrainingSessionView(
+            self._session_id, self._started_attempt.key if self._started_attempt else None,
+            current.state if current is not None else None, current.player_color if current is not None else None,
+            current.legal_moves() if current is not None else (), len(self._attempts), len(self.tasks),
+            current.hints_used if current is not None else 0, current.mistakes if current is not None else 0,
+            elapsed or 0, self.exhausted, self.passed,
+        )
 
     def checkpoint(self) -> TrainingCheckpoint:
         if self._chain_id is None or self._signature is None:

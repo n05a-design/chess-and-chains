@@ -43,6 +43,8 @@ from glide_shell.custom_controls import (
 )
 
 from .. import DISPLAY_VERSION
+from ..application.learning import TrainingCatalog, adaptive_queue
+from ..application.learning_analytics import learning_statistics, review_summary, weakness_profile
 from ..chess import (
     CapturedMaterial,
     ChessError,
@@ -56,7 +58,7 @@ from ..chess import (
     to_fen,
     to_san,
 )
-from ..engines.analysis import AnalysisMode, AnalysisProgress, AnalysisRequest, AnalysisResult, AnalysisService
+from ..engines.analysis import AnalysisJob, AnalysisMode, AnalysisProgress, AnalysisRequest, AnalysisResult, AnalysisService
 from ..engines.bot import EngineConfig, EngineConfigError, MoveProvider, UCIBot, resolve_engine_config
 from ..engines.registry import EngineAvailability, EngineProfile, EngineRegistry
 from ..engines.presets import BotPreset, load_presets
@@ -67,7 +69,12 @@ from ..game.session import EngineChange, GameSessionSnapshot, SessionLifecycle, 
 from ..i18n import Translator
 from ..puzzles import DEMO_PACK_ID, PackError, PackLibrary, Puzzle, PuzzlePack, PuzzleSession, Verdict, load_demo_pack
 from ..puzzles.catalog import IndexedPuzzlePack, PuzzleSelection
-from ..puzzles.training import DEMO_MATE_CHAIN, TrainingSession, demo_chain_catalog
+from ..puzzles.personal import ExerciseGoal, PersonalExercise
+from ..puzzles.training import (
+    AttemptStatus, ChainKind, DEMO_MATE_CHAIN, PuzzleKey, TrainingAttempt, TrainingChain, TrainingSession,
+    demo_chain_catalog,
+)
+from ..storage.analysis_candidate import AnalysisTrainingCandidate
 from ..storage.backup_bundle import open_profile
 from ..storage import Database, DataLayout, SavedGame, SessionConflict, Settings, SettingsError, StorageError, load_settings, save_settings
 from .analysis_dialog import AnalysisDialog
@@ -334,6 +341,8 @@ class ChessApp:
             self.engine_registry = EngineRegistry()
             engine_warning = str(error)
         self._analysis: tuple[str, AnalysisService] | None = None
+        self._exercise_job: AnalysisJob | None = None
+        self._exercise_generation = 0
         self.controller = GameController()
         self._unsubscribe_view = self.controller.subscribe(self._on_view)
         self._session_game = self.game
@@ -677,6 +686,7 @@ class ChessApp:
                 (t("button.library"), self._open_library, "", "open_library"),
                 (t("analysis.training_positions"), self._open_training_positions, "", "open_training_positions"),
                 (t("training.chain.demo_mate.name"), self._open_mate_chain, "", "open_mate_chain"),
+                (t("learning.menu"), self._open_connected_learning, "", "open_connected_learning"),
                 (t("position.button"), self._open_position, "", "open_position"),
                 (t("analysis.position"), self._analyse_position, "", "analyse_position"),
                 (t("analysis.archive"), self._open_analysis_reports, "", "analysis_reports"),
@@ -3334,6 +3344,7 @@ class ChessApp:
         try:
             self._chain_revision = self.db.save_training_checkpoint(
                 self._chain.checkpoint(), expected_revision=self._chain_revision, hint_stage=self._puzzle_hint_stage,
+                catalog={task.key: task for task in self._chain.tasks},
             )
         except (StorageError, sqlite3.Error, ValueError) as error:
             message = self.t("training.chain.error", error=error)
@@ -3457,6 +3468,8 @@ class ChessApp:
         self._start_puzzle(0)
 
     def _start_puzzle(self, index: int) -> None:
+        self._puzzle_attempt_id = str(uuid4())
+        self._puzzle_attempt_finished_at = None
         self._puzzle_recorded = False
         self._puzzle_hint_stage = 0
         self.puzzle_feedback_text.set("")
@@ -3531,7 +3544,11 @@ class ChessApp:
         self.puzzle_history_label.grid_remove()
         if self.puzzle is None:
             return
-        pack_id, puzzle_id = self.pack.manifest.pack_id, self.puzzle.puzzle.puzzle_id
+        if self._chain is not None:
+            key = self._chain.tasks[self.puzzle_index].key
+            pack_id, puzzle_id = key.pack_id, key.puzzle_id
+        else:
+            pack_id, puzzle_id = self.pack.manifest.pack_id, self.puzzle.puzzle.puzzle_id
         try:
             progress = self.db.puzzle_progress(pack_id, puzzle_id)
             last = self.db.latest_puzzle_attempt(pack_id, puzzle_id)
@@ -3569,6 +3586,8 @@ class ChessApp:
             self._record_puzzle()
         elif feedback.verdict is Verdict.WRONG:
             self.puzzle_feedback_text.set(self.t("puzzle.wrong"))
+        elif feedback.verdict is Verdict.UNCHECKED:
+            self.puzzle_feedback_text.set(self.t("learning.unchecked"))
         else:
             self.puzzle_feedback_text.set(self.t("puzzle.illegal"))
         if self._chain is not None and feedback.verdict in {Verdict.CORRECT, Verdict.WRONG}:
@@ -3602,7 +3621,7 @@ class ChessApp:
             return
         state = session.state
         sans = []
-        for move in session.puzzle.solution[len(session.game.moves) - 1:]:
+        for move in session.remaining_solution:
             sans.append(to_san(state, move, session.game.rules))
             state = session.game.rules.apply(state, move)
         session.reveal()
@@ -3623,11 +3642,14 @@ class ChessApp:
                 self._update_puzzle_history()
             return
         try:
-            self.db.record_puzzle_attempt(
-                self.pack.manifest.pack_id, session.puzzle.puzzle_id, solved=session.solved,
-                mistakes=session.mistakes, hints_used=session.hints_used, duration_ms=session.duration_ms,
-            )
-        except sqlite3.Error:
+            if self._puzzle_attempt_finished_at is None:
+                self._puzzle_attempt_finished_at = datetime.now(timezone.utc)
+            self.db.record_training_attempt(TrainingAttempt(
+                self._puzzle_attempt_id, PuzzleKey(self.pack.manifest.pack_id, session.puzzle.puzzle_id),
+                self._puzzle_attempt_finished_at, AttemptStatus.SOLVED if session.solved else AttemptStatus.REVEALED,
+                session.mistakes, session.hints_used, session.duration_ms, session.puzzle.themes, session.puzzle.rating,
+            ))
+        except (StorageError, sqlite3.Error):
             self.puzzle_progress_text.set(self.t("puzzle.progress_unavailable"))
             return
         self._puzzle_recorded = True
@@ -3710,6 +3732,222 @@ class ChessApp:
             return self.t("analysis.failed", error=error)
         return self.t("analysis.position_saved")
 
+    def _open_connected_learning(self) -> None:
+        if self.db is None or self._pack_library is None:
+            self.interaction_text.set(self.t("save.unavailable"))
+            return
+        actions = (
+            ("learning.create", self._create_personal_exercise),
+            ("learning.collection", self._open_personal_collection),
+            ("learning.resume", self._choose_learning_chain),
+            ("learning.daily", partial(self._create_learning_chain, False)),
+            ("learning.review", partial(self._create_learning_chain, True)),
+            ("learning.statistics", self._show_learning_statistics),
+            ("learning.cancel_validation", self._cancel_exercise_validation),
+        )
+        selected = self._choose_item(self.t("learning.menu"), [self.t(key) for key, _ in actions],
+                                     self.t("learning.open"))
+        if selected is not None:
+            try:
+                actions[selected][1]()
+            except (StorageError, sqlite3.Error, ValueError, RuntimeError, OSError) as error:
+                self.interaction_text.set(self.t("learning.error", error=error))
+
+    def _cancel_exercise_validation(self) -> None:
+        self._exercise_generation += 1
+        if self._exercise_job is not None:
+            self._exercise_job.cancel()
+            self._exercise_job = None
+        self.interaction_text.set(self.t("learning.cancelled"))
+
+    def _create_personal_exercise(self) -> None:
+        candidates = self.db.analysis_training_candidates()
+        index = self._choose_item(
+            self.t("learning.create"),
+            [self.t("analysis.saved_position", game=item.source_game_id, ply=item.ply) for item in candidates],
+            self.t("learning.open"), empty=self.t("analysis.no_positions"), searchable=True,
+        )
+        if index is None:
+            return
+        goals = tuple(ExerciseGoal)
+        choice = self._choose_item(self.t("learning.create"), [self.t(f"learning.goal.{goal.value}") for goal in goals],
+                                   self.t("learning.validate"))
+        if choice is not None:
+            self._validate_personal_exercise(candidates[index], goals[choice])
+
+    def _validate_personal_exercise(self, candidate: AnalysisTrainingCandidate, goal: ExerciseGoal) -> None:
+        self._cancel_exercise_validation()
+        generation = self._exercise_generation
+        self.interaction_text.set(self.t("learning.validating"))
+        results: SimpleQueue[PersonalExercise | None | str] = SimpleQueue()
+        if goal is ExerciseGoal.MATE:
+            def prove() -> None:
+                try:
+                    results.put(candidate.mate_exercise())
+                except ValueError as error:
+                    results.put(str(error))
+            threading.Thread(target=prove, daemon=True, name="mate-exercise").start()
+        else:
+            config = self._configured_engine(self.settings)
+            service = AnalysisService(config, engine_id=config.session_reference(), engine_version=config.verified_version)
+            self._exercise_job = service.start(candidate.validation_request(str(uuid4())))
+
+        def poll() -> None:
+            if generation != self._exercise_generation:
+                return
+            try:
+                if goal is not ExerciseGoal.MATE:
+                    progress = self._exercise_job.progress()
+                    if progress.status.value == "running":
+                        self.scope.after(50, poll)
+                        return
+                    self._exercise_job = None
+                    exercise = candidate.engine_exercise(progress, goal)
+                else:
+                    try:
+                        exercise = results.get_nowait()
+                    except Empty:
+                        self.scope.after(50, poll)
+                        return
+                    if isinstance(exercise, str):
+                        raise ValueError(exercise)
+                    if exercise is None:
+                        self.interaction_text.set(self.t("learning.no_proof"))
+                        return
+                prompt = self.t("learning.confirm_save", count=len({line[0] for line in exercise.lines}),
+                                proof=self.t(f"learning.proof.{exercise.method.value}"))
+                if messagebox.askyesno(self.t("learning.collection"), prompt, parent=self.root, default=messagebox.NO):
+                    self.db.save_personal_exercise(exercise)
+                    self.interaction_text.set(self.t("learning.saved"))
+            except (StorageError, sqlite3.Error, ValueError) as error:
+                self.interaction_text.set(self.t("learning.error", error=error))
+
+        self.scope.after(50, poll)
+
+    def _open_personal_collection(self) -> None:
+        entries = tuple(entry for entry in self.db.personal_exercises(include_archived=True) if not entry.removed)
+        labels = [f"{'★ ' if entry.favorite else ''}{entry.title or self.t(f'learning.goal.{entry.exercise.goal.value}')} "
+                  f"· #{entry.exercise.source_game_id} · r{entry.exercise.revision} "
+                  f"· {', '.join(entry.exercise.themes)}"
+                  f"{' · ' + self.t('learning.archived') if entry.archived else ''}" for entry in entries]
+
+        def change(which: str, index: int | None) -> None:
+            if index is None:
+                return
+            entry = entries[index]
+            if which == "removed" and not messagebox.askyesno(
+                self.t("learning.collection"), self.t("learning.remove_confirm"), parent=self.root, default=messagebox.NO,
+            ):
+                return
+            values = dict(title=entry.title, note=entry.note, favorite=entry.favorite, archived=entry.archived)
+            values[which] = not values.get(which, False)
+            self.db.update_personal_exercise(entry.exercise.exercise_id, **values)
+            self.interaction_text.set(self.t("learning.saved"))
+
+        def revalidate(index: int | None) -> None:
+            if index is not None:
+                entry = entries[index]
+                candidate = next(item for item in self.db.analysis_training_candidates()
+                                 if item.candidate_id == entry.exercise.candidate_id)
+                self._validate_personal_exercise(candidate, entry.exercise.goal)
+
+        chosen = self._choose_item(self.t("learning.collection"), labels, self.t("learning.open"),
+                                   empty=self.t("learning.empty"), searchable=True, actions=(
+                                       (self.t("learning.favorite"), partial(change, "favorite"), True),
+                                       (self.t("learning.archive"), partial(change, "archived"), True),
+                                       (self.t("learning.remove"), partial(change, "removed"), True),
+                                       (self.t("learning.validate"), revalidate, True),
+                                   ))
+        if chosen is None or entries[chosen].archived:
+            return
+        exercise = entries[chosen].exercise
+        key = PuzzleKey.personal(exercise.exercise_id, exercise.revision)
+        chain = TrainingChain(f"personal:{exercise.puzzle_id}", self.t("learning.collection"),
+                              self.t(f"learning.goal.{exercise.goal.value}"), (key,), kind=ChainKind.PERSONAL)
+        resolver = TrainingCatalog(self.db, self._pack_library)
+        self.db.save_training_chain(chain, resolver.resolve(chain.tasks))
+        self._activate_learning_chain(chain)
+
+    def _choose_learning_chain(self) -> None:
+        chains = self.db.training_chains()
+        selected = self._choose_item(self.t("learning.resume"), [chain.name_key for chain in chains],
+                                     self.t("learning.open"), empty=self.t("learning.empty"))
+        if selected is not None:
+            self._activate_learning_chain(chains[selected])
+
+    def _create_learning_chain(self, reviews: bool) -> None:
+        resolver = TrainingCatalog(self.db, self._pack_library)
+        theme_index = self.puzzle_theme_filter.current()
+        theme = self._puzzle_themes[theme_index - 1] if theme_index > 0 else None
+        rating_index = self.puzzle_rating_filter.current()
+        minimum, maximum = PUZZLE_RATING_RANGES[rating_index - 1] if rating_index > 0 else (0, None)
+        now = datetime.now(timezone.utc)
+        pack_id = self.pack.manifest.pack_id
+        queue = adaptive_queue(resolver, as_of=now, pack_ids=(pack_id,), theme=theme,
+                               minimum_rating=minimum, maximum_rating=maximum, review_only=reviews)
+        if not queue.items:
+            self.interaction_text.set(self.t("learning.empty"))
+            return
+        label = self.t("learning.review" if reviews else "learning.daily")
+        chain = TrainingChain(
+            str(uuid4()), f"{label} · {now.astimezone():%Y-%m-%d %H:%M}", label,
+            tuple(item.key for item in queue.items), (theme,) if theme else (),
+            kind=ChainKind.REVIEW if reviews else ChainKind.MIXED,
+            selected_at=queue.as_of, seed=queue.seed, reasons=tuple(item.reason for item in queue.items),
+        )
+        self.db.save_training_chain(chain, resolver.resolve(chain.tasks))
+        self._activate_learning_chain(chain)
+
+    def _activate_learning_chain(self, chain: TrainingChain) -> None:
+        if self._pack_loading or (self._chain is not None and not self._save_mate_chain()):
+            return
+        resolver = TrainingCatalog(self.db, self._pack_library)
+        tasks = resolver.resolve(chain.tasks)
+        saved = self.db.load_training_checkpoint(chain.chain_id)
+        completed = self.db.completed_training_chains()
+        if saved is None:
+            run = chain.open(tasks, completed_chains=completed)
+            revision, hint_stage = 0, 0
+        else:
+            checkpoint, revision, hint_stage = saved
+            run = chain.resume(tasks, checkpoint, completed_chains=completed)
+            if run.exhausted:
+                if not messagebox.askyesno(chain.name_key, self.t("training.chain.restart"),
+                                           parent=self.root, default=messagebox.NO):
+                    return
+                run = chain.open(tasks, completed_chains=completed)
+                hint_stage = 0
+        if run.current is None:
+            run.start_next(datetime.now(timezone.utc))
+            hint_stage = 0
+        revision = self.db.save_training_checkpoint(run.checkpoint(), expected_revision=revision,
+                                                    hint_stage=hint_stage, catalog=tasks)
+        self._chain = run
+        self._chain_revision = revision
+        self._puzzle_selection = tuple(task.puzzle for task in run.tasks)
+        self.puzzle = run.current
+        self.puzzle_index = len(run.attempts)
+        self._puzzle_hint_stage = hint_stage
+        self._puzzle_recorded = False
+        self.puzzle_feedback_text.set(chain.goal_key)
+        self.board.set_orientation("white" if self.puzzle.player_color is Color.WHITE else "black")
+        self.tab_rail.set_active("puzzles")
+        self._set_chain_filters()
+        self._update_puzzle_history()
+        self._refresh()
+
+    def _show_learning_statistics(self) -> None:
+        history = self.db.training_attempts()
+        report = learning_statistics(history)
+        review = review_summary(history, now=datetime.now().astimezone())
+        data = report.overall
+        labels = [self.t("learning.stats_line", tasks=data.tasks, clean=data.clean, graded=data.graded,
+                         due=len(review.now), unknown=report.unknown_theme_history)]
+        for item in weakness_profile(report):
+            labels.append(self.t("learning.theme_line", theme=self.t.puzzle_theme_label(item.theme), tasks=item.tasks,
+                                 priority=self.t(f"learning.priority.{item.priority}")))
+        self._choose_item(self.t("learning.statistics"), labels, self.t("learning.open"))
+
     def _open_training_positions(self) -> None:
         if self.db is None:
             return
@@ -3724,19 +3962,25 @@ class ChessApp:
             self.t("library.new_from_position"), empty=self.t("analysis.no_positions"), searchable=True,
         )
         if selected is not None:
-            self._play_from_position(positions[selected].fen)
+            item = positions[selected]
+            if self._play_from_position(item.fen) and isinstance(item, AnalysisTrainingCandidate):
+                try:
+                    self.db.update_candidate_practice(item.candidate_id)
+                except (StorageError, sqlite3.Error, ValueError) as error:
+                    self.interaction_text.set(self.t("learning.error", error=error))
 
-    def _play_from_position(self, fen: str) -> None:
+    def _play_from_position(self, fen: str) -> bool:
         if self._has_game_to_replace() and not messagebox.askyesno(
             self.t("position.play"), self.t("position.replace"), parent=self.root, default=messagebox.NO,
         ):
-            return
+            return False
         self._game_headers.clear()
         self._session_blocked = False
         self.mode_var.set("human-vs-human")
         if self.active_panel == "puzzles":
             self.tab_rail.set_active("play")
         self.controller.load_game(ChessGame(parse_fen(fen)))
+        return True
 
     def _open_saved_replay(self, saved: SavedGame) -> None:
         if saved.session_snapshot is not None:
@@ -3831,9 +4075,15 @@ class ChessApp:
         self.panel_text.set(self.t(key, index=self.puzzle_index + 1, count=len(self._puzzle_selection)))
         self.puzzle_title_text.set(self.t("puzzle.prompt", side=self._side(session.player_color)))
         theme_labels = [self.t.puzzle_theme_label(theme) for theme in session.puzzle.themes[:3]]
-        self.puzzle_meta_text.set(self.t("puzzle.meta", id=session.puzzle.puzzle_id, rating=session.puzzle.rating,
-                                         themes=", ".join(theme_labels)))
-        legal = session.legal_moves()
+        if isinstance(session.puzzle, PersonalExercise):
+            proof = self.t(f"learning.proof.{session.puzzle.method.value}")
+            goal = self.t(f"learning.goal.{session.puzzle.goal.value}")
+            self.puzzle_meta_text.set(self.t("learning.personal_meta", goal=goal, proof=proof))
+        else:
+            self.puzzle_meta_text.set(self.t("puzzle.meta", id=session.puzzle.puzzle_id, rating=session.puzzle.rating,
+                                             themes=", ".join(theme_labels)))
+        chain_view = self._chain.view() if self._chain is not None else None
+        legal = chain_view.legal_moves if chain_view is not None and chain_view.task else session.legal_moves()
         self.board.set_position(session.state, legal, session.last_move, session.game.rules.is_in_check(session.state))
         self._sync_material_bars(session.game.captured_material())
         move = session.expected_move
@@ -3968,6 +4218,9 @@ class ChessApp:
         if self._session_conflict and not self._confirm_conflict_departure():
             return
         self._closed = True
+        self._exercise_generation += 1
+        if self._exercise_job is not None:
+            self._exercise_job.cancel()
         self._unsubscribe_view()
         del self._unsubscribe_view
         self.transitions.close()
