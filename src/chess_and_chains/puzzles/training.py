@@ -444,6 +444,15 @@ def _read_attempt(record: dict[str, object]) -> TrainingAttempt:
     )
 
 
+class ChainKind(StrEnum):
+    CURATED = "curated"
+    PERSONAL = "personal"
+    REVIEW = "review"
+    WEAKNESS = "weakness"
+    MIXED = "mixed"
+    THEMATIC = "thematic"
+
+
 @dataclass(frozen=True, slots=True)
 class TrainingChain:
     chain_id: str
@@ -453,12 +462,56 @@ class TrainingChain:
     themes: tuple[str, ...] = ()
     prerequisites: tuple[str, ...] = ()
     completion: ChainCompletion = ChainCompletion.SOLVED
+    kind: ChainKind = ChainKind.CURATED
+    revision: int = 1
+    selected_at: datetime | None = None
+    seed: int | None = None
+    reasons: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         if not all((self.chain_id, self.name_key, self.goal_key, self.tasks)):
             raise ValueError("A training chain requires an ID, text keys and an ordered task list.")
         if len(set(self.tasks)) != len(self.tasks) or self.chain_id in self.prerequisites:
             raise ValueError("A chain cannot repeat tasks or require itself.")
+        if (not 1 <= len(self.chain_id) <= 128 or len(self.tasks) > 100 or len(self.name_key) > 128
+                or len(self.goal_key) > 256 or type(self.revision) is not int or self.revision < 1
+                or (self.reasons and len(self.reasons) != len(self.tasks))
+                or len(set(self.prerequisites)) != len(self.prerequisites)):
+            raise ValueError("Invalid chain definition.")
+        if self.selected_at is not None:
+            object.__setattr__(self, "selected_at", _utc(self.selected_at))
+
+    def encode(self) -> str:
+        return json.dumps({
+            "version": 1, "id": self.chain_id, "name": self.name_key, "goal": self.goal_key,
+            "tasks": [[key.pack_id, key.puzzle_id] for key in self.tasks],
+            "themes": self.themes, "prerequisites": self.prerequisites,
+            "completion": self.completion, "kind": self.kind, "revision": self.revision,
+            "selected_at": self.selected_at.isoformat() if self.selected_at else None,
+            "seed": self.seed, "reasons": self.reasons,
+        }, ensure_ascii=True, separators=(",", ":"))
+
+    @classmethod
+    def decode(cls, payload: str) -> TrainingChain:
+        if not isinstance(payload, str) or len(payload.encode()) > MAX_TRAINING_CHECKPOINT_BYTES:
+            raise ValueError("Invalid chain definition size.")
+        try:
+            raw = json.loads(payload)
+            if type(raw["version"]) is not int or raw["version"] != 1:
+                raise ValueError("Unsupported chain definition version.")
+            return cls(
+                _checkpoint_text(raw["id"]), _checkpoint_text(raw["name"]), _checkpoint_text(raw["goal"]),
+                tuple(PuzzleKey(*pair) for pair in raw["tasks"]),
+                tuple(_checkpoint_text(theme) for theme in raw["themes"]),
+                tuple(_checkpoint_text(key) for key in raw["prerequisites"]),
+                ChainCompletion(raw["completion"]), ChainKind(raw["kind"]),
+                _checkpoint_integer(raw["revision"]),
+                datetime.fromisoformat(raw["selected_at"]) if raw["selected_at"] is not None else None,
+                _checkpoint_integer(raw["seed"]) if raw["seed"] is not None else None,
+                tuple(_checkpoint_text(reason) for reason in raw["reasons"]),
+            )
+        except (KeyError, TypeError, RecursionError) as error:
+            raise ValueError("Invalid chain definition.") from error
 
     def open(
         self, catalog: Mapping[PuzzleKey, TrainingTask], *, completed_chains: Iterable[str] = (),
@@ -491,7 +544,10 @@ class TrainingChain:
              [move.to_uci() for move in task.puzzle.solution])
             for task in tasks
         ]
-        return sha256(json.dumps((self.chain_id, self.completion, self.prerequisites, puzzle_lines)).encode()).hexdigest()
+        signature = (self.chain_id, self.completion, self.prerequisites, puzzle_lines)
+        if self.chain_id != DEMO_MATE_CHAIN.chain_id:
+            signature = (*signature, self.revision)
+        return sha256(json.dumps(signature).encode()).hexdigest()
 
 
 class TrainingSession:

@@ -19,6 +19,7 @@ from __future__ import annotations
 import sqlite3
 import tempfile
 import unicodedata
+from collections.abc import Mapping
 from contextlib import closing
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
@@ -34,7 +35,7 @@ from ..puzzles import load_demo_pack
 from ..puzzles.personal import ExerciseGoal, MAX_EXERCISE_BYTES, PersonalExercise
 from ..puzzles.training import (
     DEMO_MATE_CHAIN, MAX_TRAINING_CHECKPOINT_BYTES, AttemptStatus, TrainingAttempt, TrainingCandidate,
-    TrainingCheckpoint, demo_chain_catalog, summarize_attempts,
+    PuzzleKey, TrainingChain, TrainingCheckpoint, TrainingTask, demo_chain_catalog, summarize_attempts,
 )
 from .analysis_candidate import AnalysisTrainingCandidate, CandidateStatus, MAX_CANDIDATE_BYTES
 from .exchange import write_atomic_export
@@ -159,6 +160,19 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             favorite INTEGER NOT NULL DEFAULT 0 CHECK (favorite IN (0, 1)),
             archived INTEGER NOT NULL DEFAULT 0 CHECK (archived IN (0, 1)),
             removed INTEGER NOT NULL DEFAULT 0 CHECK (removed IN (0, 1))
+        );
+    """),
+    (10, """
+        CREATE TABLE training_chain_definitions (
+            chain_id TEXT PRIMARY KEY NOT NULL,
+            signature TEXT NOT NULL,
+            payload TEXT NOT NULL CHECK (length(CAST(payload AS BLOB)) <= 65536)
+        );
+        CREATE TABLE training_chain_completions (
+            session_id TEXT PRIMARY KEY NOT NULL,
+            chain_id TEXT NOT NULL,
+            completed_utc TEXT NOT NULL,
+            passed INTEGER NOT NULL CHECK (passed IN (0, 1))
         );
     """),
 )
@@ -458,6 +472,7 @@ class Database:
                             raise StorageError("Backup contains invalid references.")
                         for candidate in staged_db.training_candidates():
                             staged_db._validate_training_candidate(candidate)
+                        staged_db.training_chains()
                         for (chain_id,) in staged.execute("SELECT chain_id FROM training_checkpoints"):
                             saved = staged_db.load_training_checkpoint(chain_id)
                             if saved is None:
@@ -935,6 +950,21 @@ class Database:
         if changed.rowcount != 1:
             raise StorageError("The personal exercise no longer exists.")
 
+    def personal_exercise(self, key: PuzzleKey) -> PersonalExerciseEntry | None:
+        identity = key.personal_revision
+        if identity is None:
+            return None
+        row = self._conn.execute(
+            "SELECT r.exercise_id, r.revision, r.candidate_id, r.checksum, r.payload, "
+            "e.title, e.note, e.favorite, e.archived, e.removed, r.created_utc "
+            "FROM personal_exercise_revisions r JOIN personal_exercises e USING(exercise_id) "
+            "WHERE r.exercise_id = ? AND r.revision = ?", identity,
+        ).fetchone()
+        try:
+            return self._read_personal_exercise(row) if row else None
+        except (ValueError, TypeError) as error:
+            raise StorageError(f"Invalid personal exercise: {error}") from error
+
     def _read_personal_exercise(self, row: tuple) -> PersonalExerciseEntry:
         identity, revision, candidate, checksum, payload, title, note, favorite, archived, removed, created = row
         exercise = PersonalExercise.decode(payload)
@@ -986,11 +1016,61 @@ class Database:
         except (ValueError, TypeError) as error:
             raise StorageError(f"Invalid training candidate: {error}") from error
 
+    def training_chains(self) -> tuple[TrainingChain, ...]:
+        return tuple(self._decode_chain(chain_id, payload) for chain_id, payload in self._conn.execute(
+            "SELECT chain_id, payload FROM training_chain_definitions ORDER BY chain_id"
+        ))
+
     @staticmethod
-    def _validate_training_checkpoint(checkpoint: TrainingCheckpoint) -> None:
-        if checkpoint.chain_id != DEMO_MATE_CHAIN.chain_id:
-            raise ValueError("Unknown saved training chain.")
-        DEMO_MATE_CHAIN.resume(demo_chain_catalog(load_demo_pack()), checkpoint)
+    def _decode_chain(chain_id: str, payload: str) -> TrainingChain:
+        chain = TrainingChain.decode(payload)
+        if chain.chain_id != chain_id or chain_id == DEMO_MATE_CHAIN.chain_id:
+            raise StorageError("Invalid training chain identity.")
+        return chain
+
+    def completed_training_chains(self) -> frozenset[str]:
+        return frozenset(row[0] for row in self._conn.execute(
+            "SELECT DISTINCT chain_id FROM training_chain_completions WHERE passed = 1"
+        ))
+
+    def save_training_chain(self, chain: TrainingChain, catalog: Mapping[PuzzleKey, TrainingTask]) -> None:
+        if chain.chain_id == DEMO_MATE_CHAIN.chain_id:
+            raise StorageError("The bundled chain cannot be replaced.")
+        payload = chain.encode()
+        self._decode_chain(chain.chain_id, payload)
+        session = chain.open(catalog, completed_chains=self.completed_training_chains())
+        signature = session.checkpoint().signature
+        changed = self._conn.execute(
+            "INSERT INTO training_chain_definitions VALUES (?, ?, ?) ON CONFLICT(chain_id) DO NOTHING",
+            (chain.chain_id, signature, payload),
+        )
+        if changed.rowcount != 1:
+            stored = self._conn.execute(
+                "SELECT signature, payload FROM training_chain_definitions WHERE chain_id = ?", (chain.chain_id,),
+            ).fetchone()
+            if stored != (signature, payload):
+                raise StorageError("This chain ID already has a different definition.")
+
+    def _validate_training_checkpoint(
+        self, checkpoint: TrainingCheckpoint, catalog: Mapping[PuzzleKey, TrainingTask] | None = None,
+    ) -> TrainingChain:
+        if checkpoint.chain_id == DEMO_MATE_CHAIN.chain_id:
+            DEMO_MATE_CHAIN.resume(demo_chain_catalog(load_demo_pack()), checkpoint)
+            return DEMO_MATE_CHAIN
+        row = self._conn.execute(
+            "SELECT signature, payload FROM training_chain_definitions WHERE chain_id = ?", (checkpoint.chain_id,),
+        ).fetchone()
+        if row is None or row[0] != checkpoint.signature:
+            raise ValueError("Unknown or changed training chain.")
+        chain = self._decode_chain(checkpoint.chain_id, row[1])
+        keys = tuple(item.key for item in checkpoint.attempts)
+        if checkpoint.active:
+            keys += (checkpoint.active.started.key,)
+        if keys != chain.tasks[:len(keys)]:
+            raise ValueError("Checkpoint tasks do not match the chain.")
+        if catalog is not None:
+            chain.resume(catalog, checkpoint, completed_chains=self.completed_training_chains())
+        return chain
 
     @staticmethod
     def _chain_attempt_values(attempt: TrainingAttempt) -> tuple:
@@ -1008,9 +1088,12 @@ class Database:
 
     def save_training_checkpoint(
         self, checkpoint: TrainingCheckpoint, *, expected_revision: int, hint_stage: int,
+        catalog: Mapping[PuzzleKey, TrainingTask] | None = None,
     ) -> int:
         """Save the session and grade each completed attempt exactly once."""
-        self._validate_training_checkpoint(checkpoint)
+        if checkpoint.chain_id != DEMO_MATE_CHAIN.chain_id and catalog is None:
+            raise ValueError("A local task resolver is required for checkpoint writes.")
+        chain = self._validate_training_checkpoint(checkpoint, catalog)
         payload = checkpoint.encode()
         revision = expected_revision + 1
         self._conn.execute("BEGIN IMMEDIATE")
@@ -1034,6 +1117,16 @@ class Database:
                     )
                     if not result.rowcount:
                         self._verify_chain_attempt(attempt)
+            if len(checkpoint.attempts) == len(chain.tasks):
+                passed = all(
+                    attempt.clean if chain.completion.value == "clean" else attempt.status is AttemptStatus.SOLVED
+                    for attempt in checkpoint.attempts
+                )
+                self._conn.execute(
+                    "INSERT INTO training_chain_completions VALUES (?, ?, ?, ?) ON CONFLICT(session_id) DO NOTHING",
+                    (checkpoint.session_id, checkpoint.chain_id, checkpoint.attempts[-1].recorded_at.isoformat(),
+                     int(passed)),
+                )
             self._conn.execute("COMMIT")
         except BaseException:
             self._conn.execute("ROLLBACK")

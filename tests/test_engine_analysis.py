@@ -268,7 +268,9 @@ class AnalysisServiceTests(unittest.TestCase):
     def test_personal_revision_and_progress_survive_source_deletion_and_restore(self):
         from chess_and_chains.puzzles.personal import ExerciseGoal, PersonalExercise, ProofMethod
         from chess_and_chains.puzzles.session import PuzzleSession, Verdict
-        from chess_and_chains.puzzles.training import PuzzleKey
+        from chess_and_chains.application.learning import TrainingCatalog
+        from chess_and_chains.puzzles import PackLibrary
+        from chess_and_chains.puzzles.training import ChainKind, DEMO_MATE_CHAIN, PuzzleKey, TrainingChain
 
         path = self.log.with_suffix(".sqlite3")
         game = ChessGame()
@@ -298,9 +300,27 @@ class AnalysisServiceTests(unittest.TestCase):
             db.record_puzzle_attempt(key.pack_id, key.puzzle_id, solved=True, mistakes=0, hints_used=0, duration_ms=10)
             second = db.save_personal_exercise(replace(exercise, lines=exercise.lines[:1]))
             self.assertEqual(second.revision, 2)
+            from datetime import datetime, timezone
+            now = datetime.now(timezone.utc)
+            mixed = TrainingChain("mixed", "Mixed", "Practice", (key, DEMO_MATE_CHAIN.tasks[0]), kind=ChainKind.MIXED)
+            personal = TrainingChain("personal", "Personal", "Practice", (key,), kind=ChainKind.PERSONAL)
+            resolver = TrainingCatalog(db, PackLibrary(path.parent / "packs"))
+            for chain in (mixed, personal):
+                tasks = resolver.resolve(chain.tasks)
+                db.save_training_chain(chain, tasks)
+                run = chain.open(tasks)
+                puzzle, _ = run.start_next(now)
+                puzzle.hint()
+                db.save_training_checkpoint(run.checkpoint(), expected_revision=0, hint_stage=1, catalog=tasks)
             db.delete_game(game_id)
             backup = db.backup(path.with_suffix(".backup"))
             db.restore(backup)
+            for chain in db.training_chains():
+                checkpoint, revision, hint = db.load_training_checkpoint(chain.chain_id)
+                tasks = resolver.resolve(chain.tasks)
+                resumed = chain.resume(tasks, checkpoint)
+                self.assertEqual((resumed.current.exercise_moves, resumed.current.hints_used, hint, revision),
+                                 ((), 1, 1, 1))
             entries = db.personal_exercises(include_history=True)
             self.assertEqual({entry.exercise for entry in entries}, {first, second})
             self.assertTrue(db.puzzle_progress(key.pack_id, key.puzzle_id).solved)
