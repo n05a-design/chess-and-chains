@@ -27,9 +27,9 @@
 | F16 | Persistente UCI-Registry und Headless-Benchmark. | Lokale Freigabe und Änderungsprüfung mit Stockfish 19. Begrenzter Benchmark für alle sechs Presets. Distribution und statistische Kalibrierung offen. |
 | F17 | ZIP- und SQLite-Restore, Profil-Lock, Restore-Journal und Schema v8. | Migration aus v1–v7, simulierte Prozessabbrüche und native Rücksicherung geprüft. Mehrprofile bleiben offen. |
 | F18 | Persistenter Analyse-Cache, Archiv, Same-Position-Vergleiche und Einordnung kritischer Züge. | Stockfish 19 benötigte nach Prozessneustart null UCI-Suchen für die kompatible Cache-Abfrage. Exakte Bewertungen im Zugvergleich mit Fixture abgesichert. |
-| F19 | Eigenständiger, regelvalidierter Analyse-Trainingskandidat mit Provenienz und freier Übung. | Kandidat bleibt nach Löschen der Quellpartie verfügbar. Bewertete persönliche Rätsel in V offen. |
-| F20 | Fortsetzbare Mattkette und vorhandener Checkpoint-Vertrag. | Demo-Kette abgenommen. Mehrere verknüpfte Ketten mit Realdaten gehören zu V. |
-| F21 | Persistente Versuche, Fälligkeits-, Review- und Kombinationfilter. | Reale lokale Fortschritts- und Restore-Probe erfolgt. Themenentwicklung und Langzeitansicht gehören zu V. |
+| F19 | Persönliche Aufgaben aus Analyse-Trainingskandidaten mit Regelbeweis, begrenztem Engine-Vergleich und versionierten Alternativen. | Lokal offline erprobt. Aufgaben, Revisionsstand und Herkunft überstehen Ursprungslöschung und Restore. |
+| F20 | Unabhängige Ketten-Checkpoints, gemischte Sitzungen, adaptive Auswahl und versionierte Wiederholungspolitik. | Lokale gemischte Sitzung mit persönlicher Aufgabe und vorhandenem Lichess-Index geprüft. |
+| F21 | Gemeinsame Versuchshistorie, Themenstatistik, Schwächenprofil, tägliche Zeitreihe und typisierte Sitzungsansicht. | Auswertung und Restore lokal geprüft. Offene Detailkriterien und Plattformmatrix siehe [V-Abnahme](../reports/2026-11-28_V-connected-learning-abnahme.md). |
 | F22 | Vorhandener FEN-Dialog für Prüfung, Laden und Export. | Vollständiger Positionseditor ausstehend. |
 | F23 | PGN-Hauptvariante, Metadaten, Uhrannotationen und Wiedergabe. | Studienverwaltung und Erhalt weiterer Varianten/Kommentare ausstehend. |
 | F24 | Eröffnungs-Tags und Endspiel-Themen aus dem lokalen Pack. | Eigenständige Eröffnungs-/Endspiel-Funktionen ausstehend. |

@@ -109,3 +109,15 @@ Katalog bei gesperrtem Netzwerk in einem frischen Profil. Die Prüfung
 umfasst Engine-Registry, UCI-Protokoll-Fixture, Cache, Analysebericht,
 Trainingskandidat, reales Puzzle Lab, Fortschritt und Profilwiederherstellung.
 [Integrationsbericht](../reports/2026-11-28_Integration-Gate-III-IV-B.md)
+
+
+## Connected Learning
+
+Die vorhandenen Headless-Runner decken Aufgabenidentität, Regelbeweise,
+historische Nenner, Ketten-Checkpoints, SQLite-Migrationen und Restore ab.
+Der Native-GUI-Runner prüft zusätzlich das Öffnen einer persönlichen
+Revision und die Wertung einer Alternative. Die reale Engine- und
+Katalogprüfung läuft gezielt über
+`scripts/verify_connected_learning.py` unter einer Netzsperre. Sie setzt
+bereits vorhandene und genehmigte lokale Artefakte voraus.
+[Abnahmebericht und Befehle](../reports/2026-11-28_V-connected-learning-abnahme.md)

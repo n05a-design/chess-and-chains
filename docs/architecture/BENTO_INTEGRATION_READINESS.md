@@ -23,3 +23,21 @@ Analyseergebnisse mit Cache-Nachweis und optionaler Vergleichsbewertung.
 `Database.analysis_training_candidates()` liefert eigenständige
 Trainingskandidaten. Bento kann diese Daten über Anwendungsadapter beziehen.
 Die lokale Bedienung verwendet die bestehenden Glide-Dialoge.
+
+
+Connected Learning erweitert die bestehenden Fachverträge. Ein Adapter
+kann die folgenden Abfragen auf dem Besitzerthread der Datenbank
+ausführen. Die Ergebnisse enthalten keine Widget-Referenzen.
+
+| Ansicht | Fachlicher Einstieg |
+| --- | --- |
+| Personal Puzzles | `Database.personal_exercises` mit Revisionsidentität, Kandidatenherkunft und Nachweismethode. `PuzzleSession` spielt die geprüften Zweige offline. |
+| Continue Training und Chain Completion | `Database.training_chains`, `load_training_checkpoint`, `completed_training_chains` und `TrainingCatalog.resolve`. `TrainingSession.view()` gibt die aktive Stellung und legalen Züge ohne Lösungspfad aus. |
+| Daily Training | `adaptive_queue` liefert Auswahlzeitpunkt, Algorithmusversion, Seed und Gründe je Schlüssel. Die Sitzung bindet die Auswahl in einer dauerhaften Definition. |
+| Due Reviews | `review_summary` trennt aktuelle Fälligkeit, Überfälligkeit, lokale Kalendertage und fehlende Aufgaben. |
+| Theme Progress und Weakness Overview | `learning_statistics` und `weakness_profile` verwenden dieselbe Versuchshistorie wie die App. |
+| Learning History und Training Streak | `learning_history` liefert tägliche Werte sowie leere Tage ohne Erfolgsquote. |
+| Recently Analyzed Games | `Database.analysis_reports` und `analysis_training_candidates` liefern die vorhandene Herkunft. |
+
+Der Windows-/Linux-Branchlauf und die spätere visuelle Bento-Abnahme
+stehen separat aus. [Lernsystemvertrag](CONNECTED_LEARNING_CONTRACT.md)

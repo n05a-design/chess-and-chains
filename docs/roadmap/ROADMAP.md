@@ -2,10 +2,11 @@
 
 **V.0.3.0 · Stand 28.11.2026.** GitHub-`main` enthält Auftrag III und IV-B
 über PR #27 (`13b27f65`, 14/14 CI-Jobs). IV-A ist lokal mit Stockfish 19
-auf Apple Silicon geprüft. Als Nächstes steht V für Connected Learning
-(F19–F21) an.
+auf Apple Silicon geprüft. Connected Learning (F19–F21) ist auf dem lokalen
+Entwicklungsbranch umgesetzt und geprüft.
 [Funktionsinventar F01–F26](FUNCTIONAL_CORE.md) ·
-[IV-A und Übergabe V](../reports/2026-11-28_IV-A-stockfish-integration-compliance.md)
+[IV-A](../reports/2026-11-28_IV-A-stockfish-integration-compliance.md) ·
+[V-Abnahme](../reports/2026-11-28_V-connected-learning-abnahme.md)
 
 ## Wo das Projekt steht
 

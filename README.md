@@ -31,6 +31,8 @@
 
 <p align="center"><sub>V.0.3.0 · <a href="CHANGELOG.md">Changelog</a> · <a href="docs/governance/GOVERNANCE.md#projektversion">Versioning policy</a> · <a href="MANIFEST.md">Project manifest</a> · <a href="docs/questions/OPEN_QUESTIONS.md">Open questions</a></sub></p>
 
+Use **Connected learning** to validate personal exercises, resume training chains, and inspect learning statistics.
+
 ## Screenshots
 
 Real screenshots of the running Tk app (V.0.3.0 development state with the new logos, Windows 11, Tk 9.0.4, 2026-11-26). The header signet takes the selected theme colour.
