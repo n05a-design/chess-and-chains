@@ -17,7 +17,7 @@ from functools import partial
 from queue import Empty, SimpleQueue
 from weakref import proxy
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 from tkinter import filedialog, font, messagebox, ttk
 from typing import Callable, Sequence
@@ -45,7 +45,7 @@ from glide_shell.custom_controls import (
 from .. import DISPLAY_VERSION
 from ..application.learning import TrainingCatalog, adaptive_queue
 from ..application.learning_analytics import (
-    difficulty_advice, learning_history, learning_statistics, review_summary, weakness_profile,
+    compare_learning_periods, difficulty_advice, learning_statistics, review_summary, weakness_profile,
 )
 from ..chess import (
     CapturedMaterial,
@@ -86,7 +86,9 @@ from .board import Orientation
 from .board_artwork import BoardArtwork, BoardArtworkError, BoardDesign
 from .branding import apply_window_icon, draw_signet_canvas, emblem_image
 from .captured_material import CapturedMaterialBar
-from .dialogs import PositionDialog, ask_archive_tag, ask_time_control, bind_button_enter as _bind_button_enter
+from .dialogs import (
+    PositionDialog, ask_archive_tag, ask_exercise_details, ask_time_control, bind_button_enter as _bind_button_enter,
+)
 from .marble_board import MarbleBoardCanvas
 from .pieces import OwnerSvgPieces, PieceRenderer, get_piece_set
 from .replay import ReplayDialog
@@ -3865,6 +3867,20 @@ class ChessApp:
             self.db.update_personal_exercise(entry.exercise.exercise_id, **values)
             self.interaction_text.set(self.t("learning.saved"))
 
+        def edit(index: int | None) -> None:
+            if index is None:
+                return
+            entry = entries[index]
+            details = ask_exercise_details(self.root, self.t, self.theme, title=entry.title, note=entry.note)
+            if details is None:
+                return
+            title, note = details
+            self.db.edit_personal_exercise_details(
+                entry.exercise.exercise_id, title=title, note=note,
+                expected_title=entry.title, expected_note=entry.note,
+            )
+            self.interaction_text.set(self.t("learning.saved"))
+
         def revalidate(index: int | None) -> None:
             if index is not None:
                 entry = entries[index]
@@ -3895,6 +3911,7 @@ class ChessApp:
 
         chosen = self._choose_item(self.t("learning.collection"), labels, self.t("learning.open"),
                                    empty=self.t("learning.empty"), searchable=True, actions=(
+                                       (self.t("learning.edit"), edit, True),
                                        (self.t("learning.favorite"), partial(change, "favorite"), True),
                                        (self.t("learning.archive"), partial(change, "archived"), True),
                                        (self.t("learning.remove"), partial(change, "removed"), True),
@@ -4040,11 +4057,33 @@ class ChessApp:
         advice = difficulty_advice(history, minimum_rating=lower, maximum_rating=upper)
         if advice.direction != "insufficient-data":
             labels.append(self.t(f"learning.difficulty.{advice.direction}", tasks=advice.first_tasks))
-        for point in learning_history(history, start=now - timedelta(days=7), end=now):
-            if point.performance.graded:
-                labels.append(self.t("learning.history_line", date=point.day.isoformat(),
-                                     clean=point.performance.clean, graded=point.performance.graded))
-        self._choose_item(self.t("learning.statistics"), labels, self.t("learning.open"))
+        self._choose_item(
+            self.t("learning.statistics"), labels, self.t("learning.open"),
+            actions=tuple(
+                (self.t("learning.compare", days=days),
+                 lambda _index, days=days: self._show_learning_periods(history, now, days), False)
+                for days in (7, 30, 90)
+            ),
+        )
+
+    def _show_learning_periods(self, history: tuple[TrainingAttempt, ...], now: datetime, days: int) -> None:
+        comparison = compare_learning_periods(history, as_of=now, days=days)
+
+        def rate(value: float | None) -> str:
+            return "–" if value is None else f"{value:.0%}"
+
+        labels = [
+            self.t("learning.period_line", start=period.start.isoformat(), end=period.end_exclusive.isoformat(),
+                   activity=period.activity, graded=period.performance.graded, tasks=period.performance.tasks,
+                   first=rate(period.performance.first_clean_rate), repeat=rate(period.performance.repeat_clean_rate))
+            for period in (comparison.previous, comparison.current)
+        ]
+        labels.extend(
+            self.t("learning.history_line", date=point.day.isoformat(),
+                   clean=point.performance.clean, graded=point.performance.graded)
+            for point in comparison.daily if point.performance.graded
+        )
+        self._choose_item(self.t("learning.compare", days=days), labels, self.t("learning.open"), searchable=True)
 
     def _open_training_positions(self) -> None:
         if self.db is None:

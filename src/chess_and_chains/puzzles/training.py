@@ -329,6 +329,22 @@ class ActivePuzzleCheckpoint:
         _checkpoint_integer(self.hints_used)
         _checkpoint_integer(self.elapsed_ms)
 
+    def restore(self, puzzle: PuzzleSession) -> None:
+        if self.status is AttemptStatus.REVEALED:
+            puzzle.reveal()
+        else:
+            setup_plies = int(self.started.key.source is PuzzleSource.CATALOG)
+            for move in self.moves[setup_plies::2]:
+                if puzzle.finished or puzzle.submit(move).verdict not in {Verdict.CORRECT, Verdict.SOLVED}:
+                    raise ValueError("Illegal move in the saved puzzle.")
+        if (puzzle.exercise_moves != self.moves
+                or puzzle.solved != (self.status is AttemptStatus.SOLVED)):
+            raise ValueError("The saved moves do not match the puzzle state.")
+        puzzle.mistakes = self.mistakes
+        puzzle.hints_used = self.hints_used
+        if puzzle.finished:
+            puzzle.duration_ms = self.elapsed_ms
+
 
 @dataclass(frozen=True, slots=True)
 class TrainingCheckpoint:
@@ -665,18 +681,7 @@ class TrainingSession:
 
         puzzle = PuzzleSession(task.puzzle, clock=elapsed)
         if checkpoint is not None:
-            if checkpoint.status is AttemptStatus.REVEALED:
-                puzzle.reveal()
-            else:
-                for move in checkpoint.moves[int(task.key.source is PuzzleSource.CATALOG)::2]:
-                    if puzzle.finished or puzzle.submit(move).verdict not in {Verdict.CORRECT, Verdict.SOLVED}:
-                        raise ValueError("Illegal move in the saved puzzle.")
-            if puzzle.exercise_moves != checkpoint.moves or puzzle.solved != (checkpoint.status is AttemptStatus.SOLVED):
-                raise ValueError("The saved moves do not match the puzzle state.")
-            puzzle.mistakes = checkpoint.mistakes
-            puzzle.hints_used = checkpoint.hints_used
-            if puzzle.finished:
-                puzzle.duration_ms = checkpoint.elapsed_ms
+            checkpoint.restore(puzzle)
         origin = self._clock()
         self._elapsed = elapsed
         self._current = puzzle

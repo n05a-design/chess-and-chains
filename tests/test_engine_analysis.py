@@ -327,6 +327,20 @@ class AnalysisServiceTests(unittest.TestCase):
                 resumed = chain.resume(tasks, checkpoint)
                 self.assertEqual((resumed.current.exercise_moves, resumed.current.hints_used, hint, revision),
                                  ((), 1, 1, 1))
+            healthy = db.load_training_checkpoint("mixed")
+            checkpoint, _, _ = healthy
+            invalid = replace(checkpoint, active=replace(checkpoint.active, moves=(move("e2e5"),)))
+            corrupt = db.backup(path.with_suffix(".invalid"))
+            connection = sqlite3.connect(corrupt)
+            try:
+                connection.execute("UPDATE training_checkpoints SET payload = ? WHERE chain_id = 'mixed'",
+                                   (invalid.encode(),))
+                connection.commit()
+            finally:
+                connection.close()
+            with self.assertRaisesRegex(StorageError, "Illegal move in the saved puzzle"):
+                db.restore(corrupt)
+            self.assertEqual(db.load_training_checkpoint("mixed"), healthy)
             entries = db.personal_exercises(include_history=True)
             self.assertEqual({entry.exercise for entry in entries}, {first, second})
             self.assertTrue(db.puzzle_progress(key.pack_id, key.puzzle_id).solved)

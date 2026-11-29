@@ -843,6 +843,27 @@ class PuzzleUiTests(AppTestCase):
                 engine_ref="uci1:fixture", movetime_ms=100,
                 comparisons=(("d2d4", "cp", 100), ("g1f3", "cp", 95), ("e2e4", "cp", 20)),
             ))
+            def exercise_details(_root, dialog):
+                frame, = dialog.winfo_children()
+                entry, = (widget for widget in frame.winfo_children() if isinstance(widget, ttk.Entry))
+                note, = (widget for widget in frame.winfo_children() if isinstance(widget, tk.Text))
+                entry.insert(0, "Own exercise")
+                note.insert("1.0", "Line one\nLine two")
+                save = next(widget for widget in frame.winfo_children()
+                            if isinstance(widget, ttk.Button) and widget.cget("text") == app.t("button.save"))
+                save.invoke()
+
+            def select_edit(_title, _labels, _confirm, **kwargs):
+                next(action for label, action, _ in kwargs["actions"] if label == app.t("learning.edit"))(0)
+                return None
+
+            with patch.object(app, "_choose_item", side_effect=select_edit), patch(
+                "chess_and_chains.ui.dialogs.modal_session.wait_modal", side_effect=exercise_details,
+            ):
+                app._open_personal_collection()
+            saved, = app.db.personal_exercises(include_history=True)
+            self.assertEqual((saved.title, saved.note), ("Own exercise", "Line one\nLine two"))
+            self.assertEqual(saved.exercise, exercise)
             with patch.object(app, "_choose_item", return_value=0):
                 app._open_personal_collection()
             self.assertEqual(app.puzzle.puzzle, exercise)
@@ -857,6 +878,48 @@ class PuzzleUiTests(AppTestCase):
             self.assertEqual(app.db.training_attempts()[0].themes, ("fork",))
             self.assertIsNone(app._analysis)
             app.close()
+
+    def test_missing_pack_blocks_chain_without_losing_checkpoint_then_resumes(self):
+        from chess_and_chains.application.learning import TrainingCatalog
+        from chess_and_chains.puzzles.training import PuzzleKey, TrainingChain
+
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        layout = DataLayout(root / "data")
+        source = root / "source"
+        puzzle = load_demo_pack().puzzles[0]
+        write_pack(source, [puzzle], pack_id="study-case", version="1", source="Fixture", license_note="MPL-2.0")
+        app = self.make_app(data_layout=layout)
+        app._pack_library.install_catalog(source)
+        chain = TrainingChain("case-missing", "Fixture", "Practice", (PuzzleKey("study-case", puzzle.puzzle_id),))
+        tasks = TrainingCatalog(app.db, app._pack_library).resolve(chain.tasks)
+        app.db.save_training_chain(chain, tasks)
+        app._activate_learning_chain(chain)
+        app._puzzle_hint()
+        app._pause_learning_chain()
+        before = app.db.load_training_checkpoint(chain.chain_id)
+        installed = layout.packs / "study-case"
+        parked = root / "parked-pack"
+        installed.rename(parked)
+        with patch.object(app, "_choose_item", side_effect=[2, 0]):
+            app._open_connected_learning()
+        self.assertEqual(app.db.load_training_checkpoint(chain.chain_id), before)
+        self.assertTrue(app.interaction_text.get().startswith("Learning:"))
+        self.assertIsNone(app._chain)
+        parked.rename(installed)
+        app._activate_learning_chain(chain)
+        self.assertEqual(app.puzzle.hints_used, 1)
+
+    def test_period_view_displays_missing_rates_without_zero_percent(self):
+        from datetime import datetime, timezone
+
+        app = self.make_app()
+        with patch.object(app, "_choose_item") as choose:
+            app._show_learning_periods((), datetime(2026, 11, 29, tzinfo=timezone.utc), 30)
+        period_labels = choose.call_args.args[1]
+        self.assertEqual(len(period_labels), 2)
+        self.assertIn("2026-10-30", period_labels[0])
+        self.assertIn("2026-11-29", period_labels[1])
+        self.assertTrue(all("–" in line and "0%" not in line for line in period_labels))
 
     def test_rating_ranges_separate_2500_band_and_3000_plus(self):
         from chess_and_chains.puzzles import load_demo_pack

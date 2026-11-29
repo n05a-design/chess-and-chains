@@ -188,10 +188,39 @@ class LearningStatisticsTests(unittest.TestCase):
         struggling = tuple(replace(item, hints_used=1) for item in rows)
         self.assertEqual(difficulty_advice(struggling).direction, "lower")
 
+    def test_period_comparison_uses_complete_utc_days_and_keeps_prior_first_attempts(self):
+        from chess_and_chains.application.learning_analytics import compare_learning_periods
+
+        history = (
+            attempt(1, offset=-20),
+            attempt(2, offset=-10, key=SCHOLAR, hints=1),
+            attempt(3, offset=-1),
+            attempt(4, status=AttemptStatus.SOLVED),
+        )
+        comparison = compare_learning_periods(history, as_of=NOW, days=7)
+        self.assertEqual((comparison.previous.activity, comparison.current.activity), (1, 1))
+        self.assertEqual(comparison.previous.performance.first_clean_rate, 0)
+        self.assertIsNone(comparison.current.performance.first_clean_rate)
+        self.assertEqual(comparison.current.performance.repeat_clean_rate, 1)
+        self.assertEqual(sum(point.performance.graded for point in comparison.daily), 1)
+        self.assertEqual(len(comparison.daily), 7)
+        self.assertIsNone(comparison.daily[0].performance.clean_rate)
+
+    def test_weakness_does_not_use_tasks_with_only_a_repetition_in_the_theme(self):
+        from chess_and_chains.application.learning_analytics import learning_statistics, weakness_profile
+
+        others = [PuzzleKey("study", str(n)) for n in range(10)]
+        history = [replace(attempt(1, mistakes=1), themes=("fork",))]
+        for n, key in enumerate(others):
+            history.append(attempt(f"first-{n}", key=key))
+            history.append(replace(attempt(f"repeat-{n}", key=key, offset=1), themes=("fork",)))
+        entries = weakness_profile(learning_statistics(history))
+        self.assertEqual((entries[0].tasks, entries[0].priority), (1, "insufficient-data"))
+
     def test_review_at_exact_boundary_and_absent_sources(self):
         from chess_and_chains.application.learning_analytics import review_summary
 
-        history = (attempt(1, offset=-1), attempt(2, key=SCHOLAR, offset=-2))
+        history = (attempt(1, offset=-1), attempt(2, key=SCHOLAR, offset=-2), attempt(3, offset=1))
         summary = review_summary(history, now=NOW, available={BACK_RANK})
         self.assertEqual(summary.now, (BACK_RANK,))
         self.assertEqual(summary.overdue, ())

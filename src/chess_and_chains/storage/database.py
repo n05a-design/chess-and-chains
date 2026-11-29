@@ -32,7 +32,7 @@ from ..engines.analysis import AnalysisProgress
 from ..engines.analysis_report import MAX_REPORT_BYTES, decode_report, encode_report
 from ..game.clock import TimeControl
 from ..game.session import GameSessionSnapshot, MAX_SNAPSHOT_BYTES, SessionLifecycle
-from ..puzzles import load_demo_pack
+from ..puzzles import PuzzleSession, load_demo_pack
 from ..puzzles.personal import ExerciseGoal, MAX_EXERCISE_BYTES, PersonalExercise
 from ..puzzles.training import (
     DEMO_MATE_CHAIN, MAX_TRAINING_CHECKPOINT_BYTES, AttemptStatus, TrainingAttempt, TrainingCandidate,
@@ -982,6 +982,20 @@ class Database:
         if changed.rowcount != 1:
             raise StorageError("The personal exercise no longer exists.")
 
+    def edit_personal_exercise_details(
+        self, exercise_id: str, *, title: str, note: str, expected_title: str, expected_note: str,
+    ) -> None:
+        """Edit descriptive fields without rewriting an exercise revision or its collection flags."""
+        if len(title) > 120 or len(note) > 2048:
+            raise ValueError("Personal exercise metadata is too long.")
+        changed = self._conn.execute(
+            "UPDATE personal_exercises SET title = ?, note = ? "
+            "WHERE exercise_id = ? AND removed = 0 AND title = ? AND note = ?",
+            (title, note, exercise_id, expected_title, expected_note),
+        )
+        if changed.rowcount != 1:
+            raise StorageError("The exercise details changed or the exercise was removed.")
+
     def personal_exercise(self, key: PuzzleKey) -> PersonalExerciseEntry | None:
         identity = key.personal_revision
         if identity is None:
@@ -1102,6 +1116,15 @@ class Database:
             raise ValueError("Checkpoint tasks do not match the chain.")
         if catalog is not None:
             chain.resume(catalog, checkpoint, completed_chains=self.completed_training_chains())
+        else:
+            for key in chain.tasks:
+                if key.personal_revision is None:
+                    continue
+                entry = self.personal_exercise(key)
+                if entry is None:
+                    raise ValueError("The saved chain references a missing personal revision.")
+                if checkpoint.active is not None and checkpoint.active.started.key == key:
+                    checkpoint.active.restore(PuzzleSession(entry.exercise, clock=lambda: 0.0))
         return chain
 
     @staticmethod
@@ -1265,7 +1288,9 @@ class Database:
         """Project due reviews from the attempts of the selected pack."""
         if now.utcoffset() is None:
             raise ValueError("Review time must include a timezone.")
-        progress = summarize_attempts(self.training_attempts(pack_id))
+        progress = summarize_attempts(
+            attempt for attempt in self.training_attempts(pack_id) if attempt.recorded_at <= now
+        )
         return {key.puzzle_id for key, item in progress.items() if item.due_at <= now}
 
     def latest_puzzle_attempt(self, pack_id: str, puzzle_id: str) -> PuzzleAttempt | None:
