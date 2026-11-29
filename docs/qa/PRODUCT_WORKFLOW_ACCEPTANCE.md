@@ -1,6 +1,6 @@
 # Product Workflow Acceptance – Cross-Feature User Journeys (`UJ01`–`UJ16`)
 
-**Status:** `VERIFIED` (Apple Silicon macOS, Python 3.14.5, Tk/Tcl 9.0.3, `sandbox-exec` netzwerkgesperrt)  
+**Status der ausgeführten Runner-Prüfpunkte:** `VERIFIED` (Apple Silicon macOS, Python 3.14.5, Tk/Tcl 9.0.3, `sandbox-exec` netzwerkgesperrt)
 **Produktstand:** `V.0.3.0` · SQLite `V15` · Glide Shell `0.6.2` (unverändert)  
 **Reproduzierbarer Nachweis-Runner:** `scripts/verify_user_journeys.py`
 
@@ -38,3 +38,35 @@ sandbox-exec -p '(version 1) (allow default) (deny network*)' \
 | `UJ14` | Backup erstellen und sämtliche Inhaltstypen wiederherstellen | `write_backup` + `restore_backup` in frischem Profil | Partien, Positionen, Studien, Repertoires, Übungen, Ketten, Berichte vollständig | `VERIFIED` |
 | `UJ15` | Fehlende Engine bzw. fehlendes Puzzle-Pack kontrolliert behandeln | Native `ChessApp.command_bus` (`ANALYSIS_START`) ohne Engine/Pack | Kontrolliertes `CommandStatus.BLOCKED` ohne Absturz | `VERIFIED` |
 | `UJ16` | Anwendung während aktiver Sitzung sicher schließen | Native `ChessApp.close()` | Sauberes Beenden ohne Ressourcenleck oder Tcl-Fehler | `VERIFIED` |
+
+## 3. Abgleich mit den originalen E2E-Szenarien VII
+
+`VII01`–`VII16` im Strict-Runner sind historische Schlüssel für Headless-Checks.
+Die Originalbezeichnungen `E2E-VII01`–`E2E-VII16` definieren die folgenden Produktabläufe.
+UJ07, UJ08, UJ10, UJ11, UJ13, UJ15 und UJ16 verwenden Tk-Instanzen oder
+direkte Widget-Callbacks. UJ10 und UJ15 enthalten nur ausgewählte native
+Schritte. UJ08 belegt Import und Markerexport, die vollständige
+Variantenbearbeitung und der erneute Import bleiben als Originaltest offen.
+UJ10 belegt eine Kante und das Repertoire-Ziel, keinen vollständigen
+Transpositionslauf. UJ12 protokolliert Werte ohne Sollwertvergleich.
+UJ15 dispatcht nur den Analysebefehl. Ein separat getesteter Pack-Ausfall ist
+im selben Prüfschritt nicht enthalten.
+
+| Original | Verfügbarer Teilnachweis und offene Abnahme |
+| --- | --- |
+| E2E-VII01 | UJ15, Headless-Dashboard. Empty → Unavailable → Ready mit expliziter Bereitstellung offen. |
+| E2E-VII02 | UJ01 echte Bot-Partie und Resume, UJ13 Navigation. Uhr-/Engine-Generation und Study/Library im selben Lauf offen. |
+| E2E-VII03 | UJ02–03 und V. Wiederholte Analyse derselben archivierten Partie mit gemessenem Cache-Treffer offen. |
+| E2E-VII04 | VI und PI-01/02. Vollständiger Draft → Save → Study/Analyse/Play mit CAS und Cancel offen. |
+| E2E-VII05 | UJ08 und PI-05. Vollständiger Import/Export/Reimport mit RAV, NAG und Fremddirektiven im nativen Pfad offen. |
+| E2E-VII06 | UJ09 und VI06. PV-Übernahme und getrennte Pfadidentitäten bis zur Übung im selben Ablauf offen. |
+| E2E-VII07 | UJ10 und Repertoire-Regression. Vollständige Quellen-/Transpositionsstrecke offen. |
+| E2E-VII08 | UJ11 und VI10. Native Probe einer unbekannten freien Position zusammen mit belegtem Lernziel offen. |
+| E2E-VII09 | V/VI und UJ04–05. Alle geforderten persönlichen Quellen plus reales Pack mit stabilem Resume im selben Lauf offen. |
+| E2E-VII10 | UJ06 und Prerequisite-Unit-Test. Nicht-bestanden → bestanden → Start B im selben Ablauf offen. |
+| E2E-VII11 | UJ05 und CAS-Tests. Zweite laufende Kette und Replay des Requests im nativen Pfad offen. |
+| E2E-VII12 | UJ12, Headless-Cohort-Tests und nativer PI-06-Test. Vollständige historische Matrix bis zur adaptiven Queue offen. |
+| E2E-VII13 | PI-02 und Library-Query. Metadaten-/Quelllöschung und Erhalt historischer Übungsdaten im selben Lauf offen. |
+| E2E-VII14 | UJ14 und Restore-Fault-Tests. V14-Mischprofil mit fehlendem und anschließend wieder bereitgestelltem Pack offen. |
+| E2E-VII15 | Separate CAS/Restore-/Engine-/Lifecycle-Tests. Zusammenhängende Fault-/Recovery-Abnahme offen. |
+| E2E-VII16 | UJ01–UJ16 ergeben Teilstrecken. Durchgängige Lernschleife mit denselben Entitätsidentitäten, DTO und Wiederaufnahme offen. |

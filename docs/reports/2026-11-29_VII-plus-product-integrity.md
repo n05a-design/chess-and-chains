@@ -8,7 +8,7 @@
 
 ---
 
-## 1. Geprüfte Anforderungen & Prüfergebnisse
+## 1. Historische Einstufung der rekonstruierten Kriterien
 
 Die vollständige Einzelzeilen-Traceability steht in [PRODUCT_INTEGRITY_MATRIX.md](../qa/PRODUCT_INTEGRITY_MATRIX.md) und die produktübergreifenden Abläufe stehen in [PRODUCT_WORKFLOW_ACCEPTANCE.md](../qa/PRODUCT_WORKFLOW_ACCEPTANCE.md).
 
@@ -44,7 +44,7 @@ Zusätzlich zu den 103 Order-VII-Kriterien wurden `P-01`–`P-10` und `F01`–`F
 
 ## 3. Vollständige Regression & kontrollierte Fehlermutation
 
-1. **Testbestand (erhöht von 543 auf 550 + 11 = 561 gesamt ohne Abschwächung):**
+1. **Testbestand (von 543 auf 550 eindeutige Tests, einschließlich elf Figurensatztests):**
    - `python3 scripts/ci_tests.py inventory` → `550 tests collected`, `0` unzugewiesen (`task-570`, Exit `0`).
    - `PYTHONWARNINGS=error::ResourceWarning python3 scripts/ci_tests.py headless` → **361/361 passed in 81.198s** (`task-576`, Exit `0`).
    - `CHESS_AND_CHAINS_REQUIRE_DISPLAY=1 python3 scripts/ci_tests.py gui --group core` → **84/84 passed in 33.920s** (`task-594`, Exit `0`).
@@ -84,5 +84,44 @@ Verwendete lokale Artefakte (keine Downloads, keine Git-Aufnahme):
   4. Lizenz- und Distributionsgates (`ADR-001` / `Q-001`, `Q-022`, `ADR-003`, `ADR-005` / `Q-004`, `ADR-006` / `Q-016`, `ADR-007` / `Q-023`).
   5. Upstream PR #201 in `n05a-design/glide-to-do` (Bento `0.4.0` / Shell `0.11.0`) als Ziel der Migration in Auftrag VIII.
 
-**Abschließende Empfehlung für Auftrag VIII:**  
-Auf dem Stand `codex/product-integrity-pre-glide` sind sämtliche beauftragten Fachfunktionen aus I–VII durchgängig implementiert, über UI und `ApplicationBus` erreichbar, gegen SQLite `V15` persistent abgesichert und durch `550 + 11` Regressionstests sowie `38` Offline-E2E-Szenarien und `16` Cross-Feature-Benutzerreisen belegt. **Der Produktstand wird ausdrücklich als fachlich integrationsbereit für Auftrag VIII (Glide Ecosystem Integration) bewertet**, vorbehaltlich des Remote-CI-Laufs nach Push-Freigabe sowie der dokumentierten externen Lizenz-, Design- und Release-Gates.
+Die damalige Einschätzung zur Migrationsbereitschaft beruhte auf der rekonstruierten Matrix. Maßgeblich ist der folgende Originalabgleich.
+
+## 6. Fortsetzung – Abnahme am Integrationsstand
+
+Ausgangs-HEAD `ed444488bcc998a04286f397e3584a37c96598d2`, geprüfter Funktionscommit `02cb86e650807b6d911093bd3fc493a7e3c01341`. Der isolierte `git merge-tree --write-tree origin/main HEAD` liefert den HEAD-Baum ohne Konflikte. Alle drei VII+-Ausgangscommits sind erhalten. `origin/main` war `29bea40df115a47d1e9abc012fd965eca4d723ae`.
+
+- Die Originalprompts V, VI und VII waren in den projektbezogenen lokalen Ablagen lesbar. Der [Originalabgleich](../qa/PRODUCT_INTEGRITY_MATRIX.md#4-abgleich-mit-den-103-originalkriterien-aus-auftrag-vii) enthält alle 103 Original-IDs. Die historische Einstufung 97/2/4 bewertet rekonstruierte Prüfpunkte. Originalprompt VIII und historischer PR-Entwurf blieben in den geprüften Ablagen unauffindbar.
+- PI-01/02/04/05/06 sind durch die gezielten nativen Regressionen belegt. In PI-03 sind 32 Handler registriert. Die Bibliotheksauswahl wurde auf den produktiven Handler umgestellt. Eine gelöschte Study-ID wird dort explizit abgewiesen. Explizite Studien- und Repertoire-IDs dürfen auch außerhalb der ersten Auswahlliste kein anderes Objekt öffnen. Andere UI-Einstiege verwenden weiterhin bestehende direkte Adapter. Ende-zu-Ende-Parität aller Commands, Revisionen und Einstiegspunkte bleibt offen.
+- PI-07 erzwingt in Strict eine freigegebene Engine, einen geprüften Lichess-Paket-Hash und 20.000 Aufgaben. Der Strict-Lauf prüft 16 Headless-Checks mit historisch benannten IDs. [Die ursprünglichen E2E-Szenarien](../qa/PRODUCT_WORKFLOW_ACCEPTANCE.md#3-abgleich-mit-den-originalen-e2e-szenarien-vii) haben weitergehende Abläufe.
+- Die begrenzte Regelsuche lässt ungeklärte Mattmöglichkeiten offen. Allgemeine tote Stellungen sind nur partiell belegt.
+
+### Lokale Regression
+
+macOS 27.2.1 arm64, Python 3.14.5, Tcl/Tk 9.0.3 Aqua. Profile für Tests und CLI waren isoliert. Unter Linux und Windows liefern die GitHub-Läufe den Plattformnachweis.
+
+| Befehl | Ergebnis | Exit |
+| --- | --- | ---: |
+| `python3 scripts/ci_tests.py inventory` | 550 eindeutige IDs. Die Main-Basis enthält 543 davon, sieben kamen hinzu, keine entfallen. Headless/GUI Core/GUI Integration/Pytest sind disjunkt. | 0 |
+| `PYTHONWARNINGS=error::ResourceWarning python3 scripts/ci_tests.py headless` | 361/361 in 80,753 s | 0 |
+| `CHESS_AND_CHAINS_REQUIRE_DISPLAY=1 python3 scripts/ci_tests.py gui --group core` | 84/84 in 32,995 s | 0 |
+| `CHESS_AND_CHAINS_REQUIRE_DISPLAY=1 python3 scripts/ci_tests.py gui --group integration` | 94/94 in 67,182 s | 0 |
+| `python3 scripts/ci_tests.py pytest` | 11/11 in 0,14 s | 0 |
+| `cd src && python3 -m glide_shell.selftest && python3 -O -m glide_shell.selftest` | Je 13/13 | 0 |
+| `python3 -B scripts/build_brand_assets.py --check` | 41 abgeleitete Ausgaben stimmen mit den drei SVG-Mastern überein | 0 |
+| `python3 scripts/verify_starter.py`, `python3 scripts/verify_document_links.py`, `python3 scripts/check_policy.py`, `python3 -m compileall -q src app scripts tests` | Erfolgreich | je 0 |
+| `PYTHONPATH=src python3 -m chess_and_chains --version` und `--headless-check` | V.0.3.0 und Offline-Prototyp verfügbar | je 0 |
+
+### Offline-Abnahme
+
+Die vier Runner wurden unter `sandbox-exec -p '(version 1) (allow default) (deny network*)'` mit den bestehenden Stockfish-19- und Lichess-Artefakten ausgeführt. Die SHA-256-Werte stehen in Abschnitt 4. `--registry` und `--engine-id` sind für alle vier Läufe identisch. V erhielt per `--artifact-root` die lokale IV-B-Ablage, VI, Strict und UJ per `--pack-dir` den Elternordner des bestehenden Pakets. Der erneute Strict-/UJ-Lauf auf dem Funktionscommit verwendete eine isolierte Kopie des Pakets.
+
+| Runner | Beobachtung | Exit |
+| --- | --- | ---: |
+| `verify_connected_learning.py` | V01–V10, 17 UCI-Suchen und 0 beim Offline-Replay, am übernommenen Funktionsstand `f9875e6` | 0 |
+| `verify_study_position_tools.py` | VI01–VI12, reale Engine und realer Katalog, zwei neue Suchen und 0 bei Cache-Treffern, am übernommenen Funktionsstand `f9875e6` | 0 |
+| `verify_application_integration.py --strict` | 16/16 Headless-Checks mit Stockfish 19 und Katalog-Hash, Original-E2E-Abdeckung partiell | 0 |
+| `verify_user_journeys.py` | 16/16 Runner-Prüfpunkte. Sieben mit nativen Tk-Widgets oder -Callbacks, neun auf Service-/Domänenebene | 0 |
+
+### Entscheidung und Übergabe
+
+Die Veröffentlichung des Branches und der PR sind durch die Fortsetzung freigegeben. Die Original-E2E-Abdeckung bleibt ein Merge-Abnahmepunkt. Für VIII folgen zuerst die [offenen Originalnachweise](../qa/PRODUCT_INTEGRITY_MATRIX.md#4-abgleich-mit-den-103-originalkriterien-aus-auftrag-vii), danach die Review-/Merge-Entscheidung des Owners und die separate Framework-Freigabe. Das [Glide-Handover](../architecture/GLIDE_ECOSYSTEM_HANDOVER.md) enthält den verbindlichen Integrationsstand. Die Lizenz-, Design-, Kalibrierungs-, Zielgeräte- und Release-Entscheidungen bleiben offen. Rücknahme der Fortsetzung ist durch Revert der Funktionskorrektur möglich. Schema und Backups erfordern dafür keine Migration.

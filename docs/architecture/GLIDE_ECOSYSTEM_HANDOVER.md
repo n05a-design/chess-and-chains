@@ -1,6 +1,10 @@
 # Glide Ecosystem Handover – Order VIII Readiness (`V.0.3.0`)
 
-**Pre-Glide Product Integrity Gate (`VII+`):** Fachlich und produktiv integrationsbereit auf Basis von `codex/product-integrity-pre-glide` (behobene Defekte `PI-01`–`PI-07`, verifizierte `UJ01`–`UJ16`, `103` einzeln geprüfte Kriterien in [PRODUCT_INTEGRITY_MATRIX.md](../qa/PRODUCT_INTEGRITY_MATRIX.md)). Externe Plattform-, Lizenz- und Owner-Gates bleiben ausdrücklich getrennt.
+**Pre-Glide Product Integrity Gate (`VII+`).** Die Fach- und DTO-Verträge sind
+auf dem VII+-Branch vorhanden. Die [Original-Traceability](../qa/PRODUCT_INTEGRITY_MATRIX.md#4-abgleich-mit-den-103-originalkriterien-aus-auftrag-vii)
+dokumentiert ausstehende Original-E2E- und Command-Nachweise. Auftragsbeginn
+VIII setzt die separate Framework-Freigabe und eine Owner-Entscheidung zum
+VII+-Integrationsstand voraus.
 
 ## 1. Frozen Technical Baseline
 
@@ -9,7 +13,8 @@
 - **Local Desktop Foundation (Unmodified):** Glide Shell `0.6.2` (`src/glide_shell/`, pinned to `n05a-design/glide-to-do` tag `v1.0.2`, commit `7dcd8dc04366f88943fa17827882cef4d81421b8`)
 - **Upstream `n05a-design/glide-to-do` Status (Checked 2026-11-29):**
   - `main`: `e8eee5911bed6b76363b259a9f64296572e93014`
-  - PR #201 (*"Glide-Zwischenstand der Master-Serie (Teile 01–04)"*): `OPEN` / `MERGEABLE`, Head `22be45489a22b62c97ec28af23a9d01206a93773` (Glide `1.98`, Glide Shell `0.11.0`, Glide Bento `0.4.0` — **not** yet an approved migration target; no shell/Bento migration performed in Order VII).
+  - [PR #201](https://github.com/n05a-design/glide-to-do/pull/201) ist offen und konfliktfrei (`MERGEABLE`), Status `UNSTABLE`, Head `11188a482886d777cf70ce597a79d6ebb854cb53`. Verifizierte Versionsdateien dieses Heads: Glide-System **1.101**, Shell **0.11.0**, Bento **0.4.1**, Mindest-Shell **0.11.0**. Beim Prüfstand waren 9 Prüfungen erfolgreich, 6 übersprungen und 2 Linux/Tk-9.1-Vollprüfungen liefen. Beobachtete Vorab-Releases: `v1.0.3` und `v1.0.2`. Eine Owner-Freigabe für den Migrationsstand liegt nicht vor.
+
 
 ## 2. Clean Layer Boundaries & Available Contracts
 
@@ -26,6 +31,6 @@
 - **Lifecycle:** Single Tk root (`AppHost`), `window_lifetime.AfterScope`, `modal_session`, background UCI worker isolation, ordered `SHUTDOWN_SEQUENCE`.
 - **Protected Assets (Unchanged):** `src/glide_shell/` (`0.6.2`), `design/` logo masters, `assets/` piece sets and PNG atlases, `LICENSE`, `pyproject.toml`, local Stockfish 19 / Lichess 20k artifacts, and OneDrive checkout.
 - **Open Integration Risks / Gates:**
-  1. Upstream PR #201 in `n05a-design/glide-to-do` is still `OPEN`; Bento `0.4.0` / Shell `0.11.0` migration belongs to Order VIII.
+  1. Upstream PR #201 in `n05a-design/glide-to-do` is still `OPEN`; Bento `0.4.1` / Shell `0.11.0` migration requires a reviewed and explicitly approved baseline.
   2. `docs/legal/LICENSE_STRATEGY.md` (GPLv3 Stockfish vs MPL-2.0 app/shell) must be decided before bundling engines.
   3. Native Stockfish acceptance on Windows/Linux and signed release packaging remain open.

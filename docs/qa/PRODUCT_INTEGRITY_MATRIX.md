@@ -7,9 +7,15 @@
 > [!NOTE]
 > **Prüfgrenze für historische Spezifikationen:** Die externen Master-Prompts V, VI und VII sind im Repository nicht als eigene Markdown-Dateien abgelegt. Die Soll-Anforderungen der **103 Kriterien (`A25.1-01`–`A26.6-04`)** wurden aus dem verbindlichen Delta-Audit ([2026-11-29_VII-delta-audit.md](../reports/2026-11-29_VII-delta-audit.md)), der bisherigen Abnahmematrix ([PRODUCT_ACCEPTANCE_MATRIX.md](PRODUCT_ACCEPTANCE_MATRIX.md)), den Architektur- und Datenverträgen ([DATA_CONTRACTS.md](../architecture/DATA_CONTRACTS.md), [CONNECTED_LEARNING_CONTRACT.md](../architecture/CONNECTED_LEARNING_CONTRACT.md), [STUDY_POSITION_CONTRACT.md](../architecture/STUDY_POSITION_CONTRACT.md), [BENTO_INTEGRATION_READINESS.md](../architecture/BENTO_INTEGRATION_READINESS.md)), den Funktionsinventaren (`F01`–`F26`), `MVP_CONTRACT.md` (`P-01`–`P-10`) und den vorhandenen Testspezifikationen rekonstruiert. Wo ein externes Originaldokument fehlt, ist diese Grenze benannt; es werden keine Prüfnachweise erfunden.
 
+Die Fortsetzung hat die externen Originale V, VI und VII aufgefunden.
+Alle 103 IDs aus VII sind vorhanden, die Originalanforderungen unterscheiden
+sich teilweise erheblich von den historischen Zeilentexten in Abschnitt 3.
+Abschnitt 4 führt den aktuellen Einzelabgleich. Die historische Einstufung
+unten bezieht sich auf die rekonstruierten Prüfpunkte.
+
 ---
 
-## 1. Übersicht der Prüfergebnisse (Order VII: 103 Einzelkriterien)
+## 1. Historische Einstufung der rekonstruierten Kriterien
 
 - **Geprüfte Kriterien Order VII:** `103` (`A25.1-01`..`A26.6-04`)
 - **Davon `VERIFIED` (lokal nachgewiesen auf aktuellem Stand):** `97`
@@ -41,7 +47,7 @@
 
 ---
 
-## 3. Einzelprüfung aller 103 Kriterien aus Auftrag VII (`A25.1-01`–`A26.6-04`)
+## 3. Historische rekonstruierte Prüfpunkte (`A25.1-01`–`A26.6-04`)
 
 ### 3.1 `F25.1` – Unified Command & Error Model (`A25.1-01`–`A25.1-05`)
 
@@ -250,3 +256,113 @@
 | `A26.6-02` | Vollständige Layer-Trennung: 0 `tkinter`/`glide_shell`-Imports in Domäne & `application/` | `src/chess_and_chains/{chess,game,engines,puzzles,storage,application}` | – | – | `test_foundation` | Statische Importprüfung grün | Keine | `VERIFIED` |
 | `A26.6-03` | Keine vorzeitige Bento-0.4.0-/Shell-0.11.0-/PR-#201-Migration in VII/VII+ | `src/glide_shell/` | – | – | `glide_shell.selftest` (13/13), `git diff` | `src/glide_shell/` byte-identisch zu `origin/main` | Bento-Migration wartet auf Auftrag VIII + PR-#201-Freigabe | `OWNER_ACCEPTANCE_REQUIRED` |
 | `A26.6-04` | Lokaler PR-Entwurf außerhalb des Repos; kein automatischer Push/PR/Merge | Lokales Artifact `PR_DRAFT_VII_PLUS.md` | – | – | `git status` | Keine externen Writes ohne Owner-Freigabe (`Q-019`) | Externe GitHub-Aktion wartet auf Owner | `OWNER_ACCEPTANCE_REQUIRED` |
+
+## 4. Abgleich mit den 103 Originalkriterien aus Auftrag VII
+
+Die Originaldatei hat SHA-256 `c48e7573c7667f1d5bfde4196bcc36a55b5e584c09ba6cf4299e4c8b56d9e261`. Die IDs stimmen vollständig und eindeutig überein. Die Befunde bewerten die Originalanforderung je ID anhand des verfügbaren Produkt- und Teststands. Der [Fortsetzungsbericht](../reports/2026-11-29_VII-plus-product-integrity.md#6-fortsetzung--abnahme-am-integrationsstand) dokumentiert die ausgeführten Pfade.
+
+| Original-ID | Abgleich und Restnachweis |
+| --- | --- |
+| `A25.1-01` | Headless-Dispatch mit Unknown, Availability und Bestätigung abgedeckt, generische Payload-/Revisionsprüfung fehlt. |
+| `A25.1-02` | Bibliotheksauswahl nutzt jetzt den Handler. Mehrere produktive Einstiegspunkte mit identischer Semantik nur punktuell belegt. |
+| `A25.1-03` | Checkpoint-CAS und Deduplizierung separat getestet. Wiederholte bestätigte Commands und Engine-Jobs nicht durchgängig belegt. |
+| `A25.1-04` | Cancel beim Positionsdialog geprüft. Revision zwischen Bestätigung und Commit ist in mehreren Adaptern ungenutzt. |
+| `A25.1-05` | 32 Handler registriert. UI-Aufruf statisch nur für die Bibliotheksauswahl nachgewiesen, weitere Aktionen verwenden direkte Adapter. |
+| `A25.2-01` | Leeres und gefülltes Dashboard im Headless-Test. Fehlende externe Quelle in der Projektion nicht durchgängig belegt. |
+| `A25.2-02` | Fehlende Nenner bleiben im Bento-DTO erhalten. Keine vollständige Prüfung aller DTOs auf vorzeitige Lösungsdaten. |
+| `A25.2-03` | Katalog-/Analysewiederöffnung hat eigene Cache-Tests. Kein Nachweis einer Dashboard-Aktualisierung nach allen drei Ereignissen. |
+| `A25.2-04` | Stabile Reihenfolge bei statischer Abfrage. Keine Cursor-/Invalidierungsprobe bei parallelen Metadatenänderungen. |
+| `A25.2-05` | DashboardView liegt als Projektion vor. Die geforderte native Dashboard-Probe fehlt. |
+| `A25.3-01` | UJ13 prüft Play–Puzzle–Play mit Zugerhalt. Study/Library und vollständige Uhr-/Undo-Historie fehlen im selben Ablauf. |
+| `A25.3-02` | Native Wiederaufnahme mit Hinweis und einmaliger Wertung getestet. Wechsel über einen anderen Workspace nur teilweise belegt. |
+| `A25.3-03` | Native Position-Cancel-/Fokus-Tests und Study-CAS vorhanden. Kombinierter Cancel/Save/Discard-Ablauf mit stale Bestätigung offen. |
+| `A25.3-04` | NavigationState invalidiert Routen im Prozess. Bibliothek meldet veraltete Bibliotheks-ID, Neustart/Restore mit archivierter Route offen. |
+| `A25.3-05` | Native Tastatur- und Dialogtests vorhanden. Vollständiger Lifecycle-Nachweis über alle Einstiegspunkte fehlt. |
+| `A25.4-01` | UJ01–UJ06 liefern Teilketten, beginnen die Analyse an einer separat erzeugten Partie. Eine zusammenhängende Lernschleife fehlt. |
+| `A25.4-02` | VI-Runner prüft Positions-/Studienpfade, Pfadidentität und Erhalt der Partie durch separate Fixtures. Durchgängige PV-Übergabe offen. |
+| `A25.4-03` | Repertoire, Endgame und gemischtes Training getrennt belegt. V/VI/UJ decken unterschiedliche Quellen und Abfolgen ab. |
+| `A25.4-04` | V und VI messen gezielt null neue Suchen bei Replay bzw. Cache-Treffer. Zähler für alle geforderten Restore-/Read-only-Wege offen. |
+| `A25.4-05` | Native Widget-Pfade ausgewählt geprüft. Fehler-/Abbruch-/Exportverhalten der gesamten Lernschleife bleibt offen. |
+| `A25.5-01` | Native Bibliothek listet vier Typen und öffnet je zwei Identitäten. Gleichnamige Zielobjekte und alle Sortier-/Intent-Pfade offen. |
+| `A25.5-02` | Headless Literal-Wildcards und Typfilter belegt. Mehrseiten-/Längen-/Unicode-Kombinationen nicht vollständig geprüft. |
+| `A25.5-03` | Bibliotheksdialog bietet Suche und Öffnen. Ein gemeinsamer Capability-/CAS-Workflow für Metadaten/Archiv/Löschung fehlt. |
+| `A25.5-04` | Abfrage lädt Metadaten ohne Engine. Studien und Repertoires sind vor der Projektion auf 200 begrenzt, 10k-Nachweis fehlt. |
+| `A25.5-05` | Vier native Zieltypen und stale Study-Auswahl belegt. Neustart, Detailbearbeitung und Fokusrückgabe in einer gemeinsamen Probe offen. |
+| `A25.6-01` | Headless-Fehlermapping für ausgewählte Klassen und Availability belegt. Produktweite Recovery-Parität und Lokalisierung offen. |
+| `A25.6-02` | Separate Analyse-/Bot-/Shutdown-Tests liegen vor. Verspätete Antworten nach Restore nicht im selben Ablauf verifiziert. |
+| `A25.6-03` | Storage- und Checkpoint-CAS-Tests weisen ausgewählte atomare Konfliktpfade nach. Recovery-Ablehnung nicht für alle Bereiche belegt. |
+| `A25.6-04` | Native Close und einzelne Cancel-/Dialogtests bestanden. Keine vollständige Fehlerpfadfolge inklusive ThemeChanged-Diagnose. |
+| `A25.6-05` | Profilsperre/Backup/Restore und Pack-Ausfall haben separate Tests. Produktweite Kombination mit persönlicher Offline-Aufgabe offen. |
+| `A25.7-01` | Headless-Importgrenzen und unveränderter Glide-Shell-Baum im Delta bestätigt. |
+| `A25.7-02` | Neutraler Bento-Consumer im Headless-Test für ausgewählte Projektionen, keine Vollabdeckung aller DTOs. |
+| `A25.7-03` | Transposition und Variantenbaum sind separat getestet. Gemeinsamer Consumer mit lückenhafter Zeitreihe offen. |
+| `A25.7-04` | Command- und Routenverträge vorhanden. Vollständige Generation-/Availability-Proben am UI-Adapter fehlen. |
+| `A25.7-05` | Quell-SHAs und Kompatibilität im Glide-Handover abgeglichen. Upstream-CI und Framework-Freigabe als offene Abhängigkeit geführt. |
+| `AVR1-01` | Voraussetzung darf unbestanden gespeichert werden, UJ06 weist blocked und Unlock nach. Start/Resume-Abdeckung nur punktuell. |
+| `AVR1-02` | Bestanden/Nicht-bestanden als Datenstatus belegt. CLEAN- und Einmaligkeitspfad über alle Versuchswiederholungen offen. |
+| `AVR1-03` | Test prüft DAG und einzelne Fehler. Diamant und vollständige atomare Fehlermatrix offen. |
+| `AVR1-04` | Wiederaufnahme-/Quellfehler und Kettensignaturen separat getestet. Kombinierter Restore unabhängiger Ketten fehlt. |
+| `AVR1-05` | Native PI-06-Widgets zeigen gesperrt und Neustart. Vollständige Bedienfolge mit Fokusrückgabe offen. |
+| `AVR2-01` | UJ05 prüft Pause/Resume und terminalen Abbruch. Vollständiger Cancel und unveränderter Versuchspräfix separat zu prüfen. |
+| `AVR2-02` | Ausgewählte Abbruchzustände und ungewerteter Abbruch belegt. Vier Grenzzeitpunkte nicht vollständig abgedeckt. |
+| `AVR2-03` | Abbruch und neue Sitzung in UJ05. Wiederholungsrequest/stale Callback im Produktpfad offen. |
+| `AVR2-04` | Transaktions-Fault- und Restore-Tests vorhanden. Prozessabbruch genau zwischen Outcome/Checkpoint nur teilweise belegt. |
+| `AVR2-05` | Pack-Ausfall und Neustart separat geprüft. Zwei aktive Ketten plus Dialog-Rückweg als Kombinationsprobe offen. |
+| `AVR3-01` | Headless-Kohorten für Quelle/Rating belegt. Alle Ratinggrenzen und historischen Nichtwerte nicht einzeln nachgewiesen. |
+| `AVR3-02` | Kohorten-DTO erhält Nenner. Schwellen 2/5/9/10 und konfliktierende Duplikate nicht als vollständige Matrix belegt. |
+| `AVR3-03` | Historische Erstzuordnung und Lösungsrevisionen haben Tests. Filterkombination und reines Metadaten-Edit nur getrennt belegt. |
+| `AVR3-04` | Persistierte historische Eigenschaften und entkoppelte persönliche Quellen im Test. Kombination mit Pack-Wechsel offen. |
+| `AVR3-05` | 20k-Queue in Strict-Lauf belegt. Gleicher Kohortenfilter bis zur adaptiven Empfehlung nicht durchgehend geprüft. |
+| `AVR3-06` | PI-06 zeigt native Filter. Ableitung einer passenden Empfehlung aus derselben Kohorte bleibt offen. |
+| `AVR4-01` | Historische Abschlussarten und UJ05 belegt. Mehrfachabschluss plus Neustart/Restore im selben Lauf offen. |
+| `AVR4-02` | UTC-Zeitfenster im Headless-Test. Schaltjahr, DST und rückgestellte Uhr nicht vollständig einzeln belegt. |
+| `AVR4-03` | Leere Perioden und Custom-Vergleich getestet. Vollständiger Vergleich sämtlicher Zeitfenster mit Legacy-Metadaten offen. |
+| `AVR4-04` | Quellen-/Ratingfilter und gemischte Ketten vorhanden. Historische Migration mit gesamter Filtermatrix offen. |
+| `AVR4-05` | Frühere Erst-/spätere Wiederholung sind separat abgedeckt. Erhalt nach Quelllöschung im selben Bericht offen. |
+| `AVR4-06` | PI-06 prüft native Filter und Historie, UJ12 projiziert Werte headless. Native Gleichheit mit allen gespeicherten Ereignissen offen. |
+| `AVR5-01` | Sammlung und CAS-Service ändern Titel/Notiz. Vier native Ursprungspfade mit unverändertem Checkpoint nicht vollständig belegt. |
+| `AVR5-02` | Metadaten-CAS und fachliche Unveränderlichkeit im Headless-Test. Native Cancel-/Grenzwertkombination offen. |
+| `AVR5-03` | Restore und Metadatenerhalt separat belegt. Archiv-/UI-/UCI-Kombination nicht durchgeführt. |
+| `AVR5-04` | Native Sammlung vorhanden. Durchgängiger zusätzlicher Study-/Chain-/Library-Pfad fehlt als negativer oder positiver Produktnachweis. |
+| `AVI1-01` | PI-05 und Study-PGN-Tests prüfen Clock/Prosa, Markierungen und Varianten. Vollständige Direktivenkombination am nativen Brett offen. |
+| `AVI1-02` | Native Grafik/Flip geprüft. Umfärben, Cancel, Resize und Theme im selben Ablauf fehlen. |
+| `AVI1-03` | PGN-Roundtrip und Marker geprüft. Fehlerhafte Token und Größenbudget im grafischen Produktpfad nur teilweise geprüft. |
+| `AVI1-04` | CAS und Restore separat getestet. Nachweis unverändert gespeicherter Analyse beim grafischen Edit mit gezählter UCI-Suche fehlt. |
+| `AVI1-05` | Maus- und Textpfad vorhanden. Native Tastatur-/Overlay-/Cache-Abnahme über beide Orientierungen teilweise. |
+| `AVI2-01` | Studien-Metadatensuche mit Testfixture belegt. Vollständige Kombinationsmatrix von Filtern und Scope fehlt. |
+| `AVI2-02` | Kein bestätigter synthetischer 1.000-Metadaten-Nachweis mit Seitenstabilität in VII+. |
+| `AVI2-03` | Suche und Restore getrennt belegt. Änderung/Löschen/Duplikat/Cursor als kombinierter Vertrag offen. |
+| `AVI2-04` | Native Studienliste und Bibliotheksauswahl vorhanden. Filtererhalt/Cancel bei Suche über beide Einstiege nicht vollständig belegt. |
+| `ACORE-01` | 543 Baseline-IDs erhalten. Golden-/Property-Suites vollständig ausgeführt, keine neue Vollmatrix sämtlicher Pflichtregeln erstellt. |
+| `ACORE-02` | Begrenzter Beweis und UNKNOWN-Pfad vorhanden. Vollständiger allgemeiner Mattmöglichkeitsbeweis bleibt offen. |
+| `ACORE-03` | Regel-, Clock-, Undo- und Notationstests ausgeführt. Gemeinsame Historienprobe mit allen geforderten Identitäten teilweise. |
+| `ACORE-04` | Fake monotone Clock belegt. DST, rückgestellte UTC-Uhr und Race in der Gesamtheit nicht reproduziert. |
+| `ACORE-05` | Native Promotion-, Brett- und Tastaturtests ausgewählt belegt. Vollständige Probe beider Perspektiven inklusive Training fehlt. |
+| `ACORE-06` | Manuelle Zielgeräteprüfungen für Screenreader, Ziffernblock, Skalierung und Standby offen. |
+| `A26.1-01` | 21 VII-Arbeitspakete und F01–F26 dokumentiert. Originalabgleich ergänzt, V-/VI-Restlücken bleiben sichtbar. |
+| `A26.1-02` | Zentrale UI-Dialoge im nativen Test erreichbar. Ungenutzte Command-Adapter bleiben dokumentiert. |
+| `A26.1-03` | Historische Matrix und neuer Bericht trennen reale, Fixture-, native und Remote-Ergebnisse. Ursprüngliche E2E-Zuordnung korrigiert. |
+| `A26.1-04` | Lokale Regression und Policy ausgeführt. Offene native Integration und fehlende Original-E2E-Evidenz verhindern Vollabnahme. |
+| `A26.2-01` | Ein Schema-/Fault-Test prüft den Upgradepfad. Vollständiger Datenvergleich für repräsentative Fixtures jeder Version nicht belegt. |
+| `A26.2-02` | V15-Backfill und Prozess-Fault-Test vorhanden. Identische Legacy-Quoten und fehlende Metadaten nicht für jeden Altstand ausgeführt. |
+| `A26.2-03` | UJ14 prüft sieben Entitätsarten. Annotation, Index-Rebuild, fehlende Quelle und UCI-Zähler im selben Restore nicht nachgewiesen. |
+| `A26.2-04` | Mehrere negative Restore- und CAS-Fälle in der Regression. Alle kombinierten ZIP-/DB-Invarianten nicht einzeln abgenommen. |
+| `A26.2-05` | Prozessabbruch-Tests für Migration/Restore und Checkpoint-Transaction-Tests vorhanden. Lock-/Handle-Matrix nicht vollständig nachgewiesen. |
+| `A26.2-06` | Native Profilwiederaufnahme und Headless-Restore getrennt geprüft. Native Restore-/Worker-Stale-Probe fehlt. |
+| `A26.3-01` | Offen. Der Strict-Runner belegt 16 anders zugeschnittene Headless-Checks. UJ01–UJ16 ergänzen Teilbelege für originale E2E-Abläufe. |
+| `A26.3-02` | Unter Netzsperre lokal erneut ausgeführt. V01–V10 und VI01–VI12 waren vollständig erfolgreich, VI mit realer Engine und Katalog. |
+| `A26.3-03` | V und VI messen null neue Suchen in ausgewählten Pfaden. Universelle Null-Suche für alle angegebenen Wege bleibt offen. |
+| `A26.3-04` | Native UJ07/08/10/11/13/15/16 mit direkter Widget-/Callback-Ausführung, andere UJ auf Serviceebene. Weitere Bedienproben fehlen. |
+| `A26.4-01` | Historische Vergleichsmessungen vorhanden. VII+-Messung für vollständigen Produktkatalog und alle Ressourcengrenzen fehlt. |
+| `A26.4-02` | Native GUI-Core-/Integration und Lifecycle-Checks ausgeführt. Wiederholungsprobe aller Theme-/Overlay-/Atlas-Zyklen nur teilweise belegt. |
+| `A26.4-03` | Test-ID-Vereinigung und disjunkte Shards bestätigt. Fehler-/Skip-/Watchdog-Pfade wurden hier nicht eigens mutiert. |
+| `A26.4-04` | 20-Job-Workflow gegenüber Main bytegleich. Lokale Regression und Remote-Matrix im Fortsetzungsbericht getrennt ausgewiesen. |
+| `A26.4-05` | Windows-Zeiten je Prozessgruppe und Reserve werden am veröffentlichten Commit protokolliert. |
+| `A26.5-01` | Produktversion, Schema, Shell und Main-Basis abgeglichen. CI gilt jeweils für den im Bericht genannten Commit. |
+| `A26.5-02` | Funktions- und Abnahmematrix verlinkt, Original-IDs vollständig abgeglichen. Restanforderungen aus V und VI bleiben dokumentiert. |
+| `A26.5-03` | Struktur, Links, Policy, Branding und Shell mit reproduzierbaren Befehlen im Fortsetzungsbericht. |
+| `A26.5-04` | Stichprobe an Commands, UI, SQLite und CI durchgeführt. Abweichende E2E- und Command-Befunde als offen geführt. |
+| `A26.6-01` | Glide-Handover nennt Architektur-, DTO-, Command- und Lifecycle-Verträge und markiert offene Integrationsgrenzen. |
+| `A26.6-02` | Glide PR 201 exakt nach SHA und Versionsdateien geprüft. Lokale Shell unverändert. Upstream-Freigabe bleibt offen. |
+| `A26.6-03` | Owner-/Release-Gates bleiben in ADR und Fragenregister bestehen. Fehlende Original-E2E-Evidenz explizit. |
+| `A26.6-04` | Prüfmerge durchgeführt und aktueller PR-Entwurf erstellt. Veröffentlichungsfreigabe stammt aus dem neuen VII+-Auftrag. |
