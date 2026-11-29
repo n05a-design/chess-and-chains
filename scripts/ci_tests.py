@@ -30,6 +30,7 @@ SUITES = {
         "test_game_session",
         "test_i18n",
         "test_marble_3d",
+        "test_openings",
         "test_puzzles",
         "test_storage",
         "test_study_pgn",

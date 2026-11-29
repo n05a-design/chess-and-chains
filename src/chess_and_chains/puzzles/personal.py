@@ -22,11 +22,15 @@ class ExerciseGoal(StrEnum):
     BEST_MOVE = "best-move"
     CORRECT_MISTAKE = "correct-mistake"
     DEFEND = "defend"
+    REPERTOIRE_RECALL = "repertoire-recall"
+    ENDGAME_GOAL = "endgame-goal"
 
 
 class ProofMethod(StrEnum):
     RULES = "rules"
     ENGINE = "engine"
+    REPERTOIRE = "repertoire"
+    CURATED = "curated"
 
 
 @dataclass(frozen=True, slots=True)
@@ -138,7 +142,13 @@ class PersonalExercise:
             if (self.goal is not ExerciseGoal.MATE or self.mate_in not in (1, 2, 3)
                     or type(self.nodes) is not int or not 1 <= self.nodes <= 50_000):
                 raise ValueError("Missing rule proof information.")
-        elif (self.goal is ExerciseGoal.MATE or not self.engine_ref or not self.engine_ref.startswith("uci1:")
+        elif self.method is ProofMethod.REPERTOIRE:
+            if self.goal is not ExerciseGoal.REPERTOIRE_RECALL or self.source is None or self.source.kind != "repertoire":
+                raise ValueError("Invalid repertoire exercise metadata.")
+        elif self.method is ProofMethod.CURATED:
+            if self.goal not in (ExerciseGoal.ENDGAME_GOAL, ExerciseGoal.DEFEND, ExerciseGoal.BEST_MOVE, ExerciseGoal.MATE):
+                raise ValueError("Invalid curated exercise goal.")
+        elif (self.goal in (ExerciseGoal.MATE, ExerciseGoal.REPERTOIRE_RECALL) or not self.engine_ref or not self.engine_ref.startswith("uci1:")
               or type(self.movetime_ms) is not int or not 1 <= self.movetime_ms <= 30_000
               or not self.comparisons or len(self.comparisons) > 218):
             raise ValueError("Missing approved engine comparison.")

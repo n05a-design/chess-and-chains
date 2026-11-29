@@ -2180,5 +2180,36 @@ class NativeStudyTests(AppTestCase):
         dialog.window.destroy()
 
 
+class NativeOpeningLabTests(AppTestCase):
+    def test_opening_lab_explores_played_game_and_creates_repertoire_exercise(self):
+        from chess_and_chains.chess import ChessGame
+        from chess_and_chains.chess.openings import RepertoireRole
+        from chess_and_chains.puzzles.training import PuzzleKey
+        from chess_and_chains.ui.opening_dialog import OpeningLabDialog
+
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        app = self.make_app(data_layout=DataLayout(Path(directory.name) / "data"))
+        game = ChessGame()
+        game.play_uci("e2e4")
+        game.play_uci("e7e5")
+        app.db.save_game(game, mode="human-vs-human")
+        rep = app.db.repertoires.create("King's Pawn", Color.WHITE)
+        app.db.repertoires.save(rep)
+
+        dialog = OpeningLabDialog(app, focus_repertoire=True)
+        self.root.update()
+        self.assertIn("e2e4", dialog.move_tree.get_children())
+        dialog.move_tree.selection_set("e2e4")
+        dialog._add_selected_to_rep(RepertoireRole.OWN_MAIN)
+        dialog._train_repertoire()
+        self.root.update()
+        exercises = app.db.personal_exercises()
+        self.assertEqual(len(exercises), 1)
+        key = PuzzleKey.personal(exercises[0].exercise.exercise_id, exercises[0].exercise.revision)
+        self.assertIsNotNone(app.db.personal_exercise(key))
+        dialog.window.destroy()
+
+
 if __name__ == "__main__":
     unittest.main()

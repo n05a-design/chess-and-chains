@@ -93,6 +93,7 @@ from .dialogs import (
     PositionDialog, ask_archive_tag, ask_exercise_details, ask_time_control, bind_button_enter as _bind_button_enter,
 )
 from .marble_board import MarbleBoardCanvas
+from .opening_dialog import OpeningLabDialog
 from .pieces import OwnerSvgPieces, PieceRenderer, get_piece_set
 from .position_editor import PositionEditorDialog, position_outcome_label
 from .replay import ReplayDialog
@@ -706,6 +707,8 @@ class ChessApp:
                 (t("position.button"), self._open_position, "", "open_position"),
                 (t("editor.title"), self._open_position_editor, "", "position_editor"),
                 (t("study.title"), self._open_studies, "", "studies"),
+                (t("opening.menu"), lambda: self._open_opening_lab(focus_repertoire=False), "", "opening_lab"),
+                (t("opening.repertoire_menu"), lambda: self._open_opening_lab(focus_repertoire=True), "", "personal_repertoire"),
                 (t("analysis.position"), self._analyse_position, "", "analyse_position"),
                 (t("analysis.archive"), self._open_analysis_reports, "", "analysis_reports"),
                 None,
@@ -3268,6 +3271,13 @@ class ChessApp:
             self.interaction_text.set(self.t("editor.profile"))
             return
         dialog = StudyDialog(self, game, origin)
+        modal_session.wait_modal(self.root, dialog.window)
+
+    def _open_opening_lab(self, *, focus_repertoire: bool = False) -> None:
+        if self.db is None:
+            self.interaction_text.set(self.t("editor.profile"))
+            return
+        dialog = OpeningLabDialog(self, focus_repertoire=focus_repertoire)
         modal_session.wait_modal(self.root, dialog.window)
 
     def _copy_archive_to_study(self, game_id: int) -> None:

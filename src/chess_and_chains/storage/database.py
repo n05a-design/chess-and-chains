@@ -42,6 +42,7 @@ from ..puzzles.training import (
 )
 from .analysis_candidate import AnalysisTrainingCandidate, CandidateStatus, MAX_CANDIDATE_BYTES
 from .exchange import write_atomic_export
+from .openings import RepertoireRepository
 from .positions import SavedPosition
 from .studies import StudyRepository
 
@@ -262,6 +263,31 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         CREATE INDEX study_analysis_by_node ON study_analyses(game_id,node_id,saved_at);
     """),
+    (14, """
+        CREATE TABLE repertoires (
+            repertoire_id TEXT PRIMARY KEY NOT NULL,
+            title TEXT NOT NULL CHECK (length(title) BETWEEN 1 AND 120),
+            color TEXT NOT NULL CHECK (color IN ('w', 'b')),
+            description TEXT NOT NULL CHECK (length(description) <= 4096),
+            root_fen TEXT NOT NULL CHECK (length(root_fen) BETWEEN 1 AND 4096),
+            revision INTEGER NOT NULL CHECK (revision > 0),
+            archived INTEGER NOT NULL CHECK (archived IN (0, 1)),
+            modified_at TEXT NOT NULL
+        );
+        CREATE TABLE repertoire_edges (
+            edge_id TEXT PRIMARY KEY NOT NULL,
+            repertoire_id TEXT NOT NULL REFERENCES repertoires(repertoire_id) ON DELETE CASCADE,
+            from_key TEXT NOT NULL CHECK (length(from_key) BETWEEN 1 AND 256),
+            move_uci TEXT NOT NULL CHECK (length(move_uci) BETWEEN 4 AND 5),
+            to_key TEXT NOT NULL CHECK (length(to_key) BETWEEN 1 AND 256),
+            role TEXT NOT NULL CHECK (role IN ('own-main', 'own-alt', 'opponent-expected', 'sideline')),
+            priority INTEGER NOT NULL CHECK (priority BETWEEN -1000 AND 1000),
+            note TEXT NOT NULL CHECK (length(note) <= 2048),
+            source_ref TEXT,
+            UNIQUE (repertoire_id, from_key, move_uci)
+        );
+        CREATE INDEX repertoire_edges_from ON repertoire_edges(repertoire_id, from_key, priority);
+    """),
 )
 SCHEMA_VERSION = MIGRATIONS[-1][0]
 
@@ -418,6 +444,7 @@ class Database:
                  migration_backup: Path | None) -> None:
         self._conn = connection
         self.studies = StudyRepository(connection)
+        self.repertoires = RepertoireRepository(connection)
         self.path = path
         self.recovered_from = recovered_from
         self.migration_backup = migration_backup
@@ -585,6 +612,7 @@ class Database:
                                 raise StorageError(f"Invalid personal exercise proof: {error}") from error
                         try:
                             staged_db.studies.validate_all()
+                            staged_db.repertoires.validate_all()
                         except (ValueError, TypeError, KeyError, RecursionError) as error:
                             raise StorageError(f"Invalid study backup: {error}") from error
                         safety = self.path.with_name(f"{self.path.name}.pre-restore-{_stamp()}.bak")
