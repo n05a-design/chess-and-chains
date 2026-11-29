@@ -225,10 +225,8 @@ class BoardCanvas(tk.Canvas):
 
     def redraw(self) -> None:
         self.delete("all")
-        raw_w = self.winfo_width()
-        raw_h = self.winfo_height()
-        width = max(raw_w if raw_w > 1 else self.winfo_reqwidth(), 1)
-        height = max(raw_h if raw_h > 1 else self.winfo_reqheight(), 1)
+        width = max(self.winfo_width(), 1)
+        height = max(self.winfo_height(), 1)
         usable = max(0.0, min(width - 72, height - 72))
         if self._artwork is not None:
             usable = min(usable, MAX_BOARD_PREVIEW_SIZE)

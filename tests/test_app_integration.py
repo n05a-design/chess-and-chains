@@ -2278,18 +2278,19 @@ class NativeBoardAnnotationsTests(AppTestCase):
         games = parse_study_pgn("1. e4 {[%cal Ge2e4] [%csl Rd4]} *").games
         study, added = app.db.studies.import_games(study, games)
 
+        from unittest.mock import patch
+
         dialog = StudyDialog(app)
-        dialog.board.configure(width=400, height=400)
-        self.root.update_idletasks()
         dialog.study_picker.current(0)
         dialog._open_study()
         child = dialog.game.mainline()[0]
-        dialog._select(child.node_id)
-        self.root.update_idletasks()
-        dialog.board.redraw()
-        self.assertEqual(dialog.board._arrows, (ArrowMark(MarkColor.GREEN, "e2", "e4"),))
-        self.assertEqual(dialog.board._squares, (SquareMark(MarkColor.RED, "d4"),))
-        self.assertTrue(dialog.board.find_withtag("annotation_overlay"))
+        with patch.object(dialog.board, "winfo_width", return_value=400), \
+             patch.object(dialog.board, "winfo_height", return_value=400):
+            dialog._select(child.node_id)
+            self.root.update_idletasks()
+            self.assertEqual(dialog.board._arrows, (ArrowMark(MarkColor.GREEN, "e2", "e4"),))
+            self.assertEqual(dialog.board._squares, (SquareMark(MarkColor.RED, "d4"),))
+            self.assertTrue(dialog.board.find_withtag("annotation_overlay"))
         dialog.window.destroy()
 
 
