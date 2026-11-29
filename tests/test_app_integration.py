@@ -2131,6 +2131,7 @@ class NativePositionEditorTests(AppTestCase):
         callback_errors = []
         self.root.report_callback_exception = lambda *error: callback_errors.append(error)
         dialog = PositionEditorDialog(self.root, app.t, app.theme, PositionDraft.empty(), app.db)
+        self.pump_until(lambda: dialog.board.winfo_width() > 1)
         self.root.update_idletasks()
         self.addCleanup(lambda: dialog.window.winfo_exists() and dialog.window.destroy())
         dialog.palette.current(2)
@@ -2172,7 +2173,7 @@ class NativeStudyTests(AppTestCase):
         variant = game.children()[game.root.node_id][1]
         dialog.tree.selection_set(variant.node_id)
         dialog.tree.event_generate("<<TreeviewSelect>>")
-        self.root.update_idletasks()
+        self.root.update()
         self.assertEqual(dialog.node_id, variant.node_id)
         self.assertIn("Queen pawn", dialog.notes.cget("text"))
         self.assertEqual(repo.get(entry.study_id).selected_node, variant.node_id)

@@ -99,7 +99,7 @@ class PositionEditorDialog:
         )
         self.board.configure(width=380, height=380)
         self.board.set_orientation(orientation)
-        self.board.grid(row=0, column=0, rowspan=2, sticky="nsew", padx=(0, 12))
+        self.board.grid(row=0, column=0, rowspan=2, sticky="nw", padx=(0, 12))
         ttk.Label(frame, textvariable=self.focus_detail, style="Glide.TLabel").grid(row=2, column=0, sticky="w")
         controls = ttk.Frame(frame, style="Glide.TFrame")
         controls.grid(row=0, column=1, sticky="new")
