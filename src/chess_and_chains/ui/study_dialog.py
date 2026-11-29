@@ -61,7 +61,7 @@ class StudyDialog:
         frame.columnconfigure(0, weight=2)
         frame.columnconfigure(1, weight=1)
         self.query = tk.StringVar(w)
-        self.archived = tk.BooleanVar(w)
+        self.archived = tk.BooleanVar(w, value=self.store.get(study_id).archived if study_id else False)
         self.favorites = tk.BooleanVar(w)
         catalog = ttk.Frame(frame, style="Glide.TFrame")
         catalog.grid(row=0, column=0, columnspan=2, sticky="ew")
@@ -155,6 +155,8 @@ class StudyDialog:
         try:
             self.studies = self.store.summaries(text=self.query.get(), archived=self.archived.get(),
                                                 favorites=self.favorites.get())
+            if self._initial_study_id and all(item.study_id != self._initial_study_id for item in self.studies):
+                self.studies = (self.store.get(self._initial_study_id), *self.studies)
             self.study_picker.configure(values=[("★ " if item.favorite else "") + item.title for item in self.studies])
             target_id = (self.study.study_id if self.study else None) or self._initial_study_id
             index = next((i for i, item in enumerate(self.studies) if target_id and item.study_id == target_id), 0)

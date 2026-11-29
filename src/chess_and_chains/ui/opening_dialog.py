@@ -127,7 +127,7 @@ class OpeningLabDialog:
         self.status = ttk.Label(frame, style="Glide.TLabel", wraplength=720)
         self.status.grid(row=3, column=0, columnspan=2, sticky="w", pady=(4, 0))
 
-        self._load_repertoires()
+        self._load_repertoires(repertoire_id=repertoire_id)
         if repertoire_id is not None:
             ids = [item.repertoire_id for item in self._repertoires]
             if repertoire_id in ids:
@@ -139,8 +139,8 @@ class OpeningLabDialog:
         self._refresh()
         modal_session.remember_focus(w, app.root)
 
-    def _load_repertoires(self) -> None:
-        self._repertoires = self.db.repertoires.summaries(limit=100)
+    def _load_repertoires(self, *, repertoire_id: str | None = None) -> None:
+        self._repertoires = self.db.repertoires.summaries(limit=100, selected_id=repertoire_id)
         self.rep_picker["values"] = [f"{item.title} ({item.color.value}, {item.edge_count})" for item in self._repertoires]
         if self.repertoire is not None:
             ids = [item.repertoire_id for item in self._repertoires]

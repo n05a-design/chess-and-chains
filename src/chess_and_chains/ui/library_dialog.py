@@ -9,6 +9,7 @@ from tkinter import ttk
 
 from glide_shell import modal_session, window_lifetime
 
+from ..application.commands import CommandContext, CommandId, CommandStatus
 from ..application.library import LibraryEntry, LibraryKind, LibraryQuery, query_unified_library
 
 
@@ -98,16 +99,14 @@ class UnifiedLibraryDialog:
         entry = self._entries.get(sel[0])
         if entry is None:
             return
-        kind = entry.ref.kind
-        eid = entry.ref.entity_id
-        self.window.destroy()
-        if kind is LibraryKind.GAME:
-            saved = self.db.load_game(int(eid))
-            self.app._open_saved_replay(saved)
-        elif kind is LibraryKind.STUDY:
-            self.app._open_studies(study_id=eid, origin="library")
-        elif kind is LibraryKind.POSITION:
-            pos = self.db.load_position(eid)
-            self.app._open_position_editor(saved_position=pos, source=pos.source)
-        elif kind is LibraryKind.REPERTOIRE:
-            self.app._open_opening_lab(focus_repertoire=True, repertoire_id=eid)
+        result = self.app.command_bus.dispatch(
+            CommandId.LIBRARY_OPEN,
+            CommandContext(entity_id=entry.ref.entity_id),
+            {"kind": entry.ref.kind},
+        )
+        if not self.window.winfo_exists():
+            return
+        if result.status is CommandStatus.OK:
+            self.window.destroy()
+        elif result.error is not None:
+            self.status.configure(text=self.t("library.error", error=result.error.detail))

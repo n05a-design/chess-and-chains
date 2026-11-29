@@ -2379,6 +2379,18 @@ class ProductIntegrityUiTests(AppTestCase):
                 lib._open_selected()
         self.assertEqual(opened_studies, [s1.study_id, s2.study_id])
 
+        # A stale Library selection must stay visible and never open another study.
+        lib = UnifiedLibraryDialog(app)
+        lib.tree.selection_set(f"study:{s1.study_id}")
+        app.db.studies.delete(s1)
+        with patch.object(app, "_open_studies") as open_study:
+            lib._open_selected()
+            open_study.assert_not_called()
+        self.assertTrue(lib.window.winfo_exists())
+        self.assertIn("Study no longer exists", lib.status.cget("text"))
+        lib.window.destroy()
+
+
         # Test opening Rep White vs Rep Black
         opened_reps: list[str] = []
         with patch.object(app, "_open_opening_lab", side_effect=lambda *a, repertoire_id=None, **kw: opened_reps.append(repertoire_id) or True):

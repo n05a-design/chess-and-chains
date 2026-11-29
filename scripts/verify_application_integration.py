@@ -1,4 +1,4 @@
-"""Verify Master Order VII application integration and functional completion (E2E-VII01..VII16).
+"""Run the headless application integration checks introduced in Order VII.
 
 SPDX-License-Identifier: MPL-2.0
 """
@@ -46,7 +46,7 @@ from chess_and_chains.puzzles.training import (
 from chess_and_chains.storage import Database, StorageError
 from chess_and_chains.storage.database import MIGRATIONS, SCHEMA_VERSION
 from verify_connected_learning import ENGINE_HASH, offline, require, run_analysis
-from verify_integration_gate import PACK_ID
+from verify_integration_gate import PACK_ID, PAYLOAD_SHA
 
 
 def verify(
@@ -62,7 +62,7 @@ def verify(
         require(registry is not None and registry.is_file(), "BLOCKED: --registry is required in strict mode.")
         require(bool(engine_id), "BLOCKED: --engine-id is required in strict mode.")
         require(pack_dir is not None and pack_dir.is_dir(), "BLOCKED: --pack-dir is required in strict mode.")
-    checks: dict[str, object] = {"scope": "headless_integration", "strict": strict}
+    checks: dict[str, object] = {"scope": "headless_integration", "strict": strict, "original_vii_e2e_coverage": "partial"}
 
     # VII01: Command bus & error mapping & shutdown order
     bus = ApplicationBus()
@@ -187,7 +187,10 @@ def verify(
         # VII07 & VII15: Real lichess-core-20k adaptive queue (reported separately)
         if pack_dir is not None:
             lib = PackLibrary(pack_dir)
-            pack_cat = lib.open_catalog(PACK_ID).catalog
+            pack = lib.open_catalog(PACK_ID)
+            if strict:
+                require(pack.manifest.sha256 == PAYLOAD_SHA, "Unexpected Lichess core pack identity.")
+            pack_cat = pack.catalog
             total_20k = len(pack_cat.select().ids)
             require(total_20k == 20000, f"Expected 20000 puzzles in {PACK_ID}, got {total_20k}.")
             checks["VII15_lichess_20k_catalog"] = {"pack_id": PACK_ID, "count": total_20k}

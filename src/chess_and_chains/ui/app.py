@@ -3438,14 +3438,13 @@ class ChessApp:
             return ok(CommandId.OPENING_EXPLORE) if opened else blocked(CommandId.OPENING_EXPLORE, "no-profile", "editor.profile")
 
         def cmd_repertoire_add_move(ctx: CommandContext, payload) -> CommandResult:
-            from ..chess.openings import RepertoireRole
             rep_id = ctx.entity_id or payload.get("repertoire_id")
             path = payload.get("path")
             move = payload.get("move")
             if not (rep_id and path and move):
                 return blocked(CommandId.REPERTOIRE_ADD_MOVE, "missing-args", "opening.rep_add_main")
             rep = self.db.repertoires.load(rep_id)
-            role = payload.get("role", RepertoireRole.OWN_MAIN)
+            role = payload.get("role")
             state = path.replay(historical=True).state if hasattr(path, "replay") else path
             mv = Move.from_uci(move) if isinstance(move, str) else move
             next_rep, _edge = rep.add_move(state, mv, role)
@@ -3554,11 +3553,13 @@ class ChessApp:
                 saved = self.db.load_game(int(eid))
                 self._open_saved_replay(saved)
             elif kind is LibraryKind.STUDY:
+                self.db.studies.get(str(eid))
                 self._open_studies(study_id=str(eid), origin="library")
             elif kind is LibraryKind.POSITION:
                 pos = self.db.load_position(str(eid))
                 self._open_position_editor(saved_position=pos, source=pos.source)
             elif kind is LibraryKind.REPERTOIRE:
+                self.db.repertoires.load(str(eid))
                 self._open_opening_lab(focus_repertoire=True, repertoire_id=str(eid))
             return ok(CommandId.LIBRARY_OPEN, data=str(eid))
 

@@ -53,6 +53,7 @@ class RepertoireRepository:
         archived: bool = False,
         color: Color | None = None,
         limit: int = 100,
+        selected_id: str | None = None,
     ) -> tuple[RepertoireSummary, ...]:
         if type(limit) is not int or not 1 <= limit <= 200:
             raise ValueError("Invalid repertoire list limit.")
@@ -62,9 +63,9 @@ class RepertoireRepository:
             "(SELECT COUNT(*) FROM repertoire_edges e WHERE e.repertoire_id = r.repertoire_id), "
             "(SELECT COUNT(DISTINCT e.from_key) FROM repertoire_edges e WHERE e.repertoire_id = r.repertoire_id) "
             "FROM repertoires r "
-            "WHERE (? OR NOT r.archived) AND (? = '' OR r.color = ?) "
-            "ORDER BY r.modified_at DESC, r.repertoire_id LIMIT ?",
-            (archived, color_filter, color_filter, limit),
+            "WHERE (? OR NOT r.archived OR r.repertoire_id = ?) AND (? = '' OR r.color = ?) "
+            "ORDER BY (r.repertoire_id = ?) DESC, r.modified_at DESC, r.repertoire_id LIMIT ?",
+            (archived, selected_id, color_filter, color_filter, selected_id, limit),
         )
         return tuple(
             RepertoireSummary(
