@@ -76,6 +76,7 @@ class StudyGameSearchResult:
     result: str
     node_count: int
     origin: str
+    study_revision: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -110,18 +111,18 @@ class StudyRepository:
         return StudyLibrarySummary(identity, title, description, tuple(tags), bool(favorite), bool(archived),
                                    revision, modified, games, nodes, selected_game, selected_node)
 
-    def _query(self, condition: str, parameters: tuple, limit: int) -> tuple[StudyLibrarySummary, ...]:
+    def _query(self, condition: str, parameters: tuple, limit: int | None) -> tuple[StudyLibrarySummary, ...]:
         rows = self._conn.execute(
             "SELECT s.*, (SELECT COUNT(*) FROM study_games g WHERE g.study_id = s.study_id), "
             "(SELECT COALESCE(SUM(g.node_count), 0) FROM study_games g WHERE g.study_id = s.study_id) "
             f"FROM studies s WHERE {condition} ORDER BY s.modified_at DESC, s.study_id LIMIT ?",
-            (*parameters, limit),
+            (*parameters, -1 if limit is None else limit),
         )
         return tuple(self._metadata(row) for row in rows)
 
     def summaries(self, *, text: str = "", archived: bool = False, favorites: bool = False,
-                  limit: int = 100) -> tuple[StudyLibrarySummary, ...]:
-        if type(limit) is not int or not 1 <= limit <= 200 or len(text) > 120:
+                  limit: int | None = 100) -> tuple[StudyLibrarySummary, ...]:
+        if (limit is not None and (type(limit) is not int or not 1 <= limit <= 200)) or len(text) > 120:
             raise ValueError("Invalid study-library page.")
         return self._query(
             "(? OR NOT s.archived) AND (NOT ? OR s.favorite) "
@@ -149,20 +150,20 @@ class StudyRepository:
         if study_id is not None:
             str(UUID(study_id))
         rows = self._conn.execute(
-            "SELECT g.study_id, s.title, g.game_id, g.tags, g.result, g.node_count, g.origin "
+            "SELECT g.study_id, s.title, s.description, s.tags, g.game_id, g.tags, g.result, g.node_count, g.origin, s.revision "
             "FROM study_games g JOIN studies s ON s.study_id = g.study_id "
             "WHERE (? OR NOT s.archived) AND (? IS NULL OR g.study_id = ?) AND (? IS NULL OR g.result = ?) "
-            "ORDER BY s.modified_at DESC, g.study_id, g.ordinal",
+            "ORDER BY s.modified_at DESC, g.study_id, g.ordinal, g.game_id",
             (include_archived, study_id, study_id, result, result),
-        ).fetchall()
+        )
         needle = text.casefold()
         key_fold = tag_key.casefold() if tag_key else None
         val_fold = tag_value.casefold() if tag_value else None
         matches: list[StudyGameSearchResult] = []
-        for s_id, s_title, g_id, tags_raw, g_res, n_count, origin in rows:
-            tags = tuple((str(k), str(v)) for k, v in json.loads(tags_raw))
+        for s_id, s_title, description, study_tags, g_id, tags_raw, g_res, n_count, origin, revision in rows:
+            tags = self._read_tags(tags_raw)
             if needle:
-                haystack = [s_title, g_res, *(v for _, v in tags)]
+                haystack = (s_title, description, g_res, *json.loads(study_tags), *(v for _, v in tags))
                 if not any(needle in item.casefold() for item in haystack):
                     continue
             if key_fold is not None or val_fold is not None:
@@ -172,8 +173,13 @@ class StudyRepository:
                     for k, v in tags
                 ):
                     continue
-            matches.append(StudyGameSearchResult(s_id, s_title, g_id, tags, g_res, n_count, origin))
-        return tuple(matches[offset : offset + limit])
+            if offset:
+                offset -= 1
+                continue
+            matches.append(StudyGameSearchResult(s_id, s_title, g_id, tags, g_res, n_count, origin, revision))
+            if len(matches) == limit:
+                break
+        return tuple(matches)
 
     def get(self, study_id: str) -> StudyLibrarySummary:
         rows = self._query("s.study_id = ?", (study_id,), 1)
@@ -288,23 +294,51 @@ class StudyRepository:
         if origin not in ("pgn", "archive", "position", "authored"):
             raise ValueError("Invalid study game origin.")
         prepared = [(game, study_content_key(game), self._encode_nodes(game)) for game in games]
-        inserted: list[str] = []
         with self._transaction():
             self._claim(old)
-            ordinal = self._conn.execute("SELECT COALESCE(MAX(ordinal)+1,0) FROM study_games WHERE study_id=?",
-                                         (old.study_id,)).fetchone()[0]
-            for game, key, nodes in prepared:
-                changed = self._conn.execute(
-                    "INSERT INTO study_games VALUES (?,?,?,?,?,?,?,?,?,?) "
-                    "ON CONFLICT(study_id,content_key) DO NOTHING",
-                    (game.game_id, old.study_id, ordinal, game.initial_fen, json.dumps(game.tags, ensure_ascii=False),
-                     game.result, game.original_result, len(nodes), origin, key),
-                )
-                if changed.rowcount:
-                    self._conn.executemany("INSERT INTO study_nodes VALUES (?,?,?,?,?,?)", nodes)
-                    inserted.append(game.game_id)
-                    ordinal += 1
-        return self.get(old.study_id), tuple(inserted)
+            inserted = self._insert_games(old.study_id, prepared, origin)
+        return self.get(old.study_id), inserted
+
+    def create_from_import(self, title: str, games: tuple[StudyGame, ...]) -> tuple[StudyLibrarySummary, tuple[str, ...]]:
+        if not games or len(games) > MAX_PGN_GAMES or sum(len(game.nodes) for game in games) > MAX_PGN_NODES:
+            raise ValueError("Invalid new study import size.")
+        prepared = [(game, study_content_key(game), self._encode_nodes(game)) for game in games]
+        with self._transaction():
+            study = self.create(title)
+            inserted = self._insert_games(study.study_id, prepared, "pgn")
+        return self.get(study.study_id), inserted
+
+    def _insert_games(self, study_id: str, prepared: list, origin: str) -> tuple[str, ...]:
+        inserted: list[str] = []
+        ordinal = self._conn.execute("SELECT COALESCE(MAX(ordinal)+1,0) FROM study_games WHERE study_id=?",
+                                     (study_id,)).fetchone()[0]
+        for game, key, nodes in prepared:
+            changed = self._conn.execute(
+                "INSERT INTO study_games VALUES (?,?,?,?,?,?,?,?,?,?) "
+                "ON CONFLICT(study_id,content_key) DO NOTHING",
+                (game.game_id, study_id, ordinal, game.initial_fen, json.dumps(game.tags, ensure_ascii=False),
+                 game.result, game.original_result, len(nodes), origin, key),
+            )
+            if changed.rowcount:
+                self._conn.executemany("INSERT INTO study_nodes VALUES (?,?,?,?,?,?)", nodes)
+                inserted.append(game.game_id)
+                ordinal += 1
+        return tuple(inserted)
+
+    def duplicate(self, old: StudyLibrarySummary, title: str) -> StudyLibrarySummary:
+        with self._transaction():
+            if self.get(old.study_id).revision != old.revision:
+                raise StudyConflict("Study changed. Reopen it before duplicating.")
+            clone = self.create(title, old.description, tags=old.tags)
+            for summary in self.games(old.study_id):
+                source = self.load_game(summary.game_id)
+                ids = {node.node_id: str(uuid4()) for node in source.nodes}
+                nodes = tuple(replace(node, node_id=ids[node.node_id], parent_id=ids.get(node.parent_id))
+                              for node in source.nodes)
+                game = replace(source, game_id=str(uuid4()), nodes=nodes)
+                self._insert_games(clone.study_id, [(game, study_content_key(game), self._encode_nodes(game))],
+                                   summary.origin)
+        return self.get(clone.study_id)
 
     def save_game(self, old: StudyLibrarySummary, game: StudyGame, selected_node: str | None = None) -> StudyLibrarySummary:
         key = study_content_key(game)

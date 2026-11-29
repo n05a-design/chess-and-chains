@@ -339,7 +339,8 @@ class BotVerticalSliceTests(AppTestCase):
     def test_resign_ends_game(self):
         app = self.make_app()
         app._play_move(Move.from_uci("e2e4"))
-        app._resign()
+        with patch("chess_and_chains.ui.app.messagebox.askyesno", return_value=True):
+            app._resign()
         self.assertIs(app.game.outcome().status, GameStatus.RESIGNED)
         self.assertIn("wins by resignation", app.panel_text.get())
 
@@ -347,7 +348,8 @@ class BotVerticalSliceTests(AppTestCase):
         app = self.make_app()
         app.controller.new_game(GameSetup(initial_fen="4k3/8/8/8/8/8/4P3/4K3 b - - 0 1"))
         app._play_move(Move.from_uci("e8d7"))
-        app.resign_button.invoke()
+        with patch("chess_and_chains.ui.app.messagebox.askyesno", return_value=True):
+            app.resign_button.invoke()
         self.assertIn("Draw after resignation", app.panel_text.get())
         self.assertTrue(app._current_pgn().endswith("1/2-1/2"))
 
@@ -2243,6 +2245,70 @@ class NativeUnifiedLibraryTests(AppTestCase):
         self.assertEqual(res.status.value, "ok", res.error)
 
 
+    def test_library_pages_and_rejects_changed_selection_from_the_ui(self):
+        from chess_and_chains.ui.library_dialog import UnifiedLibraryDialog
+
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        app = self.make_app(data_layout=DataLayout(Path(directory.name) / "data"))
+        older = app.db.studies.create("Same name")
+        for _ in range(100):
+            app.db.studies.create("Same name")
+        dialog = UnifiedLibraryDialog(app)
+        self.assertEqual(len(dialog.tree.get_children()), 100)
+        dialog.next.invoke()
+        selected = f"study:{older.study_id}"
+        self.assertEqual(dialog.tree.get_children(), (selected,))
+        dialog.tree.selection_set(selected)
+        app.db.studies.update(older, title="New title")
+        with patch.object(app, "_open_studies") as open_study:
+            dialog._open_selected()
+            open_study.assert_not_called()
+        self.assertIn("Library entry changed", dialog.status.cget("text"))
+        dialog.previous.invoke()
+        self.assertEqual(dialog.tree.get_children(), ())
+        self.assertIn("Library results changed", dialog.status.cget("text"))
+        dialog._refresh()
+        self.assertEqual(dialog.page.total_count, 101)
+        dialog.window.destroy()
+
+
+    def test_study_game_search_keeps_scope_and_blocks_stale_native_selection(self):
+        from chess_and_chains.chess.study_pgn import parse_study_pgn
+        from chess_and_chains.ui.study_game_search import StudyGameSearchDialog
+
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        app = self.make_app(data_layout=DataLayout(Path(directory.name) / "data"))
+        first, first_games = app.db.studies.create_from_import(
+            "Study one", parse_study_pgn('[White "Änne"]\n\n1. e4 *').games,
+        )
+        _, second_games = app.db.studies.create_from_import(
+            "Study two", parse_study_pgn('[White "Änne"]\n\n1. d4 *').games,
+        )
+        dialog = StudyGameSearchDialog(app, self.root, first.study_id)
+        dialog.fields["tag_key"].set("white")
+        dialog.fields["tag_value"].set("änne")
+        dialog.search()
+        self.assertEqual(dialog.tree.get_children(), first_games)
+        dialog.current.set(False)
+        dialog.search()
+        self.assertEqual(set(dialog.tree.get_children()), {*first_games, *second_games})
+        dialog.tree.selection_set(first_games[0])
+        app.db.studies.update(first, description="changed")
+        with patch.object(app, "_open_studies") as opened:
+            dialog._open()
+            opened.assert_not_called()
+            self.assertIn("Refresh", dialog.status.cget("text"))
+            dialog.search()
+            dialog.tree.selection_set(first_games[0])
+            dialog._open()
+            self.assertEqual(opened.call_args.kwargs["game_id"], first_games[0])
+            self.assertEqual(opened.call_args.kwargs["study_id"], first.study_id)
+        self.assertEqual(dialog.fields["tag_value"].get(), "änne")
+        dialog.window.destroy()
+
+
 class NativeEndgameLabTests(AppTestCase):
     def test_endgame_lab_filters_material_and_creates_exercise(self):
         from chess_and_chains.puzzles.training import PuzzleKey
@@ -2292,6 +2358,288 @@ class NativeBoardAnnotationsTests(AppTestCase):
             self.assertEqual(dialog.board._squares, (SquareMark(MarkColor.RED, "d4"),))
             self.assertTrue(dialog.board.find_withtag("annotation_overlay"))
         dialog.window.destroy()
+
+
+class ProductIntegrityUiTests(AppTestCase):
+    def test_pi01_pi04_position_editor_uses_valid_intent_and_restores_route_on_cancel(self):
+        from chess_and_chains.application.commands import CommandContext, CommandId, CommandStatus
+        from chess_and_chains.application.navigation import WorkspaceArea
+
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        app = self.make_app(data_layout=DataLayout(Path(directory.name) / "data"))
+        self.assertEqual(app.navigation.current.area, WorkspaceArea.PLAY)
+
+        observed_areas: list[WorkspaceArea] = []
+
+        def close_editor():
+            dialog = self.root.grab_current()
+            if dialog is not None and dialog is not self.root:
+                observed_areas.append(app.navigation.current.area)
+                dialog.destroy()
+            else:
+                self.root.after(10, close_editor)
+
+        pending = self.root.after(10, close_editor)
+        try:
+            res = app.command_bus.dispatch(CommandId.POSITION_OPEN_EDITOR, CommandContext())
+        finally:
+            self.root.after_cancel(pending)
+        self.assertEqual(observed_areas, [WorkspaceArea.POSITION])
+        self.assertEqual(app.navigation.current.area, WorkspaceArea.PLAY)
+        self.assertEqual(res.status, CommandStatus.BLOCKED)
+
+    def test_pi02_unified_library_opens_exact_selected_entities(self):
+        from chess_and_chains.chess import ChessGame, Color, Move
+        from chess_and_chains.chess.positions import PositionDraft
+        from chess_and_chains.chess.study_pgn import parse_study_pgn
+        from chess_and_chains.ui.library_dialog import UnifiedLibraryDialog
+
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        app = self.make_app(data_layout=DataLayout(Path(directory.name) / "data"))
+
+        # Two distinct positions
+        p1 = app.db.save_position(PositionDraft.from_fen("4k3/8/8/8/8/8/4Q3/4K3 w - - 0 1"), title="Pos Alpha", note="Note A")
+        p2 = app.db.save_position(PositionDraft.from_fen("4k3/8/8/8/8/8/3R4/4K3 w - - 0 1"), title="Pos Beta", note="Note B")
+
+        # Two distinct studies
+        s1 = app.db.studies.create("Study One")
+        s1, _ = app.db.studies.import_games(s1, parse_study_pgn("1. e4 e5 *").games)
+        s2 = app.db.studies.create("Study Two")
+        s2, _ = app.db.studies.import_games(s2, parse_study_pgn("1. d4 d5 *").games)
+
+        # Two distinct repertoires
+        r1 = app.db.repertoires.create("Rep White", Color.WHITE)
+        r2 = app.db.repertoires.create("Rep Black", Color.BLACK)
+
+        # Two distinct games
+        g1 = ChessGame()
+        g1.play(Move.from_uci("e2e4"))
+        gid1 = app.db.save_game(g1, mode="human-vs-human")
+        g2 = ChessGame()
+        g2.play(Move.from_uci("d2d4"))
+        gid2 = app.db.save_game(g2, mode="human-vs-human")
+
+        # Test opening Pos Alpha vs Pos Beta
+        opened_positions: list[tuple[str, str, int]] = []
+        original_open_pos = app._open_position_editor
+
+        def capture_pos(game=None, *, source=None, saved_position=None):
+            opened_positions.append((saved_position.position_id, saved_position.title, saved_position.revision))
+            return False
+
+        with patch.object(app, "_open_position_editor", side_effect=capture_pos):
+            for pos in (p1, p2):
+                lib = UnifiedLibraryDialog(app)
+                lib.tree.selection_set(f"position:{pos.position_id}")
+                lib._open_selected()
+        self.assertEqual(opened_positions, [(p1.position_id, "Pos Alpha", p1.revision), (p2.position_id, "Pos Beta", p2.revision)])
+
+        # Test opening Study One vs Study Two
+        opened_studies: list[str] = []
+        with patch.object(app, "_open_studies", side_effect=lambda *a, study_id=None, **kw: opened_studies.append(study_id) or True):
+            for st in (s1, s2):
+                lib = UnifiedLibraryDialog(app)
+                lib.tree.selection_set(f"study:{st.study_id}")
+                lib._open_selected()
+        self.assertEqual(opened_studies, [s1.study_id, s2.study_id])
+
+        # A stale Library selection must stay visible and never open another study.
+        lib = UnifiedLibraryDialog(app)
+        lib.tree.selection_set(f"study:{s1.study_id}")
+        app.db.studies.delete(s1)
+        with patch.object(app, "_open_studies") as open_study:
+            lib._open_selected()
+            open_study.assert_not_called()
+        self.assertTrue(lib.window.winfo_exists())
+        self.assertIn("Study no longer exists", lib.status.cget("text"))
+        lib.window.destroy()
+
+
+        # Test opening Rep White vs Rep Black
+        opened_reps: list[str] = []
+        with patch.object(app, "_open_opening_lab", side_effect=lambda *a, repertoire_id=None, **kw: opened_reps.append(repertoire_id) or True):
+            for rep in (r1, r2):
+                lib = UnifiedLibraryDialog(app)
+                lib.tree.selection_set(f"repertoire:{rep.metadata.repertoire_id}")
+                lib._open_selected()
+        self.assertEqual(opened_reps, [r1.metadata.repertoire_id, r2.metadata.repertoire_id])
+
+        # Test opening Game 1 vs Game 2
+        opened_games: list[int] = []
+        with patch.object(app, "_open_saved_replay", side_effect=lambda saved: opened_games.append(saved.id)):
+            for gid in (gid1, gid2):
+                lib = UnifiedLibraryDialog(app)
+                lib.tree.selection_set(f"game:{gid}")
+                lib._open_selected()
+        self.assertEqual(opened_games, [gid1, gid2])
+
+    def test_pi03_command_bus_covers_all_commands_and_enforces_contracts(self):
+        from chess_and_chains.application.commands import CommandContext, CommandId, CommandStatus
+
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        app = self.make_app(data_layout=DataLayout(Path(directory.name) / "data"))
+        self.assertEqual(set(app.command_bus.registered_ids()), set(CommandId))
+
+        # Blocked undo when no moves
+        self.assertEqual(app.command_bus.dispatch(CommandId.PLAY_UNDO, CommandContext()).status, CommandStatus.BLOCKED)
+        # Legal move via bus -> OK; illegal move -> BLOCKED
+        self.assertEqual(app.command_bus.dispatch(CommandId.PLAY_MOVE, CommandContext(), {"move": "e2e4"}).status, CommandStatus.OK)
+        self.assertEqual(app.command_bus.dispatch(CommandId.PLAY_MOVE, CommandContext(), {"move": "e2e5"}).status, CommandStatus.BLOCKED)
+        # Resign without confirmation -> NEEDS_CONFIRMATION; with confirmation -> OK
+        self.assertEqual(app.command_bus.dispatch(CommandId.PLAY_RESIGN, CommandContext()).status, CommandStatus.NEEDS_CONFIRMATION)
+        self.assertEqual(app.command_bus.dispatch(CommandId.PLAY_RESIGN, CommandContext(confirmed=True)).status, CommandStatus.OK)
+        # Analysis without real engine -> BLOCKED
+        self.assertEqual(app.command_bus.dispatch(CommandId.ANALYSIS_START, CommandContext()).status, CommandStatus.BLOCKED)
+
+    def test_new_game_ui_aborts_stale_confirmation_without_replacing_game(self):
+        from chess_and_chains.application.commands import CommandId
+
+        app = self.make_app()
+        app._play_move(Move.from_uci("e2e4"))
+        game = app.game
+
+        def change_game(*args, **kwargs):
+            app._play_move(Move.from_uci("e7e5"))
+            return True
+
+        with patch("chess_and_chains.ui.app.messagebox.askyesno", side_effect=change_game):
+            app._new_game()
+        self.assertIs(app.game, game)
+        self.assertEqual([move.to_uci() for move in game.moves], ["e2e4", "e7e5"])
+        self.assertIn("active game changed", app.interaction_text.get())
+
+        with patch.object(app.command_bus, "dispatch", wraps=app.command_bus.dispatch) as dispatch:
+            app._undo()
+            app._redo()
+        self.assertEqual([call.args[0] for call in dispatch.call_args_list], [CommandId.PLAY_UNDO, CommandId.PLAY_REDO])
+        self.assertEqual([move.to_uci() for move in game.moves], ["e2e4", "e7e5"])
+
+    def test_navigation_command_updates_native_panel_and_back(self):
+        from chess_and_chains.application.commands import CommandContext, CommandId, CommandStatus
+        from chess_and_chains.application.navigation import AppRoute, WorkspaceArea
+
+        app = self.make_app()
+        app._play_move(Move.from_uci("e2e4"))
+        game = app.game
+        dispatch = app.command_bus.dispatch
+        opened = dispatch(CommandId.NAVIGATE_OPEN, CommandContext(), {"route": AppRoute(WorkspaceArea.PUZZLE)})
+        self.assertEqual(opened.status, CommandStatus.OK)
+        self.assertEqual(app.active_panel, "puzzles")
+        self.assertEqual(app.navigation.current.area, WorkspaceArea.PUZZLE)
+        returned = dispatch(CommandId.NAVIGATE_BACK, CommandContext())
+        self.assertEqual(returned.status, CommandStatus.OK)
+        self.assertEqual(app.active_panel, "play")
+        self.assertIs(app.game, game)
+        self.assertEqual([move.to_uci() for move in game.moves], ["e2e4"])
+        unsupported = dispatch(CommandId.NAVIGATE_OPEN, CommandContext(), {"route": AppRoute(WorkspaceArea.STUDY)})
+        self.assertEqual(unsupported.status, CommandStatus.BLOCKED)
+        self.assertEqual(app.navigation.current.area, WorkspaceArea.PLAY)
+
+    def test_study_commands_import_atomically_and_check_annotation_revision(self):
+        from chess_and_chains.application.commands import CommandContext, CommandId, CommandStatus
+        from chess_and_chains.chess.annotations import ArrowMark, MarkColor
+
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        app = self.make_app(data_layout=DataLayout(Path(directory.name) / "data"))
+        dispatch = app.command_bus.dispatch
+        bad = dispatch(CommandId.STUDY_IMPORT, CommandContext(), {"pgn_text": "1. e9 *"})
+        self.assertEqual(bad.status, CommandStatus.BLOCKED)
+        self.assertEqual(app.db.studies.summaries(), ())
+
+        imported = dispatch(CommandId.STUDY_IMPORT, CommandContext(), {
+            "pgn_text": "1. e4 {text [%clk 0:01:00]} *",
+        })
+        self.assertEqual(imported.status, CommandStatus.OK)
+        study = app.db.studies.get(imported.data["study_id"])
+        game = app.db.studies.load_game(imported.data["added"][0])
+        node = game.mainline()[0]
+        payload = {"study_id": study.study_id, "node_id": node.node_id,
+                   "arrows": (ArrowMark(MarkColor.GREEN, "e2", "e4"),)}
+        context = CommandContext(entity_id=game.game_id, expected_revision=study.revision)
+        result = dispatch(CommandId.STUDY_ANNOTATE, context, payload)
+        self.assertEqual(result.status, CommandStatus.OK, result.error)
+        self.assertIn("[%clk 0:01:00]", result.data)
+        self.assertIn("[%cal Ge2e4]", result.data)
+        self.assertEqual(dispatch(CommandId.STUDY_ANNOTATE, context, payload).status, CommandStatus.ERROR)
+        self.assertEqual(app.db.studies.get(study.study_id).revision, study.revision + 1)
+
+    def test_pi05_study_dialog_graphical_board_marks_flip_and_roundtrip(self):
+        from chess_and_chains.chess import parse_square
+        from chess_and_chains.chess.annotations import ArrowMark, MarkColor, SquareMark, parse_board_marks
+        from chess_and_chains.chess.study_pgn import parse_study_pgn
+        from chess_and_chains.ui.study_dialog import StudyDialog
+
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        app = self.make_app(data_layout=DataLayout(Path(directory.name) / "data"))
+        study = app.db.studies.create("Graphical Marks Study")
+        games = parse_study_pgn("1. e4 {Keep prose [%clk 0:05:00]} *").games
+        study, _ = app.db.studies.import_games(study, games)
+
+        dialog = StudyDialog(app, study_id=study.study_id)
+        child = dialog.game.mainline()[0]
+        dialog._select(child.node_id)
+
+        # Toggle green arrow e2->e4 and red square d4 via graphical handler, including flipped board
+        dialog.mark_color_var.set(MarkColor.GREEN.value)
+        dialog._on_board_mark(parse_square("e2"), parse_square("e4"))
+        dialog.mark_color_var.set(MarkColor.RED.value)
+        dialog._on_board_mark(parse_square("d4"), parse_square("d4"))
+        dialog._flip_board()
+        self.assertEqual(dialog.board._orientation, "black")
+        dialog.mark_color_var.set(MarkColor.BLUE.value)
+        dialog._on_board_mark(parse_square("g1"), parse_square("f3"))
+
+        reloaded_game = app.db.studies.load_game(dialog.game.game_id)
+        reloaded = next(n for n in reloaded_game.nodes if n.node_id == child.node_id)
+        text = reloaded.annotations[0].text
+        self.assertIn("Keep prose", text)
+        self.assertIn("[%clk 0:05:00]", text)
+        marks = parse_board_marks(text)
+        self.assertEqual(marks.arrows, (ArrowMark(MarkColor.GREEN, "e2", "e4"), ArrowMark(MarkColor.BLUE, "g1", "f3")))
+        self.assertEqual(marks.squares, (SquareMark(MarkColor.RED, "d4"),))
+
+        # Toggle off the green arrow
+        dialog.mark_color_var.set(MarkColor.GREEN.value)
+        dialog._on_board_mark(parse_square("e2"), parse_square("e4"))
+        reloaded2_game = app.db.studies.load_game(dialog.game.game_id)
+        reloaded2 = next(n for n in reloaded2_game.nodes if n.node_id == child.node_id)
+        marks2 = parse_board_marks(reloaded2.annotations[0].text)
+        self.assertEqual(marks2.arrows, (ArrowMark(MarkColor.BLUE, "g1", "f3"),))
+        dialog.window.destroy()
+
+    def test_pi06_connected_learning_prerequisites_abort_restart_and_analytics_ui(self):
+        from chess_and_chains.application.learning import TrainingCatalog
+        from chess_and_chains.puzzles import DEMO_PACK_ID, load_demo_pack
+        from chess_and_chains.puzzles.training import ChainKind, PuzzleKey, TrainingChain
+
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        app = self.make_app(data_layout=DataLayout(Path(directory.name) / "data"))
+        demo = load_demo_pack()
+        keys = tuple(PuzzleKey(DEMO_PACK_ID, p.puzzle_id) for p in demo.puzzles[:2])
+        cat = TrainingCatalog(app.db, app._pack_library).resolve(keys)
+        c1 = TrainingChain("pi-c1", "First Chain", "Goal 1", (keys[0],), kind=ChainKind.THEMATIC)
+        c2 = TrainingChain("pi-c2", "Dependent Chain", "Goal 2", (keys[1],), prerequisites=("pi-c1",), kind=ChainKind.THEMATIC)
+        app.db.save_training_chain(c1, cat)
+        app.db.save_training_chain(c2, cat)
+
+        # c2 is blocked until c1 is completed
+        self.assertFalse(app._activate_learning_chain(c2))
+        self.assertIn("pi-c1", app.interaction_text.get())
+
+        # Activate c1, then abort and restart via UI methods
+        self.assertTrue(app._activate_learning_chain(c1))
+        self.assertTrue(app._abort_chain_by_id("pi-c1", confirm=False))
+        self.assertIsNone(app._chain)
+        self.assertTrue(app._restart_chain_by_id(c1, confirm=False))
+        self.assertIsNotNone(app._chain)
+        outcomes = app.db.training_session_outcomes(chain_id="pi-c1")
+        self.assertEqual([o.outcome for o in outcomes], ["aborted"])
 
 
 if __name__ == "__main__":

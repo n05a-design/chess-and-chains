@@ -4,12 +4,12 @@ SPDX-License-Identifier: MPL-2.0
 """
 from __future__ import annotations
 
-import sqlite3
 import tkinter as tk
 from tkinter import ttk
 
 from glide_shell import modal_session, window_lifetime
 
+from ..application.commands import CommandContext, CommandId, CommandStatus
 from ..chess import ChessGame, parse_fen, to_fen
 from ..chess.endgames import (
     LOCAL_ENDGAME_FIXTURES,
@@ -19,17 +19,12 @@ from ..chess.endgames import (
     LocalEndgamePosition,
     assess_endgame_position,
     build_endgame_collection,
-    endgame_exercise,
 )
 from ..chess.position_identity import PositionPath
-from ..chess.positions import PositionDraft
 from ..chess.studies import StudyGame
 from ..engines.analysis import AnalysisMode
-from ..storage import StorageError
 from .board import BoardCanvas
 from .pieces import OwnerSvgPieces
-
-_LOCAL_ERRORS = (ValueError, StorageError, sqlite3.Error, RuntimeError, OSError, KeyError)
 
 
 class EndgameLabDialog:
@@ -120,7 +115,10 @@ class EndgameLabDialog:
             ("endgame.study", self._add_to_study),
             ("endgame.train", self._create_exercise),
         ):
-            ttk.Button(actions, text=self.t(key), command=handler).pack(side="left", padx=2)
+            button = ttk.Button(actions, text=self.t(key), command=handler)
+            button.pack(side="left", padx=2)
+            if key == "endgame.train":
+                self.train_button = button
 
         self.status = ttk.Label(w, padding=(10, 0, 10, 10), style="Glide.TLabel", wraplength=720)
         self.status.grid(row=2, column=0, sticky="w")
@@ -145,6 +143,7 @@ class EndgameLabDialog:
             self._select_fixture(self._items[0].endgame_id)
         else:
             self._selected = None
+            self.train_button.state(("disabled",))
             self.board.set_position(None, (), None, False)
             self.detail.configure(text="")
 
@@ -167,6 +166,8 @@ class EndgameLabDialog:
         if fixture is None:
             return
         self._selected = fixture
+        trainable = any(item.endgame_id == endgame_id and item.trainable for item in self._items)
+        self.train_button.state(("!disabled",) if trainable else ("disabled",))
         state = parse_fen(fixture.fen)
         game = ChessGame(state, adjudicate_forced_capture_draws=False)
         self.board.set_position(game.state, (), None, game.rules.is_in_check(game.state))
@@ -206,12 +207,11 @@ class EndgameLabDialog:
     def _create_exercise(self) -> None:
         if self._selected is None or self.db is None:
             return
-        try:
-            exercise = endgame_exercise(self._selected)
-            if exercise is None:
-                self.status.configure(text="Free practice position (no rule-proved or curated solution).")
-                return
-            saved = self.db.save_personal_exercise(exercise)
-            self.status.configure(text=f"Saved endgame exercise ({saved.goal.value}, rev {saved.revision}).")
-        except _LOCAL_ERRORS as error:
-            self.status.configure(text=str(error))
+        result = self.app.command_bus.dispatch(CommandId.ENDGAME_TRAIN, CommandContext(),
+                                               {"fixture": self._selected})
+        if result.status is CommandStatus.OK:
+            self.status.configure(text=self.t("learning.saved"))
+        elif result.status is CommandStatus.BLOCKED:
+            self.status.configure(text=self.t("learning.no_proof"))
+        elif result.error is not None:
+            self.status.configure(text=self.t("learning.error", error=result.error.detail))

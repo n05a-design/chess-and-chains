@@ -93,6 +93,7 @@ def build_dashboard_view(
     active_game_label: str | None = None,
     available_keys: set[PuzzleKey] | None = None,
     limit_per_section: int = 5,
+    resource_notices: tuple[StatusNotice, ...] = (),
 ) -> DashboardView:
     """Build a read-only DashboardView without mutating DB or starting UCI."""
     if type(limit_per_section) is not int or not 1 <= limit_per_section <= 20:
@@ -101,7 +102,8 @@ def build_dashboard_view(
     if now.utcoffset() is None:
         now = now.replace(tzinfo=timezone.utc)
 
-    games = db.game_summaries()[:limit_per_section]
+    game_count, study_count, position_count, repertoire_count = db.dashboard_counts()
+    games = db.game_summaries(limit=limit_per_section)
     game_items = tuple(
         DashboardItem(
             item_id=str(g.id),
@@ -122,7 +124,7 @@ def build_dashboard_view(
         )
         for s in studies
     )
-    positions = db.saved_positions()[:limit_per_section]
+    positions = db.saved_positions(limit=limit_per_section)
     position_items = tuple(
         DashboardItem(
             item_id=p.position_id,
@@ -149,7 +151,7 @@ def build_dashboard_view(
     stats = learning_statistics(attempts)
     rev = review_summary(attempts, now=now, available=available_keys)
 
-    notices: list[StatusNotice] = []
+    notices = list(resource_notices)
     if not (game_items or study_items or position_items or rep_items):
         notices.append(StatusNotice(ViewStatus.EMPTY, "empty-profile", "dashboard.empty"))
     if rev.unavailable:
@@ -167,19 +169,19 @@ def build_dashboard_view(
         active_game_label=active_game_label,
         due_review_count=len(rev.now),
         recent_games=DashboardSection(
-            "game", "library.games", game_items, len(game_items),
+            "game", "library.games", game_items, game_count,
             ViewStatus.READY if game_items else ViewStatus.EMPTY,
         ),
         recent_studies=DashboardSection(
-            "study", "study.title", study_items, len(study_items),
+            "study", "study.title", study_items, study_count,
             ViewStatus.READY if study_items else ViewStatus.EMPTY,
         ),
         recent_positions=DashboardSection(
-            "position", "editor.title", position_items, len(position_items),
+            "position", "editor.title", position_items, position_count,
             ViewStatus.READY if position_items else ViewStatus.EMPTY,
         ),
         recent_repertoires=DashboardSection(
-            "repertoire", "opening.repertoire_menu", rep_items, len(rep_items),
+            "repertoire", "opening.repertoire_menu", rep_items, repertoire_count,
             ViewStatus.READY if rep_items else ViewStatus.EMPTY,
         ),
         learning=stats,

@@ -82,11 +82,15 @@ def adaptive_queue(
         minimum_rating=minimum_rating if minimum_rating > 0 else None,
         maximum_rating=maximum_rating,
     )
-    weaknesses = [
-        cw.weakness.theme
-        for cw in cohort_weakness_profile(history, learning_filter=cohort_filter)
-        if cw.weakness.priority == "high"
-    ]
+    weaknesses_by_pack: dict[str, set[str]] = {}
+    for cohort in cohort_weakness_profile(history, learning_filter=cohort_filter):
+        if cohort.weakness.priority == "high":
+            weaknesses_by_pack.setdefault(cohort.cohort.pack_id, set()).add(cohort.weakness.theme)
+    personal_weaknesses = {
+        item.weakness.theme for item in cohort_weakness_profile(
+            history, learning_filter=LearningFilter(source=PuzzleSource.PERSONAL),
+        ) if item.weakness.priority == "high"
+    } if include_personal else set()
     selected: dict[PuzzleKey, QueueItem] = {}
     personal = {}
     if include_personal:
@@ -103,6 +107,7 @@ def adaptive_queue(
     new_catalog: list[PuzzleKey] = []
     weak_catalog: list[PuzzleKey] = []
     for pack_id in sorted(set(pack_ids)):
+        weaknesses = weaknesses_by_pack.get(pack_id, set())
         relevant = {key.puzzle_id for key in progress if key.pack_id == pack_id}
         if pack_id == DEMO_PACK_ID:
             puzzles = load_demo_pack().puzzles
@@ -128,7 +133,7 @@ def adaptive_queue(
     )
     personal_new = sample(key for key in personal if key not in progress)
     high_priority = sample(
-        key for key in (*weak_catalog, *(key for key, themes in personal.items() if set(themes).intersection(weaknesses)))
+        key for key in (*weak_catalog, *(key for key, themes in personal.items() if set(themes).intersection(personal_weaknesses)))
         if key not in progress or progress[key].due_at <= as_of
     )
     new = sample(new_catalog)

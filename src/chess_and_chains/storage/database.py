@@ -704,13 +704,14 @@ class Database:
         return self._read_saved_position(row) if row else None
 
     def saved_positions(self, *, include_archived: bool = False, offset: int = 0,
-                        limit: int = 100) -> tuple[SavedPosition, ...]:
-        if type(offset) is not int or offset < 0 or type(limit) is not int or not 1 <= limit <= 200:
+                        limit: int | None = 100) -> tuple[SavedPosition, ...]:
+        if (type(offset) is not int or offset < 0
+                or (limit is not None and (type(limit) is not int or not 1 <= limit <= 200))):
             raise ValueError("Invalid saved-position page.")
         rows = self._conn.execute(
             "SELECT * FROM saved_positions WHERE (? OR archived = 0) "
             "ORDER BY archived, modified_utc DESC, position_id LIMIT ? OFFSET ?",
-            (include_archived, limit, offset),
+            (include_archived, -1 if limit is None else limit, offset),
         )
         return tuple(self._read_saved_position(row) for row in rows)
 
@@ -887,13 +888,23 @@ class Database:
             "SELECT id, created_utc, result, mode FROM games ORDER BY id DESC"
         )]
 
+    def dashboard_counts(self) -> tuple[int, int, int, int]:
+        return self._conn.execute(
+            "SELECT (SELECT COUNT(*) FROM games),"
+            " (SELECT COUNT(*) FROM studies WHERE archived=0),"
+            " (SELECT COUNT(*) FROM saved_positions WHERE archived=0),"
+            " (SELECT COUNT(*) FROM repertoires WHERE archived=0)"
+        ).fetchone()
+
     def game_summaries(
         self, *, archived_from: str | None = None, archived_before: str | None = None,
         mode: str | None = None, result: str | None = None, engine_ref: str | None = None,
         bot_preset: str | None = None, time_control: TimeControl | None = None,
         has_analysis: bool | None = None, has_training: bool | None = None,
-        favorite: bool | None = None, tag: str | None = None,
+        favorite: bool | None = None, tag: str | None = None, limit: int | None = None,
     ) -> list[GameSummary]:
+        if limit is not None and (type(limit) is not int or limit < 1):
+            raise ValueError("Invalid game summary limit.")
         query = "SELECT id, created_utc, result, pgn, favorite"
         if time_control is not None:
             query += ", session_snapshot"
@@ -920,6 +931,9 @@ class Database:
             parameters.append(unicodedata.normalize("NFC", tag))
         where = " WHERE " + " AND ".join(clauses) if clauses else ""
         query += f" FROM games AS g{where} ORDER BY id DESC"
+        if limit is not None and time_control is None:
+            query += " LIMIT ?"
+            parameters.append(limit)
         summaries = []
         for game_id, created, game_result, pgn, is_favorite, *snapshot in self._conn.execute(query, parameters):
             try:
@@ -945,7 +959,7 @@ class Database:
                 game_id, created, game_result, tags.get("White", ""), tags.get("Black", ""), tags.get("Event", ""),
                 bool(is_favorite),
             ))
-        return summaries
+        return summaries[:limit] if limit is not None else summaries
 
     def archive_tags(self) -> tuple[str, ...]:
         return tuple(row[0] for row in self._conn.execute("SELECT DISTINCT tag FROM game_tags ORDER BY tag"))
@@ -974,11 +988,14 @@ class Database:
             except ValueError as error:
                 raise StorageError(f"Invalid archive labels for game {game_id}.") from error
 
-    def set_archive_labels(self, game_id: int, *, favorite: bool, tags: tuple[str, ...] = ()) -> None:
+    def set_archive_labels(self, game_id: int, *, favorite: bool, tags: tuple[str, ...] = (),
+                           expected: ArchiveLabels | None = None) -> None:
         self._check_archive_labels(favorite, tags)
         tags = tuple(sorted({unicodedata.normalize("NFC", tag) for tag in tags}))
         with self._conn:
             self._conn.execute("BEGIN IMMEDIATE")
+            if expected is not None and self.archive_labels(game_id) != expected:
+                raise SessionConflict("Archive labels changed. Refresh before editing.")
             cursor = self._conn.execute("UPDATE games SET favorite = ? WHERE id = ?", (favorite, game_id))
             if cursor.rowcount != 1:
                 raise StorageError(f"No saved game with id {game_id}.")
@@ -1470,6 +1487,11 @@ class Database:
         revision = expected_revision + 1
         self._conn.execute("BEGIN IMMEDIATE")
         try:
+            if self._conn.execute(
+                "SELECT 1 FROM training_session_outcomes WHERE session_id = ? AND outcome = 'aborted'",
+                (checkpoint.session_id,),
+            ).fetchone():
+                raise SessionConflict("An aborted training session cannot be resumed by a late update.")
             previous = self.load_training_checkpoint(checkpoint.chain_id)
             if (previous[1] if previous else 0) != expected_revision:
                 raise StorageError("The training chain was changed by another window.")
@@ -1525,8 +1547,16 @@ class Database:
         expected_revision: int,
         session_id: str,
         aborted_at: datetime,
+        replacement: TrainingCheckpoint | None = None,
+        catalog: Mapping[PuzzleKey, TrainingTask] | None = None,
     ) -> int:
-        """Atomically abort an active training session and release its checkpoint slot."""
+        """Abort the old session and optionally install a fresh checkpoint atomically."""
+
+        if replacement is not None and (
+            replacement.chain_id != chain_id or replacement.session_id == session_id
+            or replacement.attempts or replacement.active is None or catalog is None
+        ):
+            raise ValueError("A replacement must start a fresh attempt in the same chain.")
         if aborted_at.utcoffset() is None:
             raise ValueError("Abort timestamp must be timezone-aware.")
         ended = aborted_at.astimezone(timezone.utc).isoformat()
@@ -1538,20 +1568,26 @@ class Database:
             checkpoint, _, _ = current
             if checkpoint.session_id != session_id:
                 raise SessionConflict("Session ID mismatch during abort.")
+            if replacement is not None:
+                self._validate_training_checkpoint(replacement, catalog)
+                if self._conn.execute(
+                    "SELECT 1 FROM training_session_outcomes WHERE session_id = ?", (replacement.session_id,),
+                ).fetchone():
+                    raise SessionConflict("Replacement training session already ended.")
             if checkpoint.active is not None:
                 active = checkpoint.active
-                abandoned = TrainingAttempt(
+                finished = TrainingAttempt(
                     attempt_id=active.started.attempt_id,
                     key=active.started.key,
-                    recorded_at=aborted_at,
-                    status=AttemptStatus.ABANDONED,
+                    recorded_at=max(aborted_at, active.started.recorded_at),
+                    status=(AttemptStatus.ABANDONED if active.status is AttemptStatus.STARTED else active.status),
                     mistakes=active.mistakes,
                     hints_used=active.hints_used,
                     duration_ms=active.elapsed_ms,
                     themes=active.started.themes,
                     rating=active.started.rating,
                 )
-                self.record_training_attempt(abandoned)
+                self.record_training_attempt(finished)
             self._conn.execute(
                 "INSERT INTO training_session_outcomes(session_id, chain_id, outcome, started_utc, ended_utc, attempts_count, definition_signature, source_snapshot) "
                 "VALUES (?, ?, 'aborted', ?, ?, ?, ?, NULL) ON CONFLICT(session_id) DO NOTHING",
@@ -1564,7 +1600,13 @@ class Database:
                     checkpoint.signature,
                 ),
             )
-            self._conn.execute("DELETE FROM training_checkpoints WHERE chain_id = ?", (chain_id,))
+            if replacement is None:
+                self._conn.execute("DELETE FROM training_checkpoints WHERE chain_id = ?", (chain_id,))
+            else:
+                self._conn.execute(
+                    "UPDATE training_checkpoints SET revision=?, hint_stage=0, payload=? WHERE chain_id=?",
+                    (expected_revision + 1, replacement.encode(), chain_id),
+                )
             self._conn.execute("COMMIT")
         except BaseException:
             self._conn.execute("ROLLBACK")

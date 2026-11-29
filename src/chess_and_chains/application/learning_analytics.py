@@ -198,13 +198,19 @@ def weakness_profile(stats: LearningStatistics) -> tuple[Weakness, ...]:
 def learning_history(
     attempts: Iterable[TrainingAttempt], *, start: datetime, end: datetime,
 ) -> tuple[LearningPoint, ...]:
+    return _learning_history(_observations(attempts), start=start, end=end)
+
+
+def _learning_history(
+    observations: Iterable[tuple[TrainingAttempt, bool]], *, start: datetime, end: datetime,
+) -> tuple[LearningPoint, ...]:
     if start.utcoffset() is None or end.utcoffset() is None:
         raise ValueError("Use a timezone-aware history interval.")
     first_instant, last_instant = start.astimezone(timezone.utc), end.astimezone(timezone.utc)
     if not timedelta(0) < last_instant - first_instant <= timedelta(days=3660):
         raise ValueError("History interval must be increasing and span at most 3660 days.")
     rows = defaultdict(list)
-    for row in _observations(attempts):
+    for row in observations:
         if first_instant <= row[0].recorded_at < last_instant:
             rows[row[0].recorded_at.astimezone(start.tzinfo).date()].append(row)
     first = start.date()
@@ -251,7 +257,7 @@ def compare_learning_periods(
     return LearningComparison(
         LearningPeriod(previous_start.date(), start.date(), len(previous), _performance(previous)),
         LearningPeriod(start.date(), end.date(), len(current), _performance(current)),
-        learning_history((attempt for attempt, _ in observations), start=start, end=end),
+        _learning_history(observations, start=start, end=end),
     )
 
 
@@ -397,7 +403,12 @@ def summarize_chain_outcomes(
     passed_chains: set[str] = set()
     start_utc = start.astimezone(timezone.utc) if start is not None else None
     end_utc = end.astimezone(timezone.utc) if end is not None else None
+    seen = {}
     for item in outcomes:
+        previous = seen.setdefault(item.session_id, item)
+        if previous != item:
+            raise ValueError("Conflicting historical session IDs.")
+    for item in seen.values():
         if chain_id is not None and item.chain_id != chain_id:
             continue
         ended = datetime.fromisoformat(item.ended_utc)
@@ -452,8 +463,8 @@ def compare_custom_periods(
         LearningPeriod(current_start.date(), current_end.date(), len(curr_rows), _performance(curr_rows)),
         summarize_chain_outcomes(outcome_list, start=p_start, end=c_start),
         summarize_chain_outcomes(outcome_list, start=c_start, end=c_end),
-        learning_history(
-            (row[0] for row in observations if _matches_filter(row[0], lf)),
+        _learning_history(
+            (row for row in observations if _matches_filter(row[0], lf)),
             start=current_start,
             end=current_end,
         ),

@@ -1,4 +1,4 @@
-"""Verify Master Order VII application integration and functional completion (E2E-VII01..VII16).
+"""Run the headless application integration checks introduced in Order VII.
 
 SPDX-License-Identifier: MPL-2.0
 """
@@ -46,12 +46,23 @@ from chess_and_chains.puzzles.training import (
 from chess_and_chains.storage import Database, StorageError
 from chess_and_chains.storage.database import MIGRATIONS, SCHEMA_VERSION
 from verify_connected_learning import ENGINE_HASH, offline, require, run_analysis
-from verify_integration_gate import PACK_ID
+from verify_integration_gate import PACK_ID, PAYLOAD_SHA
 
 
-def verify(directory: Path, registry: Path | None, engine_id: str | None, pack_dir: Path | None = None) -> dict:
+def verify(
+    directory: Path,
+    registry: Path | None,
+    engine_id: str | None,
+    pack_dir: Path | None = None,
+    *,
+    strict: bool = False,
+) -> dict:
     offline()
-    checks: dict[str, object] = {}
+    if strict:
+        require(registry is not None and registry.is_file(), "BLOCKED: --registry is required in strict mode.")
+        require(bool(engine_id), "BLOCKED: --engine-id is required in strict mode.")
+        require(pack_dir is not None and pack_dir.is_dir(), "BLOCKED: --pack-dir is required in strict mode.")
+    checks: dict[str, object] = {"scope": "headless_integration", "strict": strict, "original_vii_e2e_coverage": "partial"}
 
     # VII01: Command bus & error mapping & shutdown order
     bus = ApplicationBus()
@@ -59,7 +70,7 @@ def verify(directory: Path, registry: Path | None, engine_id: str | None, pack_d
     require(bus.dispatch(CommandId.PLAY_NEW, CommandContext(confirmed=True)) == {"ok": True}, "CommandBus dispatch failed.")
     err_info = map_exception(StorageError("disk full"))
     require(err_info.category is ErrorCategory.STORAGE_FAILURE and len(SHUTDOWN_SEQUENCE) >= 3, "Error/shutdown contract failed.")
-    checks["VII01_commands_and_errors"] = True
+    checks["VII01_commands_and_errors"] = {"registered_enum_count": len(CommandId), "shutdown_steps": len(SHUTDOWN_SEQUENCE)}
 
     # VII03: Navigation & stale entity invalidation
     nav = NavigationState()
@@ -170,17 +181,26 @@ def verify(directory: Path, registry: Path | None, engine_id: str | None, pack_d
             progress = run_analysis(service, AnalysisRequest(str(uuid4()), path.initial_fen, path.moves, movetime_ms=120, multipv=1))
             require(progress.results and progress.results[0].lines and progress.results[0].lines[0].moves, "Real Stockfish 19 returned no PV.")
             checks["VII14_stockfish_real"] = {"engine": config.session_reference(), "pv_head": progress.results[0].lines[0].moves[0].to_uci()}
+        else:
+            checks["VII14_stockfish_real"] = "SKIPPED"
 
-        # VII07 & VII15: Real lichess-core-20k adaptive queue
+        # VII07 & VII15: Real lichess-core-20k adaptive queue (reported separately)
         if pack_dir is not None:
             lib = PackLibrary(pack_dir)
-            pack_cat = lib.open_catalog(PACK_ID).catalog
+            pack = lib.open_catalog(PACK_ID)
+            if strict:
+                require(pack.manifest.sha256 == PAYLOAD_SHA, "Unexpected Lichess core pack identity.")
+            pack_cat = pack.catalog
             total_20k = len(pack_cat.select().ids)
             require(total_20k == 20000, f"Expected 20000 puzzles in {PACK_ID}, got {total_20k}.")
+            checks["VII15_lichess_20k_catalog"] = {"pack_id": PACK_ID, "count": total_20k}
             catalog = TrainingCatalog(db, lib)
             queue = adaptive_queue(catalog, as_of=base + timedelta(days=6), limit=5, pack_ids=(PACK_ID,), include_personal=False)
             require(len(queue.items) == 5, "Adaptive queue did not return 5 puzzles.")
-            checks["VII07_VII15_lichess_20k_adaptive"] = {"pack_id": PACK_ID, "count": total_20k, "queued": len(queue.items)}
+            checks["VII07_adaptive_queue"] = {"queued": len(queue.items), "seed": queue.seed}
+        else:
+            checks["VII15_lichess_20k_catalog"] = "SKIPPED"
+            checks["VII07_adaptive_queue"] = "SKIPPED"
 
     # VII12: V1 -> V15 migration & backup/restore
     v1_path = directory / "v1.sqlite"
@@ -201,11 +221,11 @@ def verify(directory: Path, registry: Path | None, engine_id: str | None, pack_d
         require(len(restored.game_summaries()) == 1, "V15 restore failed.")
     checks["VII12_v1_to_v15_migration"] = True
 
-    # VII13 & VII16
+    # VII13 & VII16 (reported separately)
     from ci_tests import GUI_GROUPS, SUITES
     require({m for g in GUI_GROUPS.values() for m in g} == set(SUITES["gui"]), "GUI_GROUPS mismatch.")
-    checks["VII13_gui_sharding"] = True
-    checks["VII16_offline"] = True
+    checks["VII13_gui_sharding"] = {k: list(v) for k, v in GUI_GROUPS.items()}
+    checks["VII16_offline_network_blocked"] = True
     return checks
 
 
@@ -214,9 +234,10 @@ def main() -> int:
     parser.add_argument("--registry", type=Path)
     parser.add_argument("--engine-id")
     parser.add_argument("--pack-dir", type=Path)
+    parser.add_argument("--strict", action="store_true", help="Fail if Stockfish registry or Lichess pack is missing.")
     args = parser.parse_args()
     with TemporaryDirectory() as folder:
-        report = verify(Path(folder), args.registry, args.engine_id, args.pack_dir)
+        report = verify(Path(folder), args.registry, args.engine_id, args.pack_dir, strict=args.strict)
     print(json.dumps(report, indent=2))
     return 0
 

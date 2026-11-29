@@ -27,7 +27,8 @@ Chess & Chains Desktop Application (ui/app.py -> glide_shell.app_host.AppHost)
 | `engines/` | UCI-Prozess, Mock-Engine, Presets, MoveProvider | `chess` |
 | `game/` | GameController, Worker, Spielmodi, Schachuhr, Sitzungsmodell | `chess`, `engines` |
 | `puzzles/` | Modell, Importer, Packs, Session | `chess` |
-| `storage/` | Pfade (`runtime_paths`), SQLite, Settings (`window_geometry`) | `chess`, `game`, `puzzles`, `glide_shell.runtime_paths`, `glide_shell.window_geometry` |
+| `storage/` | Pfade (`runtime_paths`), SQLite (`V1`–`V15`), Settings (`window_geometry`), Backup/Restore | `chess`, `game`, `puzzles`, `glide_shell.runtime_paths`, `glide_shell.window_geometry` |
+| `application/` | Tk-freie Befehle (`commands`), Fehler (`errors`), Navigation (`navigation`), Unified Library (`library`), ViewModels (`viewmodels`), Analytik (`learning*`), Bento-DTOs (`study_tools`) | `chess`, `game`, `engines`, `puzzles`, `storage` (nie `tkinter` oder `glide_shell`) |
 | `i18n/` | DE/EN-Kataloge | stdlib |
 | `ui/` | Tk-App auf `AppHost`, Brett, Renderer, `modal_session`-Dialoge, Themes | alle obigen |
 

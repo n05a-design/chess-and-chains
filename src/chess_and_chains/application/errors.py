@@ -60,6 +60,10 @@ SHUTDOWN_SEQUENCE: tuple[str, ...] = (
 )
 
 
+class CommandInputError(ValueError):
+    """The caller provided an invalid command argument."""
+
+
 def map_exception(
     exc: BaseException,
     *,
@@ -139,6 +143,9 @@ def map_exception(
             recovery_actions=(RecoveryAction.SELECT_SOURCE, RecoveryAction.RELOAD),
             entity_id=entity_id,
         )
+    if isinstance(exc, CommandInputError):
+        return AppErrorInfo(ErrorCategory.INVALID_INPUT, "invalid-input", "error.invalid_input",
+                            detail=detail, entity_id=entity_id, expected_revision=expected_revision)
     if isinstance(exc, ValueError):
         return AppErrorInfo(
             category=ErrorCategory.INVALID_STATE,

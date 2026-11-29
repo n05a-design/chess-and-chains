@@ -4,12 +4,13 @@ SPDX-License-Identifier: MPL-2.0
 """
 from __future__ import annotations
 
+from collections import OrderedDict
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any, Generic, TypeVar
 
-from .errors import AppErrorInfo, ErrorCategory, RecoveryAction, map_exception
+from .errors import AppErrorInfo, CommandInputError, ErrorCategory, RecoveryAction, map_exception
 
 T = TypeVar("T")
 
@@ -62,7 +63,7 @@ class CommandContext:
     entity_id: str | None = None
     expected_revision: int | None = None
     session_id: str | None = None
-    generation: int = 0
+    generation: int | None = None
     request_id: str | None = None
     confirmed: bool = False
 
@@ -81,6 +82,8 @@ class ConfirmationPrompt:
     target_id: str | None = None
     target_revision: int | None = None
     consequences_key: str = ""
+    target_session_id: str | None = None
+    target_generation: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -108,6 +111,8 @@ class ApplicationBus:
 
     def __init__(self) -> None:
         self._handlers: dict[CommandId, _Registration] = {}
+        self._pending: set[tuple[str, CommandId, str]] = set()
+        self._completed: OrderedDict[tuple[str, CommandId, str], None] = OrderedDict()
 
     def register(
         self,
@@ -153,22 +158,49 @@ class ApplicationBus:
                     recovery_actions=(RecoveryAction.NONE,),
                 ),
             )
-        data = dict(payload or {})
-        avail = self.availability(command_id, context, data)
-        if not avail.available:
-            return CommandResult(
-                status=CommandStatus.BLOCKED,
-                command_id=command_id,
-                error=AppErrorInfo(
-                    category=ErrorCategory.INVALID_STATE,
-                    reason_code=avail.reason_code or "blocked",
-                    message_key=avail.message_key or "error.blocked",
-                    entity_id=context.entity_id,
-                    expected_revision=context.expected_revision,
-                ),
-            )
         try:
-            return reg.handler(context, data)
+            if payload is not None and (not isinstance(payload, Mapping)
+                                        or any(not isinstance(key, str) for key in payload)):
+                raise CommandInputError("Command payload must be a mapping with string keys.")
+            if context.expected_revision is not None and (
+                type(context.expected_revision) is not int or context.expected_revision < 0
+            ):
+                raise CommandInputError("Invalid expected revision.")
+            if context.request_id is not None and (
+                not isinstance(context.request_id, str) or not 1 <= len(context.request_id) <= 128
+            ):
+                raise CommandInputError("Invalid command request identity.")
+            data = dict(payload or {})
+            avail = self.availability(command_id, context, data)
+            if not avail.available:
+                return CommandResult(
+                    status=CommandStatus.BLOCKED,
+                    command_id=command_id,
+                    error=AppErrorInfo(
+                        category=ErrorCategory.INVALID_STATE,
+                        reason_code=avail.reason_code or "blocked",
+                        message_key=avail.message_key or "error.blocked",
+                        entity_id=context.entity_id,
+                        expected_revision=context.expected_revision,
+                    ),
+                )
+            if context.request_id is None:
+                return reg.handler(context, data)
+            identity = (context.profile_id, command_id, context.request_id)
+            if identity in self._pending or identity in self._completed:
+                return CommandResult(CommandStatus.BLOCKED, command_id, error=AppErrorInfo(
+                    ErrorCategory.INVALID_STATE, "duplicate-request", "error.duplicate_request",
+                ))
+            self._pending.add(identity)
+            try:
+                result = reg.handler(context, data)
+                if result.status is CommandStatus.OK:
+                    self._completed[identity] = None
+                    if len(self._completed) > 256:
+                        self._completed.popitem(last=False)
+                return result
+            finally:
+                self._pending.discard(identity)
         except Exception as exc:  # noqa: BLE001 - mapped to typed AppErrorInfo
             return CommandResult(
                 status=CommandStatus.ERROR,
