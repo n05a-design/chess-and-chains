@@ -93,6 +93,7 @@ from .dialogs import (
     PositionDialog, ask_archive_tag, ask_exercise_details, ask_time_control, bind_button_enter as _bind_button_enter,
 )
 from .endgame_dialog import EndgameLabDialog
+from .library_dialog import UnifiedLibraryDialog
 from .marble_board import MarbleBoardCanvas
 from .opening_dialog import OpeningLabDialog
 from .pieces import OwnerSvgPieces, PieceRenderer, get_piece_set
@@ -711,6 +712,7 @@ class ChessApp:
                 (t("opening.menu"), lambda: self._open_opening_lab(focus_repertoire=False), "", "opening_lab"),
                 (t("opening.repertoire_menu"), lambda: self._open_opening_lab(focus_repertoire=True), "", "personal_repertoire"),
                 (t("endgame.menu"), lambda: self._open_endgame_lab(), "", "endgame_lab"),
+                (t("library.unified_menu"), self._open_unified_library, "", "unified_library"),
                 (t("analysis.position"), self._analyse_position, "", "analyse_position"),
                 (t("analysis.archive"), self._open_analysis_reports, "", "analysis_reports"),
                 None,
@@ -3289,6 +3291,13 @@ class ChessApp:
             self.interaction_text.set(self.t("editor.profile"))
             return
         dialog = EndgameLabDialog(self, initial_fen=initial_fen)
+        modal_session.wait_modal(self.root, dialog.window)
+
+    def _open_unified_library(self) -> None:
+        if self.db is None:
+            self.interaction_text.set(self.t("editor.profile"))
+            return
+        dialog = UnifiedLibraryDialog(self)
         modal_session.wait_modal(self.root, dialog.window)
 
     def _copy_archive_to_study(self, game_id: int) -> None:

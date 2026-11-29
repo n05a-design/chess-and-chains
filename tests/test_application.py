@@ -118,3 +118,46 @@ class ApplicationViewModelTests(unittest.TestCase):
                     self.assertEqual(pop_view.recent_positions.total_count, 1)
                     self.assertEqual(pop_view.recent_repertoires.total_count, 1)
                     self.assertEqual(pop_view.recent_positions.items[0].subtitle, "draft")
+
+
+class NavigationAndLibraryTests(unittest.TestCase):
+    def test_navigation_route_roundtrip_fallback_and_invalidation(self):
+        from chess_and_chains.application.navigation import AppRoute, NavigationState, OpenIntent, WorkspaceArea
+
+        route = AppRoute(WorkspaceArea.STUDY, OpenIntent.INSPECT, "study", "s1", "node-2", 3)
+        decoded, fallback = AppRoute.decode(route.encode())
+        self.assertFalse(fallback)
+        self.assertEqual(decoded, route)
+
+        bad, bad_fallback = AppRoute.decode("{not-json")
+        self.assertTrue(bad_fallback)
+        self.assertEqual(bad.area, WorkspaceArea.PLAY)
+
+        nav = NavigationState()
+        nav.open(route)
+        self.assertTrue(nav.invalidate_entity("study", "s1"))
+        self.assertEqual(nav.current.area, WorkspaceArea.PLAY)
+        self.assertEqual(nav.stale_notice, "study:s1")
+
+    def test_unified_library_queries_all_kinds_and_literal_wildcards(self):
+        from chess_and_chains.application.library import LibraryKind, LibraryQuery, query_unified_library
+
+        with TemporaryDirectory() as folder:
+            with closing(Database.open(Path(folder) / "db.sqlite")) as db:
+                db.save_game(ChessGame(), mode="human-vs-human")
+                db.save_position(PositionDraft.empty(), title="100%_Match")
+                db.studies.create("100%_Match")
+                db.repertoires.create("Sicilian", Color.BLACK)
+
+                all_page = query_unified_library(db, LibraryQuery(sort_by="title_asc", limit=2, offset=0))
+                self.assertEqual(all_page.total_count, 4)
+                self.assertEqual(len(all_page.entries), 2)
+                self.assertTrue(all_page.has_more)
+
+                page2 = query_unified_library(db, LibraryQuery(sort_by="title_asc", limit=2, offset=2))
+                self.assertEqual(len(page2.entries), 2)
+                self.assertFalse(page2.has_more)
+
+                literal = query_unified_library(db, LibraryQuery(text="%_Match"))
+                self.assertEqual(literal.total_count, 2)
+                self.assertEqual({e.ref.kind for e in literal.entries}, {LibraryKind.POSITION, LibraryKind.STUDY})

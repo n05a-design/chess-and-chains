@@ -628,6 +628,10 @@ CATALOGS: dict[str, dict[str, str]] = {
         "endgame.editor": "Open in editor",
         "endgame.study": "Add to study",
         "endgame.train": "Create training exercise",
+        "library.unified_menu": "Unified Library",
+        "library.unified_title": "Unified Library",
+        "library.kind_all": "All types",
+        "library.open_selected": "Open",
     },
     "de": {
         "study.title": "Studien",
@@ -1239,6 +1243,10 @@ CATALOGS: dict[str, dict[str, str]] = {
         "endgame.editor": "Im Editor öffnen",
         "endgame.study": "Zur Studie hinzufügen",
         "endgame.train": "Trainingsaufgabe erzeugen",
+        "library.unified_menu": "Gemeinsame Bibliothek",
+        "library.unified_title": "Gemeinsame Bibliothek",
+        "library.kind_all": "Alle Typen",
+        "library.open_selected": "Öffnen",
     },
 }
 

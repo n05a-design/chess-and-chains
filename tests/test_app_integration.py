@@ -2212,6 +2212,29 @@ class NativeOpeningLabTests(AppTestCase):
         dialog.window.destroy()
 
 
+class NativeUnifiedLibraryTests(AppTestCase):
+    def test_unified_library_lists_all_four_kinds_and_filters(self):
+        from chess_and_chains.chess import ChessGame, Color
+        from chess_and_chains.chess.positions import PositionDraft
+        from chess_and_chains.ui.library_dialog import UnifiedLibraryDialog
+
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        app = self.make_app(data_layout=DataLayout(Path(directory.name) / "data"))
+        app.db.save_game(ChessGame(), mode="human-vs-human")
+        app.db.save_position(PositionDraft.empty(), title="Lib Pos")
+        app.db.studies.create("Lib Study")
+        app.db.repertoires.create("Lib Rep", Color.WHITE)
+
+        dialog = UnifiedLibraryDialog(app)
+        self.root.update_idletasks()
+        self.assertEqual(len(dialog.tree.get_children()), 4)
+        dialog.kind_var.set("study")
+        dialog._refresh()
+        self.assertEqual(len(dialog.tree.get_children()), 1)
+        dialog.window.destroy()
+
+
 class NativeEndgameLabTests(AppTestCase):
     def test_endgame_lab_filters_material_and_creates_exercise(self):
         from chess_and_chains.puzzles.training import PuzzleKey
@@ -2231,6 +2254,29 @@ class NativeEndgameLabTests(AppTestCase):
         self.assertEqual(len(exercises), 1)
         key = PuzzleKey.personal(exercises[0].exercise.exercise_id, exercises[0].exercise.revision)
         self.assertIsNotNone(app.db.personal_exercise(key))
+        dialog.window.destroy()
+
+
+class NativeUnifiedLibraryTests(AppTestCase):
+    def test_unified_library_lists_all_four_kinds_and_filters(self):
+        from chess_and_chains.chess import ChessGame, Color
+        from chess_and_chains.chess.positions import PositionDraft
+        from chess_and_chains.ui.library_dialog import UnifiedLibraryDialog
+
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        app = self.make_app(data_layout=DataLayout(Path(directory.name) / "data"))
+        app.db.save_game(ChessGame(), mode="human-vs-human")
+        app.db.save_position(PositionDraft.empty(), title="Lib Pos")
+        app.db.studies.create("Lib Study")
+        app.db.repertoires.create("Lib Rep", Color.WHITE)
+
+        dialog = UnifiedLibraryDialog(app)
+        self.root.update_idletasks()
+        self.assertEqual(len(dialog.tree.get_children()), 4)
+        dialog.kind_var.set("study")
+        dialog._refresh()
+        self.assertEqual(len(dialog.tree.get_children()), 1)
         dialog.window.destroy()
 
 
