@@ -249,3 +249,54 @@ class ChainLifecycleAndMetadataTests(unittest.TestCase):
                 reloaded = db.personal_exercise(PuzzleKey.personal(saved.exercise_id, saved.revision))
                 self.assertEqual(reloaded.title, "Updated Title")
                 self.assertEqual(reloaded.exercise.content_sha256, saved.content_sha256)
+
+
+class CohortAndHistoryTests(unittest.TestCase):
+    def test_vr3_comparable_cohorts_and_vr4_custom_periods_with_chain_outcomes(self):
+        from datetime import timedelta
+        from chess_and_chains.application.learning_analytics import (
+            LearningFilter,
+            cohort_rating_band,
+            cohort_weakness_profile,
+            compare_custom_periods,
+        )
+        from chess_and_chains.puzzles.training import AttemptStatus, PuzzleSource, TrainingAttempt
+        from chess_and_chains.storage.database import ChainSessionOutcome
+
+        base = datetime(2026, 11, 20, 12, 0, tzinfo=timezone.utc)
+        personal_key = PuzzleKey.personal("a" * 64, 1)
+        attempts = [
+            # First attempt of cat:1 in previous window, repeat in current window
+            TrainingAttempt("att-1", PuzzleKey("pack1", "p1"), base, AttemptStatus.SOLVED, themes=("fork",), rating=1399),
+            TrainingAttempt("att-2", PuzzleKey("pack1", "p1"), base + timedelta(days=5), AttemptStatus.SOLVED, mistakes=1, themes=("fork",), rating=1399),
+            # Personal unrated attempt
+            TrainingAttempt("att-3", personal_key, base + timedelta(days=5), AttemptStatus.SOLVED, themes=("fork",)),
+            # 1400 boundary
+            TrainingAttempt("att-4", PuzzleKey("pack1", "p2"), base + timedelta(days=5), AttemptStatus.REVEALED, themes=("pin",), rating=1400),
+        ]
+        self.assertEqual(cohort_rating_band(attempts[0]), "1000-1399")
+        self.assertEqual(cohort_rating_band(attempts[2]), "unrated")
+        self.assertEqual(cohort_rating_band(attempts[3]), "1400-1799")
+
+        cohorts = cohort_weakness_profile(attempts)
+        sources = {c.cohort.source for c in cohorts}
+        self.assertEqual(sources, {PuzzleSource.CATALOG, PuzzleSource.PERSONAL})
+
+        outcomes = (
+            ChainSessionOutcome("s1", "c1", "completed_passed", (base + timedelta(days=1)).isoformat(), 1),
+            ChainSessionOutcome("s2", "c1", "aborted", (base + timedelta(days=5)).isoformat(), 0),
+            ChainSessionOutcome("s3", "c2", "completed_not_passed", (base + timedelta(days=5)).isoformat(), 2),
+        )
+        comp = compare_custom_periods(
+            attempts,
+            previous_start=base,
+            current_start=base + timedelta(days=4),
+            current_end=base + timedelta(days=7),
+            learning_filter=LearningFilter(source=PuzzleSource.CATALOG),
+            outcomes=outcomes,
+        )
+        self.assertEqual(comp.previous.performance.first_tasks, 1)
+        self.assertEqual(comp.current.performance.first_tasks, 1)  # p1 repeat is NOT counted as first task!
+        self.assertEqual(comp.previous_chains.completed_passed, 1)
+        self.assertEqual(comp.current_chains.aborted, 1)
+        self.assertEqual(comp.current_chains.completed_not_passed, 1)
