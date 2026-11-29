@@ -32,6 +32,7 @@ SUITES = {
         "test_marble_3d",
         "test_puzzles",
         "test_storage",
+        "test_study_position",
         "test_training",
         "test_uci_engine",
     ),
