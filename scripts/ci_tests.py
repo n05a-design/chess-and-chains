@@ -17,6 +17,7 @@ sys.path.insert(0, str(ROOT))
 
 SUITES = {
     "headless": (
+        "test_application",
         "test_bot_presets",
         "test_brand_assets",
         "test_captured_material",
