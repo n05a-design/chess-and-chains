@@ -1,5 +1,17 @@
 # Changelog
 
+## Unveröffentlicht – Pre-Glide Product Integrity Gate VII+ (2026-11-29)
+
+- **Defektbehebungen (`PI-01`–`PI-07`):**
+  - `PI-01`: `ui/app.py` `_open_position_editor()` nutzt gültiges `OpenIntent.EDIT_COPY` statt nicht existierendem `OpenIntent.EDIT` und übernimmt `SavedPosition` vollständig.
+  - `PI-02`: `UnifiedLibraryDialog._open_selected()` übergibt gespeicherte Positionen (`SavedPosition`), `study_id` und `repertoire_id` verbindlich an Editor, `StudyDialog` und `OpeningLabDialog`.
+  - `PI-03`: `ChessApp._build_command_bus()` registriert alle 32 `CommandId`-Werte mit `AvailabilityChecker`, `NEEDS_CONFIRMATION` und `BLOCKED`-Rückgaben bei Abbruch/Fehlschlag.
+  - `PI-04`: `NavigationState` kehrt nach Schließen modaler Dialoge per `back()` zurück und invalidiert gelöschte Studien/Repertoires über `invalidate_entity()`.
+  - `PI-05`: Grafischer Brettannotations-Workflow in `BoardCanvas` und `StudyDialog` (Rechtsklick/Drag, Mark-Modus, Farbwähler `G/R/Y/B`, Entfernen/Clear, gedrehtes Brett, Tastaturalternative, PGN-Roundtrip).
+  - `PI-06`: Connected-Learning-UI-Integration für Ketten-Voraussetzungen (`chain_eligibility`), Abbruch (`abort_training_session`), Neustart, Kohorten (`cohort_weakness_profile`) sowie Zeitraum-/Quellenfilter (`compare_custom_periods`, `summarize_chain_outcomes`).
+  - `PI-07`: `scripts/verify_application_integration.py --strict` prüft Stockfish 19 und `lichess-core-20k` verbindlich ohne stille Skips und weist alle 16 Szenarien einzeln aus; `scripts/verify_user_journeys.py` prüft 16 übergreifende Benutzerreisen (`UJ01`–`UJ16`) offline.
+- **Dokumentations- & QA-Konsolidierung:** `docs/qa/PRODUCT_INTEGRITY_MATRIX.md` (103 Einzelkriterien), `docs/qa/PRODUCT_WORKFLOW_ACCEPTANCE.md` (`UJ01`–`UJ16`) und `docs/reports/2026-11-29_VII-plus-product-integrity.md`.
+
 ## Unveröffentlicht – Application Integration & Functional Completion (2026-11-29)
 
 - Einheitliche Tk-freie Anwendungsschicht (`F25.1`–`F25.7`): `application/{errors,commands,viewmodels,navigation,library}.py`, `UnifiedLibraryDialog` und verifizierte Bento-DTO-Verträge (`BentoPointData`, `build_position_summary`).

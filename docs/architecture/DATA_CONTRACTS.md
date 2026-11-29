@@ -402,3 +402,12 @@ Studienbäume, Repertoiregraphen und persönliche Übungen vor der Übernahme.
 Fehleranzahl (inkl. Backfill aus `training_chain_completions`). `abort_training_session`
 schreibt Abbrüche gemeinsam mit `AttemptStatus.ABANDONED` und löscht den
 aktiven Checkpoint atomar.
+
+### VII+ · Entitätsidentität & Navigationsvertrag
+
+`UnifiedLibraryDialog._open_selected()` und `ChessApp._open_position_editor()` /
+`_open_studies()` / `_open_opening_lab()` übergeben ausschließlich stabile
+Entitätsidentitäten (`SavedPosition` inkl. Draft, Titel, Notiz und CAS-Revision,
+`study_id` und `repertoire_id`). `NavigationState` verwendet ausschließlich gültige
+`OpenIntent`-Werte (`OpenIntent.EDIT_COPY`), ruft beim Schließen modaler Dialoge
+`back()` auf und invalidiert gelöschte Entitäten via `invalidate_entity()`.

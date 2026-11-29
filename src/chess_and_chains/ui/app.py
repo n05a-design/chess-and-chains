@@ -4843,8 +4843,8 @@ class ChessApp:
         labels = [
             self.t("learning.stats_line", tasks=data.tasks, clean=data.clean, graded=data.graded,
                    due=len(review.now), unknown=report.unknown_theme_history),
-            self.t("learning.outcomes_summary", completed=chain_summary.completed,
-                   aborted=chain_summary.aborted, restarted=chain_summary.restarted),
+            self.t("learning.outcomes_summary", passed=chain_summary.completed_passed,
+                   not_passed=chain_summary.completed_not_passed, aborted=chain_summary.aborted),
         ]
         for item in weakness_profile(report):
             labels.append(self.t("learning.theme_line", theme=self.t.puzzle_theme_label(item.theme), tasks=item.tasks,
@@ -4885,7 +4885,8 @@ class ChessApp:
         outcomes=(),
         learning_filter: LearningFilter | None = None,
     ) -> None:
-        end = datetime(now.year, now.month, now.day, tzinfo=timezone.utc)
+        now_utc = now.astimezone(timezone.utc)
+        end = datetime(now_utc.year, now_utc.month, now_utc.day, tzinfo=timezone.utc)
         start = end - timedelta(days=days)
         prev_start = start - timedelta(days=days)
         ext = compare_custom_periods(
@@ -4906,12 +4907,13 @@ class ChessApp:
                    first=rate(period.performance.first_clean_rate), repeat=rate(period.performance.repeat_clean_rate))
             for period in (ext.previous, ext.current)
         ]
-        labels.append(self.t(
-            "learning.outcomes_summary",
-            completed=ext.current_chains.completed,
-            aborted=ext.current_chains.aborted,
-            restarted=ext.current_chains.restarted,
-        ))
+        if outcomes:
+            labels.append(self.t(
+                "learning.outcomes_summary",
+                passed=ext.current_chains.completed_passed,
+                not_passed=ext.current_chains.completed_not_passed,
+                aborted=ext.current_chains.aborted,
+            ))
         labels.extend(
             self.t("learning.history_line", date=point.day.isoformat(),
                    clean=point.performance.clean, graded=point.performance.graded)
