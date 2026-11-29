@@ -125,3 +125,40 @@ Die vier Runner wurden unter `sandbox-exec -p '(version 1) (allow default) (deny
 ### Entscheidung und Übergabe
 
 Die Veröffentlichung des Branches und der PR sind durch die Fortsetzung freigegeben. Die Original-E2E-Abdeckung bleibt ein Merge-Abnahmepunkt. Für VIII folgen zuerst die [offenen Originalnachweise](../qa/PRODUCT_INTEGRITY_MATRIX.md#4-abgleich-mit-den-103-originalkriterien-aus-auftrag-vii), danach die Review-/Merge-Entscheidung des Owners und die separate Framework-Freigabe. Das [Glide-Handover](../architecture/GLIDE_ECOSYSTEM_HANDOVER.md) enthält den verbindlichen Integrationsstand. Die Lizenz-, Design-, Kalibrierungs-, Zielgeräte- und Release-Entscheidungen bleiben offen. Rücknahme der Fortsetzung ist durch Revert der Funktionskorrektur möglich. Schema und Backups erfordern dafür keine Migration.
+
+## 7. Closure der Originalanforderungen für PR #33
+
+Funktionscommit `dca1dc8b1aba142fb6794dd4bd2bc99b17bb849e`, Basis
+`29bea40df115a47d1e9abc012fd965eca4d723ae`, macOS arm64, Python 3.14.5,
+Tcl/Tk 9.0.3 Aqua. Für den Funktionsnachweis wurden isolierte Profile
+und lokale verifizierte Stockfish-19-/Lichess-Artefakte verwendet.
+
+| Closure | Implementierung und Nachweis |
+| --- | --- |
+| A | Eindeutige typisierte Zurückweisung fehlerhafter Argumente, gebundene Spiel- und Kettenbestätigungen, begrenzte Request-Deduplizierung, Konsistenz ausgewählter Menü-/Widget-/Command-Pfade. Die [Zuordnung für 32 IDs](../qa/PRODUCT_INTEGRITY_MATRIX.md#5-produktive-application-command-zuordnung) weist offene Pfade aus. |
+| B | Separater Original-Runner mit 16/16 Durchläufen, Exit 0 und einzelnen Szenarienprotokollen. Ausgeführte Schicht und Grenzen stehen in der [Workflow-Abnahme](../qa/PRODUCT_WORKFLOW_ACCEPTANCE.md#4-original-runner-am-closure-funktionsstand). |
+| C | Gemeinsame Bibliothek ohne stille Typgrenzen, 10.000 Metadatensätze, stabile IDs und Snapshots bei Seitennavigation, Capability-Aktionen und stale CAS. Source Delete hält Übungs- und Versuchshistorie. |
+| D | DAG-Diamant, atomare Ablehnung ungültiger Voraussetzungen, atomarer Sitzungswechsel samt Rollback, Schutz vor Wiederanlage abgebrochener Sitzungen, First-/Repeat-Kohorten ohne implizite Ratingvergabe, gemeinsame Studienpartiensuche und Nachweis mit 1.000 Partien. |
+| E | Native neutrale Ansicht auf Shell 0.6.2, ausgewählte Ressourcen- und Recovery-Verträge, kontrollierte UCI-Verspätung und V14-Mischprofil mit Backup/Restore. |
+| F | Alle Regelkernprüfungen erhalten. Acht Kombinationen der Schlagumwandlung mit PGN/FEN, Undo und Redo zusätzlich geprüft. Begrenzte tote-Stellungs-Beweise und physische Zielgeräte bleiben gesondert. |
+
+### Reproduzierbare Regression und Offline-Abnahme
+
+- `python3 scripts/ci_tests.py inventory`, 563 eindeutige IDs einschließlich aller 550 Ausgangs-IDs, Exit 0.
+- Die Runner `headless`, `gui --group core`, `gui --group integration` und `pytest` sind über denselben CI-Runner getrennt und dokumentieren 369 Headless-, 84 Core-, 99 Integrations- und elf Figurensatztests. Die finalen Ausführungszeiten und Exitcodes werden am geprüften Head im PR ergänzt.
+- Struktur, Links, Policy, Compileall, CLI und 41 Branding-Ausgaben geprüft, Exit 0. Shell-Selftest regulär und mit `-O` jeweils 13/13, Exit 0.
+- V01–V10, VI01–VI12, Original-E2E-VII01–VII16 und UJ01–UJ16 unter `sandbox-exec -p '(version 1) (allow default) (deny network*)'`. Runner-Argumente und Artefakte aus Abschnitt 6, mit dem neuen Originalskript anstelle der historischen Strict-Checks. Keine Laufzeitdaten in Git.
+- Push-/PR-CI, erneuter Prüfmerge und Windows-Schrittreserven werden headgenau in [PR #33](https://github.com/n05a-design/chess-and-chains/pull/33) dokumentiert. Der Workflow mit 20 Jobs und 270-s-Watchdog gehört zum unveränderten Main-Delta.
+
+### Abnahmeentscheidung und Übergabe
+
+**NICHT MERGE-BEREIT.** Die neuen Original-Szenarioläufe sind ausgeführt.
+Die vollständige produktive Parität über sämtliche Einstiegspunkte bleibt
+offen. Offen sind die vollständigen Payload-Feldverträge je Command,
+der gemeinsame Teilimport-Vertrag für Studie und der native Recovery-
+Nachweis unter produktiver Profilsperre. Die [Produktintegritätsmatrix](../qa/PRODUCT_INTEGRITY_MATRIX.md#4-abgleich-mit-den-103-originalkriterien-aus-auftrag-vii)
+enthält die Einzelstatus und die verbleibenden kombinierten Bedien- und
+Recovery-Nachweise. Der PR bleibt ein Draft.
+
+Vor Auftrag VIII folgen die technische Restabnahme, die getrennte
+Merge-Entscheidung und die explizite Framework-Freigabe.

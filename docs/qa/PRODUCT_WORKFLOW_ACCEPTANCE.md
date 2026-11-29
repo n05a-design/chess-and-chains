@@ -41,6 +41,8 @@ sandbox-exec -p '(version 1) (allow default) (deny network*)' \
 
 ## 3. Abgleich mit den originalen E2E-Szenarien VII
 
+Dieser Abschnitt dokumentiert die frühere Teilabnahme. Der neue Lauf steht in Abschnitt 4.
+
 `VII01`–`VII16` im Strict-Runner sind historische Schlüssel für Headless-Checks.
 Die Originalbezeichnungen `E2E-VII01`–`E2E-VII16` definieren die folgenden Produktabläufe.
 UJ07, UJ08, UJ10, UJ11, UJ13, UJ15 und UJ16 verwenden Tk-Instanzen oder
@@ -70,3 +72,39 @@ im selben Prüfschritt nicht enthalten.
 | E2E-VII14 | UJ14 und Restore-Fault-Tests. V14-Mischprofil mit fehlendem und anschließend wieder bereitgestelltem Pack offen. |
 | E2E-VII15 | Separate CAS/Restore-/Engine-/Lifecycle-Tests. Zusammenhängende Fault-/Recovery-Abnahme offen. |
 | E2E-VII16 | UJ01–UJ16 ergeben Teilstrecken. Durchgängige Lernschleife mit denselben Entitätsidentitäten, DTO und Wiederaufnahme offen. |
+
+## 4. Original-Runner am Closure-Funktionsstand
+
+`scripts/verify_original_application_workflows.py` führt die Original-IDs in
+eigenen Scratch-Profilen aus. Ein Eintrag im JSON enthält den Soll-Ablauf,
+beobachtete Schritte, Assertion-Texte, Eingangs- und Ausgangsidentitäten,
+Testschicht, Datenart, ggf. getrennte UCI-Suchzähler, Sekunden und Exitcode.
+Der vollständige Lauf auf `dca1dc8b1aba142fb6794dd4bd2bc99b17bb849e`
+erfolgte unter Netzsperre mit der lokal freigegebenen Stockfish-19-Registry
+und dem verifizierten Lichess-20.000er-Paket.
+
+| Original-ID | Ergebnis | Laufzeit | UCI-Suchen | Ausgeführter Produktpfad |
+| --- | --- | ---: | ---: | --- |
+| `E2E-VII01` | PASS (0) | 0.736 s | 0 | Native Übersicht für Empty, Unavailable und Ready. Explizit lokale Bereitstellung, null Suchbefehle. |
+| `E2E-VII02` | PASS (0) | 12.887 s | 1 | Zeitpartie mit Stockfish, gespeicherte Session, zwei native Dialoge, danach unveränderter Clock-/Redo-/Generation-Kontext. |
+| `E2E-VII03` | PASS (0) | 13.865 s | 13 | Dieselbe gespeicherte Partie und ihre Analyse mit Cache-Hits aus einem neuen Service, validierte persönliche Revision. |
+| `E2E-VII04` | PASS (0) | 3.102 s | 1 | Persistenter Draft zum Study- und Analyse-Dialog; Play-Zusage/Cancellation als kontrollierte Dialogantwort, CAS. |
+| `E2E-VII05` | PASS (0) | 0.584 s | 0 | PGN Command-Import und native Study-Bearbeitung inklusive verschachtelter Variation und Grafik-Callback. |
+| `E2E-VII06` | PASS (0) | 3.250 s | 2 | Zwei Pfade zum selben FEN, getrennte echte Analysen, PV-Akzeptanz am Repository und persönliche Revision. |
+| `E2E-VII07` | PASS (0) | 0.123 s | 0 | Lokale Archiv- und Studien-Pfade transponieren, getrennte Statistik, persistente Graphkante und Recall. |
+| `E2E-VII08` | PASS (0) | 0.610 s | 0 | Native Endgame-Ansicht für bewiesenes Lernziel und freien unbekannten Entwurf. |
+| `E2E-VII09` | PASS (0) | 12.831 s | 13 | Gemischte Kette aus vier persönlichen Quellen und echtem Katalog. Resume bewahrt Reihenfolge, Revisionen und Versuch. |
+| `E2E-VII10` | PASS (0) | 0.055 s | 0 | CLEAN-Hinweisversuch bleibt nicht bestanden, Sperre hält bis zum sauberen Durchlauf und B-Start. |
+| `E2E-VII11` | PASS (0) | 0.248 s | 0 | Native Application-Commands mit zwei unabhängigen Checkpoints, Abbruch, verspätetem Callback und neuem Lauf. |
+| `E2E-VII12` | PASS (0) | 0.111 s | 0 | Historische Kohorten, UTC- und DST-Grenzen, echte deterministische Katalogempfehlung mit Sollwerten. |
+| `E2E-VII13` | PASS (0) | 0.302 s | 0 | Native Bibliothek für vier Typen, gleichnamige Treffer, CAS, Erhalt der Auswahl und unveränderte persönliche Daten nach Löschung. |
+| `E2E-VII14` | PASS (0) | 0.362 s | 0 | V14-Mischprofil, V15-Migration, Backup/Restore ohne Paket, persönliche Lösung und Wiederanbindung an identischen Katalog. |
+| `E2E-VII15` | PASS (0) | 0.716 s | 1 | CAS, ungültiges PGN, echte verzögerte UCI-Suche, Cancel und defektes Restore bei unverändertem Profil. |
+| `E2E-VII16` | PASS (0) | 13.047 s | 13 | Native Partie und dieselbe Archiv-ID bis zur echten Analyse, Studienpfad, Trainingsversuch und wieder geöffneter Empfehlung. |
+
+Die nativen Fälle steuern reale Tk-Dialoge, Widget-Callbacks und Command-
+Einstiege an. In VII04 und VII13 werden Nutzerantworten instrumentiert.
+VII15 verzögert den echten UCI-Start als kontrollierten Fehlerstimulus.
+Die Tabellenzeilen belegen die jeweils ausgeführten Szenariostrecken.
+Die Matrix dokumentiert verbleibende Einzelanforderungen an App-weite
+Command-Parität, weitere native Pfade und physische Zielgeräte.

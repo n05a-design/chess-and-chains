@@ -2,7 +2,7 @@
 
 **Pre-Glide Product Integrity Gate (`VII+`).** Die Fach- und DTO-Verträge sind
 auf dem VII+-Branch vorhanden. Die [Original-Traceability](../qa/PRODUCT_INTEGRITY_MATRIX.md#4-abgleich-mit-den-103-originalkriterien-aus-auftrag-vii)
-dokumentiert ausstehende Original-E2E- und Command-Nachweise. Auftragsbeginn
+dokumentiert die ausgeführten Original-Szenarien und die ausstehenden Command- und nativen Einzelnachweise. Auftragsbeginn
 VIII setzt die separate Framework-Freigabe und eine Owner-Entscheidung zum
 VII+-Integrationsstand voraus.
 
@@ -34,3 +34,15 @@ VII+-Integrationsstand voraus.
   1. Upstream PR #201 in `n05a-design/glide-to-do` is still `OPEN`; Bento `0.4.1` / Shell `0.11.0` migration requires a reviewed and explicitly approved baseline.
   2. `docs/legal/LICENSE_STRATEGY.md` (GPLv3 Stockfish vs MPL-2.0 app/shell) must be decided before bundling engines.
   3. Native Stockfish acceptance on Windows/Linux and signed release packaging remain open.
+
+## 4. Übergabestand nach der Originalabnahme
+
+Der Funktionscommit `dca1dc8b1aba142fb6794dd4bd2bc99b17bb849e` enthält
+den nativen Dashboard-Consumer, die revisionsbewusste Bibliotheks- und
+Studienpartiensuche sowie die [durchgängigen Offline-Szenarien](../qa/PRODUCT_WORKFLOW_ACCEPTANCE.md#4-original-runner-am-closure-funktionsstand).
+Konsumiere diese Fachports unter denselben Identitäts-, CAS- und
+Lifecycle-Verträgen. Die [Command-Zuordnung](../qa/PRODUCT_INTEGRITY_MATRIX.md#5-produktive-application-command-zuordnung)
+weist verbleibende Adapterlücken aus. PR #33 bleibt bis zum
+Abnahmeentscheid im Draft. Upstream PR #201 blieb beim Closure-Abruf
+`OPEN` und `UNSTABLE` auf demselben Head. Framework-Freigabe, Owner-
+Gates und Zielgeräteabnahme bleiben Voraussetzungen des späteren Starts.

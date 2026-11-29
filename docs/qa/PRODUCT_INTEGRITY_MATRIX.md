@@ -259,110 +259,155 @@ unten bezieht sich auf die rekonstruierten Prüfpunkte.
 
 ## 4. Abgleich mit den 103 Originalkriterien aus Auftrag VII
 
-Die Originaldatei hat SHA-256 `c48e7573c7667f1d5bfde4196bcc36a55b5e584c09ba6cf4299e4c8b56d9e261`. Die IDs stimmen vollständig und eindeutig überein. Die Befunde bewerten die Originalanforderung je ID anhand des verfügbaren Produkt- und Teststands. Der [Fortsetzungsbericht](../reports/2026-11-29_VII-plus-product-integrity.md#6-fortsetzung--abnahme-am-integrationsstand) dokumentiert die ausgeführten Pfade.
+Die Originaldatei hat SHA-256 `c48e7573c7667f1d5bfde4196bcc36a55b5e584c09ba6cf4299e4c8b56d9e261`. Die IDs stimmen vollständig und eindeutig überein. Die Statusspalte bewertet jedes Originalkriterium am Closure-Funktionsstand. `VERIFIZIERT` kennzeichnet die in diesem Auftrag zusätzlich geschlossenen Einzelkriterien. Historische Einstufungen stehen weiterhin in Abschnitt 3. Der [Fortsetzungsbericht](../reports/2026-11-29_VII-plus-product-integrity.md#6-fortsetzung--abnahme-am-integrationsstand) dokumentiert die ausgeführten Pfade.
 
-| Original-ID | Abgleich und Restnachweis |
-| --- | --- |
-| `A25.1-01` | Headless-Dispatch mit Unknown, Availability und Bestätigung abgedeckt, generische Payload-/Revisionsprüfung fehlt. |
-| `A25.1-02` | Bibliotheksauswahl nutzt jetzt den Handler. Mehrere produktive Einstiegspunkte mit identischer Semantik nur punktuell belegt. |
-| `A25.1-03` | Checkpoint-CAS und Deduplizierung separat getestet. Wiederholte bestätigte Commands und Engine-Jobs nicht durchgängig belegt. |
-| `A25.1-04` | Cancel beim Positionsdialog geprüft. Revision zwischen Bestätigung und Commit ist in mehreren Adaptern ungenutzt. |
-| `A25.1-05` | 32 Handler registriert. UI-Aufruf statisch nur für die Bibliotheksauswahl nachgewiesen, weitere Aktionen verwenden direkte Adapter. |
-| `A25.2-01` | Leeres und gefülltes Dashboard im Headless-Test. Fehlende externe Quelle in der Projektion nicht durchgängig belegt. |
-| `A25.2-02` | Fehlende Nenner bleiben im Bento-DTO erhalten. Keine vollständige Prüfung aller DTOs auf vorzeitige Lösungsdaten. |
-| `A25.2-03` | Katalog-/Analysewiederöffnung hat eigene Cache-Tests. Kein Nachweis einer Dashboard-Aktualisierung nach allen drei Ereignissen. |
-| `A25.2-04` | Stabile Reihenfolge bei statischer Abfrage. Keine Cursor-/Invalidierungsprobe bei parallelen Metadatenänderungen. |
-| `A25.2-05` | DashboardView liegt als Projektion vor. Die geforderte native Dashboard-Probe fehlt. |
-| `A25.3-01` | UJ13 prüft Play–Puzzle–Play mit Zugerhalt. Study/Library und vollständige Uhr-/Undo-Historie fehlen im selben Ablauf. |
-| `A25.3-02` | Native Wiederaufnahme mit Hinweis und einmaliger Wertung getestet. Wechsel über einen anderen Workspace nur teilweise belegt. |
-| `A25.3-03` | Native Position-Cancel-/Fokus-Tests und Study-CAS vorhanden. Kombinierter Cancel/Save/Discard-Ablauf mit stale Bestätigung offen. |
-| `A25.3-04` | NavigationState invalidiert Routen im Prozess. Bibliothek meldet veraltete Bibliotheks-ID, Neustart/Restore mit archivierter Route offen. |
-| `A25.3-05` | Native Tastatur- und Dialogtests vorhanden. Vollständiger Lifecycle-Nachweis über alle Einstiegspunkte fehlt. |
-| `A25.4-01` | UJ01–UJ06 liefern Teilketten, beginnen die Analyse an einer separat erzeugten Partie. Eine zusammenhängende Lernschleife fehlt. |
-| `A25.4-02` | VI-Runner prüft Positions-/Studienpfade, Pfadidentität und Erhalt der Partie durch separate Fixtures. Durchgängige PV-Übergabe offen. |
-| `A25.4-03` | Repertoire, Endgame und gemischtes Training getrennt belegt. V/VI/UJ decken unterschiedliche Quellen und Abfolgen ab. |
-| `A25.4-04` | V und VI messen gezielt null neue Suchen bei Replay bzw. Cache-Treffer. Zähler für alle geforderten Restore-/Read-only-Wege offen. |
-| `A25.4-05` | Native Widget-Pfade ausgewählt geprüft. Fehler-/Abbruch-/Exportverhalten der gesamten Lernschleife bleibt offen. |
-| `A25.5-01` | Native Bibliothek listet vier Typen und öffnet je zwei Identitäten. Gleichnamige Zielobjekte und alle Sortier-/Intent-Pfade offen. |
-| `A25.5-02` | Headless Literal-Wildcards und Typfilter belegt. Mehrseiten-/Längen-/Unicode-Kombinationen nicht vollständig geprüft. |
-| `A25.5-03` | Bibliotheksdialog bietet Suche und Öffnen. Ein gemeinsamer Capability-/CAS-Workflow für Metadaten/Archiv/Löschung fehlt. |
-| `A25.5-04` | Abfrage lädt Metadaten ohne Engine. Studien und Repertoires sind vor der Projektion auf 200 begrenzt, 10k-Nachweis fehlt. |
-| `A25.5-05` | Vier native Zieltypen und stale Study-Auswahl belegt. Neustart, Detailbearbeitung und Fokusrückgabe in einer gemeinsamen Probe offen. |
-| `A25.6-01` | Headless-Fehlermapping für ausgewählte Klassen und Availability belegt. Produktweite Recovery-Parität und Lokalisierung offen. |
-| `A25.6-02` | Separate Analyse-/Bot-/Shutdown-Tests liegen vor. Verspätete Antworten nach Restore nicht im selben Ablauf verifiziert. |
-| `A25.6-03` | Storage- und Checkpoint-CAS-Tests weisen ausgewählte atomare Konfliktpfade nach. Recovery-Ablehnung nicht für alle Bereiche belegt. |
-| `A25.6-04` | Native Close und einzelne Cancel-/Dialogtests bestanden. Keine vollständige Fehlerpfadfolge inklusive ThemeChanged-Diagnose. |
-| `A25.6-05` | Profilsperre/Backup/Restore und Pack-Ausfall haben separate Tests. Produktweite Kombination mit persönlicher Offline-Aufgabe offen. |
-| `A25.7-01` | Headless-Importgrenzen und unveränderter Glide-Shell-Baum im Delta bestätigt. |
-| `A25.7-02` | Neutraler Bento-Consumer im Headless-Test für ausgewählte Projektionen, keine Vollabdeckung aller DTOs. |
-| `A25.7-03` | Transposition und Variantenbaum sind separat getestet. Gemeinsamer Consumer mit lückenhafter Zeitreihe offen. |
-| `A25.7-04` | Command- und Routenverträge vorhanden. Vollständige Generation-/Availability-Proben am UI-Adapter fehlen. |
-| `A25.7-05` | Quell-SHAs und Kompatibilität im Glide-Handover abgeglichen. Upstream-CI und Framework-Freigabe als offene Abhängigkeit geführt. |
-| `AVR1-01` | Voraussetzung darf unbestanden gespeichert werden, UJ06 weist blocked und Unlock nach. Start/Resume-Abdeckung nur punktuell. |
-| `AVR1-02` | Bestanden/Nicht-bestanden als Datenstatus belegt. CLEAN- und Einmaligkeitspfad über alle Versuchswiederholungen offen. |
-| `AVR1-03` | Test prüft DAG und einzelne Fehler. Diamant und vollständige atomare Fehlermatrix offen. |
-| `AVR1-04` | Wiederaufnahme-/Quellfehler und Kettensignaturen separat getestet. Kombinierter Restore unabhängiger Ketten fehlt. |
-| `AVR1-05` | Native PI-06-Widgets zeigen gesperrt und Neustart. Vollständige Bedienfolge mit Fokusrückgabe offen. |
-| `AVR2-01` | UJ05 prüft Pause/Resume und terminalen Abbruch. Vollständiger Cancel und unveränderter Versuchspräfix separat zu prüfen. |
-| `AVR2-02` | Ausgewählte Abbruchzustände und ungewerteter Abbruch belegt. Vier Grenzzeitpunkte nicht vollständig abgedeckt. |
-| `AVR2-03` | Abbruch und neue Sitzung in UJ05. Wiederholungsrequest/stale Callback im Produktpfad offen. |
-| `AVR2-04` | Transaktions-Fault- und Restore-Tests vorhanden. Prozessabbruch genau zwischen Outcome/Checkpoint nur teilweise belegt. |
-| `AVR2-05` | Pack-Ausfall und Neustart separat geprüft. Zwei aktive Ketten plus Dialog-Rückweg als Kombinationsprobe offen. |
-| `AVR3-01` | Headless-Kohorten für Quelle/Rating belegt. Alle Ratinggrenzen und historischen Nichtwerte nicht einzeln nachgewiesen. |
-| `AVR3-02` | Kohorten-DTO erhält Nenner. Schwellen 2/5/9/10 und konfliktierende Duplikate nicht als vollständige Matrix belegt. |
-| `AVR3-03` | Historische Erstzuordnung und Lösungsrevisionen haben Tests. Filterkombination und reines Metadaten-Edit nur getrennt belegt. |
-| `AVR3-04` | Persistierte historische Eigenschaften und entkoppelte persönliche Quellen im Test. Kombination mit Pack-Wechsel offen. |
-| `AVR3-05` | 20k-Queue in Strict-Lauf belegt. Gleicher Kohortenfilter bis zur adaptiven Empfehlung nicht durchgehend geprüft. |
-| `AVR3-06` | PI-06 zeigt native Filter. Ableitung einer passenden Empfehlung aus derselben Kohorte bleibt offen. |
-| `AVR4-01` | Historische Abschlussarten und UJ05 belegt. Mehrfachabschluss plus Neustart/Restore im selben Lauf offen. |
-| `AVR4-02` | UTC-Zeitfenster im Headless-Test. Schaltjahr, DST und rückgestellte Uhr nicht vollständig einzeln belegt. |
-| `AVR4-03` | Leere Perioden und Custom-Vergleich getestet. Vollständiger Vergleich sämtlicher Zeitfenster mit Legacy-Metadaten offen. |
-| `AVR4-04` | Quellen-/Ratingfilter und gemischte Ketten vorhanden. Historische Migration mit gesamter Filtermatrix offen. |
-| `AVR4-05` | Frühere Erst-/spätere Wiederholung sind separat abgedeckt. Erhalt nach Quelllöschung im selben Bericht offen. |
-| `AVR4-06` | PI-06 prüft native Filter und Historie, UJ12 projiziert Werte headless. Native Gleichheit mit allen gespeicherten Ereignissen offen. |
-| `AVR5-01` | Sammlung und CAS-Service ändern Titel/Notiz. Vier native Ursprungspfade mit unverändertem Checkpoint nicht vollständig belegt. |
-| `AVR5-02` | Metadaten-CAS und fachliche Unveränderlichkeit im Headless-Test. Native Cancel-/Grenzwertkombination offen. |
-| `AVR5-03` | Restore und Metadatenerhalt separat belegt. Archiv-/UI-/UCI-Kombination nicht durchgeführt. |
-| `AVR5-04` | Native Sammlung vorhanden. Durchgängiger zusätzlicher Study-/Chain-/Library-Pfad fehlt als negativer oder positiver Produktnachweis. |
-| `AVI1-01` | PI-05 und Study-PGN-Tests prüfen Clock/Prosa, Markierungen und Varianten. Vollständige Direktivenkombination am nativen Brett offen. |
-| `AVI1-02` | Native Grafik/Flip geprüft. Umfärben, Cancel, Resize und Theme im selben Ablauf fehlen. |
-| `AVI1-03` | PGN-Roundtrip und Marker geprüft. Fehlerhafte Token und Größenbudget im grafischen Produktpfad nur teilweise geprüft. |
-| `AVI1-04` | CAS und Restore separat getestet. Nachweis unverändert gespeicherter Analyse beim grafischen Edit mit gezählter UCI-Suche fehlt. |
-| `AVI1-05` | Maus- und Textpfad vorhanden. Native Tastatur-/Overlay-/Cache-Abnahme über beide Orientierungen teilweise. |
-| `AVI2-01` | Studien-Metadatensuche mit Testfixture belegt. Vollständige Kombinationsmatrix von Filtern und Scope fehlt. |
-| `AVI2-02` | Kein bestätigter synthetischer 1.000-Metadaten-Nachweis mit Seitenstabilität in VII+. |
-| `AVI2-03` | Suche und Restore getrennt belegt. Änderung/Löschen/Duplikat/Cursor als kombinierter Vertrag offen. |
-| `AVI2-04` | Native Studienliste und Bibliotheksauswahl vorhanden. Filtererhalt/Cancel bei Suche über beide Einstiege nicht vollständig belegt. |
-| `ACORE-01` | 543 Baseline-IDs erhalten. Golden-/Property-Suites vollständig ausgeführt, keine neue Vollmatrix sämtlicher Pflichtregeln erstellt. |
-| `ACORE-02` | Begrenzter Beweis und UNKNOWN-Pfad vorhanden. Vollständiger allgemeiner Mattmöglichkeitsbeweis bleibt offen. |
-| `ACORE-03` | Regel-, Clock-, Undo- und Notationstests ausgeführt. Gemeinsame Historienprobe mit allen geforderten Identitäten teilweise. |
-| `ACORE-04` | Fake monotone Clock belegt. DST, rückgestellte UTC-Uhr und Race in der Gesamtheit nicht reproduziert. |
-| `ACORE-05` | Native Promotion-, Brett- und Tastaturtests ausgewählt belegt. Vollständige Probe beider Perspektiven inklusive Training fehlt. |
-| `ACORE-06` | Manuelle Zielgeräteprüfungen für Screenreader, Ziffernblock, Skalierung und Standby offen. |
-| `A26.1-01` | 21 VII-Arbeitspakete und F01–F26 dokumentiert. Originalabgleich ergänzt, V-/VI-Restlücken bleiben sichtbar. |
-| `A26.1-02` | Zentrale UI-Dialoge im nativen Test erreichbar. Ungenutzte Command-Adapter bleiben dokumentiert. |
-| `A26.1-03` | Historische Matrix und neuer Bericht trennen reale, Fixture-, native und Remote-Ergebnisse. Ursprüngliche E2E-Zuordnung korrigiert. |
-| `A26.1-04` | Lokale Regression und Policy ausgeführt. Offene native Integration und fehlende Original-E2E-Evidenz verhindern Vollabnahme. |
-| `A26.2-01` | Ein Schema-/Fault-Test prüft den Upgradepfad. Vollständiger Datenvergleich für repräsentative Fixtures jeder Version nicht belegt. |
-| `A26.2-02` | V15-Backfill und Prozess-Fault-Test vorhanden. Identische Legacy-Quoten und fehlende Metadaten nicht für jeden Altstand ausgeführt. |
-| `A26.2-03` | UJ14 prüft sieben Entitätsarten. Annotation, Index-Rebuild, fehlende Quelle und UCI-Zähler im selben Restore nicht nachgewiesen. |
-| `A26.2-04` | Mehrere negative Restore- und CAS-Fälle in der Regression. Alle kombinierten ZIP-/DB-Invarianten nicht einzeln abgenommen. |
-| `A26.2-05` | Prozessabbruch-Tests für Migration/Restore und Checkpoint-Transaction-Tests vorhanden. Lock-/Handle-Matrix nicht vollständig nachgewiesen. |
-| `A26.2-06` | Native Profilwiederaufnahme und Headless-Restore getrennt geprüft. Native Restore-/Worker-Stale-Probe fehlt. |
-| `A26.3-01` | Offen. Der Strict-Runner belegt 16 anders zugeschnittene Headless-Checks. UJ01–UJ16 ergänzen Teilbelege für originale E2E-Abläufe. |
-| `A26.3-02` | Unter Netzsperre lokal erneut ausgeführt. V01–V10 und VI01–VI12 waren vollständig erfolgreich, VI mit realer Engine und Katalog. |
-| `A26.3-03` | V und VI messen null neue Suchen in ausgewählten Pfaden. Universelle Null-Suche für alle angegebenen Wege bleibt offen. |
-| `A26.3-04` | Native UJ07/08/10/11/13/15/16 mit direkter Widget-/Callback-Ausführung, andere UJ auf Serviceebene. Weitere Bedienproben fehlen. |
-| `A26.4-01` | Historische Vergleichsmessungen vorhanden. VII+-Messung für vollständigen Produktkatalog und alle Ressourcengrenzen fehlt. |
-| `A26.4-02` | Native GUI-Core-/Integration und Lifecycle-Checks ausgeführt. Wiederholungsprobe aller Theme-/Overlay-/Atlas-Zyklen nur teilweise belegt. |
-| `A26.4-03` | Test-ID-Vereinigung und disjunkte Shards bestätigt. Fehler-/Skip-/Watchdog-Pfade wurden hier nicht eigens mutiert. |
-| `A26.4-04` | 20-Job-Workflow gegenüber Main bytegleich. Lokale Regression und Remote-Matrix im Fortsetzungsbericht getrennt ausgewiesen. |
-| `A26.4-05` | Windows-Zeiten je Prozessgruppe und Reserve werden am veröffentlichten Commit protokolliert. |
-| `A26.5-01` | Produktversion, Schema, Shell und Main-Basis abgeglichen. CI gilt jeweils für den im Bericht genannten Commit. |
-| `A26.5-02` | Funktions- und Abnahmematrix verlinkt, Original-IDs vollständig abgeglichen. Restanforderungen aus V und VI bleiben dokumentiert. |
-| `A26.5-03` | Struktur, Links, Policy, Branding und Shell mit reproduzierbaren Befehlen im Fortsetzungsbericht. |
-| `A26.5-04` | Stichprobe an Commands, UI, SQLite und CI durchgeführt. Abweichende E2E- und Command-Befunde als offen geführt. |
-| `A26.6-01` | Glide-Handover nennt Architektur-, DTO-, Command- und Lifecycle-Verträge und markiert offene Integrationsgrenzen. |
-| `A26.6-02` | Glide PR 201 exakt nach SHA und Versionsdateien geprüft. Lokale Shell unverändert. Upstream-Freigabe bleibt offen. |
-| `A26.6-03` | Owner-/Release-Gates bleiben in ADR und Fragenregister bestehen. Fehlende Original-E2E-Evidenz explizit. |
-| `A26.6-04` | Prüfmerge durchgeführt und aktueller PR-Entwurf erstellt. Veröffentlichungsfreigabe stammt aus dem neuen VII+-Auftrag. |
+| Original-ID | Aktueller Status | Abgleich und Restnachweis |
+| --- | --- | --- |
+| `A25.1-01` | `IMPLEMENTIERT_TEILGEPRÜFT` | Headless Dispatch weist ungeeignete Mappings, Nicht-String-Schlüssel und ungültige Revisionsformate typisiert ab. Feldverträge und erwartete Revision sind an den betroffenen Handlern geprüft. Ein explizites Payload-Schema pro Command bleibt offen. |
+| `A25.1-02` | `TEILWEISE_IMPLEMENTIERT` | Neustart, Zug, Undo/Redo, Positionsübergabe, Bibliothek und Kettenbuttons verwenden ausgewählte gemeinsame Application-Handler. Andere Einstiegspunkte laufen über direkte Fachadapter. Eine vollständige Zwei-Einstiegs-Nativprobe je relevanter Aktion fehlt. |
+| `A25.1-03` | `TEILWEISE_IMPLEMENTIERT` | Request-ID blockiert bereits erfolgreiche oder laufende Requests innerhalb derselben ApplicationBus-Instanz. Ketten-Session und Bibliotheksrevision verhindern gezeigte Wiederholungen. Nicht jeder produktive Einstieg setzt eine Request-ID. |
+| `A25.1-04` | `IMPLEMENTIERT_TEILGEPRÜFT` | Native Neustartregression prüft eine Zustandsänderung während der Nachfrage. E2E-VII04 und VII11 prüfen Play-Cancel und veraltete Kettenbestätigung. Weitere Bestätigungsadapter brauchen durchgängige Zustandsbindung. |
+| `A25.1-05` | `TEILWEISE_IMPLEMENTIERT` | Alle 32 IDs sind in Abschnitt 5 auf produktive Aufrufer, Payload, Schutz und Prüfnachweis abgebildet. Einige Handler bleiben direkte Adapter oder besitzen keinen nativen Dispatch-Nachweis. |
+| `A25.2-01` | `VERIFIZIERT` | Native Dashboard-Abnahme zeigt leeres Profil, fehlenden Katalog, nicht ausgewählte Engine und anschließende lokale Bereitstellung. Die Headless-Projektionen bleiben Tk-/Bento-frei. |
+| `A25.2-02` | `IMPLEMENTIERT_TEILGEPRÜFT` | Fehlende Nenner bleiben im Bento-DTO erhalten. Keine vollständige Prüfung aller DTOs auf vorzeitige Lösungsdaten. |
+| `A25.2-03` | `TEILWEISE_IMPLEMENTIERT` | Katalog-/Analysewiederöffnung hat eigene Cache-Tests. Kein Nachweis einer Dashboard-Aktualisierung nach allen drei Ereignissen. |
+| `A25.2-04` | `TEILWEISE_IMPLEMENTIERT` | Stabile Reihenfolge bei statischer Abfrage. Keine Cursor-/Invalidierungsprobe bei parallelen Metadatenänderungen. |
+| `A25.2-05` | `IMPLEMENTIERT_TEILGEPRÜFT` | E2E-VII01 prüft native Statusanzeige und aktualisierten Archivtreffer. Vollständige Bedienprobe für Sprache, Theme und Fortsetzen-/Fehlerwechsel fehlt. |
+| `A25.3-01` | `VERIFIZIERT` | E2E-VII02 prüft mit realer Engine und pausiertem Zustand dieselbe Sitzung, Uhr, Zug-/Redo-Folge und Generation über Library und Study. |
+| `A25.3-02` | `IMPLEMENTIERT_TEILGEPRÜFT` | Native Wiederaufnahme mit Hinweis und einmaliger Wertung getestet. Wechsel über einen anderen Workspace nur teilweise belegt. |
+| `A25.3-03` | `IMPLEMENTIERT_TEILGEPRÜFT` | Native Position-Cancel-/Fokus-Tests und Study-CAS vorhanden. Kombinierter Cancel/Save/Discard-Ablauf mit stale Bestätigung offen. |
+| `A25.3-04` | `TEILWEISE_IMPLEMENTIERT` | NavigationState invalidiert Routen im Prozess. Bibliothek meldet veraltete Bibliotheks-ID, Neustart/Restore mit archivierter Route offen. |
+| `A25.3-05` | `IMPLEMENTIERT_TEILGEPRÜFT` | Native Tastatur- und Dialogtests vorhanden. Vollständiger Lifecycle-Nachweis über alle Einstiegspunkte fehlt. |
+| `A25.4-01` | `IMPLEMENTIERT_TEILGEPRÜFT` | E2E-VII16 führt eine einzige nativ gespielte Archividentität bis zu Analyse, Studienpfad, persönlicher Übung, Kette, Versuch und Empfehlung durch. Weitergehende native Analyse- und Apply-Einstiege bleiben separat offen. |
+| `A25.4-02` | `IMPLEMENTIERT_TEILGEPRÜFT` | E2E-VII04/06 sichern Positionsübergaben und getrennte Study-Pfadidentitäten. Die beiden Nachweise verwenden unterschiedliche Fixtures. |
+| `A25.4-03` | `IMPLEMENTIERT_TEILGEPRÜFT` | Repertoire, Endgame und gemischtes Training getrennt belegt. V/VI/UJ decken unterschiedliche Quellen und Abfolgen ab. |
+| `A25.4-04` | `IMPLEMENTIERT_TEILGEPRÜFT` | E2E-VII03 zählt null neue Suchen beim gespeicherten Bericht und kompatiblen Cachezugriff. E2E-VII09/14/16 sichern ausgewählte Lern-/Restore-Pfade ohne neue Suche. |
+| `A25.4-05` | `IMPLEMENTIERT_TEILGEPRÜFT` | Native Widget-Pfade ausgewählt geprüft. Fehler-/Abbruch-/Exportverhalten der gesamten Lernschleife bleibt offen. |
+| `A25.5-01` | `IMPLEMENTIERT_TEILGEPRÜFT` | Vier Typen, gleichnamige Einträge, lesbare IDs, Sortieren und gezieltes Öffnen sind in E2E-VII13 und nativen Regressionen vertreten. Die volle Intent-Matrix bleibt offen. |
+| `A25.5-02` | `IMPLEMENTIERT_TEILGEPRÜFT` | NFC-/Casefold, Anführungszeichen und Literal-Wildcards über Typen und stabile Seiten verifiziert. Die UI invalidiert bei Änderung eines Seiten-Snapshots. Zusätzliche Querprüfung aller Suchgrenzen bleibt offen. |
+| `A25.5-03` | `TEILWEISE_IMPLEMENTIERT` | Capability-gesteuerte Bibliotheksaktionen mit Revision und CAS für Studien, Repertoires und Positionen. Partielabels verwenden CAS auf gelesenen Favoriten/Tags. E2E-VII13 sichert persönliche Übungsrevision und Versuche nach Study-Löschung. Weitere Quellen-/Aktionstypen bleiben als Kombination offen. |
+| `A25.5-04` | `VERIFIZIERT` | 10.000 Metadatensätze über die Typgrenzen hinweg. Der Regressionstest findet je einen alten gleichnamigen Studien- und Repertoiretreffer, prüft erste und letzte Seite und sperrt veraltete Folgeseiten. Keine Vollbaumladung. |
+| `A25.5-05` | `IMPLEMENTIERT_TEILGEPRÜFT` | Vier native Zieltypen und stale Study-Auswahl belegt. Neustart, Detailbearbeitung und Fokusrückgabe in einer gemeinsamen Probe offen. |
+| `A25.6-01` | `IMPLEMENTIERT_TEILGEPRÜFT` | Headless-Fehlermapping für ausgewählte Klassen und Availability belegt. Produktweite Recovery-Parität und Lokalisierung offen. |
+| `A25.6-02` | `IMPLEMENTIERT_TEILGEPRÜFT` | E2E-VII15 verzögert reales UCI und bestätigt ausbleibende Speicherung nach Cancel. Ketten- und Partie-Generation besitzen separate Tests. Verspätete Antworten nach Restore bleiben eine kombinierte Produktprobe. |
+| `A25.6-03` | `IMPLEMENTIERT_TEILGEPRÜFT` | E2E-VII04/13/15 sichern ausgewählte Cancel-, CAS- und Restore-Konflikte. Nicht alle Recovery-Typen gleichzeitig abgenommen. |
+| `A25.6-04` | `IMPLEMENTIERT_TEILGEPRÜFT` | Native Close und einzelne Cancel-/Dialogtests bestanden. Keine vollständige Fehlerpfadfolge inklusive ThemeChanged-Diagnose. |
+| `A25.6-05` | `IMPLEMENTIERT_TEILGEPRÜFT` | Profilsperre/Backup/Restore und Pack-Ausfall haben separate Tests. Produktweite Kombination mit persönlicher Offline-Aufgabe offen. |
+| `A25.7-01` | `IMPLEMENTIERT_TEILGEPRÜFT` | Headless-Importgrenzen und unveränderter Glide-Shell-Baum im Delta bestätigt. |
+| `A25.7-02` | `IMPLEMENTIERT_TEILGEPRÜFT` | E2E-VII01/16 verwenden das neutrale Dashboard, DTO-Test deckt Studien- und Chartwerte ab. Vollständiger Consumer über alle DTOs bleibt offen. |
+| `A25.7-03` | `IMPLEMENTIERT_TEILGEPRÜFT` | Transposition und Variantenbaum sind separat getestet. Gemeinsamer Consumer mit lückenhafter Zeitreihe offen. |
+| `A25.7-04` | `IMPLEMENTIERT_TEILGEPRÜFT` | Command- und Routenverträge vorhanden. Vollständige Generation-/Availability-Proben am UI-Adapter fehlen. |
+| `A25.7-05` | `IMPLEMENTIERT_TEILGEPRÜFT` | Quell-SHAs und Kompatibilität im Glide-Handover abgeglichen. Upstream-CI und Framework-Freigabe als offene Abhängigkeit geführt. |
+| `AVR1-01` | `IMPLEMENTIERT_TEILGEPRÜFT` | E2E-VII10 speichert gesperrtes B und startet es erst nach bestandenem A. Native Ansicht und Eligibility sind separat durch PI-06 abgedeckt. |
+| `AVR1-02` | `VERIFIZIERT` | E2E-VII10 prüft abgeschlossene CLEAN-Aufgabe mit Hinweis, fortbestehende Sperre und spätere einmalige Freigabe mit einem sauberen Versuch. |
+| `AVR1-03` | `VERIFIZIERT` | DAG-Diamant, fehlender Elternknoten, Zyklus und atomarer Erhalt aller Definitionen im neuen Test. Selbstreferenz und Duplikate werden an der Typgrenze abgewiesen. |
+| `AVR1-04` | `IMPLEMENTIERT_TEILGEPRÜFT` | Wiederaufnahme-/Quellfehler und Kettensignaturen separat getestet. Kombinierter Restore unabhängiger Ketten fehlt. |
+| `AVR1-05` | `IMPLEMENTIERT_TEILGEPRÜFT` | Native PI-06-Widgets zeigen gesperrt und Neustart. Vollständige Bedienfolge mit Fokusrückgabe offen. |
+| `AVR2-01` | `IMPLEMENTIERT_TEILGEPRÜFT` | UJ05 prüft Pause/Resume und terminalen Abbruch. Vollständiger Cancel und unveränderter Versuchspräfix separat zu prüfen. |
+| `AVR2-02` | `IMPLEMENTIERT_TEILGEPRÜFT` | Abbruch unterscheidet unfertige, gelöste und aufgedeckte aktive Aufgaben. E2E-VII11 prüft einen laufenden Versuch mit Hinweis; die komplette zeitliche Grenzmatrix fehlt. |
+| `AVR2-03` | `VERIFIZIERT` | E2E-VII11 hält die zweite Kette unverändert, vergibt eine neue Session-ID und weist erneuten Abort sowie verspätete Checkpoints zurück. Der alte bewertete und der aktive ungewertete Versuch bleiben einmalig erhalten. |
+| `AVR2-04` | `IMPLEMENTIERT_TEILGEPRÜFT` | Transaktions-Fault- und Restore-Tests vorhanden. Prozessabbruch genau zwischen Outcome/Checkpoint nur teilweise belegt. |
+| `AVR2-05` | `IMPLEMENTIERT_TEILGEPRÜFT` | Pack-Ausfall und Neustart separat geprüft. Zwei aktive Ketten plus Dialog-Rückweg als Kombinationsprobe offen. |
+| `AVR3-01` | `IMPLEMENTIERT_TEILGEPRÜFT` | Headless-Kohorten für Quelle/Rating belegt. Alle Ratinggrenzen und historischen Nichtwerte nicht einzeln nachgewiesen. |
+| `AVR3-02` | `IMPLEMENTIERT_TEILGEPRÜFT` | Kohorten-DTO erhält Nenner. Schwellen 2/5/9/10 und konfliktierende Duplikate nicht als vollständige Matrix belegt. |
+| `AVR3-03` | `IMPLEMENTIERT_TEILGEPRÜFT` | E2E-VII12 prüft, dass Wiederholung nach Filtergrenze auch in der Tagesreihe Wiederholung bleibt. Separate Revisionstests sichern persönliche Schlüssel und Metadatenedit. |
+| `AVR3-04` | `IMPLEMENTIERT_TEILGEPRÜFT` | Persistierte historische Eigenschaften und entkoppelte persönliche Quellen im Test. Kombination mit Pack-Wechsel offen. |
+| `AVR3-05` | `IMPLEMENTIERT_TEILGEPRÜFT` | E2E-VII12 prüft deterministische Empfehlung für die tatsächliche Katalog-/Ratingkohorte mit echten Treffern und Sollwerten. Persönliche Aufgaben nutzen eine eigene Vergleichsgruppe. |
+| `AVR3-06` | `IMPLEMENTIERT_TEILGEPRÜFT` | PI-06 zeigt native Filter. Ableitung einer passenden Empfehlung aus derselben Kohorte bleibt offen. |
+| `AVR4-01` | `IMPLEMENTIERT_TEILGEPRÜFT` | Historische Abschlussarten und UJ05 belegt. Mehrfachabschluss plus Neustart/Restore im selben Lauf offen. |
+| `AVR4-02` | `IMPLEMENTIERT_TEILGEPRÜFT` | E2E-VII12 enthält einen DST-Übergang mit UTC-/lokaler Periodenberechnung. Schaltjahr, Monatsgrenzen und rückgestellte Systemuhr bleiben separat. |
+| `AVR4-03` | `IMPLEMENTIERT_TEILGEPRÜFT` | 7/30/90 und Custom mit Soll-Nennern, fehlenden Metadaten und Wiederholung in E2E-VII12. Scope weiterer UI-Filter bleibt offen. |
+| `AVR4-04` | `TEILWEISE_IMPLEMENTIERT` | Quellen-/Ratingfilter und gemischte Ketten vorhanden. Historische Migration mit gesamter Filtermatrix offen. |
+| `AVR4-05` | `IMPLEMENTIERT_TEILGEPRÜFT` | Frühere Erst-/spätere Wiederholung sind separat abgedeckt. Erhalt nach Quelllöschung im selben Bericht offen. |
+| `AVR4-06` | `IMPLEMENTIERT_TEILGEPRÜFT` | PI-06 prüft native Filter und Historie, UJ12 projiziert Werte headless. Native Gleichheit mit allen gespeicherten Ereignissen offen. |
+| `AVR5-01` | `TEILWEISE_IMPLEMENTIERT` | Sammlung und CAS-Service ändern Titel/Notiz. Vier native Ursprungspfade mit unverändertem Checkpoint nicht vollständig belegt. |
+| `AVR5-02` | `IMPLEMENTIERT_TEILGEPRÜFT` | Metadaten-CAS und fachliche Unveränderlichkeit im Headless-Test. Native Cancel-/Grenzwertkombination offen. |
+| `AVR5-03` | `IMPLEMENTIERT_TEILGEPRÜFT` | Restore und Metadatenerhalt separat belegt. Archiv-/UI-/UCI-Kombination nicht durchgeführt. |
+| `AVR5-04` | `TEILWEISE_IMPLEMENTIERT` | Native Sammlung vorhanden. Durchgängiger zusätzlicher Study-/Chain-/Library-Pfad fehlt als negativer oder positiver Produktnachweis. |
+| `AVI1-01` | `IMPLEMENTIERT_TEILGEPRÜFT` | PI-05 und Study-PGN-Tests prüfen Clock/Prosa, Markierungen und Varianten. Vollständige Direktivenkombination am nativen Brett offen. |
+| `AVI1-02` | `IMPLEMENTIERT_TEILGEPRÜFT` | Native Grafik/Flip geprüft. Umfärben, Cancel, Resize und Theme im selben Ablauf fehlen. |
+| `AVI1-03` | `IMPLEMENTIERT_TEILGEPRÜFT` | E2E-VII05 importiert mehrere Partien mit verschachtelten Varianten, markiert nativ und prüft kanonischen Re-Export einschließlich Glyph, Prosa, Uhr- und Fremddirektive. Adversarielle Größen-/Fehlertoken-Abnahme bleibt separat. |
+| `AVI1-04` | `IMPLEMENTIERT_TEILGEPRÜFT` | CAS und Restore separat getestet. Nachweis unverändert gespeicherter Analyse beim grafischen Edit mit gezählter UCI-Suche fehlt. |
+| `AVI1-05` | `IMPLEMENTIERT_TEILGEPRÜFT` | Maus- und Textpfad vorhanden. Native Tastatur-/Overlay-/Cache-Abnahme über beide Orientierungen teilweise. |
+| `AVI2-01` | `IMPLEMENTIERT_TEILGEPRÜFT` | Gemeinsame Metadatensuche filtert Scope, Text, Tag/Value, Resultat und Archive. Tests prüfen Unicode, Literalsuche und Tagkombinationen über 1.000 Partien. |
+| `AVI2-02` | `VERIFIZIERT` | 1.000 synthetische Studienpartien, fünf disjunkte Seiten und kombinierte Tag-/Text-/Resultatfilter. Der Test bricht bei jedem Zugriff auf einen Studienbaum ab. |
+| `AVI2-03` | `IMPLEMENTIERT_TEILGEPRÜFT` | Suche und Restore getrennt belegt. Änderung/Löschen/Duplikat/Cursor als kombinierter Vertrag offen. |
+| `AVI2-04` | `TEILWEISE_IMPLEMENTIERT` | Studienpartiensuche ist von Study und Unified Library erreichbar. Gewählte Studie, Partie und Revision werden an denselben Command übergeben. Vollständige native Abbruch- und Seitenstabilitätsprobe nach Änderungen fehlt. |
+| `ACORE-01` | `IMPLEMENTIERT_TEILGEPRÜFT` | Alle 550 bisherigen Identitäten bleiben im Inventar. Zusätzliche Regression für Schlagumwandlung in alle vier Figuren mit PGN/FEN und Undo/Redo für beide Farben. |
+| `ACORE-02` | `EXTERNE_ABHÄNGIGKEIT` | Begrenzter Beweis und UNKNOWN-Pfad vorhanden. Vollständiger allgemeiner Mattmöglichkeitsbeweis bleibt offen. |
+| `ACORE-03` | `IMPLEMENTIERT_TEILGEPRÜFT` | Regel-, Clock-, Undo- und Notationstests ausgeführt. Gemeinsame Historienprobe mit allen geforderten Identitäten teilweise. |
+| `ACORE-04` | `IMPLEMENTIERT_TEILGEPRÜFT` | Fake monotone Clock belegt. DST, rückgestellte UTC-Uhr und Race in der Gesamtheit nicht reproduziert. |
+| `ACORE-05` | `IMPLEMENTIERT_TEILGEPRÜFT` | Native Promotion-, Brett- und Tastaturtests ausgewählt belegt. Vollständige Probe beider Perspektiven inklusive Training fehlt. |
+| `ACORE-06` | `OWNER_FREIGABE_ERFORDERLICH` | Manuelle Zielgeräteprüfungen für Screenreader, Ziffernblock, Skalierung und Standby offen. |
+| `A26.1-01` | `IMPLEMENTIERT_TEILGEPRÜFT` | 21 VII-Arbeitspakete und F01–F26 dokumentiert. Originalabgleich ergänzt, V-/VI-Restlücken bleiben sichtbar. |
+| `A26.1-02` | `IMPLEMENTIERT_TEILGEPRÜFT` | Zentrale UI-Dialoge im nativen Test erreichbar. Ungenutzte Command-Adapter bleiben dokumentiert. |
+| `A26.1-03` | `IMPLEMENTIERT_TEILGEPRÜFT` | Historische Matrix und neuer Bericht trennen reale, Fixture-, native und Remote-Ergebnisse. Ursprüngliche E2E-Zuordnung korrigiert. |
+| `A26.1-04` | `TECHNISCHER_ABNAHMEBLOCKER` | Die vollständige Offline-Szenarien-Ausführung ersetzt die zuvor fehlende durchgängige Nachweisstufe. A25.1 bleibt technisch offen. Dazu gehören einheitliche Feldverträge für alle 32 Commands, konsistente Teilimport-Semantik und produktive Nachweise für dieselbe Aktion über alle relevanten nativen Adapter. |
+| `A26.2-01` | `IMPLEMENTIERT_TEILGEPRÜFT` | E2E-VII14 migriert ein repräsentatives V14-Mischprofil mit Vormigrationsbackup. Frühere Schemas sind durch die bestehenden Migrationstests abgedeckt. Repräsentative Mischdaten pro Altversion fehlen. |
+| `A26.2-02` | `IMPLEMENTIERT_TEILGEPRÜFT` | V15-Backfill und Prozess-Fault-Test vorhanden. Identische Legacy-Quoten und fehlende Metadaten nicht für jeden Altstand ausgeführt. |
+| `A26.2-03` | `IMPLEMENTIERT_TEILGEPRÜFT` | E2E-VII14 vergleicht Annotationen, Standort, Repertoire, Kettenhistorie und persönliche Revision nach portablem Restore. Das identische Paket wird mit allen Task-IDs wieder eingebunden. |
+| `A26.2-04` | `IMPLEMENTIERT_TEILGEPRÜFT` | Mehrere negative Restore- und CAS-Fälle in der Regression. Alle kombinierten ZIP-/DB-Invarianten nicht einzeln abgenommen. |
+| `A26.2-05` | `IMPLEMENTIERT_TEILGEPRÜFT` | Prozessabbruch-Tests für Migration/Restore und Checkpoint-Transaction-Tests vorhanden. Lock-/Handle-Matrix nicht vollständig nachgewiesen. |
+| `A26.2-06` | `IMPLEMENTIERT_TEILGEPRÜFT` | Native Profilwiederaufnahme und Headless-Restore getrennt geprüft. Native Restore-/Worker-Stale-Probe fehlt. |
+| `A26.3-01` | `VERIFIZIERT` | Separater Original-Runner führt VII01–VII16 durch und protokolliert Eingänge, Ausgänge, Assertions, Prüfpfade, UCI-Zähler, Zeiten und Exitcodes. Verbleibende feinere native Nachweisgrenzen sind in der Workflow-Abnahme genannt. |
+| `A26.3-02` | `VERIFIZIERT` | V und VI werden mit realen Artefakten am selben Funktionsbaum erneut ausgeführt. Ergebnis im aktuellen Fortsetzungsbericht. |
+| `A26.3-03` | `IMPLEMENTIERT_TEILGEPRÜFT` | E2E-VII03/06/09/12/13/14/16 messen UCI-Befehle und null zusätzliche Suchen in den jeweiligen Cache-, Lern-, Projektion- und Restore-Phasen. |
+| `A26.3-04` | `IMPLEMENTIERT_TEILGEPRÜFT` | Der neue Runner verwendet native Widgets, Commands und Realdaten in ausgewählten Schritten. Instrumentierte Dialogantworten und fehlende physische Zielgeräteproben bleiben ausgewiesen. |
+| `A26.4-01` | `IMPLEMENTIERT_TEILGEPRÜFT` | Historische Vergleichsmessungen vorhanden. VII+-Messung für vollständigen Produktkatalog und alle Ressourcengrenzen fehlt. |
+| `A26.4-02` | `IMPLEMENTIERT_TEILGEPRÜFT` | Native GUI-Core-/Integration und Lifecycle-Checks ausgeführt. Wiederholungsprobe aller Theme-/Overlay-/Atlas-Zyklen nur teilweise belegt. |
+| `A26.4-03` | `IMPLEMENTIERT_TEILGEPRÜFT` | Test-ID-Vereinigung und disjunkte Shards bestätigt. Fehler-/Skip-/Watchdog-Pfade wurden hier nicht eigens mutiert. |
+| `A26.4-04` | `IMPLEMENTIERT_TEILGEPRÜFT` | 20-Job-Workflow gegenüber Main bytegleich. Lokale Regression und Remote-Matrix im Fortsetzungsbericht getrennt ausgewiesen. |
+| `A26.4-05` | `IMPLEMENTIERT_TEILGEPRÜFT` | Push-/PR-Matrix und Windows-Zeiten gelten jeweils für den veröffentlichten Head. Das [PR-Protokoll](https://github.com/n05a-design/chess-and-chains/pull/33) dokumentiert die headgenauen Ergebnisse. |
+| `A26.5-01` | `IMPLEMENTIERT_TEILGEPRÜFT` | Produktversion, Schema, Shell und Main-Basis abgeglichen. CI gilt jeweils für den im Bericht genannten Commit. |
+| `A26.5-02` | `IMPLEMENTIERT_TEILGEPRÜFT` | Funktions- und Abnahmematrix verlinkt, Original-IDs vollständig abgeglichen. Restanforderungen aus V und VI bleiben dokumentiert. |
+| `A26.5-03` | `IMPLEMENTIERT_TEILGEPRÜFT` | Struktur, Links, Policy, Branding und Shell mit reproduzierbaren Befehlen im Fortsetzungsbericht. |
+| `A26.5-04` | `IMPLEMENTIERT_TEILGEPRÜFT` | Stichprobe an Commands, UI, SQLite und CI durchgeführt. Abweichende E2E- und Command-Befunde als offen geführt. |
+| `A26.6-01` | `IMPLEMENTIERT_TEILGEPRÜFT` | Glide-Handover nennt Architektur-, DTO-, Command- und Lifecycle-Verträge und markiert offene Integrationsgrenzen. |
+| `A26.6-02` | `EXTERNE_ABHÄNGIGKEIT` | Glide PR 201 exakt nach SHA und Versionsdateien geprüft. Lokale Shell unverändert. Upstream-Freigabe bleibt offen. |
+| `A26.6-03` | `OWNER_FREIGABE_ERFORDERLICH` | Owner-/Release-Gates bleiben in ADR und Fragenregister bestehen. Fehlende Original-E2E-Evidenz explizit. |
+| `A26.6-04` | `IMPLEMENTIERT_TEILGEPRÜFT` | Prüfmerge durchgeführt und aktueller PR-Entwurf erstellt. Veröffentlichungsfreigabe stammt aus dem neuen VII+-Auftrag. |
+
+## 5. Produktive Application-Command-Zuordnung
+
+Die Handler liegen in `ChessApp._build_command_bus`. `–` bedeutet, dass der
+aktuelle Vertrag das Feld für diesen Handler nicht verwendet. Ein direkt
+aufgerufener Fachadapter wird als solcher genannt. Bestätigungen binden
+Identität, Revision und Generation nur dort, wo der Adapter diese Werte
+erfasst und erneut übergibt. Die optionale Request-ID verhindert Wiederholung
+bereits erfolgreicher oder laufender Aufrufe im selben Bus. Das ist ein
+begrenzter In-Memory-Vertrag.
+
+| Command | Einstieg und Handler | Payload | Availability und Bestätigung | Entität / Revision / Sitzung / Generation | Ergebnis und Prüfbeleg |
+| --- | --- | --- | --- | --- | --- |
+| `play.new` | Menü, Toolbar, Shortcut und Zeitwahl → `_new_game` → `cmd_play_new` | optional `time_control` | Bestätigung bei bestehender Partie oder Konflikt | Aktive Partie / Halbzug / Session / Controller-Generation | OK nach Spielstart, Cancel ohne Dispatch, stale → ERROR. Native Neustartprobe, E2E-VII02. |
+| `play.resume` | Menü für Checkpoint und Archiv-Fortsetzen verwenden `_restore_session` bzw. `_continue_saved_game`; `cmd_play_resume` teilt beide Fachwege | `allow_engine_change` | Profil, Engine- und Archivprüfung; Ersatzdialog in den Adaptern | optionale Archiv-ID / – / geladene Session / Generation beim Ersetzen | Nur restaurierte Session als OK, sonst BLOCKED oder ERROR. Native Sessionregression, E2E-VII02. |
+| `play.move` | Brett, Textbrett, Promotion → `_play_move` → `cmd_play_move` | Move oder UCI `move` | Spiel statt Puzzle, legaler Zug, Zugrecht | Aktive Partie / Halbzug / Session / Generation | OK bei Annahme; illegal → BLOCKED, ungeeigneter Payload → ERROR. Native Brettregression, E2E-VII02/16. |
+| `play.undo` | Menü, Toolbar, Shortcut → `_undo` → `cmd_play_undo` | – | Undo verfügbar und Puzzle inaktiv | Aktive Partie / Halbzug / Session / Generation | OK nach Controller-Aufruf, fehlender Verlauf → BLOCKED. Native Undo- und Shortcut-Tests. |
+| `play.redo` | Menü, Toolbar, Shortcut → `_redo` → `cmd_play_redo` | – | Redo verfügbar und Puzzle inaktiv | Aktive Partie / Halbzug / Session / Generation | OK nach Controller-Aufruf, fehlender Verlauf → BLOCKED. Native Redo-Tests, E2E-VII02. |
+| `play.resign` | Toolbar → `_resign` → `cmd_play_resign` | – | Aktive Partie, explizite Bestätigung | Aktive Partie / Halbzug / Session / Generation | NEEDS_CONFIRMATION, OK oder stale. Cancel bricht vor Dispatch ab. Native Aufgabe-Regression und PI-03. |
+| `play.claim_draw` | Draw-Aktion und `cmd_play_claim_draw` teilen `_claim_draw` | – | Anspruch verfügbar, nötige Zugauswahl im Dialog | Aktive Partie / – / – / – | OK bei beanspruchtem Remis, Cancel oder fehlender Anspruch → BLOCKED. Native Draw-Regression. |
+| `play.save` | Menü/Toolbar teilen `_save_game` mit `cmd_play_save` | – | Profil erforderlich | Aktive Partie → Archiv-ID / optionaler Halbzug / Checkpoint / optionale Generation | OK mit Archiv-ID, fehlgeschlagener Save → BLOCKED. E2E-VII02/16, Request-ID-Test. |
+| `archive.open` | Unified-Library-Menü und `cmd_archive_open` teilen `_open_unified_library` | – | Profil erforderlich | – / – / – / – | OK nach Dialogöffnen, Profil fehlt → BLOCKED. E2E-VII02/13; Menü und Command nicht gemeinsam angetrieben. |
+| `analysis.start` | Menü → `_analyse_position` → Command; Archiv/Study/Position nutzen passende Analyseports | `game`, `mode`, `source_game_id` | Freigegebene Engine, Job-Singleton, Bot darf nicht blockieren | Partie/Position / optionaler Halbzug / optionale Session / optionale Generation | OK wenn Analyse gestartet, Ressourcen/Busy → BLOCKED. E2E-VII01/03/04/15 und Analyse-Archivregression. |
+| `analysis.cancel` | Analyse-Dialog verwendet Job-Cancel, `cmd_analysis_cancel` denselben Job oder Validation-Abbruch | – | Aktiver Job erforderlich | Analysejob / – / – / separate Validierungsgeneration im Lifecycle | Kein Job → BLOCKED; laufender Job → Cancel. E2E-VII15 prüft spätes Resultat. |
+| `position.open_editor` | Menü, Studie, Bibliothek nutzen `_open_position_editor`; Command und Bibliotheksadapter validieren gespeicherte IDs | `game`, `source`, `saved_position` | Freier Draft ohne Profil möglich; gewählte ID/Revision muss existieren | Positions-ID / Revision / – / – | OK bei Save oder Übergabe, Cancel/Missing → BLOCKED, stale → ERROR. PI-01/02 und E2E-VII04/15. |
+| `position.launch` | Editor-Intent → `cmd_position_launch` → `_launch_position` | `request: PositionLaunchRequest` | Gültiger Pfad; spezieller Zieladapter bestätigt Play oder prüft Engine | Positions-ID und Pfad / Revision / – / – | Stale → ERROR; Cancel → BLOCKED; erfolgreicher Start → OK. E2E-VII04. |
+| `study.open` | Study-Menü direkt, Studienpartiensuche → `cmd_study_open`, beide öffnen `_open_studies` | `game`, `origin`, `study_id`, `game_id` | Profil und passende Studie/Partie notwendig | Studie/Spiel / optionale Revision / – / – | Fehlende oder stale Auswahl → BLOCKED/ERROR; Modal → OK. Native Such- und Studienpfade. |
+| `study.import` | Study-PGN-Dialog importiert mit eigenem Preview; `cmd_study_import` teilt Repository-Import | `pgn_text`, `title` | Profil, gültiger kompletter Preview; UI kann Teilimport bestätigen | optionale Study-ID → Spiel-IDs / optionale Revision / – / – | Fehlerhafte Eingabe mutiert nichts. E2E-VII05/15 und native Command-Regression. |
+| `study.annotate` | Native Brett-/Textmarkierung und `cmd_study_annotate` teilen PGN-Funktionen und `save_game` | `study_id`, `game_id`, `node_id`, `arrows`, `squares` | Profil, vorhandener Knoten | Studie/Spiel/Knoten / Study-CAS / – / – | OK mit Markertext, stale → ERROR. Native Command-Regression und E2E-VII05. |
+| `opening.explore` | Menü/Opening Lab und `cmd_opening_explore` nutzen denselben Explorer | `path` oder `focus_repertoire` | Profil, zulässiger Pfad | optionale Repertoire-ID / – / – / – | OK mit DTO oder Modal. E2E-VII07 prüft zwei unabhängige Quellen und Transposition. |
+| `repertoire.add_move` | Graph-UI und `cmd_repertoire_add_move` nutzen Legalkante und CAS-Save | `repertoire_id`, `path`, `move`, `role` | Profil, legaler Zug und passende Rolle | Repertoire-ID / CAS-Revision / – / – | OK mit neuer Revision, stale/illegal → ERROR oder BLOCKED. E2E-VII07 und Repertoire-Tests. |
+| `repertoire.train` | Recall-UI und `cmd_repertoire_train` nutzen `repertoire_exercise` | `repertoire_id`, `path` | Profil, geeignete Graphkanten | Repertoire → Übung / optionale Revision / – / – | OK mit Übungs-ID; fehlende Daten → BLOCKED/ERROR. E2E-VII07/09. |
+| `endgame.open` | Menü, Positionsübergabe und `cmd_endgame_open` nutzen Endgame Lab | optional `initial_fen` | Profil und gültige Stellung | FEN / – / – / – | OK nach Modal; ungültige FEN → ERROR. E2E-VII08. |
+| `endgame.train` | Endgame-Button → `cmd_endgame_train` | `fixture: LocalEndgamePosition` oder `path: PositionPath` | Profil; freier unbekannter Eintrag kann keine Übung erzeugen | Endgame-FEN oder Fixture → Übung / – / – / – | OK mit Übungs-ID, fehlender Beweis → BLOCKED. E2E-VII08/09. |
+| `learning.queue` | Lernmenü und `cmd_learning_queue` verwenden `adaptive_queue` | `as_of`, `limit` | Profil, gültige Filter/Zeit | Task-IDs im DTO / Task-Revision / – / – | OK mit deterministischer Queue. E2E-VII12/16, UI-Filterpfade breiter als Command. |
+| `learning.open_chain` | Fortsetzen/Start und `cmd_learning_open_chain` verwenden `_activate_learning_chain` | `chain_id` | Profil, gültige Aufgaben, erfüllte Prerequisites | Ketten-ID / Checkpoint-CAS / Session-ID / – | OK bei Aktivierung, locked/Cancel → BLOCKED. E2E-VII09/10/16. |
+| `learning.abort_chain` | Abbruchbutton → `_run_chain_action` → `cmd_learning_abort_chain` | – | Profil, aktiver Checkpoint, explizite Bestätigung | Ketten-ID / Checkpointrevision / Session-ID / – | NEEDS_CONFIRMATION, OK, fehlend → BLOCKED, stale → ERROR. E2E-VII11. |
+| `learning.restart_chain` | Neustartbutton → `_run_chain_action` → `cmd_learning_restart_chain` | – | Profil, Eligibility, Ressourcen, Bestätigung | Ketten-ID / Checkpointrevision / alte→neue Session / – | Atomarer Abschluss und Ersatz der Sitzung. E2E-VII11 und gezielter Rollback-Test. Duplicate/Stale → BLOCKED oder ERROR. |
+| `learning.edit_metadata` | Sammlung und `cmd_learning_edit_metadata` teilen Repository-CAS | `exercise_id`, `title`, `note`, erwartete Titel-/Notizwerte | Profil, vorhandene Übung | Übungs-ID / Altwert-CAS / – / – | OK mit Metadaten; stale → ERROR. AVR5-Regression, weitere Startorte offen. |
+| `library.search` | Native Suche, Sortierung und Seitenschalter → `cmd_library_search` | `query: LibraryQuery` samt Snapshot | Profil, gültige Filter | Bibliotheks-IDs / Snapshot / – / – | OK mit Seite, veraltet → ERROR und Neustart der Suche. 10.000er- und Native-Tests. |
+| `library.open` | Native Library und Dashboard → `cmd_library_open` | `kind`, optionale `entity_id` | Profil, Existenz und Revision | Typisierte Entität / optionale Revision / – / – | OK nach Zielmodal, stale → ERROR. PI-02 und E2E-VII13. |
+| `profile.backup` | CLI und `cmd_profile_backup` verwenden `write_backup`; kein dedizierter Tk-Aufrufer | `path` | Profil und Ziel erforderlich | Profil / – / – / – | OK mit Backup, Fehler typisiert. E2E-VII14. |
+| `profile.restore` | CLI und `cmd_profile_restore` verwenden `restore_backup`; laufender Tk-Host hält Lease | `path` | Profil, Eingang und Bestätigung, exklusiver Restore-Lock | Profil / – / – / – | NEEDS_CONFIRMATION, OK unter exklusivem Zugriff, sonst ERROR. Headless E2E-VII14/15. |
+| `navigate.open` | Tab-Rail und Command verwenden `_show_panel`; modale Ziele besitzen eigene Fachadapter | `route: AppRoute` für Play, Analyze oder Puzzle | Unterstützte Route ohne Entitätsanker | – / – / – / – | Synchronisierte Route und Panel als OK, nicht umgesetzte Route → BLOCKED. Native Navigation-Regression. |
+| `navigate.back` | Modale Schließpfade und Command verwenden den vorhandenen Navigationsstack | – | Vorheriger unterstützter Tab; Modale haben ihren eigenen Rückweg | Vorherige Route / – / – / – | Zurück mit synchronisiertem Widget, unbehandelter Vorgänger → BLOCKED. Native Navigation-Regression. |
