@@ -46,9 +46,9 @@ from .. import DISPLAY_VERSION
 from ..application.commands import (
     ApplicationBus, CommandAvailability, CommandContext, CommandId, CommandResult, CommandStatus, ConfirmationPrompt,
 )
-from ..application.errors import ErrorCategory, RecoveryAction, map_exception
+from ..application.errors import AppErrorInfo, CommandInputError, ErrorCategory, RecoveryAction, map_exception
 from ..application.learning import TrainingCatalog, adaptive_queue
-from ..application.library import LibraryKind, LibraryQuery, query_unified_library
+from ..application.library import LibraryKind, LibraryQuery, query_unified_library, require_library_revision
 from ..application.navigation import AppRoute, NavigationState, OpenIntent, WorkspaceArea
 from ..application.learning_analytics import (
     LearningFilter, cohort_weakness_profile, compare_custom_periods, compare_learning_periods,
@@ -70,7 +70,7 @@ from ..chess import (
 from ..chess.position_identity import PositionPath
 from ..chess.positions import PositionDraft, PositionIntent, PositionLaunchRequest
 from ..chess.studies import StudyGame
-from ..engines.analysis import AnalysisJob, AnalysisMode, AnalysisProgress, AnalysisRequest, AnalysisResult, AnalysisService
+from ..engines.analysis import AnalysisJob, AnalysisMode, AnalysisProgress, AnalysisRequest, AnalysisResult, AnalysisService, JobStatus
 from ..engines.bot import EngineConfig, EngineConfigError, MoveProvider, UCIBot, resolve_engine_config
 from ..engines.registry import EngineAvailability, EngineProfile, EngineRegistry
 from ..engines.presets import BotPreset, load_presets
@@ -96,6 +96,7 @@ from .board import BoardCanvas, Orientation
 from .board_artwork import BoardArtwork, BoardArtworkError, BoardDesign
 from .branding import apply_window_icon, draw_signet_canvas, emblem_image
 from .captured_material import CapturedMaterialBar
+from .dashboard_dialog import DashboardDialog
 from .dialogs import (
     PositionDialog, ask_archive_tag, ask_exercise_details, ask_time_control, bind_button_enter as _bind_button_enter,
 )
@@ -302,6 +303,7 @@ class ChessApp:
         self.transitions = motion.Transitions(self.scope.after, self.scope.cancel)
         self.ui_history = command_history.CommandHistory(limit=50)
         self.navigation = NavigationState()
+        self._analysis_dialog_job: AnalysisJob | None = None
         self.command_bus = self._build_command_bus()
         self.platform = app_host.platform_of(str(root.tk.call("tk", "windowingsystem")))
         self._board_artwork = board_artwork
@@ -721,6 +723,7 @@ class ChessApp:
                 (t("opening.menu"), lambda: self._open_opening_lab(focus_repertoire=False), "", "opening_lab"),
                 (t("opening.repertoire_menu"), lambda: self._open_opening_lab(focus_repertoire=True), "", "personal_repertoire"),
                 (t("endgame.menu"), lambda: self._open_endgame_lab(), "", "endgame_lab"),
+                (t("dashboard.title"), self._open_dashboard, "", "dashboard"),
                 (t("library.unified_menu"), self._open_unified_library, "", "unified_library"),
                 (t("analysis.position"), self._analyse_position, "", "analyse_position"),
                 (t("analysis.archive"), self._open_analysis_reports, "", "analysis_reports"),
@@ -2267,19 +2270,30 @@ class ChessApp:
         return (self.game.can_undo or self.game.can_redo or self.controller.clock_reading() is not None
                 or self._session_blocked)
 
+    def _game_command_context(self) -> CommandContext:
+        snapshot = self._saved_session if self._session_game is self.game else None
+        return CommandContext(
+            session_id=snapshot.session_id if snapshot is not None else None,
+            expected_revision=len(self.game.moves),
+            generation=self.controller.generation,
+        )
+
     def _new_game(self, time_control: TimeControl | None = None) -> None:
-        if self.active_panel == "puzzles":
-            self.tab_rail.set_active("play")
-        if self._session_conflict and not self._confirm_conflict_departure():
-            return
-        if not self._session_conflict and self._has_game_to_replace() and not messagebox.askyesno(
-            self.t("new_game.confirm_title"), self.t("new_game.confirm_body"), parent=self.root,
-        ):
-            return
-        try:
-            self.start_game(self.mode_var.get(), time_control=time_control)
-        except EngineConfigError as error:
-            self.interaction_text.set(self.t("engine.test_failed", error=error))
+        context = self._game_command_context()
+        payload = {"time_control": time_control}
+        result = self.command_bus.dispatch(CommandId.PLAY_NEW, context, payload)
+        if result.status is CommandStatus.NEEDS_CONFIRMATION:
+            if self._session_conflict:
+                accepted = self._confirm_conflict_departure()
+            else:
+                accepted = messagebox.askyesno(
+                    self.t("new_game.confirm_title"), self.t("new_game.confirm_body"), parent=self.root,
+                )
+            if not accepted:
+                return
+            result = self.command_bus.dispatch(CommandId.PLAY_NEW, replace(context, confirmed=True), payload)
+        if result.error is not None:
+            self.interaction_text.set(self.t("engine.test_failed", error=result.error.detail))
 
     def _new_timed_game(self) -> None:
         controls = ((1, 0), (2, 1), (3, 0), (3, 2), (5, 0), (5, 3), (10, 0), (10, 5), (15, 10), (30, 0), (60, 0))
@@ -2540,10 +2554,9 @@ class ChessApp:
         if self.active_panel == "puzzles":
             self._puzzle_move(move)
             return
-        try:
-            self.controller.play_human(move)
-        except ChessError as error:
-            self.interaction_text.set(self.t("move.rejected", error=error))
+        result = self.command_bus.dispatch(CommandId.PLAY_MOVE, self._game_command_context(), {"move": move})
+        if result.error is not None:
+            self.interaction_text.set(self.t("move.rejected", error=result.error.detail))
             self._refresh()
 
     def _choose_promotion(self, candidates: Sequence[Move]) -> None:
@@ -2658,20 +2671,14 @@ class ChessApp:
             self._play_move(chosen[0])
 
     def _undo(self) -> None:
-        if self.active_panel == "puzzles":
-            return
-        try:
-            self.controller.undo()
-        except ChessError as error:
-            self.interaction_text.set(str(error))
+        result = self.command_bus.dispatch(CommandId.PLAY_UNDO, self._game_command_context())
+        if result.status is CommandStatus.ERROR and result.error is not None:
+            self.interaction_text.set(result.error.detail)
 
     def _redo(self) -> None:
-        if self.active_panel == "puzzles":
-            return
-        try:
-            self.controller.redo()
-        except ChessError as error:
-            self.interaction_text.set(str(error))
+        result = self.command_bus.dispatch(CommandId.PLAY_REDO, self._game_command_context())
+        if result.status is CommandStatus.ERROR and result.error is not None:
+            self.interaction_text.set(result.error.detail)
 
     def _resign(self) -> None:
         try:
@@ -3090,7 +3097,7 @@ class ChessApp:
             if remove is None:
                 return
             tags = tuple(tag for index, tag in enumerate(tags) if index != remove)
-        self.db.set_archive_labels(game_id, favorite=favorite, tags=tags)
+        self.db.set_archive_labels(game_id, favorite=favorite, tags=tags, expected=labels)
         self.interaction_text.set(self.t("library.labels_saved"))
 
     def _open_library(self) -> None:
@@ -3150,16 +3157,22 @@ class ChessApp:
         except (StorageError, sqlite3.Error, ValueError, OSError) as error:
             self.interaction_text.set(self.t("library.error", error=error))
 
-    def _continue_saved_game(self, saved: SavedGame) -> None:
+    def _continue_saved_game(self, saved: SavedGame) -> bool:
         snapshot = saved.session_snapshot
         game = snapshot.restore_game() if snapshot else saved.to_game()
         if game.outcome().status is not GameStatus.ACTIVE:
             self.interaction_text.set(self.t("library.finished"))
-            return
+            return False
+        context = self._game_command_context()
         if self._has_game_to_replace() and not messagebox.askyesno(
             self.t("library.continue"), self.t("library.replace"), parent=self.root,
         ):
-            return
+            return False
+        if (context.generation, context.expected_revision) != (
+            self.controller.generation, len(self.game.moves),
+        ):
+            self.interaction_text.set(self.t("error.game_changed"))
+            return False
         mode = saved.mode
         setup = snapshot.setup if snapshot else self._setup_for_mode(mode)
         bot = setup.bot_color
@@ -3168,14 +3181,14 @@ class ChessApp:
             preset = next((item for item in self.presets if item.id == saved.bot_preset), None)
             if saved.bot_color != bot.value or not saved.engine_ref or preset is None:
                 self.interaction_text.set(self.t("library.engine"))
-                return
+                return False
             provider = self._resume_provider(preset, saved.engine_ref)
             if not self._matches_engine_reference(provider, saved.engine_ref):
                 replacement = self._confirm_engine_change(snapshot, game, provider) if snapshot is not None else None
                 if replacement is None:
                     provider.close()
                     self.interaction_text.set(self.t("library.engine"))
-                    return
+                    return False
                 snapshot = replacement
             self.preset_var.set(self._preset_label(preset.id))
             self.orientation = "black" if bot is Color.WHITE else "white"
@@ -3191,6 +3204,7 @@ class ChessApp:
         if snapshot is not None and self._saved_session is snapshot:
             self._autosave_session(self.controller.view(), force=True)
         self.interaction_text.set(self.t("library.continued", id=saved.id))
+        return True
 
     def _import_pgn_file(self) -> None:
         if self.db is None:
@@ -3263,69 +3277,87 @@ class ChessApp:
             return CommandResult(
                 CommandStatus.BLOCKED,
                 cid,
-                error=map_exception(RuntimeError(reason)),
-                route=self.navigation.current.encode(),
-            ) if reason == "error" else CommandResult(
-                CommandStatus.BLOCKED,
-                cid,
+                error=AppErrorInfo(ErrorCategory.INVALID_STATE, reason, message_key),
                 route=self.navigation.current.encode(),
             )
+
+        def check_game_context(ctx: CommandContext) -> None:
+            current = self._game_command_context()
+            if any(expected is not None and expected != actual for expected, actual in (
+                (ctx.generation, current.generation), (ctx.session_id, current.session_id),
+                (ctx.expected_revision, current.expected_revision),
+            )):
+                raise SessionConflict("The active game changed. Review the action and retry.")
 
         def ok(cid: CommandId, data=None) -> CommandResult:
             return CommandResult(CommandStatus.OK, cid, data=data, route=self.navigation.current.encode())
 
         def cmd_play_new(ctx: CommandContext, payload) -> CommandResult:
-            if self._has_game_to_replace() and not ctx.confirmed:
+            check_game_context(ctx)
+            time_control = payload.get("time_control")
+            if time_control is not None and not isinstance(time_control, TimeControl):
+                raise CommandInputError("Invalid game time control.")
+            if (self._has_game_to_replace() or self._session_conflict) and not ctx.confirmed:
+                current = self._game_command_context()
                 return CommandResult(
                     CommandStatus.NEEDS_CONFIRMATION,
                     CommandId.PLAY_NEW,
-                    confirmation=ConfirmationPrompt("unsaved-game", "new_game.confirm_title"),
+                    confirmation=ConfirmationPrompt(
+                        "unsaved-game", "new_game.confirm_title",
+                        target_revision=current.expected_revision, target_session_id=current.session_id,
+                        target_generation=current.generation,
+                    ),
                 )
+            self.start_game(self.mode_var.get(), time_control=time_control)
             if self.active_panel == "puzzles":
                 self.tab_rail.set_active("play")
-            if ctx.confirmed:
-                try:
-                    self.start_game(self.mode_var.get(), time_control=payload.get("time_control"))
-                except EngineConfigError as error:
-                    return CommandResult(CommandStatus.ERROR, CommandId.PLAY_NEW, error=map_exception(error))
-                return ok(CommandId.PLAY_NEW)
-            self._new_game(payload.get("time_control"))
             return ok(CommandId.PLAY_NEW)
 
         def cmd_play_resume(ctx: CommandContext, payload) -> CommandResult:
             if ctx.entity_id is not None:
                 saved = self.db.load_game(int(ctx.entity_id))
-                self._open_saved_replay(saved)
-                return ok(CommandId.PLAY_RESUME, data=saved.id)
+                if self._continue_saved_game(saved):
+                    return ok(CommandId.PLAY_RESUME, data=saved.id)
+                return blocked(CommandId.PLAY_RESUME, "resume-unavailable", "library.continue")
             msg = self._restore_session(allow_engine_change=bool(payload.get("allow_engine_change", False)))
             if msg is None:
                 return blocked(CommandId.PLAY_RESUME, "no-session", "session.none")
+            if self._session_blocked:
+                return CommandResult(CommandStatus.BLOCKED, CommandId.PLAY_RESUME, error=AppErrorInfo(
+                    ErrorCategory.INVALID_STATE, "session-unavailable", "session.none", msg,
+                ))
             return ok(CommandId.PLAY_RESUME, data=msg)
 
-        def cmd_play_move(_ctx: CommandContext, payload) -> CommandResult:
+        def cmd_play_move(ctx: CommandContext, payload) -> CommandResult:
+            check_game_context(ctx)
+            if self.active_panel == "puzzles":
+                return blocked(CommandId.PLAY_MOVE, "puzzle-active", "move.rejected")
             raw_move = payload.get("move")
-            if raw_move is None:
-                return blocked(CommandId.PLAY_MOVE, "missing-move", "move.rejected")
+            if not isinstance(raw_move, (str, Move)):
+                raise CommandInputError("Invalid chess move payload.")
             move = Move.from_uci(raw_move) if isinstance(raw_move, str) else raw_move
-            before = len(self.game.moves)
-            self._play_move(move)
-            if len(self.game.moves) == before:
-                return blocked(CommandId.PLAY_MOVE, "rejected", "move.rejected")
+            try:
+                self.controller.play_human(move)
+            except ChessError as error:
+                return CommandResult(CommandStatus.BLOCKED, CommandId.PLAY_MOVE, error=map_exception(error))
             return ok(CommandId.PLAY_MOVE, data=move.to_uci())
 
-        def cmd_play_undo(_ctx: CommandContext, _payload) -> CommandResult:
+        def cmd_play_undo(ctx: CommandContext, _payload) -> CommandResult:
+            check_game_context(ctx)
             if not self.game.can_undo or self.active_panel == "puzzles":
                 return blocked(CommandId.PLAY_UNDO, "cannot-undo", "button.undo")
-            self._undo()
+            self.controller.undo()
             return ok(CommandId.PLAY_UNDO)
 
-        def cmd_play_redo(_ctx: CommandContext, _payload) -> CommandResult:
+        def cmd_play_redo(ctx: CommandContext, _payload) -> CommandResult:
+            check_game_context(ctx)
             if not self.game.can_redo or self.active_panel == "puzzles":
                 return blocked(CommandId.PLAY_REDO, "cannot-redo", "button.redo")
-            self._redo()
+            self.controller.redo()
             return ok(CommandId.PLAY_REDO)
 
         def cmd_play_resign(ctx: CommandContext, _payload) -> CommandResult:
+            check_game_context(ctx)
             if self.game.outcome().status is not GameStatus.ACTIVE or self.active_panel == "puzzles":
                 return blocked(CommandId.PLAY_RESIGN, "not-active", "button.resign")
             if not ctx.confirmed:
@@ -3343,14 +3375,19 @@ class ChessApp:
             self._claim_draw()
             return ok(CommandId.PLAY_CLAIM_DRAW) if self.game.outcome().status is not GameStatus.ACTIVE else blocked(CommandId.PLAY_CLAIM_DRAW, "cancelled", "button.claim_draw")
 
-        def cmd_play_save(_ctx: CommandContext, _payload) -> CommandResult:
+        def cmd_play_save(ctx: CommandContext, _payload) -> CommandResult:
+            check_game_context(ctx)
             game_id = self._save_game()
             return ok(CommandId.PLAY_SAVE, data=game_id) if game_id is not None else blocked(CommandId.PLAY_SAVE, "save-failed", "save.unavailable")
 
         def cmd_position_open(ctx: CommandContext, payload) -> CommandResult:
             saved_pos = payload.get("saved_position")
-            if saved_pos is None and ctx.entity_id is not None and self.db is not None:
-                saved_pos = self.db.load_position(ctx.entity_id)
+            if ctx.entity_id is not None:
+                saved_pos = self.db.load_position(ctx.entity_id) if self.db is not None else None
+                if saved_pos is None:
+                    return blocked(CommandId.POSITION_OPEN_EDITOR, "missing-position", "editor.no_saved")
+            if saved_pos is not None:
+                require_library_revision(ctx.expected_revision, saved_pos.revision)
             opened = self._open_position_editor(
                 payload.get("game"),
                 source=payload.get("source"),
@@ -3360,12 +3397,19 @@ class ChessApp:
 
         def cmd_position_launch(_ctx: CommandContext, payload) -> CommandResult:
             req = payload.get("request")
-            if req is None:
-                return blocked(CommandId.POSITION_LAUNCH, "missing-request", "editor.title")
-            self._launch_position(req)
+            if not isinstance(req, PositionLaunchRequest):
+                raise CommandInputError("Invalid position launch request.")
+            if req.source_revision is not None:
+                saved = self.db.load_position(req.source_id) if self.db is not None and req.source_id else None
+                if saved is None:
+                    return blocked(CommandId.POSITION_LAUNCH, "missing-position", "editor.no_saved")
+                require_library_revision(req.source_revision, saved.revision)
+            if not self._launch_position(req):
+                return blocked(CommandId.POSITION_LAUNCH, "position-not-launched", "editor.title")
             return ok(CommandId.POSITION_LAUNCH)
 
-        def cmd_analysis_start(_ctx: CommandContext, payload) -> CommandResult:
+        def cmd_analysis_start(ctx: CommandContext, payload) -> CommandResult:
+            check_game_context(ctx)
             try:
                 config = self._configured_engine(self.settings)
             except EngineConfigError:
@@ -3374,21 +3418,33 @@ class ChessApp:
                 return blocked(CommandId.ANALYSIS_START, "engine-required", "analysis.engine_required")
             game = payload.get("game", self.game)
             mode = payload.get("mode", AnalysisMode.POSITION)
-            self._analyse_game(game, mode, source_game_id=payload.get("source_game_id"))
+            if not isinstance(game, ChessGame) or not isinstance(mode, AnalysisMode):
+                raise CommandInputError("Invalid analysis target or mode.")
+            if not self._analyse_game(game, mode, source_game_id=payload.get("source_game_id")):
+                return blocked(CommandId.ANALYSIS_START, "analysis-unavailable", "analysis.failed")
             return ok(CommandId.ANALYSIS_START)
 
         def cmd_analysis_cancel(_ctx: CommandContext, _payload) -> CommandResult:
-            if self._exercise_job is None:
+            if self._analysis_dialog_job is not None:
+                self._analysis_dialog_job.cancel()
+            elif self._exercise_job is not None:
+                self._cancel_exercise_validation()
+            else:
                 return blocked(CommandId.ANALYSIS_CANCEL, "no-active-job", "analysis.cancel")
-            self._cancel_exercise_validation()
             return ok(CommandId.ANALYSIS_CANCEL)
 
         def cmd_study_open(ctx: CommandContext, payload) -> CommandResult:
-            opened = self._open_studies(
-                payload.get("game"),
-                origin=payload.get("origin", "position"),
-                study_id=ctx.entity_id or payload.get("study_id"),
-            )
+            study_id = ctx.entity_id or payload.get("study_id")
+            game_id = payload.get("game_id")
+            if study_id is not None:
+                study = self.db.studies.get(study_id)
+                require_library_revision(ctx.expected_revision, study.revision)
+            if game_id is not None and (
+                study_id is None or all(game.game_id != game_id for game in self.db.studies.games(study_id))
+            ):
+                return blocked(CommandId.STUDY_OPEN, "missing-study-game", "study.search_stale")
+            opened = self._open_studies(payload.get("game"), origin=payload.get("origin", "position"),
+                                        study_id=study_id, game_id=game_id)
             return ok(CommandId.STUDY_OPEN) if opened else blocked(CommandId.STUDY_OPEN, "no-profile", "editor.profile")
 
         def cmd_study_import(ctx: CommandContext, payload) -> CommandResult:
@@ -3396,9 +3452,15 @@ class ChessApp:
             pgn_text = payload.get("pgn_text")
             if not pgn_text:
                 return blocked(CommandId.STUDY_IMPORT, "missing-pgn", "study.import_file")
-            study = self.db.studies.get(ctx.entity_id) if ctx.entity_id else self.db.studies.create(payload.get("title", "Study"))
             parsed = parse_study_pgn(pgn_text)
-            study, added = self.db.studies.import_games(study, parsed.games)
+            if not parsed.complete or not parsed.games:
+                return blocked(CommandId.STUDY_IMPORT, "invalid-study-import", "study.import_file")
+            if ctx.entity_id:
+                study = self.db.studies.get(ctx.entity_id)
+                require_library_revision(ctx.expected_revision, study.revision)
+                study, added = self.db.studies.import_games(study, parsed.games)
+            else:
+                study, added = self.db.studies.create_from_import(payload.get("title", "Study"), parsed.games)
             return ok(CommandId.STUDY_IMPORT, data={"study_id": study.study_id, "added": added})
 
         def cmd_study_annotate(ctx: CommandContext, payload) -> CommandResult:
@@ -3421,7 +3483,8 @@ class ChessApp:
                 notes.pop(index)
             if updated:
                 notes.insert(index if index is not None else len(notes), StudyAnnotation(anchor, updated))
-            self.db.studies.update_game(study, game.annotate(node_id, tuple(notes)))
+            require_library_revision(ctx.expected_revision, study.revision)
+            self.db.studies.save_game(study, game.annotate(node_id, tuple(notes)), node_id)
             return ok(CommandId.STUDY_ANNOTATE, data=updated)
 
         def cmd_opening_explore(ctx: CommandContext, payload) -> CommandResult:
@@ -3444,6 +3507,7 @@ class ChessApp:
             if not (rep_id and path and move):
                 return blocked(CommandId.REPERTOIRE_ADD_MOVE, "missing-args", "opening.rep_add_main")
             rep = self.db.repertoires.load(rep_id)
+            require_library_revision(ctx.expected_revision, rep.metadata.revision)
             role = payload.get("role")
             state = path.replay(historical=True).state if hasattr(path, "replay") else path
             mv = Move.from_uci(move) if isinstance(move, str) else move
@@ -3457,6 +3521,7 @@ class ChessApp:
             if not rep_id or "path" not in payload:
                 return blocked(CommandId.REPERTOIRE_TRAIN, "missing-repertoire", "opening.rep_train")
             rep = self.db.repertoires.load(rep_id)
+            require_library_revision(ctx.expected_revision, rep.metadata.revision)
             ex = repertoire_exercise(rep, payload["path"])
             self.db.save_personal_exercise(ex)
             return ok(CommandId.REPERTOIRE_TRAIN, data=ex.exercise_id)
@@ -3497,17 +3562,33 @@ class ChessApp:
             activated = self._activate_learning_chain(chain)
             return ok(CommandId.LEARNING_OPEN_CHAIN, data=chain_id) if activated else blocked(CommandId.LEARNING_OPEN_CHAIN, "cancelled", "learning.empty")
 
+        def chain_checkpoint_context(ctx: CommandContext, chain_id: str) -> tuple[int, str | None]:
+            saved = self.db.load_training_checkpoint(chain_id)
+            revision = saved[1] if saved else 0
+            session_id = saved[0].session_id if saved else None
+            if ((ctx.expected_revision is not None and ctx.expected_revision != revision)
+                    or (ctx.session_id is not None and ctx.session_id != session_id)):
+                raise SessionConflict("Training session changed. Review the action and retry.")
+            return revision, session_id
+
         def cmd_learning_abort_chain(ctx: CommandContext, _payload) -> CommandResult:
             chain_id = ctx.entity_id or (self._chain.checkpoint().chain_id if self._chain else None)
             if not chain_id:
                 return blocked(CommandId.LEARNING_ABORT_CHAIN, "no-chain", "learning.empty")
+            revision, session_id = chain_checkpoint_context(ctx, chain_id)
+            if session_id is None:
+                return blocked(CommandId.LEARNING_ABORT_CHAIN, "no-checkpoint", "learning.empty")
             if not ctx.confirmed:
                 return CommandResult(
                     CommandStatus.NEEDS_CONFIRMATION,
                     CommandId.LEARNING_ABORT_CHAIN,
-                    confirmation=ConfirmationPrompt("abort-chain", "learning.abort_confirm", target_id=chain_id),
+                    confirmation=ConfirmationPrompt(
+                        "abort-chain", "learning.abort_confirm", target_id=chain_id,
+                        target_revision=revision, target_session_id=session_id,
+                    ),
                 )
-            aborted = self._abort_chain_by_id(chain_id, confirm=False)
+            aborted = self._abort_chain_by_id(chain_id, confirm=False,
+                                               expected=(revision, session_id))
             return ok(CommandId.LEARNING_ABORT_CHAIN, data=chain_id) if aborted else blocked(CommandId.LEARNING_ABORT_CHAIN, "no-checkpoint", "learning.empty")
 
         def cmd_learning_restart_chain(ctx: CommandContext, _payload) -> CommandResult:
@@ -3517,13 +3598,18 @@ class ChessApp:
             chain = next((c for c in self.db.training_chains() if c.chain_id == chain_id), None)
             if chain is None:
                 return blocked(CommandId.LEARNING_RESTART_CHAIN, "not-found", "learning.empty")
+            revision, session_id = chain_checkpoint_context(ctx, chain_id)
             if not ctx.confirmed:
                 return CommandResult(
                     CommandStatus.NEEDS_CONFIRMATION,
                     CommandId.LEARNING_RESTART_CHAIN,
-                    confirmation=ConfirmationPrompt("restart-chain", "training.chain.restart", target_id=chain_id),
+                    confirmation=ConfirmationPrompt(
+                        "restart-chain", "training.chain.restart", target_id=chain_id,
+                        target_revision=revision, target_session_id=session_id,
+                    ),
                 )
-            restarted = self._restart_chain_by_id(chain, confirm=False)
+            restarted = self._restart_chain_by_id(chain, confirm=False,
+                                                  expected=(revision, session_id))
             return ok(CommandId.LEARNING_RESTART_CHAIN, data=chain_id) if restarted else blocked(CommandId.LEARNING_RESTART_CHAIN, "blocked", "learning.empty")
 
         def cmd_learning_edit_metadata(ctx: CommandContext, payload) -> CommandResult:
@@ -3553,13 +3639,18 @@ class ChessApp:
                 saved = self.db.load_game(int(eid))
                 self._open_saved_replay(saved)
             elif kind is LibraryKind.STUDY:
-                self.db.studies.get(str(eid))
+                study = self.db.studies.get(str(eid))
+                require_library_revision(ctx.expected_revision, study.revision)
                 self._open_studies(study_id=str(eid), origin="library")
             elif kind is LibraryKind.POSITION:
                 pos = self.db.load_position(str(eid))
+                if pos is None:
+                    raise KeyError("Saved position no longer exists.")
+                require_library_revision(ctx.expected_revision, pos.revision)
                 self._open_position_editor(saved_position=pos, source=pos.source)
             elif kind is LibraryKind.REPERTOIRE:
-                self.db.repertoires.load(str(eid))
+                repertoire = self.db.repertoires.load(str(eid))
+                require_library_revision(ctx.expected_revision, repertoire.metadata.revision)
                 self._open_opening_lab(focus_repertoire=True, repertoire_id=str(eid))
             return ok(CommandId.LIBRARY_OPEN, data=str(eid))
 
@@ -3670,25 +3761,30 @@ class ChessApp:
         finally:
             self.navigation.back()
         if result is not None and not self._closed:
-            self._launch_position(result)
-            return True
+            dispatched = self.command_bus.dispatch(CommandId.POSITION_LAUNCH, CommandContext(),
+                                                   {"request": result})
+            if dispatched.error is not None and dispatched.error.detail:
+                self.interaction_text.set(self.t("position.invalid", error=dispatched.error.detail))
+            return dispatched.status is CommandStatus.OK
         return saved_entry is not None and saved_entry != saved_position
 
-    def _launch_position(self, request: PositionLaunchRequest) -> None:
+    def _launch_position(self, request: PositionLaunchRequest) -> bool:
         if request.intent is PositionIntent.ANALYZE:
-            self._analyse_game(request.path.replay(historical=True), AnalysisMode.POSITION)
-        elif request.intent is PositionIntent.FREE_PRACTICE:
+            return self._analyse_game(request.path.replay(historical=True), AnalysisMode.POSITION)
+        if request.intent is PositionIntent.FREE_PRACTICE:
             self._practice_position(request.path)
-        elif request.intent is PositionIntent.CREATE_EXERCISE:
+            return True
+        if request.intent is PositionIntent.CREATE_EXERCISE:
             source = ExerciseSource("position", request.source_id or request.path.fingerprint,
                                     "draft", request.source_revision)
-            self._create_position_mate(request.path, source)
-        elif request.intent is PositionIntent.PLAY:
-            self._start_editor_game(request.path.initial_fen)
-        elif request.intent is PositionIntent.ADD_TO_STUDY:
-            self._open_studies(StudyGame.from_path(request.path))
-        elif request.intent is PositionIntent.ADD_TO_ENDGAME:
-            self._open_endgame_lab(initial_fen=request.path.initial_fen)
+            return self._create_position_mate(request.path, source)
+        if request.intent is PositionIntent.PLAY:
+            return self._start_editor_game(to_fen(request.path.replay(historical=True).state))
+        if request.intent is PositionIntent.ADD_TO_STUDY:
+            return self._open_studies(StudyGame.from_path(request.path))
+        if request.intent is PositionIntent.ADD_TO_ENDGAME:
+            return self._open_endgame_lab(initial_fen=to_fen(request.path.replay(historical=True).state))
+        raise CommandInputError("Unknown position intent.")
 
     def _open_studies(
         self,
@@ -3696,6 +3792,7 @@ class ChessApp:
         *,
         origin: str = "position",
         study_id: str | None = None,
+        game_id: str | None = None,
     ) -> bool:
         if self.db is None:
             self.interaction_text.set(self.t("editor.profile"))
@@ -3707,7 +3804,7 @@ class ChessApp:
             entity_id=study_id,
         ))
         try:
-            dialog = StudyDialog(self, game, origin, study_id=study_id)
+            dialog = StudyDialog(self, game, origin, study_id=study_id, game_id=game_id)
             modal_session.wait_modal(self.root, dialog.window)
             return True
         finally:
@@ -3747,6 +3844,13 @@ class ChessApp:
         finally:
             self.navigation.back()
 
+    def _open_dashboard(self) -> None:
+        if self.db is None:
+            self.interaction_text.set(self.t("save.unavailable"))
+            return
+        dialog = DashboardDialog(self)
+        modal_session.wait_modal(self.root, dialog.window)
+
     def _open_unified_library(self) -> bool:
         if self.db is None:
             self.interaction_text.set(self.t("editor.profile"))
@@ -3765,37 +3869,39 @@ class ChessApp:
         path = PositionPath(to_fen(original.initial_state), tuple(original.moves))
         self._open_studies(StudyGame.from_path(path, saved.pgn_tags, saved.result), origin="archive")
 
-    def _start_editor_game(self, fen: str) -> None:
+    def _start_editor_game(self, fen: str) -> bool:
         modes = ("human-vs-human", "human-vs-bot-white", "human-vs-bot-black")
         labels = tuple(self.t(f"mode.{key}") for key in ("human", "bot_white", "bot_black"))
         index = self._choose_item(self.t("editor.action.play"), labels, self.t("editor.action.play"))
         if index is None:
-            return
+            return False
         try:
             if index and self._configured_engine(self.settings).is_mock:
                 self.interaction_text.set(self.t("analysis.engine_required"))
-                return
+                return False
             chosen_clock = self._choose_item(self.t("clock.new"),
                                             (self.t("editor.no_clock"), self.t("editor.play_clock")),
                                             self.t("editor.action.play"))
             if chosen_clock is None:
-                return
+                return False
             clock = ask_time_control(self.root, self.t, self.theme) if chosen_clock else None
             if chosen_clock and clock is None:
-                return
+                return False
             if self._session_conflict:
                 if not self._confirm_conflict_departure():
-                    return
+                    return False
             elif self._has_game_to_replace():
                 save = messagebox.askyesnocancel(self.t("editor.action.play"), self.t("editor.save_before_play"),
                                                  parent=self.root, default=messagebox.CANCEL)
                 if save is None or (save and self._save_game() is None):
-                    return
+                    return False
             if self.active_panel == "puzzles":
                 self.tab_rail.set_active("play")
             self.start_game(modes[index], time_control=clock, initial_fen=fen)
+            return True
         except (EngineConfigError, StorageError, ValueError, OSError) as error:
             self.interaction_text.set(self.t("learning.error", error=error))
+            return False
 
     def _practice_position(self, path: PositionPath) -> None:
         game = path.replay(historical=True)
@@ -3835,10 +3941,10 @@ class ChessApp:
         board.focus_set()
         modal_session.wait_modal(self.root, game_view)
 
-    def _create_position_mate(self, path: PositionPath, source: ExerciseSource) -> None:
+    def _create_position_mate(self, path: PositionPath, source: ExerciseSource) -> bool:
         if self.db is None:
             self.interaction_text.set(self.t("editor.profile"))
-            return
+            return False
         self._cancel_exercise_validation()
         generation = self._exercise_generation
         results: SimpleQueue[PersonalExercise | None | Exception] = SimpleQueue()
@@ -3875,6 +3981,7 @@ class ChessApp:
 
         threading.Thread(target=prove, daemon=True, name="position-mate").start()
         self.scope.after(50, poll)
+        return True
 
     # ----- puzzles --------------------------------------------------------
     def _pack_description(self) -> str:
@@ -4328,7 +4435,9 @@ class ChessApp:
         EngineDialog(self)
 
     def _analyse_position(self) -> None:
-        self._analyse_game(self.game, AnalysisMode.POSITION)
+        result = self.command_bus.dispatch(CommandId.ANALYSIS_START, self._game_command_context())
+        if result.error is not None and result.error.reason_code == "engine-required":
+            self.interaction_text.set(self.t("analysis.engine_required"))
 
     def _approved_analysis_service(self) -> AnalysisService:
         if self.controller.view().bot_status is BotStatus.THINKING:
@@ -4346,18 +4455,27 @@ class ChessApp:
 
     def _analyse_game(
         self, game: ChessGame, mode: AnalysisMode, *, source_game_id: int | None = None,
-    ) -> None:
+    ) -> bool:
+        if self._analysis_dialog_job is not None:
+            return False
         try:
             job = self._approved_analysis_service().start(AnalysisRequest(
                 str(uuid4()), to_fen(game.initial_state), tuple(game.moves), mode, multipv=3,
             ))
         except (OSError, RuntimeError, ValueError) as error:
             self.interaction_text.set(self.t("analysis.failed", error=error))
-            return
+            return False
         save_position = partial(self._save_training_position, job.progress().job_id) if source_game_id is not None else None
         store_report = partial(self._store_analysis_report, source_game_id) if source_game_id is not None else None
-        dialog = AnalysisDialog(self.root, self.t, job, self.theme.acetate, save_position, store_report)
-        modal_session.wait_modal(self.root, dialog.window)
+        self._analysis_dialog_job = job
+        try:
+            dialog = AnalysisDialog(self.root, self.t, job, self.theme.acetate, save_position, store_report)
+            modal_session.wait_modal(self.root, dialog.window)
+        finally:
+            if job.progress().status is JobStatus.RUNNING:
+                job.cancel()
+            self._analysis_dialog_job = None
+        return True
 
     def _store_analysis_report(self, game_id: int, report: AnalysisProgress) -> str:
         if self.db is None:
@@ -4755,13 +4873,16 @@ class ChessApp:
             self._start_puzzle(0)
             self.interaction_text.set(self.t("learning.paused"))
 
-    def _abort_chain_by_id(self, chain_id: str, *, confirm: bool = True) -> bool:
+    def _abort_chain_by_id(self, chain_id: str, *, confirm: bool = True,
+                           expected: tuple[int, str | None] | None = None) -> bool:
         if self.db is None:
             return False
         saved = self.db.load_training_checkpoint(chain_id)
         if saved is None:
             return False
         checkpoint, revision, _ = saved
+        if expected is not None and expected != (revision, checkpoint.session_id):
+            raise SessionConflict("Training session changed before abort.")
         if confirm and not messagebox.askyesno(
             self.t("learning.abort"), self.t("learning.abort_confirm"), parent=self.root, default=messagebox.NO,
         ):
@@ -4778,15 +4899,38 @@ class ChessApp:
         self.interaction_text.set(self.t("learning.aborted"))
         return True
 
-    def _abort_learning_chain(self) -> None:
+    def _run_chain_action(self, command: CommandId) -> None:
         if self._chain is None:
             return
-        self._abort_chain_by_id(self._chain.checkpoint().chain_id)
+        identity = self._chain.checkpoint().chain_id
+        request_id = str(uuid4())
+        result = self.command_bus.dispatch(command, CommandContext(entity_id=identity, request_id=request_id))
+        prompt = result.confirmation
+        if prompt is not None:
+            if not messagebox.askyesno(
+                self.t("learning.menu"), self.t(prompt.message_key), parent=self.root, default=messagebox.NO,
+            ):
+                return
+            result = self.command_bus.dispatch(command, CommandContext(
+                entity_id=prompt.target_id, expected_revision=prompt.target_revision,
+                session_id=prompt.target_session_id, request_id=request_id, confirmed=True,
+            ))
+        if result.status is not CommandStatus.OK and result.error is not None:
+            self.interaction_text.set(self.t("learning.error", error=result.error.detail or self.t(result.error.message_key)))
 
-    def _restart_chain_by_id(self, chain: TrainingChain, *, confirm: bool = True) -> bool:
-        if self.db is None:
+    def _abort_learning_chain(self) -> None:
+        self._run_chain_action(CommandId.LEARNING_ABORT_CHAIN)
+
+    def _restart_chain_by_id(self, chain: TrainingChain, *, confirm: bool = True,
+                             expected: tuple[int, str | None] | None = None) -> bool:
+        if self.db is None or self.db.chain_eligibility(chain.chain_id).status != "eligible" or self._pack_loading:
             return False
         saved = self.db.load_training_checkpoint(chain.chain_id)
+        observed = (saved[1], saved[0].session_id) if saved is not None else (0, None)
+        if expected is not None and expected != observed:
+            raise SessionConflict("Training session changed before restart.")
+        # Verify prerequisites and resources before discarding the old checkpoint.
+        TrainingCatalog(self.db, self._pack_library).resolve(chain.tasks)
         if saved is not None:
             checkpoint, revision, _ = saved
             if confirm and not messagebox.askyesno(
@@ -4804,12 +4948,7 @@ class ChessApp:
         return self._activate_learning_chain(chain)
 
     def _restart_learning_chain(self) -> None:
-        if self._chain is None:
-            return
-        chain_id = self._chain.checkpoint().chain_id
-        chain = next((c for c in self.db.training_chains() if c.chain_id == chain_id), None)
-        if chain is not None:
-            self._restart_chain_by_id(chain)
+        self._run_chain_action(CommandId.LEARNING_RESTART_CHAIN)
 
     def _skip_learning_task(self) -> None:
         if self._chain is None or self._chain.current is None or self._chain.current.finished:
@@ -5218,6 +5357,8 @@ class ChessApp:
         self._exercise_generation += 1
         if self._exercise_job is not None:
             self._exercise_job.cancel()
+        if self._analysis_dialog_job is not None:
+            self._analysis_dialog_job.cancel()
         self._unsubscribe_view()
         del self._unsubscribe_view
         self.transitions.close()

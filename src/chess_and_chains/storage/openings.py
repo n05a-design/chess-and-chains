@@ -52,10 +52,10 @@ class RepertoireRepository:
         *,
         archived: bool = False,
         color: Color | None = None,
-        limit: int = 100,
+        limit: int | None = 100,
         selected_id: str | None = None,
     ) -> tuple[RepertoireSummary, ...]:
-        if type(limit) is not int or not 1 <= limit <= 200:
+        if limit is not None and (type(limit) is not int or not 1 <= limit <= 200):
             raise ValueError("Invalid repertoire list limit.")
         color_filter = color.value if color is not None else ""
         rows = self._conn.execute(
@@ -65,7 +65,7 @@ class RepertoireRepository:
             "FROM repertoires r "
             "WHERE (? OR NOT r.archived OR r.repertoire_id = ?) AND (? = '' OR r.color = ?) "
             "ORDER BY (r.repertoire_id = ?) DESC, r.modified_at DESC, r.repertoire_id LIMIT ?",
-            (archived, selected_id, color_filter, color_filter, selected_id, limit),
+            (archived, selected_id, color_filter, color_filter, selected_id, -1 if limit is None else limit),
         )
         return tuple(
             RepertoireSummary(
@@ -201,7 +201,8 @@ class RepertoireRepository:
             )
         return RepertoireGraph(metadata, graph.edges)
 
-    def duplicate(self, repertoire_id: str, title: str | None = None) -> RepertoireGraph:
+    def duplicate(self, repertoire_id: str, title: str | None = None, *,
+                  expected_revision: int | None = None) -> RepertoireGraph:
         original = self.load(repertoire_id)
         new_id = str(uuid4())
         metadata = replace(
@@ -214,6 +215,11 @@ class RepertoireRepository:
         )
         edges = tuple(replace(edge, edge_id=str(uuid4())) for edge in original.edges)
         with self._transaction():
+            revision = original.metadata.revision if expected_revision is None else expected_revision
+            if self._conn.execute(
+                "SELECT 1 FROM repertoires WHERE repertoire_id=? AND revision=?", (repertoire_id, revision)
+            ).fetchone() is None or revision != original.metadata.revision:
+                raise RepertoireConflict("Repertoire changed before duplication.")
             self._conn.execute(
                 "INSERT INTO repertoires(repertoire_id, title, color, description, root_fen, revision, archived, modified_at) "
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",

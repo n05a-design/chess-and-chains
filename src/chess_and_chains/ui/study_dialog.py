@@ -34,13 +34,14 @@ _LOCAL_ERRORS = (ValueError, StorageError, sqlite3.Error, RuntimeError, OSError,
 class StudyDialog:
     VIEW_LIMIT = 600
 
-    def __init__(self, app, incoming: StudyGame | None = None, origin: str = "position", *, study_id: str | None = None):
+    def __init__(self, app, incoming: StudyGame | None = None, origin: str = "position", *, study_id: str | None = None, game_id: str | None = None):
         self.app = app
         self.t = app.t
         self.store = app.db.studies
         self.origin = origin
         self.incoming = incoming
         self._initial_study_id = study_id
+        self._initial_game_id = game_id
         self.study = None
         self.game = None
         self.node_id = None
@@ -69,6 +70,7 @@ class StudyDialog:
         entry.pack(side="left")
         entry.bind("<Return>", lambda _: self._library())
         ttk.Button(catalog, text=self.t("study.search"), command=self._library).pack(side="left")
+        ttk.Button(catalog, text=self.t("study.search_games"), command=self._search_games).pack(side="left")
         ttk.Checkbutton(catalog, text=self.t("study.archived"), variable=self.archived,
                         command=self._library).pack(side="left")
         ttk.Checkbutton(catalog, text=self.t("study.favorites"), variable=self.favorites,
@@ -176,7 +178,13 @@ class StudyDialog:
         if index >= 0:
             self.study = self.store.get(self.studies[index].study_id)
             self._undo = None
-            self._refresh_games()
+            self._refresh_games(wanted=self._initial_game_id)
+            self._initial_game_id = None
+
+    def _search_games(self):
+        from .study_game_search import open_study_game_search
+
+        open_study_game_search(self.app, self.window, self.study.study_id if self.study else None)
 
     def _new(self):
         name = simpledialog.askstring(self.t("study.new"), self.t("editor.name"), parent=self.window)
@@ -241,15 +249,7 @@ class StudyDialog:
                                        initialvalue=self.study.title)
         if title:
             try:
-                sources = [(item, self.store.load_game(item.game_id)) for item in self.games]
-                clone = self.store.create(title, self.study.description, tags=self.study.tags)
-                games = []
-                for _, source in sources:
-                    identities = {node.node_id: str(uuid4()) for node in source.nodes}
-                    nodes = tuple(replace(node, node_id=identities[node.node_id],
-                                          parent_id=identities.get(node.parent_id)) for node in source.nodes)
-                    games.append(replace(source, game_id=str(uuid4()), nodes=nodes))
-                self.study, _ = self.store.import_games(clone, tuple(games), origin="authored")
+                self.study = self.store.duplicate(self.study, title)
                 self._library()
             except _LOCAL_ERRORS as error:
                 self._message(error)

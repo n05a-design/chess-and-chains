@@ -2243,6 +2243,34 @@ class NativeUnifiedLibraryTests(AppTestCase):
         self.assertEqual(res.status.value, "ok", res.error)
 
 
+    def test_library_pages_and_rejects_changed_selection_from_the_ui(self):
+        from chess_and_chains.ui.library_dialog import UnifiedLibraryDialog
+
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        app = self.make_app(data_layout=DataLayout(Path(directory.name) / "data"))
+        older = app.db.studies.create("Same name")
+        for _ in range(100):
+            app.db.studies.create("Same name")
+        dialog = UnifiedLibraryDialog(app)
+        self.assertEqual(len(dialog.tree.get_children()), 100)
+        dialog.next.invoke()
+        selected = f"study:{older.study_id}"
+        self.assertEqual(dialog.tree.get_children(), (selected,))
+        dialog.tree.selection_set(selected)
+        app.db.studies.update(older, title="New title")
+        with patch.object(app, "_open_studies") as open_study:
+            dialog._open_selected()
+            open_study.assert_not_called()
+        self.assertIn("Library entry changed", dialog.status.cget("text"))
+        dialog.previous.invoke()
+        self.assertEqual(dialog.tree.get_children(), ())
+        self.assertIn("Library results changed", dialog.status.cget("text"))
+        dialog._refresh()
+        self.assertEqual(dialog.page.total_count, 101)
+        dialog.window.destroy()
+
+
 class NativeEndgameLabTests(AppTestCase):
     def test_endgame_lab_filters_material_and_creates_exercise(self):
         from chess_and_chains.puzzles.training import PuzzleKey
@@ -2427,6 +2455,58 @@ class ProductIntegrityUiTests(AppTestCase):
         self.assertEqual(app.command_bus.dispatch(CommandId.PLAY_RESIGN, CommandContext(confirmed=True)).status, CommandStatus.OK)
         # Analysis without real engine -> BLOCKED
         self.assertEqual(app.command_bus.dispatch(CommandId.ANALYSIS_START, CommandContext()).status, CommandStatus.BLOCKED)
+
+    def test_new_game_ui_aborts_stale_confirmation_without_replacing_game(self):
+        from chess_and_chains.application.commands import CommandId
+
+        app = self.make_app()
+        app._play_move(Move.from_uci("e2e4"))
+        game = app.game
+
+        def change_game(*args, **kwargs):
+            app._play_move(Move.from_uci("e7e5"))
+            return True
+
+        with patch("chess_and_chains.ui.app.messagebox.askyesno", side_effect=change_game):
+            app._new_game()
+        self.assertIs(app.game, game)
+        self.assertEqual([move.to_uci() for move in game.moves], ["e2e4", "e7e5"])
+        self.assertIn("active game changed", app.interaction_text.get())
+
+        with patch.object(app.command_bus, "dispatch", wraps=app.command_bus.dispatch) as dispatch:
+            app._undo()
+            app._redo()
+        self.assertEqual([call.args[0] for call in dispatch.call_args_list], [CommandId.PLAY_UNDO, CommandId.PLAY_REDO])
+        self.assertEqual([move.to_uci() for move in game.moves], ["e2e4", "e7e5"])
+
+    def test_study_commands_import_atomically_and_check_annotation_revision(self):
+        from chess_and_chains.application.commands import CommandContext, CommandId, CommandStatus
+        from chess_and_chains.chess.annotations import ArrowMark, MarkColor
+
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        app = self.make_app(data_layout=DataLayout(Path(directory.name) / "data"))
+        dispatch = app.command_bus.dispatch
+        bad = dispatch(CommandId.STUDY_IMPORT, CommandContext(), {"pgn_text": "1. e9 *"})
+        self.assertEqual(bad.status, CommandStatus.BLOCKED)
+        self.assertEqual(app.db.studies.summaries(), ())
+
+        imported = dispatch(CommandId.STUDY_IMPORT, CommandContext(), {
+            "pgn_text": "1. e4 {text [%clk 0:01:00]} *",
+        })
+        self.assertEqual(imported.status, CommandStatus.OK)
+        study = app.db.studies.get(imported.data["study_id"])
+        game = app.db.studies.load_game(imported.data["added"][0])
+        node = game.mainline()[0]
+        payload = {"study_id": study.study_id, "node_id": node.node_id,
+                   "arrows": (ArrowMark(MarkColor.GREEN, "e2", "e4"),)}
+        context = CommandContext(entity_id=game.game_id, expected_revision=study.revision)
+        result = dispatch(CommandId.STUDY_ANNOTATE, context, payload)
+        self.assertEqual(result.status, CommandStatus.OK, result.error)
+        self.assertIn("[%clk 0:01:00]", result.data)
+        self.assertIn("[%cal Ge2e4]", result.data)
+        self.assertEqual(dispatch(CommandId.STUDY_ANNOTATE, context, payload).status, CommandStatus.ERROR)
+        self.assertEqual(app.db.studies.get(study.study_id).revision, study.revision + 1)
 
     def test_pi05_study_dialog_graphical_board_marks_flip_and_roundtrip(self):
         from chess_and_chains.chess import parse_square

@@ -80,6 +80,42 @@ class ApplicationCommandTests(unittest.TestCase):
         self.assertEqual(calls, [("study:1", 2)])
 
 
+    def test_dispatch_rejects_malformed_payload_and_revision_before_handler(self):
+        bus = ApplicationBus()
+        with patch.object(bus, "availability") as availability:
+            bus.register(CommandId.STUDY_IMPORT, lambda *_: self.fail("Invalid payload reached handler"))
+            for context, payload in (
+                (CommandContext(), ["bad"]),
+                (CommandContext(), {1: "bad"}),
+                (CommandContext(expected_revision=True), {}),
+            ):
+                result = bus.dispatch(CommandId.STUDY_IMPORT, context, payload)
+                self.assertEqual(result.status, CommandStatus.ERROR)
+                self.assertEqual(result.error.category, ErrorCategory.INVALID_INPUT)
+            availability.assert_not_called()
+
+
+    def test_repeat_confirmed_request_reuses_no_side_effect(self):
+        calls = []
+        bus = ApplicationBus()
+
+        def handle(context, _payload):
+            if not context.confirmed:
+                return CommandResult(CommandStatus.NEEDS_CONFIRMATION, CommandId.PLAY_SAVE)
+            calls.append(context.request_id)
+            return CommandResult(CommandStatus.OK, CommandId.PLAY_SAVE)
+
+        bus.register(CommandId.PLAY_SAVE, handle)
+        ctx = CommandContext(request_id="save-archive")
+        self.assertEqual(bus.dispatch(CommandId.PLAY_SAVE, ctx).status, CommandStatus.NEEDS_CONFIRMATION)
+        confirmed = CommandContext(request_id=ctx.request_id, confirmed=True)
+        self.assertEqual(bus.dispatch(CommandId.PLAY_SAVE, confirmed).status, CommandStatus.OK)
+        repeated = bus.dispatch(CommandId.PLAY_SAVE, confirmed)
+        self.assertEqual(repeated.status, CommandStatus.BLOCKED)
+        self.assertEqual(repeated.error.reason_code, "duplicate-request")
+        self.assertEqual(calls, ["save-archive"])
+
+
 class ApplicationErrorTests(unittest.TestCase):
     def test_error_mapping_and_shutdown_order(self):
         conflict = map_exception(StudyConflict("stale"), entity_id="s1", expected_revision=3)
@@ -163,6 +199,97 @@ class NavigationAndLibraryTests(unittest.TestCase):
                 self.assertEqual({e.ref.kind for e in literal.entries}, {LibraryKind.POSITION, LibraryKind.STUDY})
 
 
+    def test_library_sweep_finds_10000_metadata_entries_and_rejects_stale_snapshot(self):
+        from dataclasses import replace
+
+        from chess_and_chains.application.library import LibraryKind, LibraryQuery, query_unified_library
+        from chess_and_chains.storage import SessionConflict
+
+        with TemporaryDirectory() as folder, closing(Database.open(Path(folder) / "db.sqlite")) as db:
+            target = db.studies.create("Käse %_ 'target'")
+            db.repertoires.create("Käse %_ 'target'", Color.WHITE)
+            for index in range(4999):
+                db.studies.create(f"Study {index:04d}")
+                db.repertoires.create(f"Repertoire {index:04d}", Color.BLACK)
+
+            with patch.object(db.studies, "load_game", side_effect=AssertionError("metadata query loaded nodes")):
+                query = LibraryQuery(text="KÄSE %_ 'TARGET'", sort_by="title_asc", limit=1)
+                first = query_unified_library(db, query)
+                second = query_unified_library(db, replace(query, offset=1, snapshot=first.snapshot))
+                self.assertEqual(first.total_count, 2)
+                self.assertEqual({first.entries[0].ref.kind, second.entries[0].ref.kind},
+                                 {LibraryKind.STUDY, LibraryKind.REPERTOIRE})
+                self.assertNotEqual(first.entries[0].ref, second.entries[0].ref)
+
+                query = LibraryQuery(sort_by="title_asc", limit=200)
+                first = query_unified_library(db, query)
+                self.assertEqual(first.total_count, 10_000)
+                last = query_unified_library(db, replace(query, offset=9800, snapshot=first.snapshot))
+                self.assertEqual(len(last.entries), 200)
+                self.assertFalse(last.has_more)
+                self.assertFalse({entry.ref for entry in first.entries} & {entry.ref for entry in last.entries})
+                db.studies.update(target, title="New title")
+                with self.assertRaises(SessionConflict):
+                    query_unified_library(db, replace(query, offset=200, snapshot=first.snapshot))
+
+    def test_study_metadata_search_paginates_1000_games_without_loading_nodes(self):
+        from chess_and_chains.chess.study_pgn import parse_study_pgn
+
+        with TemporaryDirectory() as folder, closing(Database.open(Path(folder) / "db.sqlite")) as db:
+            study = db.studies.create("Bücher", "Training 100%_", tags=("Taktik",))
+            pgn = "\n\n".join(f'[White "Änne {index:04d}"]\n[Unknown "Pack_%"]\n\n1. e4 *'
+                                for index in range(1000))
+            study, identifiers = db.studies.import_games(study, parse_study_pgn(pgn).games)
+            self.assertEqual(len(identifiers), 1000)
+            with patch.object(db.studies, "load_game", side_effect=AssertionError("metadata query loaded nodes")):
+                pages = [db.studies.search_games(study_id=study.study_id, text="TRAINING 100%_",
+                                                tag_key="UNKNOWN", tag_value="PACK_%", result="*",
+                                                limit=200, offset=offset)
+                         for offset in range(0, 1000, 200)]
+                self.assertEqual(tuple(row.game_id for page in pages for row in page), identifiers)
+                self.assertEqual(len(db.studies.search_games(text="änne 0000")), 1)
+                self.assertEqual(len(db.studies.search_games(text="taktik", limit=1)), 1)
+                self.assertEqual(db.studies.search_games(tag_key="Black", tag_value="PACK_%"), ())
+                archived = db.studies.update(study, archived=True)
+                self.assertEqual(db.studies.search_games(study_id=archived.study_id), ())
+                self.assertEqual(len(db.studies.search_games(study_id=archived.study_id, include_archived=True)), 50)
+
+    def test_library_actions_enforce_capabilities_and_revision(self):
+        from chess_and_chains.application.library import LibraryAction, LibraryQuery, apply_library_action, query_unified_library
+        from chess_and_chains.chess.study_pgn import parse_study_pgn
+        from chess_and_chains.storage import SessionConflict
+
+        with TemporaryDirectory() as folder, closing(Database.open(Path(folder) / "db.sqlite")) as db:
+            study = db.studies.create("Same name")
+            study, _ = db.studies.import_games(study, parse_study_pgn("1. e4 {[%cal Ge2e4]} e5 *").games)
+            draft = db.save_position(PositionDraft.empty(), title="Same name")
+
+            def entry(identity):
+                page = query_unified_library(db, LibraryQuery(include_archived=True))
+                return next(item for item in page.entries if item.ref.entity_id == identity)
+
+            with self.assertRaises(ValueError):
+                apply_library_action(db, entry(draft.position_id), LibraryAction.EXPORT,
+                                     destination=Path(folder) / "invalid.fen")
+            old = entry(study.study_id)
+            apply_library_action(db, old, LibraryAction.EDIT_METADATA, title="Updated", note="note")
+            with self.assertRaises(SessionConflict):
+                apply_library_action(db, old, LibraryAction.DELETE)
+            apply_library_action(db, entry(study.study_id), LibraryAction.FAVORITE)
+            apply_library_action(db, entry(study.study_id), LibraryAction.ARCHIVE)
+            apply_library_action(db, entry(study.study_id), LibraryAction.DUPLICATE, title="Copied")
+            copied = next(item for item in db.studies.summaries() if item.title == "Copied")
+            self.assertNotEqual(copied.study_id, study.study_id)
+            self.assertEqual(copied.game_count, 1)
+            path = Path(folder) / "copied.pgn"
+            apply_library_action(db, entry(copied.study_id), LibraryAction.EXPORT, destination=path)
+            self.assertIn("[%cal Ge2e4]", path.read_text())
+            self.assertTrue(entry(study.study_id).archived)
+            self.assertTrue(entry(study.study_id).favorite)
+            apply_library_action(db, entry(copied.study_id), LibraryAction.DELETE)
+            self.assertEqual(db.studies.summaries(), ())
+
+
 class ChainLifecycleAndMetadataTests(unittest.TestCase):
     def test_vr1_prerequisites_saved_before_completion_and_dag_checked(self):
         from chess_and_chains.application.learning import TrainingCatalog
@@ -204,6 +331,34 @@ class ChainLifecycleAndMetadataTests(unittest.TestCase):
                 self.assertEqual(db.chain_eligibility("chain-b").status, "eligible")
                 sess_b = chain_b.open(tasks, completed_chains=db.completed_training_chains())
                 self.assertFalse(sess_b.exhausted)
+
+    def test_prerequisite_diamond_preserves_definition_on_cycle_or_missing_parent(self):
+        from dataclasses import replace
+
+        from chess_and_chains.application.learning import TrainingCatalog
+        from chess_and_chains.puzzles import DEMO_PACK_ID, PackLibrary, load_demo_pack
+        from chess_and_chains.puzzles.training import TrainingChain
+        from chess_and_chains.storage import StorageError
+
+        with TemporaryDirectory() as folder, closing(Database.open(Path(folder) / "db.sqlite")) as db:
+            key = PuzzleKey(DEMO_PACK_ID, load_demo_pack().puzzles[0].puzzle_id)
+            resolver = TrainingCatalog(db, PackLibrary(Path(folder) / "packs"))
+            catalog = resolver.resolve((key,))
+            definitions = (
+                TrainingChain("root", "Root", "Root", (key,)),
+                TrainingChain("left", "Left", "Left", (key,), prerequisites=("root",)),
+                TrainingChain("right", "Right", "Right", (key,), prerequisites=("root",)),
+                TrainingChain("outer", "Outer", "Outer", (key,), prerequisites=("left", "right")),
+            )
+            for item in definitions:
+                db.save_training_chain(item, catalog)
+            baseline = db.training_chains()
+            self.assertEqual(db.chain_eligibility("outer").missing_prerequisites, ("left", "right"))
+            for invalid in (replace(definitions[0], prerequisites=("outer",)),
+                            replace(definitions[0], prerequisites=("missing",))):
+                with self.assertRaises((StorageError, ValueError)):
+                    db.save_training_chain(invalid, catalog)
+                self.assertEqual(db.training_chains(), baseline)
 
     def test_vr2_transactional_abort_and_restart_and_vr5_metadata_edit(self):
         from chess_and_chains.application.learning import TrainingCatalog
@@ -340,6 +495,26 @@ class CoreRulesHardeningTests(unittest.TestCase):
         self.assertEqual(clock.reading(999_000_000_000).remaining_ns(Color.WHITE), 56_000_000_000)
         clock.resume(10_000_000_000)
         self.assertEqual(clock.reading(200_000_000_000).remaining_ns(Color.WHITE), 0)
+
+
+    def test_each_capture_promotion_roundtrips_for_both_colors(self):
+        from chess_and_chains.chess import Move, export_pgn, parse_pgn, parse_fen, to_fen
+
+        for fen, prefix in (
+            ("4k2r/6P1/8/8/8/8/8/4K3 w - - 0 1", "g7h8"),
+            ("4k3/8/8/8/8/8/1p6/R3K3 b - - 0 1", "b2a1"),
+        ):
+            for promotion in "qrbn":
+                with self.subTest(fen=fen, promotion=promotion):
+                    game = ChessGame(parse_fen(fen))
+                    move = Move.from_uci(prefix + promotion)
+                    game.play(move)
+                    result = to_fen(game.state)
+                    self.assertEqual(to_fen(parse_pgn(export_pgn(game)).new_game().state), result)
+                    game.undo()
+                    self.assertEqual(to_fen(game.state), fen)
+                    game.redo()
+                    self.assertEqual(to_fen(game.state), result)
 
 
 class BentoIntegrationContractTests(unittest.TestCase):
