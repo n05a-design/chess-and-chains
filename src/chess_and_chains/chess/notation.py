@@ -60,6 +60,13 @@ class PGNDocument:
 
 
 def parse_fen(fen: str) -> GameState:
+    state = parse_fen_fields(fen)
+    validate_fen_position(state)
+    return state
+
+
+def parse_fen_fields(fen: str) -> GameState:
+    """Read the FEN fields independently of the playable-position checks."""
     fields = fen.strip().split()
     if len(fields) != 6:
         raise FenError("FEN must contain six fields.")
@@ -102,12 +109,10 @@ def parse_fen(fen: str) -> GameState:
         raise FenError("Invalid FEN active color, castling, en-passant, or counters.") from exc
     if halfmove_clock < 0 or fullmove_number < 1:
         raise FenError("FEN counters must be non-negative and fullmove number positive.")
-    state = GameState(tuple(board), turn, rights, ep, halfmove_clock, fullmove_number)
-    _validate_position(state)
-    return state
+    return GameState(tuple(board), turn, rights, ep, halfmove_clock, fullmove_number)
 
 
-def _validate_position(state: GameState) -> None:
+def validate_fen_position(state: GameState) -> None:
     kings = {color: [] for color in Color}
     for square, piece in enumerate(state.board):
         if piece is None:
@@ -115,12 +120,13 @@ def _validate_position(state: GameState) -> None:
         if piece.kind is PieceType.KING:
             kings[piece.color].append(square)
         if piece.kind is PieceType.PAWN and square // 8 in (0, 7):
-            raise FenError("Pawns cannot occupy the first or eighth rank.")
+            raise FenError("Pawns cannot occupy the first or eighth rank.", code="pawn-rank", squares=(square,))
     if any(len(squares) != 1 for squares in kings.values()):
-        raise FenError("FEN must contain exactly one king of each color.")
+        raise FenError("FEN must contain exactly one king of each color.", code="kings",
+                       squares=tuple(square for color in Color if len(kings[color]) != 1 for square in kings[color]))
     white_king, black_king = kings[Color.WHITE][0], kings[Color.BLACK][0]
     if max(abs(white_king % 8 - black_king % 8), abs(white_king // 8 - black_king // 8)) <= 1:
-        raise FenError("Kings cannot be adjacent.")
+        raise FenError("Kings cannot be adjacent.", code="adjacent-kings", squares=(white_king, black_king))
 
     for right, king_square, rook_square in (
         (CastlingRights.WHITE_KINGSIDE, 4, 7),
@@ -134,25 +140,25 @@ def _validate_position(state: GameState) -> None:
                 CastlingRights.WHITE_QUEENSIDE,
             ) else Color.BLACK
             if state.board[king_square] != Piece(color, PieceType.KING):
-                raise FenError("Castling right requires the king on its original square.")
+                raise FenError("Castling right requires the king on its original square.", code="castling", squares=(king_square,))
             if state.board[rook_square] != Piece(color, PieceType.ROOK):
-                raise FenError("Castling right requires the corresponding rook.")
+                raise FenError("Castling right requires the corresponding rook.", code="castling", squares=(rook_square,))
 
     if state.en_passant is not None:
         expected_rank = 5 if state.turn is Color.WHITE else 2
         if state.en_passant // 8 != expected_rank or state.board[state.en_passant] is not None:
-            raise FenError("Invalid en-passant target square.")
+            raise FenError("Invalid en-passant target square.", code="en-passant", squares=(state.en_passant,))
         captured_square = state.en_passant - 8 if state.turn is Color.WHITE else state.en_passant + 8
         source_square = state.en_passant + 8 if state.turn is Color.WHITE else state.en_passant - 8
         moved_color = state.turn.opposite
         if state.board[captured_square] != Piece(moved_color, PieceType.PAWN):
-            raise FenError("En-passant target has no pawn that just advanced two squares.")
+            raise FenError("En-passant target has no pawn that just advanced two squares.", code="en-passant", squares=(captured_square,))
         if state.board[source_square] is not None:
-            raise FenError("En-passant pawn's source square must be empty.")
+            raise FenError("En-passant pawn's source square must be empty.", code="en-passant", squares=(source_square,))
 
     rules = ChessRules()
     if rules.is_in_check(state, state.turn.opposite):
-        raise FenError("The side that just moved cannot still be in check.")
+        raise FenError("The side that just moved cannot still be in check.", code="inactive-check", squares=(state.king_square(state.turn.opposite),))
 
 
 def to_fen(state: GameState) -> str:

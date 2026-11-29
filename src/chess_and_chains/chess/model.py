@@ -18,6 +18,11 @@ class ChessError(ValueError):
 class FenError(ChessError):
     """A FEN string is malformed or describes an impossible position."""
 
+    def __init__(self, message: str, *, code: str = "syntax", squares: tuple[Square, ...] = ()) -> None:
+        super().__init__(message)
+        self.code = code
+        self.squares = squares
+
 
 class PGNError(ChessError):
     """A PGN record cannot be parsed as a legal mainline."""

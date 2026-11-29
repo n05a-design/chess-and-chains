@@ -48,3 +48,24 @@ Der Abgleich bestätigte Glide Main `e8eee591` und den offenen PR #201 bei
 verwendet die eingefrorene Shell 0.6.2. Neue Anwendungsbefehle und
 Ansichtsdaten erhalten ihre fachlichen Identitäten im Headless-Code.
 [Bento-Stand](BENTO_INTEGRATION_READINESS.md) · [Upstream-PR](https://github.com/n05a-design/glide-to-do/pull/201)
+
+## Positionseditor und V12
+
+Der Menüpunkt **Positionseditor** öffnet eine Kopie der aktuellen oder
+archivierten Stellung. Brettaktionen und Metadaten verwenden die lokale
+Entwurfshistorie. Die FEN-Text- und Dateieingabe akzeptiert eine ASCII-Zeile
+mit optionalem BOM bis 4 KiB. Der Editor begrenzt Zähler auf 1.000.000 und
+meldet Materialgrenzen und widersprüchliche en-passant-Zähler. Regelprüfung,
+Terminalität und frühere Erreichbarkeit bleiben getrennt.
+
+`saved_positions` speichert eine kanonische Entwurfszeile, ID, Revision,
+Titel, Notiz und optionalen Quellhinweis. Die Zeile kann eine unvollständige
+Stellung darstellen. Nur validierte Stellungen verlassen den Editor als
+FEN-Datei. CAS schützt Änderungs- und Löschvorgänge. Die Regelprüfung läuft
+vor Spiel, Analyse oder Trainingsübergabe.
+
+Neue lokale Mattaufgaben verwenden denselben V-Lösungsspeicher, dessen
+Regelbeweis und `PuzzleKey`. Die Quelle trägt eine typisierte Standort-ID
+und eine optionale Revision. Archivaufgaben behalten ihr Schema und ihre
+IDs. Es gibt keine künstliche Archivpartie für eine lokale Stellung.
+Die Sicherungsprüfung validiert auch Entwürfe und die neuen Aufgabenquellen.

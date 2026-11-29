@@ -25,9 +25,11 @@ from contextlib import closing
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from uuid import uuid4
 
 from ..chess import ChessError, ChessGame, Color, DrawClaim, Move, export_pgn, parse_fen, parse_pgn, to_fen
 from ..chess.notation import read_pgn_headers
+from ..chess.positions import PositionDraft
 from ..engines.analysis import AnalysisProgress
 from ..engines.analysis_report import MAX_REPORT_BYTES, decode_report, encode_report
 from ..game.clock import TimeControl
@@ -40,6 +42,7 @@ from ..puzzles.training import (
 )
 from .analysis_candidate import AnalysisTrainingCandidate, CandidateStatus, MAX_CANDIDATE_BYTES
 from .exchange import write_atomic_export
+from .positions import SavedPosition
 
 MAX_PGN_FILE_BYTES = 256 * 1024
 MAX_PGN_FILE_PLIES = 512
@@ -191,6 +194,21 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             FROM puzzle_attempts
             WHERE status IS NULL OR status IN ('solved', 'revealed', 'unsolved')
             GROUP BY pack_id, puzzle_id;
+    """),
+    (12, """
+        ALTER TABLE analysis_training_candidates ADD COLUMN source_kind TEXT NOT NULL DEFAULT 'archive'
+            CHECK (source_kind IN ('archive', 'position', 'study', 'opening', 'repertoire', 'endgame'));
+        CREATE TABLE saved_positions (
+            position_id TEXT PRIMARY KEY NOT NULL CHECK (length(position_id) = 36),
+            revision INTEGER NOT NULL CHECK (revision BETWEEN 1 AND 999999999),
+            draft_fen TEXT NOT NULL CHECK (length(draft_fen) BETWEEN 1 AND 4096),
+            title TEXT NOT NULL CHECK (length(title) BETWEEN 1 AND 120),
+            note TEXT NOT NULL CHECK (length(note) <= 2048),
+            modified_utc TEXT NOT NULL,
+            source TEXT CHECK (length(source) BETWEEN 1 AND 256),
+            archived INTEGER NOT NULL CHECK (archived IN (0, 1))
+        );
+        CREATE INDEX saved_positions_activity ON saved_positions(archived, modified_utc DESC, position_id);
     """),
 )
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -505,6 +523,8 @@ class Database:
                         for report in staged_db.analysis_reports():
                             staged_db.load_analysis_report(report.run_id)
                         staged_db.analysis_training_candidates()
+                        for row in staged.execute("SELECT * FROM saved_positions"):
+                            staged_db._read_saved_position(row)
                         for entry in staged_db.personal_exercises(include_archived=True, include_history=True):
                             try:
                                 entry.exercise.verify_rule_proof()
@@ -516,6 +536,67 @@ class Database:
         except (OSError, sqlite3.Error, StorageError) as error:
             raise StorageError(f"Cannot restore backup {source}: {error}") from error
         return safety
+
+    def save_position(
+        self, draft: PositionDraft, *, title: str, note: str = "", source: str | None = None,
+        archived: bool = False, existing: SavedPosition | None = None,
+    ) -> SavedPosition:
+        """Store an editable snapshot using a compare-and-swap revision."""
+        entry = SavedPosition(
+            existing.position_id if existing else str(uuid4()), existing.revision + 1 if existing else 1,
+            draft, title.strip(), note, _now(), source, archived,
+        )
+        values = (entry.revision, draft.draft_fen(), entry.title, entry.note, entry.modified_utc,
+                  entry.source, int(entry.archived))
+        if existing is None:
+            self._conn.execute("INSERT INTO saved_positions VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                               (entry.position_id, *values))
+        else:
+            changed = self._conn.execute(
+                "UPDATE saved_positions SET revision = ?, draft_fen = ?, title = ?, note = ?, "
+                "modified_utc = ?, source = ?, archived = ? WHERE position_id = ? AND revision = ?",
+                (*values, existing.position_id, existing.revision),
+            )
+            if changed.rowcount != 1:
+                raise SessionConflict("This saved position has changed. Reopen it or save a copy.")
+        return entry
+
+    @staticmethod
+    def _read_saved_position(row: tuple) -> SavedPosition:
+        position_id, revision, fen, title, note, modified, source, archived = row
+        try:
+            if not isinstance(fen, str) or len(fen) > 4096 or type(archived) is not int or archived not in (0, 1):
+                raise ValueError("Invalid saved position format.")
+            draft = PositionDraft.from_fen(fen)
+            if draft.draft_fen() != fen:
+                raise ValueError("Noncanonical saved position.")
+            return SavedPosition(position_id, revision, draft, title, note, modified, source, bool(archived))
+        except (TypeError, ValueError, AttributeError) as error:
+            raise StorageError(f"Invalid saved position: {error}") from error
+
+    def load_position(self, position_id: str) -> SavedPosition | None:
+        row = self._conn.execute(
+            "SELECT * FROM saved_positions WHERE position_id = ?", (position_id,),
+        ).fetchone()
+        return self._read_saved_position(row) if row else None
+
+    def saved_positions(self, *, include_archived: bool = False, offset: int = 0,
+                        limit: int = 100) -> tuple[SavedPosition, ...]:
+        if type(offset) is not int or offset < 0 or type(limit) is not int or not 1 <= limit <= 200:
+            raise ValueError("Invalid saved-position page.")
+        rows = self._conn.execute(
+            "SELECT * FROM saved_positions WHERE (? OR archived = 0) "
+            "ORDER BY archived, modified_utc DESC, position_id LIMIT ? OFFSET ?",
+            (include_archived, limit, offset),
+        )
+        return tuple(self._read_saved_position(row) for row in rows)
+
+    def delete_position(self, entry: SavedPosition) -> None:
+        # Derived content owns its own immutable source snapshot.
+        changed = self._conn.execute("DELETE FROM saved_positions WHERE position_id = ? AND revision = ?",
+                                     (entry.position_id, entry.revision))
+        if changed.rowcount != 1:
+            raise SessionConflict("This saved position has changed. Reopen it before deleting.")
 
     def save_session(self, snapshot: GameSessionSnapshot) -> None:
         payload = snapshot.encode()
@@ -864,7 +945,8 @@ class Database:
         payload = candidate.encode()
         AnalysisTrainingCandidate.decode(payload)
         inserted = self._conn.execute(
-            "INSERT INTO analysis_training_candidates VALUES (?, ?, ?, ?) ON CONFLICT(candidate_id) DO NOTHING",
+            "INSERT INTO analysis_training_candidates (candidate_id, source_game_id, source_report_id, payload) "
+            "VALUES (?, ?, ?, ?) ON CONFLICT(candidate_id) DO NOTHING",
             (candidate.candidate_id, game_id, report_id, payload),
         )
         if inserted.rowcount:
@@ -883,7 +965,7 @@ class Database:
         rows = self._conn.execute(
             "SELECT candidate_id, source_game_id, source_report_id, "
             "CASE WHEN length(CAST(payload AS BLOB)) <= ? THEN payload END "
-            "FROM analysis_training_candidates ORDER BY rowid DESC", (MAX_CANDIDATE_BYTES,),
+            "FROM analysis_training_candidates WHERE source_kind = 'archive' ORDER BY rowid DESC", (MAX_CANDIDATE_BYTES,),
         )
         candidates = []
         try:
@@ -938,8 +1020,17 @@ class Database:
         exercise.validate()
         self._conn.execute("BEGIN IMMEDIATE")
         try:
-            candidate = self._analysis_candidate(exercise.candidate_id)
-            if (exercise.source_game_id, exercise.report_id, exercise.initial_fen, exercise.history,
+            candidate = self._analysis_candidate(exercise.candidate_id) if exercise.source is None else None
+            if exercise.source is not None:
+                exercise.verify_rule_proof()
+                source_payload = json.dumps(exercise.source.encode(), separators=(",", ":"))
+                self._conn.execute(
+                    "INSERT INTO analysis_training_candidates (candidate_id, payload, source_kind) "
+                    "VALUES (?, ?, ?) ON CONFLICT(candidate_id) DO NOTHING",
+                    (exercise.candidate_id, source_payload, exercise.source.kind),
+                )
+                self._verify_local_exercise_source(exercise)
+            if candidate is not None and (exercise.source_game_id, exercise.report_id, exercise.initial_fen, exercise.history,
                     exercise.played_move) != (
                 candidate.source_game_id, candidate.report_id, candidate.result.initial_fen,
                 candidate.result.history, candidate.played_move,
@@ -961,13 +1052,29 @@ class Database:
                 "INSERT INTO personal_exercises (exercise_id) VALUES (?) ON CONFLICT(exercise_id) DO NOTHING",
                 (saved.exercise_id,),
             )
-            if candidate.status is not CandidateStatus.PERSONAL_PUZZLE:
+            if candidate is not None and candidate.status is not CandidateStatus.PERSONAL_PUZZLE:
                 self._replace_candidate_status(candidate, CandidateStatus.PERSONAL_PUZZLE)
             self._conn.execute("COMMIT")
         except BaseException:
             self._conn.execute("ROLLBACK")
             raise
         return saved
+
+    def _verify_local_exercise_source(self, exercise: PersonalExercise) -> None:
+        source = exercise.source
+        row = self._conn.execute(
+            "SELECT source_kind, length(CAST(payload AS BLOB)), payload, source_game_id, source_report_id "
+            "FROM analysis_training_candidates WHERE candidate_id = ?", (exercise.candidate_id,),
+        ).fetchone()
+        if (source is None or row is None or row[0] != source.kind or row[1] > 4096
+                or row[3] is not None or row[4] is not None):
+            raise StorageError("Invalid local exercise source index.")
+        try:
+            saved = json.loads(row[2])
+            if not isinstance(saved, list) or len(saved) != 4 or saved[:3] != source.encode()[:3]:
+                raise ValueError("The source identity differs.")
+        except (ValueError, TypeError, RecursionError) as error:
+            raise StorageError(f"Invalid local exercise source: {error}") from error
 
     def update_personal_exercise(
         self, exercise_id: str, *, title: str, note: str, favorite: bool, archived: bool, removed: bool = False,
@@ -1014,6 +1121,8 @@ class Database:
     def _read_personal_exercise(self, row: tuple) -> PersonalExerciseEntry:
         identity, revision, candidate, checksum, payload, title, note, favorite, archived, removed, created = row
         exercise = PersonalExercise.decode(payload)
+        if exercise.source is not None:
+            self._verify_local_exercise_source(exercise)
         if ((exercise.exercise_id, exercise.revision, exercise.candidate_id, exercise.content_sha256)
                 != (identity, revision, candidate, checksum)):
             raise StorageError("Stored personal exercise revision differs from its index.")

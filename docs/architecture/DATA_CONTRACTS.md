@@ -361,3 +361,16 @@ und zugehörige Versuche behalten ihre Schlüssel. Restore prüft
 enthaltene persönliche Checkpoints am gespeicherten Lösungsbaum.
 Fehlende externe Packdaten blockieren die Fortsetzung der betroffenen
 Kette und können später wieder bereitgestellt werden.
+
+### V12 · Positionsentwürfe und lokale Übungsquellen
+
+`saved_positions` speichert FEN-Felder auch für unvollständige Entwürfe
+mit UUID, Revision, Titel, Notiz und Archivstatus. Der Name, die
+Regelvalidierung und die Entwurfshistorie gehören zum Positionswerkzeug.
+Der portable Restore liest den strukturell validierten Entwurf zurück.
+
+`analysis_training_candidates.source_kind` unterscheidet den bestehenden
+Archivvertrag von lokalen Schnappschüssen. Persönliche Übungen mit
+lokaler Quelle nutzen Payload-Schema 2 und die bestehende
+`personal:local`-Aufgabenidentität. Historische Payloads bleiben lesbar.
+[Positionsvertrag](STUDY_POSITION_CONTRACT.md)

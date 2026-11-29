@@ -60,6 +60,8 @@ from ..chess import (
     to_fen,
     to_san,
 )
+from ..chess.position_identity import PositionPath
+from ..chess.positions import PositionDraft, PositionIntent, PositionLaunchRequest
 from ..engines.analysis import AnalysisJob, AnalysisMode, AnalysisProgress, AnalysisRequest, AnalysisResult, AnalysisService
 from ..engines.bot import EngineConfig, EngineConfigError, MoveProvider, UCIBot, resolve_engine_config
 from ..engines.registry import EngineAvailability, EngineProfile, EngineRegistry
@@ -71,7 +73,7 @@ from ..game.session import EngineChange, GameSessionSnapshot, SessionLifecycle, 
 from ..i18n import Translator
 from ..puzzles import DEMO_PACK_ID, PackError, PackLibrary, Puzzle, PuzzlePack, PuzzleSession, Verdict, load_demo_pack
 from ..puzzles.catalog import IndexedPuzzlePack, PuzzleSelection
-from ..puzzles.personal import ExerciseGoal, PersonalExercise
+from ..puzzles.personal import ExerciseGoal, ExerciseSource, PersonalExercise, position_mate_exercise
 from ..puzzles.training import (
     AttemptStatus, ChainKind, DEMO_MATE_CHAIN, PuzzleKey, TrainingAttempt, TrainingChain, TrainingSession,
     demo_chain_catalog,
@@ -82,7 +84,7 @@ from ..storage import Database, DataLayout, SavedGame, SessionConflict, Settings
 from .analysis_dialog import AnalysisDialog
 from .appearance_dialog import AppearanceDialog
 from .atlas import PuzzleAtlas
-from .board import Orientation
+from .board import BoardCanvas, Orientation
 from .board_artwork import BoardArtwork, BoardArtworkError, BoardDesign
 from .branding import apply_window_icon, draw_signet_canvas, emblem_image
 from .captured_material import CapturedMaterialBar
@@ -91,6 +93,7 @@ from .dialogs import (
 )
 from .marble_board import MarbleBoardCanvas
 from .pieces import OwnerSvgPieces, PieceRenderer, get_piece_set
+from .position_editor import PositionEditorDialog, position_outcome_label
 from .replay import ReplayDialog
 from .text_board import TextBoardDialog
 from .theme import (
@@ -699,6 +702,7 @@ class ChessApp:
                 (t("training.chain.demo_mate.name"), self._open_mate_chain, "", "open_mate_chain"),
                 (t("learning.menu"), self._open_connected_learning, "", "open_connected_learning"),
                 (t("position.button"), self._open_position, "", "open_position"),
+                (t("editor.title"), self._open_position_editor, "", "position_editor"),
                 (t("analysis.position"), self._analyse_position, "", "analyse_position"),
                 (t("analysis.archive"), self._open_analysis_reports, "", "analysis_reports"),
                 None,
@@ -2281,9 +2285,11 @@ class ChessApp:
         if choice is not None:
             self.controller.adjudicate_timeout(draw=not choice)
 
-    def start_game(self, mode: str, *, time_control: TimeControl | None = None) -> None:
+    def start_game(
+        self, mode: str, *, time_control: TimeControl | None = None, initial_fen: str | None = None,
+    ) -> None:
         """Start a game in ``mode`` without confirmation (used by tests and New game)."""
-        setup = replace(self._setup_for_mode(mode), time_control=time_control)
+        setup = replace(self._setup_for_mode(mode), time_control=time_control, initial_fen=initial_fen)
         if setup.mode is PlayMode.HUMAN_VS_BOT:
             preset = self._selected_preset()
             provider = self.controller.provider
@@ -3096,6 +3102,9 @@ class ChessApp:
                     (self.t("library.new_from_position"), lambda index: self._play_from_position(
                         to_fen(self.db.load_game(rows[index].id).to_game().state),
                     ) if index is not None else None, True),
+                    (self.t("editor.title"), lambda index: self._open_position_editor(
+                        self.db.load_game(rows[index].id).to_game(), source=f"archive:{rows[index].id}",
+                    ) if index is not None else None, True),
                     (self.t("replay.title"), lambda index: self._open_saved_replay(self.db.load_game(rows[index].id))
                      if index is not None else None, True),
                     (self.t("library.labels"), lambda index: self._edit_archive_labels(rows[index].id)
@@ -3218,6 +3227,144 @@ class ChessApp:
         self.mode_var.set("human-vs-human")
         self.controller.load_game(ChessGame(dialog.result))
         self.interaction_text.set(self.t("position.playing"))
+
+    def _open_position_editor(self, game: ChessGame | None = None, *, source: str | None = None) -> None:
+        game = self.game if game is None else game
+        path = PositionPath(to_fen(game.initial_state), tuple(game.moves))
+        artwork = self.board._artwork
+        if artwork is None and self.board.board_design == "marble":
+            artwork = self.board._ensure_marble_2d_artwork()
+        dialog = PositionEditorDialog(
+            self.root, self.t, self.theme, PositionDraft.from_state(game.state), self.db,
+            piece_set=self.board.piece_set, orientation=self.orientation, artwork=artwork,
+            source_path=path, source=source,
+        )
+        modal_session.wait_modal(self.root, dialog.window)
+        if dialog.result is not None and not self._closed:
+            self._launch_position(dialog.result)
+
+    def _launch_position(self, request: PositionLaunchRequest) -> None:
+        if request.intent is PositionIntent.ANALYZE:
+            self._analyse_game(request.path.replay(historical=True), AnalysisMode.POSITION)
+        elif request.intent is PositionIntent.FREE_PRACTICE:
+            self._practice_position(request.path)
+        elif request.intent is PositionIntent.CREATE_EXERCISE:
+            source = ExerciseSource("position", request.source_id or request.path.fingerprint,
+                                    "draft", request.source_revision)
+            self._create_position_mate(request.path, source)
+        elif request.intent is PositionIntent.PLAY:
+            self._start_editor_game(request.path.initial_fen)
+
+    def _start_editor_game(self, fen: str) -> None:
+        modes = ("human-vs-human", "human-vs-bot-white", "human-vs-bot-black")
+        labels = tuple(self.t(f"mode.{key}") for key in ("human", "bot_white", "bot_black"))
+        index = self._choose_item(self.t("editor.action.play"), labels, self.t("editor.action.play"))
+        if index is None:
+            return
+        try:
+            if index and self._configured_engine(self.settings).is_mock:
+                self.interaction_text.set(self.t("analysis.engine_required"))
+                return
+            chosen_clock = self._choose_item(self.t("clock.new"),
+                                            (self.t("editor.no_clock"), self.t("editor.play_clock")),
+                                            self.t("editor.action.play"))
+            if chosen_clock is None:
+                return
+            clock = ask_time_control(self.root, self.t, self.theme) if chosen_clock else None
+            if chosen_clock and clock is None:
+                return
+            if self._session_conflict:
+                if not self._confirm_conflict_departure():
+                    return
+            elif self._has_game_to_replace():
+                save = messagebox.askyesnocancel(self.t("editor.action.play"), self.t("editor.save_before_play"),
+                                                 parent=self.root, default=messagebox.CANCEL)
+                if save is None or (save and self._save_game() is None):
+                    return
+            if self.active_panel == "puzzles":
+                self.tab_rail.set_active("play")
+            self.start_game(modes[index], time_control=clock, initial_fen=fen)
+        except (EngineConfigError, StorageError, ValueError, OSError) as error:
+            self.interaction_text.set(self.t("learning.error", error=error))
+
+    def _practice_position(self, path: PositionPath) -> None:
+        game = path.replay(historical=True)
+        game_view = modal_session.create_dialog(self.root, self.t("editor.action.practice"),
+                                                background=self.theme.acetate)
+        game_view.columnconfigure(0, weight=1)
+        game_view.rowconfigure(0, weight=1)
+
+        def play(moves: tuple[Move, ...]) -> None:
+            if len(moves) == 1:
+                move = moves[0]
+            else:
+                choice = self._choose_item(self.t("promotion.title"),
+                                           [self.t(f"piece.{move.promotion.name.lower()}") for move in moves],
+                                           self.t("editor.action.play"))
+                if choice is None:
+                    return
+                move = moves[choice]
+            game.play(move)
+            render()
+
+        def render() -> None:
+            outcome = game.outcome()
+            legal = game.rules.legal_moves(game.state) if outcome.status is GameStatus.ACTIVE else ()
+            board.set_position(game.state, legal, game.moves[-1] if game.moves else None, game.rules.is_in_check(game.state))
+            feedback.configure(text=self.t("editor.practice_info") if legal else
+                               position_outcome_label(self.t, outcome.status, outcome.winner or game.state.turn))
+
+        board = BoardCanvas(game_view, play, renderer=OwnerSvgPieces(piece_set=self.board.piece_set),
+                            translator=self.t, theme=self.theme)
+        board.configure(width=400, height=400)
+        board.set_orientation(self.orientation)
+        board.grid(row=0, column=0, sticky="nsew")
+        feedback = ttk.Label(game_view, style="Glide.TLabel")
+        feedback.grid(row=1, column=0, pady=6)
+        render()
+        board.focus_set()
+        modal_session.wait_modal(self.root, game_view)
+
+    def _create_position_mate(self, path: PositionPath, source: ExerciseSource) -> None:
+        if self.db is None:
+            self.interaction_text.set(self.t("editor.profile"))
+            return
+        self._cancel_exercise_validation()
+        generation = self._exercise_generation
+        results: SimpleQueue[PersonalExercise | None | Exception] = SimpleQueue()
+        self.interaction_text.set(self.t("learning.validating"))
+
+        def prove() -> None:
+            try:
+                results.put(position_mate_exercise(path, source))
+            except ValueError as error:
+                results.put(error)
+
+        def poll() -> None:
+            if generation != self._exercise_generation:
+                return
+            try:
+                exercise = results.get_nowait()
+            except Empty:
+                self.scope.after(50, poll)
+                return
+            if isinstance(exercise, Exception):
+                self.interaction_text.set(self.t("learning.error", error=exercise))
+            elif exercise is None:
+                self.interaction_text.set(self.t("learning.no_proof"))
+            elif messagebox.askyesno(
+                self.t("learning.collection"),
+                self.t("learning.confirm_save", count=len({line[0] for line in exercise.lines}),
+                       proof=self.t("learning.proof.rules")), parent=self.root, default=messagebox.NO,
+            ):
+                try:
+                    self.db.save_personal_exercise(exercise)
+                    self.interaction_text.set(self.t("learning.saved"))
+                except (StorageError, sqlite3.Error, ValueError) as error:
+                    self.interaction_text.set(self.t("learning.error", error=error))
+
+        threading.Thread(target=prove, daemon=True, name="position-mate").start()
+        self.scope.after(50, poll)
 
     # ----- puzzles --------------------------------------------------------
     def _pack_description(self) -> str:
@@ -3854,10 +4001,15 @@ class ChessApp:
 
         self.scope.after(50, poll)
 
+    def _exercise_origin(self, exercise: PersonalExercise) -> str:
+        if exercise.source is None:
+            return f"#{exercise.source_game_id}"
+        return self.t(f"learning.source.{exercise.source.kind}")
+
     def _open_personal_collection(self) -> None:
         entries = tuple(entry for entry in self.db.personal_exercises(include_archived=True) if not entry.removed)
         labels = [f"{'★ ' if entry.favorite else ''}{entry.title or self.t(f'learning.goal.{entry.exercise.goal.value}')} "
-                  f"· #{entry.exercise.source_game_id} · r{entry.exercise.revision} "
+                  f"· {self._exercise_origin(entry.exercise)} · r{entry.exercise.revision} "
                   f"· {', '.join(entry.exercise.themes)}"
                   f"{' · ' + self.t('learning.archived') if entry.archived else ''}" for entry in entries]
 
@@ -3891,9 +4043,15 @@ class ChessApp:
         def revalidate(index: int | None) -> None:
             if index is not None:
                 entry = entries[index]
-                candidate = next(item for item in self.db.analysis_training_candidates()
-                                 if item.candidate_id == entry.exercise.candidate_id)
-                self._validate_personal_exercise(candidate, entry.exercise.goal)
+                if entry.exercise.source is not None:
+                    if entry.exercise.goal is ExerciseGoal.MATE:
+                        self._create_position_mate(
+                            PositionPath(entry.exercise.initial_fen, entry.exercise.history), entry.exercise.source,
+                        )
+                else:
+                    candidate = next(item for item in self.db.analysis_training_candidates()
+                                     if item.candidate_id == entry.exercise.candidate_id)
+                    self._validate_personal_exercise(candidate, entry.exercise.goal)
 
         def add_to_chain(index: int | None) -> None:
             if index is None or entries[index].archived:

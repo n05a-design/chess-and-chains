@@ -10,6 +10,7 @@ from hashlib import sha256
 import json
 
 from ..chess import ChessGame, Color, GameStatus, Move, parse_fen, to_fen
+from ..chess.position_identity import PositionPath, stable_source_key
 from .mate_proof import prove_forced_mate
 
 EXERCISE_SCHEMA = 1
@@ -29,13 +30,41 @@ class ProofMethod(StrEnum):
 
 
 @dataclass(frozen=True, slots=True)
+class ExerciseSource:
+    kind: str
+    source_id: str
+    anchor: str
+    revision: int | None = None
+
+    def __post_init__(self) -> None:
+        if self.kind not in ("position", "study", "opening", "repertoire", "endgame"):
+            raise ValueError("Unsupported exercise source.")
+        stable_source_key(self.kind, self.source_id, self.anchor)
+        if self.revision is not None and (type(self.revision) is not int or self.revision < 1):
+            raise ValueError("Invalid exercise source revision.")
+
+    @property
+    def key(self) -> str:
+        return stable_source_key(self.kind, self.source_id, self.anchor)
+
+    def encode(self) -> list[str | int | None]:
+        return [self.kind, self.source_id, self.anchor, self.revision]
+
+    @classmethod
+    def decode(cls, data: object) -> ExerciseSource:
+        if not isinstance(data, list) or len(data) != 4:
+            raise ValueError("Invalid exercise source.")
+        return cls(*data)
+
+
+@dataclass(frozen=True, slots=True)
 class PersonalExercise:
     candidate_id: str
-    source_game_id: int
-    report_id: str
+    source_game_id: int | None
+    report_id: str | None
     initial_fen: str
     history: tuple[Move, ...]
-    played_move: Move
+    played_move: Move | None
     goal: ExerciseGoal
     method: ProofMethod
     lines: tuple[tuple[Move, ...], ...]
@@ -49,6 +78,7 @@ class PersonalExercise:
     engine_binary: str | None = None
     engine_version: str | None = None
     engine_options: tuple[tuple[str, str | int | bool], ...] = ()
+    source: ExerciseSource | None = None
 
     @property
     def exercise_id(self) -> str:
@@ -87,16 +117,22 @@ class PersonalExercise:
     def validate(self) -> None:
         if (len(self.candidate_id) != 64 or any(c not in "0123456789abcdef" for c in self.candidate_id)
                 or type(self.revision) is not int or not 1 <= self.revision <= 999_999_999
-                or type(self.source_game_id) is not int or self.source_game_id < 1
-                or not 1 <= len(self.report_id) <= 128
                 or not 1 <= len(self.lines) <= 218 or len(self.history) > 512
                 or len(self.themes) > 16 or any(not isinstance(theme, str) or not 1 <= len(theme) <= 64
                                               for theme in self.themes)
                 or len(set(self.lines)) != len(self.lines)):
             raise ValueError("Invalid personal exercise metadata.")
+        if self.source is None:
+            if (type(self.source_game_id) is not int or self.source_game_id < 1
+                    or not isinstance(self.report_id, str) or not 1 <= len(self.report_id) <= 128
+                    or not isinstance(self.played_move, Move)):
+                raise ValueError("Invalid archived exercise source.")
+        elif (self.source_game_id is not None or self.report_id is not None
+              or self.candidate_id != self.source.key):
+            raise ValueError("Invalid local exercise source.")
         game = self.new_game()
         if (self.initial_fen != to_fen(game.initial_state) or game.outcome().status is not GameStatus.ACTIVE
-                or self.played_move not in game.rules.legal_moves(game.state)):
+                or (self.played_move is not None and self.played_move not in game.rules.legal_moves(game.state))):
             raise ValueError("Invalid start of personal exercise.")
         if self.method is ProofMethod.RULES:
             if (self.goal is not ExerciseGoal.MATE or self.mate_in not in (1, 2, 3)
@@ -150,14 +186,15 @@ class PersonalExercise:
 
     def encode(self) -> str:
         payload = json.dumps({
-            "schema": EXERCISE_SCHEMA, "candidate": self.candidate_id, "game": self.source_game_id,
+            "schema": EXERCISE_SCHEMA if self.source is None else 2, "candidate": self.candidate_id, "game": self.source_game_id,
             "report": self.report_id, "fen": self.initial_fen, "history": [m.to_uci() for m in self.history],
-            "played": self.played_move.to_uci(), "goal": self.goal, "method": self.method,
+            "played": self.played_move.to_uci() if self.played_move else None, "goal": self.goal, "method": self.method,
             "lines": [[m.to_uci() for m in line] for line in self.lines], "themes": self.themes,
             "revision": self.revision, "mate_in": self.mate_in, "engine_ref": self.engine_ref,
             "movetime_ms": self.movetime_ms, "comparisons": self.comparisons, "nodes": self.nodes,
             "engine_binary": self.engine_binary, "engine_version": self.engine_version,
             "engine_options": self.engine_options,
+            **({"source": self.source.encode()} if self.source else {}),
         }, separators=(",", ":"))
         if len(payload.encode()) > MAX_EXERCISE_BYTES:
             raise ValueError("Personal exercise exceeds its size limit.")
@@ -169,19 +206,32 @@ class PersonalExercise:
             if not isinstance(payload, str) or len(payload.encode()) > MAX_EXERCISE_BYTES:
                 raise ValueError("Invalid personal exercise size.")
             raw = json.loads(payload)
-            if type(raw["schema"]) is not int or raw["schema"] != EXERCISE_SCHEMA:
+            if type(raw["schema"]) is not int or raw["schema"] not in (EXERCISE_SCHEMA, 2):
                 raise ValueError("Unsupported personal exercise format.")
             exercise = cls(
                 raw["candidate"], raw["game"], raw["report"], raw["fen"],
-                tuple(Move.from_uci(m) for m in raw["history"]), Move.from_uci(raw["played"]),
+                tuple(Move.from_uci(m) for m in raw["history"]), Move.from_uci(raw["played"]) if raw["played"] is not None else None,
                 ExerciseGoal(raw["goal"]), ProofMethod(raw["method"]),
                 tuple(tuple(Move.from_uci(m) for m in line) for line in raw["lines"]),
                 tuple(raw["themes"]), raw["revision"], raw["mate_in"], raw["engine_ref"],
                 raw["movetime_ms"], tuple(tuple(score) for score in raw["comparisons"]), raw["nodes"],
                 raw.get("engine_binary"), raw.get("engine_version"),
                 tuple(tuple(option) for option in raw.get("engine_options", ())),
+                ExerciseSource.decode(raw["source"]) if raw["schema"] == 2 else None,
             )
             exercise.validate()
             return exercise
         except (TypeError, KeyError, AttributeError, RecursionError) as error:
             raise ValueError("Invalid personal exercise data.") from error
+
+def position_mate_exercise(path: PositionPath, source: ExerciseSource) -> PersonalExercise | None:
+    """Prove a mate from a local snapshot using the existing V validator."""
+    game = path.replay(historical=True)
+    proof = prove_forced_mate(game.initial_state, path.moves, max_moves=2, node_budget=10_000)
+    if proof is None:
+        return None
+    return PersonalExercise(
+        source.key, None, None, path.initial_fen, path.moves, None, ExerciseGoal.MATE,
+        ProofMethod.RULES, proof.lines, (f"mateIn{proof.mate_in}", "mate"),
+        mate_in=proof.mate_in, nodes=proof.positions_checked, source=source,
+    )

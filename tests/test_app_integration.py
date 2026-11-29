@@ -2118,5 +2118,40 @@ class PieceRendererContractTests(unittest.TestCase):
                 self.assertIn(expected, problems)
 
 
+class NativePositionEditorTests(AppTestCase):
+    def test_editor_board_and_fen_actions_keep_live_game_unchanged(self):
+        from chess_and_chains.chess import square_name
+        from chess_and_chains.chess.positions import PositionDraft
+        from chess_and_chains.ui.position_editor import PositionEditorDialog
+
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        app = self.make_app(data_layout=DataLayout(Path(directory.name) / "data"))
+        original = app.game.state
+        callback_errors = []
+        self.root.report_callback_exception = lambda *error: callback_errors.append(error)
+        dialog = PositionEditorDialog(self.root, app.t, app.theme, PositionDraft.empty(), app.db)
+        self.root.update()
+        self.addCleanup(lambda: dialog.window.winfo_exists() and dialog.window.destroy())
+        dialog.palette.current(2)
+        x, y = map(round, dialog.board.square_center(4))
+        dialog.board.event_generate("<ButtonPress-1>", x=x, y=y)
+        dialog.board.event_generate("<ButtonRelease-1>", x=x, y=y)
+        self.assertEqual(dialog.editor.draft.board[4].kind, PieceType.KING)
+        dialog._flip()
+        dialog.palette.current(8)
+        x, y = map(round, dialog.board.square_center(60))
+        dialog.board.event_generate("<ButtonPress-1>", x=x, y=y)
+        dialog.board.event_generate("<ButtonRelease-1>", x=x, y=y)
+        self.assertEqual(square_name(60), "e8")
+        self.assertEqual(dialog.editor.draft.board[60].color, Color.BLACK)
+        dialog.title.set("Königsentwurf")
+        dialog._save()
+        self.assertEqual(app.db.saved_positions()[0].draft, dialog.editor.draft)
+        self.assertEqual(app.game.state, original)
+        dialog.window.destroy()
+        self.assertEqual(callback_errors, [])
+
+
 if __name__ == "__main__":
     unittest.main()
