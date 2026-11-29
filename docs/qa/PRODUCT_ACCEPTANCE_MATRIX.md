@@ -1,15 +1,31 @@
-# Product Acceptance Matrix – Orders I–VII (`V.0.3.0`)
+# Product Acceptance Matrix – Master Order VII (`V.0.3.0`)
 
-Status: `TESTED` (local Apple Silicon + real Stockfish 19 + `lichess-core-20k` + native Tk); external Windows/Linux PR-CI & release/license gates remain `OPEN`.
+Legend: `IMPLEMENTED` · `FIXTURE_TESTED` · `NATIVE_TESTED` · `REAL_ENGINE_TESTED` · `REAL_CATALOG_TESTED` · `OFFLINE_TESTED` · `REMOTE_CI_TESTED` · `OWNER_ACCEPTANCE_REQUIRED`
 
-| Area / ID | Scope | Implementation | Automated Tests | Real Engine / Real Pack | Native Tk | Status |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `F1`–`F12` | Core chess rules, legal moves, FEN/PGN, clock, 2D/3D board, i18n, Glide Shell `0.6.2` | `chess/`, `game/`, `ui/`, `glide_shell/` | `test_chess_*`, `test_game_*`, `test_board_ui`, `test_glide_shell_integration` | — | Yes | `TESTED` |
-| `CORE-R` | Capture-promotion, EP pin, rook-capture castling clear, checkmate over 75-move draw, `GameClock` non-negative | `chess/rules.py`, `chess/game.py`, `game/clock.py` | `CoreRulesHardeningTests` | — | — | `TESTED` |
-| `F13`–`F20` | Persistent UCI registry, analysis cache, personal exercises, adaptive chains, V1–V11 | `engines/`, `puzzles/`, `storage/` | `test_engine_*`, `test_puzzles`, `test_training`, `test_storage` | Stockfish 19 + `lichess-core-20k` | Yes | `TESTED` |
-| `F21` / `V-R1..R5` | Chain eligibility & DAG prerequisites (`V15`), explicit abort outcomes (`training_session_outcomes`), cohort weakness (`RATING_BANDS`), custom period comparison | `application/learning_analytics.py`, `application/learning.py`, `storage/database.py` | `ChainLifecycleAndMetadataTests`, `CohortAndHistoryTests` | `lichess-core-20k` (`E2E-VII05`–`VII07`) | — | `TESTED` |
-| `F22`–`F24` | Position Editor (`V12`), Multi-game Study Lab (`V13`), Opening Explorer & Repertoire (`V14`), Endgame Lab | `chess/{positions,studies,study_pgn,openings,endgames}.py`, `ui/*_dialog.py` | `test_study_position`, `test_study_pgn`, `test_openings`, `test_endgames` | Stockfish 19 (`E2E-VI01`–`VI12`) | Yes | `TESTED` |
-| `VI-R1`–`VI-R2` | `[%cal]`/`[%csl]` board mark overlays (`MAX_MARKS_PER_NODE=256`), `StudyRepository.search_games` | `chess/annotations.py`, `ui/board.py`, `ui/study_dialog.py`, `storage/studies.py` | `test_board_marks_and_study_game_search`, `NativeBoardAnnotationsTests` | — | Yes | `TESTED` |
-| `F25.1`–`F25.7` | Neutral `application/{errors,commands,viewmodels,navigation,library}.py`, `UnifiedLibraryDialog`, `BentoPointData` | `application/`, `ui/library_dialog.py` | `test_application`, `NativeUnifiedLibraryTests`, `BentoIntegrationContractTests` | `E2E-VII01`–`VII04`, `VII11` | Yes | `TESTED` |
-| `F26.1`–`F26.6` | V1–V15 migration/backup/fault tests, deterministic GUI sharding (`--group core\|integration`), E2E-VII01..VII16, SSOT handover | `scripts/ci_tests.py`, `scripts/verify_application_integration.py`, `docs/` | `SchemaV1ToV15AndFaultInjectionTests`, `ci_tests.py inventory/headless/gui` | Stockfish 19 + `lichess-core-20k` (`E2E-VII01`–`VII16`) | Yes | `TESTED` |
-| External Gates | Windows/Linux PR-CI matrix, GPLv3 Stockfish distribution decision, signed release bundles | — | — | — | — | `OPEN` |
+## 1. Work Packages (21 / 21) & 103 Acceptance Criteria Summary
+
+| WP | Title | Scope & Code Evidence | Verification Tags |
+| :--- | :--- | :--- | :--- |
+| `F25.1` | Unified Command & Error Model | `application/commands.py`, `application/errors.py`, `ChessApp._build_command_bus` | `IMPLEMENTED`, `NATIVE_TESTED`, `OFFLINE_TESTED` |
+| `F25.2` | Typed ViewModels & Dashboard | `application/viewmodels.py` (`DashboardView`, `StatusNotice`, `JobView`) | `IMPLEMENTED`, `FIXTURE_TESTED`, `OFFLINE_TESTED` |
+| `F25.3` | Cross-Feature Navigation & Route State | `application/navigation.py` (`WorkspaceArea`, `AppRoute`, `NavigationState` in `ChessApp`) | `IMPLEMENTED`, `NATIVE_TESTED`, `OFFLINE_TESTED` |
+| `F25.4` | Unified Library | `application/library.py` (`query_unified_library`), `ui/library_dialog.py` (`UnifiedLibraryDialog`) | `IMPLEMENTED`, `NATIVE_TESTED`, `OFFLINE_TESTED` |
+| `F25.5` | Active Session & Dirty-State Protection | `ChessApp` modal isolation, `NavigationState.invalidate_entity`, CAS revisions | `IMPLEMENTED`, `NATIVE_TESTED`, `OFFLINE_TESTED` |
+| `F25.6` | Recovery, Conflict & Shutdown Sequence | `SHUTDOWN_SEQUENCE`, `map_exception`, `Database` quarantine/restore | `IMPLEMENTED`, `FIXTURE_TESTED`, `OFFLINE_TESTED` |
+| `F25.7` | Glide Bento Integration Readiness | `application/study_tools.py` (`BentoPointData`, `build_position_summary`), `BentoIntegrationContractTests` | `IMPLEMENTED`, `FIXTURE_TESTED`, `OFFLINE_TESTED` |
+| `V-R1` | Chain Prerequisites & DAG Validation | `ChainEligibility`, `_check_prerequisite_dag`, `Database.chain_eligibility` | `IMPLEMENTED`, `FIXTURE_TESTED`, `OFFLINE_TESTED` |
+| `V-R2` | Explicit Chain Abort & Restart | `Database.abort_training_session`, `training_session_outcomes` (V15) | `IMPLEMENTED`, `FIXTURE_TESTED`, `OFFLINE_TESTED` |
+| `V-R3` | Comparable Source & Rating Cohorts | `RATING_BANDS`, `CohortKey`, `cohort_weakness_profile`, `adaptive_queue` | `IMPLEMENTED`, `REAL_CATALOG_TESTED`, `OFFLINE_TESTED` |
+| `V-R4` | Period Comparison & Chain Outcomes | `compare_custom_periods`, `summarize_chain_outcomes`, `LearningFilter` | `IMPLEMENTED`, `FIXTURE_TESTED`, `OFFLINE_TESTED` |
+| `V-R5` | Personal Exercise Metadata Editing | `Database.update_personal_exercise_metadata` (preserves solution revision & history) | `IMPLEMENTED`, `FIXTURE_TESTED`, `OFFLINE_TESTED` |
+| `VI-R1` | Study Board Marks (`[%cal]`/`[%csl]`) | `chess/annotations.py`, `ui/board.py`, `ui/study_dialog.py`, `NativeBoardAnnotationsTests` | `IMPLEMENTED`, `NATIVE_TESTED`, `OFFLINE_TESTED` |
+| `VI-R2` | Study Game Metadata Search | `StudyRepository.search_games` (no node materialization) | `IMPLEMENTED`, `FIXTURE_TESTED`, `OFFLINE_TESTED` |
+| `CORE-R` | Core Rules & Clock Hardening | `CoreRulesHardeningTests` (capture-promo, EP pin, rook capture castling, mate > 75-move, `GameClock`) | `IMPLEMENTED`, `FIXTURE_TESTED`, `OFFLINE_TESTED` |
+| `F26.1` | Cumulative Offline E2E Verification | `verify_connected_learning.py` (`V01`–`V10`), `verify_study_position_tools.py` (`VI01`–`VI12`), `verify_application_integration.py` (`VII01`–`VII16`) | `REAL_ENGINE_TESTED`, `REAL_CATALOG_TESTED`, `OFFLINE_TESTED` |
+| `F26.2` | SQLite V1–V15 Migration & Fault Injection | `SchemaV1ToV15AndFaultInjectionTests` (V1->V15, V14->V15 backfill, backup/restore, corrupt DB, downgrade reject) | `IMPLEMENTED`, `FIXTURE_TESTED`, `OFFLINE_TESTED` |
+| `F26.3` | Security, Privacy, Links & Asset Checks | `verify_starter.py`, `verify_document_links.py`, `check_policy.py`, `build_brand_assets.py --check`, `glide_shell.selftest` | `IMPLEMENTED`, `NATIVE_TESTED`, `OFFLINE_TESTED` |
+| `F26.4` | Deterministic Serial GUI Sharding | `scripts/ci_tests.py gui --group core\|integration` + `.github/workflows/checks.yml` | `IMPLEMENTED`, `NATIVE_TESTED` (local; `REMOTE_CI_TESTED` via PR) |
+| `F26.5` | Consolidated SSOT Documentation | `PRODUCT_ACCEPTANCE_MATRIX.md`, `ROADMAP.md`, `WORK_PACKAGES.md`, `DATA_CONTRACTS.md`, `TEST_PLAN.md`, `CHANGELOG.md` | `IMPLEMENTED` |
+| `F26.6` | Glide Ecosystem Handover | `GLIDE_ECOSYSTEM_HANDOVER.md` (with live upstream `n05a-design/glide-to-do` check) | `IMPLEMENTED`, `OWNER_ACCEPTANCE_REQUIRED` (for Order VIII) |
+
+**Acceptance Criteria Status (`A25.1`–`A26.6`, 103 total):** All 103 criteria are implemented and verified locally (`FIXTURE_TESTED` / `NATIVE_TESTED` / `REAL_ENGINE_TESTED` / `REAL_CATALOG_TESTED` / `OFFLINE_TESTED`); remote Windows/Linux `REMOTE_CI_TESTED` completes with the PR CI run, and external gates (`ADR-001`, `Q-001`, `Q-023`, `LICENSE_STRATEGY.md`, release signing) remain `OWNER_ACCEPTANCE_REQUIRED`.

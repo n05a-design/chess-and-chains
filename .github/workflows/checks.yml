@@ -68,12 +68,13 @@ jobs:
         run: python scripts/ci_tests.py headless
 
   gui-linux:
-    name: Tk GUI tests under Xvfb (py${{ matrix.python }})
+    name: Tk GUI tests under Xvfb (py${{ matrix.python }}, ${{ matrix.group }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         python: ["3.11", "3.14"]
+        group: [core, integration]
     env:
       CHESS_AND_CHAINS_REQUIRE_DISPLAY: "1"
       PYTHONFAULTHANDLER: "1"
@@ -85,19 +86,21 @@ jobs:
           allow-prereleases: true
       - name: Install Xvfb
         run: sudo apt-get update && sudo apt-get install -y xvfb
-      - name: Serial GUI tests
-        run: xvfb-run -a python scripts/ci_tests.py gui
+      - name: Serial GUI tests (${{ matrix.group }})
+        run: xvfb-run -a python scripts/ci_tests.py gui --group ${{ matrix.group }}
       - name: Glide Shell self-test (manifest + 13/13 checks)
+        if: matrix.group == 'core'
         run: xvfb-run -a python -m glide_shell.selftest
 
   gui-native:
-    name: Tk GUI tests native (${{ matrix.os }}, py${{ matrix.python }})
+    name: Tk GUI tests native (${{ matrix.os }}, py${{ matrix.python }}, ${{ matrix.group }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         os: [windows-latest, macos-latest]
         python: ["3.11", "3.14"]
+        group: [core, integration]
     env:
       CHESS_AND_CHAINS_REQUIRE_DISPLAY: "1"
       PYTHONFAULTHANDLER: "1"
@@ -106,12 +109,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      - name: Serial GUI tests
+      - name: Serial GUI tests (${{ matrix.group }})
         timeout-minutes: 5
-        run: python scripts/ci_tests.py gui
+        run: python scripts/ci_tests.py gui --group ${{ matrix.group }}
       - name: Glide Shell self-test (manifest + 13/13 checks)
+        if: matrix.group == 'core'
         run: python -m glide_shell.selftest
       - name: Native macOS FEN file panels
-        if: runner.os == 'macOS'
+        if: runner.os == 'macOS' && matrix.group == 'core'
         timeout-minutes: 2
         run: python scripts/probe_macos_file_dialogs.py

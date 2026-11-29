@@ -43,7 +43,9 @@ from glide_shell.custom_controls import (
 )
 
 from .. import DISPLAY_VERSION
+from ..application.commands import ApplicationBus, CommandContext, CommandId, CommandResult, CommandStatus
 from ..application.learning import TrainingCatalog, adaptive_queue
+from ..application.navigation import AppRoute, NavigationState, OpenIntent, WorkspaceArea
 from ..application.learning_analytics import (
     compare_learning_periods, difficulty_advice, learning_statistics, review_summary, weakness_profile,
 )
@@ -294,6 +296,8 @@ class ChessApp:
         self.scope = window_lifetime.scope_for(root)
         self.transitions = motion.Transitions(self.scope.after, self.scope.cancel)
         self.ui_history = command_history.CommandHistory(limit=50)
+        self.navigation = NavigationState()
+        self.command_bus = self._build_command_bus()
         self.platform = app_host.platform_of(str(root.tk.call("tk", "windowingsystem")))
         self._board_artwork = board_artwork
         self._custom_board_artwork = board_artwork
@@ -2184,6 +2188,8 @@ class ChessApp:
             panel.grid_remove()
         panels[name].grid()
         previous, self.active_panel = getattr(self, "active_panel", "play"), name
+        area_map = {"play": WorkspaceArea.PLAY, "moves": WorkspaceArea.ANALYZE, "puzzles": WorkspaceArea.PUZZLE}
+        self.navigation.open(AppRoute(area_map[name], OpenIntent.INSPECT))
         if name == "puzzles" and previous != "puzzles":
             if self.puzzle is None:
                 self._start_puzzle(self.puzzle_index)
@@ -3240,7 +3246,18 @@ class ChessApp:
         self.controller.load_game(ChessGame(dialog.result))
         self.interaction_text.set(self.t("position.playing"))
 
+    def _build_command_bus(self) -> ApplicationBus:
+        bus = ApplicationBus()
+        bus.register(CommandId.PLAY_NEW, lambda _ctx, _payload=None: (self._new_game(), CommandResult(CommandStatus.OK, CommandId.PLAY_NEW))[1])
+        bus.register(CommandId.PLAY_UNDO, lambda _ctx, _payload=None: (self._undo(), CommandResult(CommandStatus.OK, CommandId.PLAY_UNDO))[1])
+        bus.register(CommandId.PLAY_REDO, lambda _ctx, _payload=None: (self._redo(), CommandResult(CommandStatus.OK, CommandId.PLAY_REDO))[1])
+        bus.register(CommandId.POSITION_OPEN_EDITOR, lambda _ctx, _payload=None: (self._open_position_editor(), CommandResult(CommandStatus.OK, CommandId.POSITION_OPEN_EDITOR))[1])
+        bus.register(CommandId.STUDY_OPEN, lambda _ctx, _payload=None: (self._open_studies(), CommandResult(CommandStatus.OK, CommandId.STUDY_OPEN))[1])
+        bus.register(CommandId.ARCHIVE_OPEN, lambda _ctx, _payload=None: (self._open_unified_library(), CommandResult(CommandStatus.OK, CommandId.ARCHIVE_OPEN))[1])
+        return bus
+
     def _open_position_editor(self, game: ChessGame | None = None, *, source: str | None = None) -> None:
+        self.navigation.open(AppRoute(WorkspaceArea.POSITION, OpenIntent.EDIT))
         game = self.game if game is None else game
         path = PositionPath(to_fen(game.initial_state), tuple(game.moves))
         artwork = self.board._artwork
@@ -3276,6 +3293,7 @@ class ChessApp:
         if self.db is None:
             self.interaction_text.set(self.t("editor.profile"))
             return
+        self.navigation.open(AppRoute(WorkspaceArea.STUDY, OpenIntent.INSPECT))
         dialog = StudyDialog(self, game, origin)
         modal_session.wait_modal(self.root, dialog.window)
 
@@ -3283,6 +3301,7 @@ class ChessApp:
         if self.db is None:
             self.interaction_text.set(self.t("editor.profile"))
             return
+        self.navigation.open(AppRoute(WorkspaceArea.OPENING, OpenIntent.INSPECT))
         dialog = OpeningLabDialog(self, focus_repertoire=focus_repertoire)
         modal_session.wait_modal(self.root, dialog.window)
 
@@ -3290,6 +3309,7 @@ class ChessApp:
         if self.db is None:
             self.interaction_text.set(self.t("editor.profile"))
             return
+        self.navigation.open(AppRoute(WorkspaceArea.ENDGAME, OpenIntent.INSPECT))
         dialog = EndgameLabDialog(self, initial_fen=initial_fen)
         modal_session.wait_modal(self.root, dialog.window)
 
@@ -3297,6 +3317,7 @@ class ChessApp:
         if self.db is None:
             self.interaction_text.set(self.t("editor.profile"))
             return
+        self.navigation.open(AppRoute(WorkspaceArea.LIBRARY, OpenIntent.INSPECT))
         dialog = UnifiedLibraryDialog(self)
         modal_session.wait_modal(self.root, dialog.window)
 

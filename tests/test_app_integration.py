@@ -2234,6 +2234,14 @@ class NativeUnifiedLibraryTests(AppTestCase):
         self.assertEqual(len(dialog.tree.get_children()), 1)
         dialog.window.destroy()
 
+        from chess_and_chains.application.commands import CommandContext, CommandId
+        from chess_and_chains.application.navigation import WorkspaceArea
+
+        app._show_panel("puzzles")
+        self.assertEqual(app.navigation.current.area, WorkspaceArea.PUZZLE)
+        res = app.command_bus.dispatch(CommandId.PLAY_NEW, CommandContext(confirmed=True))
+        self.assertEqual(res.status.value, "ok", res.error)
+
 
 class NativeEndgameLabTests(AppTestCase):
     def test_endgame_lab_filters_material_and_creates_exercise(self):
