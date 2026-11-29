@@ -2,8 +2,9 @@
 
 **V.0.3.0 · Stand 29.11.2026.** GitHub-`main` enthält Auftrag III und IV-B
 über PR #27 (`13b27f65`, 14/14 CI-Jobs). IV-A ist lokal mit Stockfish 19
-auf Apple Silicon geprüft. Connected Learning (F19–F21) ist auf dem lokalen
-Entwicklungsbranch umgesetzt und geprüft.
+auf Apple Silicon geprüft und über PR #28 auf `main` (`d434286`) integriert.
+Connected Learning ist auf dem Entwicklungsbranch lokal geprüft. Die
+Teilabnahmen F20.1, F21.2 und F21.3 bleiben ausdrücklich offen.
 [Funktionsinventar F01–F26](FUNCTIONAL_CORE.md) ·
 [IV-A](../reports/2026-11-28_IV-A-stockfish-integration-compliance.md) ·
 [V-Integrationsgate](../reports/2026-11-29_V-final-integration-gate.md)
@@ -47,7 +48,10 @@ Nur offene Arbeit. Erledigte Punkte stehen unten unter „Abgeschlossen“.
 | 3 | W05 · Tote Stellungen allgemein | Weitere verblockte Materialkombinationen und längere oder verzweigte Zwangsfolgen. Golden-Fixtures mit Quelle. [Bauernsperren](../reports/2026-11-21_W05-bauernsperren.md) |
 | 4 | W09 · Native Dialoge | FEN-, PGN- und Ordnerdialoge auf macOS und Linux nativ prüfen. Profile nach Q-012. [FEN-Austausch](../reports/2026-11-21_W05-W09-fen-austausch.md) |
 | Nach lokaler IV-A-Abnahme | W02/W07 · Plattformen und Kalibrierung | Native Engine-Abnahme auf weiteren Zielplattformen. Kalibrierumfang nach ADR-007 und Q-023 festlegen. |
-| Nach IV-B | W08 · Connected Learning | Wiederhol- und Themenpfade auf stabilen IDs und dem lokalen Produktpaket aufbauen. [IV-B](../reports/2026-11-28_W08-IV-B-lichess-produktdaten.md) |
+| Offen in Auftrag V | F20.1 · Kettendefinition und Sitzungsführung | Noch unerfüllte Voraussetzungen definieren. Eine laufende Sitzung bewusst abbrechen oder neu beginnen und den bisherigen Verlauf erhalten. |
+| Offen in Auftrag V | F21.2/F21.3 · Auswertungen | Schwächen nach vergleichbaren Quell- und Ratingkohorten auswerten. Zeitraumvergleiche nach Quelle und Rating filtern und Kettenabschlüsse separat zeigen. |
+| Offene Prüfung in Auftrag V | Native Sonderfälle | Separate Bedienproben für einzelne Zugarten, Zeitzonenwechsel und zurückgestellte Systemuhr. [Integrationsgate](../reports/2026-11-29_V-final-integration-gate.md) |
+| Separat | Komfort und Darstellung | Freiwillige Ketten-Teilersetzung und visuelle Bento-Darstellung separat planen. |
 | Danach | W12 · Distribution | Installer, Lizenz- und Quellenbelege, Signaturen, Upgrade- und Offline-Tests, Inhaberfreigabe. Danach GitHub Releases und Software-Katalog. [Vertriebsstrategie](../release/RELEASE_STRATEGY.md) |
 
 ## Meilensteine bis 1.0 (PROPOSED)
