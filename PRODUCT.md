@@ -31,15 +31,16 @@ is validated by the headless rules domain.
 ## Positioning
 
 Offline-first local chess without a required account, server, or telemetry.
-The local desktop prototype (two players, mock-bot mode, demo Puzzle Lab) is
-implemented but not released. No real engine is bundled or tested, no
-Lichess puzzle data is shipped, and there is no installer.
+The desktop prototype includes local games, a UCI adapter, the demo Puzzle
+Lab, studies and connected training. Stockfish 19 and Lichess core 20k have
+separate local macOS evidence in the [functional inventory](docs/roadmap/FUNCTIONAL_CORE.md).
+Bundling rights, platform acceptance and installers remain release gates.
 
 ## Operating Context
 
-One desktop window. Two local players, or one player against a bot. The bot
-defaults to the mock engine and the UI labels it as "not a chess AI"; real
-bot play must not be claimed until a real engine is tested (ADR-001).
+One desktop window. Two local players, or one player against a locally
+configured UCI engine. The development mock exercises the engine interface.
+See ADR-001 for the still-open distribution decision.
 
 ## Capabilities and Constraints
 
@@ -47,8 +48,8 @@ bot play must not be claimed until a real engine is tested (ADR-001).
   including current-position and declared-move draw claims. The local game library reopens
   games for two-player play or review, preserving the recorded result. Evidence and limits
   are in `docs/reports/2026-11-20_N02-follow-up.md`.
-- A local W06 board prototype is implemented with original Tk code only; Glide
-  Shell and its code remain unapproved.
+- The Tk board runs on the approved Glide Shell 0.6.2 per
+  [ADR-002](docs/decisions/ADR-002_SHELL_REUSE.md).
 - Stockfish/GPL distribution is unresolved. No automatic network access or
   engine installation.
 - Connected System is the owner-selected brand direction. The board uses

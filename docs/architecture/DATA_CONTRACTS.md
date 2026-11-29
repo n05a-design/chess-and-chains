@@ -10,7 +10,15 @@ FEN-Konvertierung, positionsidentitätsbasierte Wiederholung und Materialstatus.
 Die `ChessGame`-Historie speichert pro Aktion den Positionsübergang und
 bei einem Zug den hinzugekommenen Wiederholungsschlüssel. Undo/Redo
 ändert die Zähler pro Zug. Aufgabe und Remisansprüche sind eigene Aktionen
-ohne Änderung der Zugliste oder Stellung. Eine dreifache Wiederholung und die
+ohne Änderung der Zugliste oder Stellung. Eine neue Remisvereinbarung setzt
+mindestens einen gespielten Zug pro Farbe voraus. Bei Aufgabe wertet der
+Regelkern einen nachgewiesenen Ausschluss jedes gegnerischen Matts als Remis.
+Bei ausgeschöpftem Suchbudget bleibt die bisherige Niederlagenwertung. Alte
+Remisvereinbarungen und frühere, nach der alten Materialregel mögliche
+Aufgabenresultate werden beim Wiederherstellen erhalten.
+[FIDE-Regeln, Artikel 5](https://handbook.fide.com/chapter/E012023)
+
+Eine dreifache Wiederholung und die
 50-Züge-Regel sind beanspruchbar; fünffache Wiederholung und 75 Züge sind
 automatisch. Eine beanspruchte Remispartie ist von einem noch laufenden Spiel
 unterschieden. FEN und PGN werden über die Domainfunktionen geparst/serialisiert;
@@ -21,13 +29,17 @@ unter Windows nachgewiesen. Eine FEN-Datei enthält eine Stellung in einer
 Zeile und umfasst höchstens 4 KiB. Beim Lesen sind UTF-8-BOM und umgebender
 Leerraum zulässig. Die App schreibt die sechs kanonischen FEN-Felder
 in ASCII mit abschließendem Zeilenumbruch und ersetzt die Zieldatei atomar.
+Syntaktische FEN-Felder, positionale Prüfung und historische Erreichbarkeit
+sind getrennte Fragen. Der Import bestätigt die geprüfte Positionskonsistenz.
+Beide PGN-Pfade prüfen Standardvariante und SetUp/FEN gemeinsam. Eine
+Standardpartie darf SetUp=0 enthalten, eine FEN erfordert SetUp=1.
 Ein Start aus FEN beginnt einen lokalen Zweispielerverlauf ab der
 importierten Stellung. Darin gelten Figurensatz, Zugfarbe, Rochaderechte,
 en passant und Zähler aus der FEN. Die Vorgeschichte und ihre
 Wiederholungszählung gehören zum Partieformat. In einem anschließend
 exportierten PGN dokumentieren `SetUp` und `FEN` die abweichende
-Ausgangsstellung. Verlustfreier Annotierungsaustausch bleibt eine
-mögliche Erweiterung nach Scope-Entscheidung.
+Ausgangsstellung. Annotierungen und Varianten werden über den gesonderten
+[PGN-Studienpfad](STUDY_POSITION_CONTRACT.md) ausgetauscht.
 
 Der Regelkern erkennt tote Stellungen in Folgen von bis zu vier Halbzügen,
 wenn jeder betrachtete Zweig in Patt oder ungenügendem Material endet. Bei

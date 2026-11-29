@@ -32,7 +32,7 @@ Chess & Chains Desktop Application (ui/app.py -> glide_shell.app_host.AppHost)
 | `i18n/` | DE/EN-Kataloge | stdlib |
 | `ui/` | Tk-App auf `AppHost`, Brett, Renderer, `modal_session`-Dialoge, Themes | alle obigen |
 
-Im aktuellen Code trägt die Anwendungsschicht den Paketnamen `game/`. `storage/` bündelt Datenbank und Einstellungen. Die Partiebibliothek reicht eine validierte `ChessGame` an den Controller. Ein Partiewechsel invalidiert dort ausstehende Bot-Aufträge.
+Die anwendungsweite Befehls- und Ansichtsgrenze liegt in `application/`. Die Partielogik liegt in `game/`. `storage/` bündelt Datenbank und Einstellungen. Die Partiebibliothek reicht eine validierte `ChessGame` an den Controller. Ein Partiewechsel invalidiert dort ausstehende Bot-Aufträge.
 
 `app/main.py` und das installierte Konsolenskript delegieren an
 `src/chess_and_chains/__main__.py`. Die Tk-Runtime verwendet die Figurensets Original V.06, Draufsicht V.04.2

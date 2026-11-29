@@ -8,6 +8,7 @@ Neue Berichte bitte in der passenden Gruppe ergänzen. `scripts/verify_document_
 
 ## Übergreifend (W00–W12)
 
+- 2026-11-30 · [Master-Nachtauftrag, lokale Abnahme und Übergabe](2026-11-30_W00-W12-nachtauftrag.md)
 - 2026-11-29 · [VII+ Pre-Glide Product Integrity & Acceptance Gate](2026-11-29_VII-plus-product-integrity.md)
 - 2026-11-29 · [Windows-Tk-Laufzeit nach PR #29](2026-11-29_W10-windows-tk-ci-runtime.md)
 - 2026-11-29 · [V Connected Learning – Final Integration Gate](2026-11-29_V-final-integration-gate.md)

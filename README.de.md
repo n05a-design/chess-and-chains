@@ -65,14 +65,14 @@ Der lokale Tk-Prototyp umfasst folgende Funktionen.
 
 - Partie für zwei Personen und **Bot-Modus** (Bot spielt Weiß oder Schwarz) über einen asynchronen Game-Controller,
 - **Connected System** mit eigener Wortmarke, drei auswählbaren Figurensets (Original V.06, Draufsicht V.04.2, Klassisch V.05.1) als Original-SVGs (je 12 Einzelfiguren + PNG-Atlas-Fallback),
-- UCI-Prozessadapter, getestet **nur mit einer projekteigenen Mock-Engine** – diese ist **keine Schach-KI**,
+- asynchroner UCI-Prozessadapter mit projekteigener Mock-Engine für Tests und separat lokal geprüftem Stockfish 19 auf macOS,
 - sechs datengetriebenen Bot-Stufen (Optionen nur, wenn die Engine sie anbietet; Spielstärke **nicht kalibriert**),
 - **Puzzle Lab** mit fünf projekteigenen Demo-Rätseln und Import eigener Paketordner. Unter **Rätselpakete…** lassen sich lokale Pakete öffnen. Die App merkt sich das zuletzt geöffnete Paket und speichert den Fortschritt je Paket. Der [Offline-Builder](data/puzzle_packs/README.md) verarbeitet CSV im Lichess-Format ab Rating 1000,
 - Remisanspruch bei dreifacher Wiederholung oder nach der 50-Züge-Regel, auch durch Ansage eines legalen Zugs,
 - lokaler SQLite-Speicherung für Rätselfortschritt und Partien. Die Partiebibliothek öffnet gespeicherte Partien im Zweispielermodus und übernimmt das PGN-Ergebnis. Bei neu gespeicherten Partien bleiben Aufgabe, Remisanspruch und ein eventuell angesagter Zug erhalten. Über die Bibliothek lässt sich pro Vorgang eine UTF-8-PGN-Datei importieren oder exportieren. Einstellungen liegen in JSON, die Oberfläche ist auf Deutsch und Englisch verfügbar.
 - Stellungsaustausch unter „Spielen“ → „Stellung austauschen…“. Die aktuelle FEN steht beim Öffnen im Eingabefeld. Eine FEN lässt sich einfügen, kopieren oder als `.fen` öffnen und speichern. „Stellung spielen“ startet eine lokale Partie zu zweit ab dieser Position mit neuem Zugverlauf.
 
-Der Inhaber hat die Original-SVG-Figuren unter MPL-2.0 freigegeben. Tk 9 zeichnet ihre SVGs direkt. Ältere Tk-Versionen verwenden die daraus erzeugte PNG-Grafiktafel. Die eigenen Brettdesigns, eine getestete echte Engine, das geplante Rätselangebot und ein Installer gehören zur weiteren Entwicklung.
+Der Inhaber hat die Original-SVG-Figuren unter MPL-2.0 freigegeben. Tk 9 zeichnet ihre SVGs direkt. Ältere Tk-Versionen verwenden die daraus erzeugte PNG-Grafiktafel. Zeitkontrollen, Analyse, Studien und verbundene Lernketten sind im [Funktionsinventar](docs/roadmap/FUNCTIONAL_CORE.md) erfasst. Das Lichess-Paket mit 20.000 Aufgaben hat einen lokalen macOS-Nachweis. Finale Brettdesigns, weitere Engine-Plattformen, Vertriebsfreigaben und Installer bleiben offen.
 
 Über „Brett als Text…“ lassen sich in Partien und Rätseln besetzte Felder
 und legale Zielfelder als Listen lesen. Pfeiltasten wählen einen Eintrag.

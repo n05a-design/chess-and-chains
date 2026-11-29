@@ -1,5 +1,12 @@
 # Changelog
 
+## Unveröffentlicht – Regelkern und Integrationsvorbereitung (2026-11-30)
+
+- Remisvereinbarungen erst nach einem gespielten Zug je Farbe. Aufgaben enden remis, wenn der Regelkern gegnerisches Matt ausschließt. Historische SQLite-Ergebnisse und rückgängig gemachte Endaktionen bleiben wiederherstellbar.
+- Partie- und Studien-PGN prüfen Variante und SetUp/FEN gemeinsam. JSON-Einstellungen werden auf das bestehende 128-KiB-Backuplimit begrenzt und bei Dekodierfehlern im Original erhalten.
+- Weniger redundante Prüfungen bei Zugverarbeitung und Perft. Referenzprüfungen für Anfangsstellung und Kiwipete ergänzt.
+- Integrationsstand und Migrationsreihenfolge in der [Glide-Übergabe](docs/architecture/GLIDE_ECOSYSTEM_HANDOVER.md) aktualisiert.
+
 ## Unveröffentlicht – Pre-Glide Product Integrity Gate VII+ (2026-11-29)
 
 - **Defektbehebungen (`PI-01`–`PI-07`):**

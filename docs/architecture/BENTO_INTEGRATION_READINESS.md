@@ -42,7 +42,11 @@ ausführen. Die Ergebnisse enthalten keine Widget-Referenzen.
 Der Windows-/Linux-Branchlauf und die spätere visuelle Bento-Abnahme
 stehen separat aus. [Lernsystemvertrag](CONNECTED_LEARNING_CONTRACT.md)
 
-## Upstream-Abgleich am 29.11.2026
+## Historischer Upstream-Abgleich vom 29.11.2026
+
+Der aktuelle Abgleich und die Freigabegrenze stehen in der
+[Glide-Übergabe für Auftrag VIII](GLIDE_ECOSYSTEM_HANDOVER.md).
+Die folgende Tabelle beschreibt die Quellstände der ursprünglichen DTO-Zuordnung.
 
 | Quelle | Glide-System | Glide Shell | Bento |
 | --- | --- | --- | --- |

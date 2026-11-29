@@ -61,3 +61,18 @@ Vorgeschichte bestimmt, ob ein Versuch ein Erstversuch oder eine
 Wiederholung ist. Für die Mindestdatenbasis eines Themas zählen nur
 tatsächliche Erstversuche mit diesem historischen Thema. Stichtagsabfragen
 zur Fälligkeit verwenden die bis dahin erfassten Versuche.
+
+## Abgrenzung der Chains-Mechaniken
+
+„Chains“ bezeichnet nach dem [Produktbrief](../product/PRODUCT_BRIEF.md) taktische Folgen, Denkketten und Fortschritt. Die dokumentierte Spielmechanik liegt im Lernmodus. Eine kuratierte Mattkette, persönliche Übungen, gemischte Ketten und adaptive Lernwarteschlangen verwenden klassische legale Züge.
+
+| Fachschritt | Vertrag |
+| --- | --- |
+| Einstieg | Eine stabile Ketten-ID mit Definitionsrevision und geordneten Aufgabenreferenzen. Katalog- und persönliche Aufgaben behalten Herkunft und jeweilige Revision. |
+| Voraussetzungen | Der versionierte Kettenstand liefert fällige, erfüllte und fehlende Aufgaben. Abhängigkeiten werden als azyklischer Graph geprüft. Fehlende Quellen bleiben in der Definition sichtbar. |
+| Zug und Abschluss | PuzzleSession prüft die legale Lösung mit den für die Aufgabe vorgesehenen Antwortzweigen. TrainingSession führt den Versuch und entscheidet Fortsetzung, Abschluss oder Unterbrechung. |
+| Speicherung und Wiederaufnahme | SQLite speichert Checkpoints und bestätigte Versuche atomar. Historie und Quellenstand bleiben nach Abbruch oder Neustart für die Auswertung verfügbar. |
+| Rücknahme und Wiedergabe | Partie-Undo/Redo und Replay bleiben bei GameController und ChessGame. Für das Lernen gelten eigener Checkpoint, Versuchshistorie und expliziter Neustart. |
+| Datenaustausch | Standard-PGN und FEN tragen die Schachpartie oder Stellung. Ketten- und Lerndaten liegen in den eigenen SQLite-Verträgen und der Profilrücksicherung. |
+
+Ein zusätzliches Regelwerk für eine Chains-Partie ist fachlich offen. Ein konkreter Vorschlag müsste Regelversion, Auslöser, Zustandsübergänge, Spielende, Replay, Speicherformat und Engine-Fähigkeiten festlegen. Die bestehenden Grenzen RulesPort, TrainingSession und ApplicationBus sind Anknüpfungspunkte für eine spätere Freigabe.

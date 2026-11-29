@@ -26,8 +26,9 @@ Status: **PROPOSED**. Aus den bewährten Prinzipien von Steps/Glide abgeleitet, 
 
 ## Projektversion
 
-Die erste konsolidierte Entwicklungsfassung heißt **V.0.0.1**. Python und
-Paketmetadaten führen sie numerisch als `0.0.1`. Das Feld `__version__` in
+Die erste konsolidierte Entwicklungsfassung war **V.0.0.1**. Die aktuelle
+unveröffentlichte Entwicklungsfassung ist **V.0.3.0**. Python und
+Paketmetadaten führen sie numerisch als `0.3.0`. Das Feld `__version__` in
 [`src/chess_and_chains/__init__.py`](../../src/chess_and_chains/__init__.py) ist
 die Quelle für Wheel-Metadaten, `--version` und Fenstertitel. Das Maschinenmanifest
 und die zentralen Einstiegsdokumente geben diesen Stand wieder.

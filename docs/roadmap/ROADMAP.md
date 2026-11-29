@@ -46,7 +46,7 @@ Nur offene Arbeit. Erledigte Punkte stehen unten unter „Abgeschlossen“.
 | 4 | W09 · Native Dialoge | FEN-, PGN- und Ordnerdialoge auf macOS und Linux nativ prüfen. Profile nach Q-012. [FEN-Austausch](../reports/2026-11-21_W05-W09-fen-austausch.md) |
 | Nach lokaler IV-A-Abnahme | W02/W07 · Plattformen und Kalibrierung | Native Engine-Abnahme auf weiteren Zielplattformen. Kalibrierumfang nach ADR-007 und Q-023 festlegen. |
 | Offene Prüfung in Auftrag V/VII+ | Native Sonderfälle | Separate Bedienproben für einzelne Zugarten, Zeitzonenwechsel und zurückgestellte Systemuhr sowie Remote-CI-Matrix (Windows/Linux/Python 3.11). [Integrationsgate](../reports/2026-11-29_V-final-integration-gate.md) |
-| Auftrag VIII (nächster Meilenstein nach Owner-Freigabe) | Glide Ecosystem Integration | Bento-0.4.0-/Shell-0.11.0-Migration gemäß [GLIDE_ECOSYSTEM_HANDOVER.md](../architecture/GLIDE_ECOSYSTEM_HANDOVER.md). |
+| Auftrag VIII (nächster Meilenstein nach Owner-Freigabe) | Glide Ecosystem Integration | Migration auf die ausdrücklich freigegebenen Versionen gemäß [GLIDE_ECOSYSTEM_HANDOVER.md](../architecture/GLIDE_ECOSYSTEM_HANDOVER.md). |
 | Separat | Komfort und Darstellung | Freiwillige Ketten-Teilersetzung separat planen. |
 | Danach | W12 · Distribution | Installer, Lizenz- und Quellenbelege, Signaturen, Upgrade- und Offline-Tests, Inhaberfreigabe. Danach GitHub Releases und Software-Katalog. [Vertriebsstrategie](../release/RELEASE_STRATEGY.md) |
 

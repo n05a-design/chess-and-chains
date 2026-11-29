@@ -1,6 +1,6 @@
 # Funktionsinventar F01–F26
 
-**V.0.3.0 · 29.11.2026 · Konsolidierter Stand III / IV-A / IV-B / V.** GitHub-Basis ist `main` bei `d434286`. Das Connected-Learning-Gate bewertet den lokalen Branch. Die IDs stammen aus den Masteraufträgen für den funktionalen Kern und die Produktintegration. TESTED bezeichnet den in der jeweiligen Zeile genannten Umfang. Übergreifende Paketabnahme und Release-Freigabe stehen aus. [Ausgangsstand](../reports/2026-11-27_F01-F12-functional-core.md) · [Analysearchiv und Mattkette](../reports/2026-11-27_F07-F10-analysearchiv-mattkette.md)
+**V.0.3.0 · 29.11.2026 · Konsolidierter Stand III / IV-A / IV-B / V.** Der ursprüngliche Abgleich nutzte `d434286`. Nach VII+ und dem Nachtauftrag gilt der [aktuelle lokale Befund](../reports/2026-11-30_W00-W12-nachtauftrag.md) für den dort ausgewiesenen Prüfumfang. Die IDs stammen aus den Masteraufträgen für den funktionalen Kern und die Produktintegration. TESTED bezeichnet den in der jeweiligen Zeile genannten Umfang. Übergreifende Paketabnahme und Release-Freigabe stehen aus. [Ausgangsstand](../reports/2026-11-27_F01-F12-functional-core.md) · [Analysearchiv und Mattkette](../reports/2026-11-27_F07-F10-analysearchiv-mattkette.md)
 
 | ID | Zweck und fachliche Schnittstelle | Daten und Abhängigkeit | Nachweis und verbleibendes Gate |
 | --- | --- | --- | --- |
