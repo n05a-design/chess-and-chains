@@ -259,10 +259,92 @@ class AnalysisServiceTests(unittest.TestCase):
             self.assertEqual(db.analysis_reports(), ())
             item, = db.analysis_training_candidates()
             self.assertEqual(item, candidate)
+            self.assertIsNone(item.prove_mate(max_moves=1))
             self.assertEqual((item.status.value, item.fen, item.played_move), ("legal-position", INITIAL_FEN, move("e2e4")))
             backup = db.backup(path.with_suffix(".backup"))
             db.restore(backup)
             self.assertEqual(db.analysis_training_candidates(), (candidate,))
+
+    def test_personal_revision_and_progress_survive_source_deletion_and_restore(self):
+        from chess_and_chains.puzzles.personal import ExerciseGoal, PersonalExercise, ProofMethod
+        from chess_and_chains.puzzles.session import PuzzleSession, Verdict
+        from chess_and_chains.application.learning import TrainingCatalog, adaptive_queue
+        from chess_and_chains.puzzles import PackLibrary
+        from chess_and_chains.puzzles.training import ChainKind, DEMO_MATE_CHAIN, PuzzleKey, TrainingChain
+
+        path = self.log.with_suffix(".sqlite3")
+        game = ChessGame()
+        game.play_uci("e2e4")
+        game.play_uci("e7e5")
+        report = self.run_job(self.service(), AnalysisRequest("exercise", moves=tuple(game.moves), mode=AnalysisMode.GAME))
+        with Database.open(path) as db:
+            game_id = db.save_game(game, mode="human-vs-human")
+            db.save_analysis_report(game_id, report)
+            candidate = db.save_analysis_training_candidate(report.job_id, 0)
+            db.update_candidate_practice(candidate.candidate_id)
+            self.assertEqual(db.analysis_training_candidates()[0].status.value, "free-practice")
+            exercise = PersonalExercise(
+                candidate.candidate_id, game_id, report.job_id, INITIAL_FEN, (), move("e2e4"),
+                ExerciseGoal.BEST_MOVE, ProofMethod.ENGINE, ((move("d2d4"),), (move("g1f3"),)),
+                engine_ref="uci1:fixture", movetime_ms=250,
+                comparisons=(("d2d4", "cp", 110), ("g1f3", "cp", 106), ("e2e4", "cp", 30)),
+            )
+            first = db.save_personal_exercise(exercise)
+            self.assertEqual(db.save_personal_exercise(exercise), first)
+            session = PuzzleSession(first)
+            self.assertIsNone(first.rating)
+            self.assertEqual(session.exercise_moves, ())
+            self.assertIs(session.submit(move("b1c3")).verdict, Verdict.UNCHECKED)
+            self.assertTrue(session.submit(move("g1f3")).alternative)
+            key = PuzzleKey.personal(first.exercise_id, first.revision)
+            db.record_puzzle_attempt(key.pack_id, key.puzzle_id, solved=True, mistakes=0, hints_used=0, duration_ms=10)
+            second = db.save_personal_exercise(replace(exercise, lines=exercise.lines[:1]))
+            self.assertEqual(second.revision, 2)
+            from datetime import datetime, timezone
+            now = datetime.now(timezone.utc)
+            mixed = TrainingChain("mixed", "Mixed", "Practice", (key, DEMO_MATE_CHAIN.tasks[0]), kind=ChainKind.MIXED)
+            personal = TrainingChain("personal", "Personal", "Practice", (key,), kind=ChainKind.PERSONAL)
+            resolver = TrainingCatalog(db, PackLibrary(path.parent / "packs"))
+            queue = adaptive_queue(resolver, as_of=now, seed=42, limit=4)
+            self.assertEqual(queue, adaptive_queue(resolver, as_of=now, seed=42, limit=4))
+            self.assertIn(second.puzzle_id, {item.key.puzzle_id for item in queue.items})
+            self.assertEqual(len({item.key for item in queue.items}), len(queue.items))
+            self.assertEqual(adaptive_queue(resolver, as_of=now, minimum_rating=5000,
+                                           include_personal=False).items, ())
+            for chain in (mixed, personal):
+                tasks = resolver.resolve(chain.tasks)
+                db.save_training_chain(chain, tasks)
+                run = chain.open(tasks)
+                puzzle, _ = run.start_next(now)
+                puzzle.hint()
+                db.save_training_checkpoint(run.checkpoint(), expected_revision=0, hint_stage=1, catalog=tasks)
+            db.delete_game(game_id)
+            backup = db.backup(path.with_suffix(".backup"))
+            db.restore(backup)
+            for chain in db.training_chains():
+                checkpoint, revision, hint = db.load_training_checkpoint(chain.chain_id)
+                tasks = resolver.resolve(chain.tasks)
+                resumed = chain.resume(tasks, checkpoint)
+                self.assertEqual((resumed.current.exercise_moves, resumed.current.hints_used, hint, revision),
+                                 ((), 1, 1, 1))
+            healthy = db.load_training_checkpoint("mixed")
+            checkpoint, _, _ = healthy
+            invalid = replace(checkpoint, active=replace(checkpoint.active, moves=(move("e2e5"),)))
+            corrupt = db.backup(path.with_suffix(".invalid"))
+            connection = sqlite3.connect(corrupt)
+            try:
+                connection.execute("UPDATE training_checkpoints SET payload = ? WHERE chain_id = 'mixed'",
+                                   (invalid.encode(),))
+                connection.commit()
+            finally:
+                connection.close()
+            with self.assertRaisesRegex(StorageError, "Illegal move in the saved puzzle"):
+                db.restore(corrupt)
+            self.assertEqual(db.load_training_checkpoint("mixed"), healthy)
+            entries = db.personal_exercises(include_history=True)
+            self.assertEqual({entry.exercise for entry in entries}, {first, second})
+            self.assertTrue(db.puzzle_progress(key.pack_id, key.puzzle_id).solved)
+            self.assertIsNone(db.puzzle_progress(key.pack_id, second.puzzle_id))
 
     def test_complete_report_roundtrips_and_invalid_backup_preserves_live_report(self):
         path = self.log.with_suffix(".sqlite3")

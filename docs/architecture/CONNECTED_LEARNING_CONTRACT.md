@@ -1,0 +1,63 @@
+# Connected Learning
+
+Katalogaufgaben behalten die Identität aus Pack-ID und Rätsel-ID.
+Persönliche Übungen verwenden den reservierten Namensraum
+`personal:local` und eine aus Kandidat und Lernziel abgeleitete logische
+ID mit angehängter Inhaltsrevision. SQLite trennt Revisionen von
+Titel, Notiz, Favorit und Archivstatus. Explizites Entfernen blendet
+die Aufgabe aus und erhält die historischen Revisionen und Versuche.
+Archivierte Aufgaben erscheinen in keiner neuen Auswahl. Gespeicherte
+Ketten mit einer nicht verfügbaren Quelle bleiben erhalten.
+
+Für eine Mattübung durchsucht der Chess-Core die Ausgangshistorie bis
+zur kürzesten bewiesenen Distanz. Schulungszweige enthalten je
+gleichwertigem Erstzug eine geprüfte Verteidigungsvariante. Die
+Engine-Methode prüft eine begrenzte MultiPV-Auswahl einschließlich des
+historisch gespielten Zugs. Sie führt vergleichbare einzelne
+`searchmoves`-Suchen aus und akzeptiert nur exakte Bewertungen. Gleichartige
+Centipawn-Werte innerhalb von 25 cp gelten hier als gleichwertig.
+Für eine persönliche Fehlerkorrektur verlangt der Centipawn-Vergleich
+mindestens 80 cp Abstand. Eine Verteidigungsübung verlangt in V1 ein
+vermeidbares Matt. Die Schwellen sind Produktheuristiken. Ungeprüfte
+legale Züge bleiben von abgelehnten Zügen unterscheidbar. Die
+Validierungsbits sind unabhängig vom Analyse-Cache.
+
+`TrainingChain` persistiert die konkrete Auswahl und ihre Gründe.
+`TrainingSession` verwendet denselben Checkpoint- und Lösungsvertrag
+für beide Quellen. Eine Kettenrevision mit anderer Auswahl behält
+ihren separaten Sitzungsstand. SQLite schreibt Checkpoint und
+abgeschlossene Versuche atomar. Der Attempt-Schlüssel verhindert
+doppelte Wertung bei erneuter Speicherung.
+
+Die Wiederholungspolitik `clean-streak` v1 bleibt bei 1, 3, 7, 14 und
+30 Tagen oder einer frühen Wiederholung nach 15 Minuten. Entscheidungs-
+und Versuchsdaten sind UTC-basiert. Die Darstellung der Kalendergrenzen
+verwendet die Zeitzone des Abfragezeitpunkts. Unterbrechungen und
+Überspringen zählen als Aktivität. Für Wiederholungsintervalle und
+Lösungsquoten zählen nur bewertete Versuche.
+
+Die adaptive Policy v1 verwendet stabile IDs, Zeitbezug und einen Seed.
+Sie priorisiert fällige Aufgaben, neue persönliche Aufgaben,
+ausreichend beobachtete Schwerpunktthemen und neue kuratierte Aufgaben.
+Die Standardquoten sind 4, 3, 2 und 1. Freie Plätze werden in derselben
+Gruppenreihenfolge gefüllt. Filter werden beibehalten. Katalogobjekte
+werden erst für die ausgewählten Aufgaben geladen.
+
+Die globale Statistik zählt jeden Versuch einmal. Ein Versuch zählt
+in jedem gespeicherten Thema einmal. Erste und weitere Versuche
+werden anhand der konkreten Aufgabenrevision unterschieden. Ein
+fehlender Nenner oder eine nicht gemessene Dauer bleibt leer.
+Ältere Versuche besitzen teilweise keine historischen Themen.
+Schwächenmeldungen sind Trainingsheuristiken und berücksichtigen
+mindestens fünf unabhängige Aufgaben. Eine hohe Priorität erfordert
+mindestens zehn unabhängige Aufgaben und eine niedrige Quote sauberer
+Erstlösungen. Die spätere Oberfläche nutzt dieselben Headless-Dienste.
+[Bento-Vertrag](BENTO_INTEGRATION_READINESS.md)
+
+
+Zeitraumvergleiche verwenden zwei gleich lange, vollständig
+abgelaufene UTC-Fenster mit exklusiver Obergrenze. Die verfügbare
+Vorgeschichte bestimmt, ob ein Versuch ein Erstversuch oder eine
+Wiederholung ist. Für die Mindestdatenbasis eines Themas zählen nur
+tatsächliche Erstversuche mit diesem historischen Thema. Stichtagsabfragen
+zur Fälligkeit verwenden die bis dahin erfassten Versuche.

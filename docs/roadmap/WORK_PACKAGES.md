@@ -48,7 +48,7 @@
 | W05 | Weitere verblockte Stellungen und längere Zwangsfolgen | – |
 | W06 | Finale Bretter prüfen, native Sichtprüfung | Bretter (Q-004), Gerät |
 | W07 | Reale Engine auf weiteren Plattformen abnehmen und Kalibrierumfang festlegen | Plattformartefakte, ADR-007, Q-023 |
-| W08 | Connected Learning auf dem lokalen IV-B-Katalog | Versand und Veröffentlichung separat |
+| W08 | Folgeprüfung für Connected Learning und Review der offenen Detailkriterien | Versand und Veröffentlichung separat |
 | W09 | Native Dialoge macOS/Linux, Profilmodell | Q-012, ADR-004 |
 | W10 | Skalierung, Screenreader, Ziffernblock nativ prüfen | Gerät |
 | W11 | Installations- und Offline-Abnahme | W12-Artefakte |

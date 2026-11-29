@@ -8,6 +8,7 @@ from collections.abc import Sequence, Set
 
 from ..puzzles import PuzzleSession
 from ..puzzles.model import Puzzle
+from ..puzzles.personal import PersonalExercise
 from .theme import LIGHT_THEME, ThemePalette
 
 
@@ -26,7 +27,7 @@ class PuzzleAtlas(tk.Canvas):
         self._draw()
 
     def update_route(
-        self, puzzles: Sequence[Puzzle], index: int, session: PuzzleSession | None, solved: Set[str],
+        self, puzzles: Sequence[Puzzle | PersonalExercise], index: int, session: PuzzleSession | None, solved: Set[str],
     ) -> None:
         count = min(len(puzzles), 5)
         start = max(0, min(index - count // 2, len(puzzles) - count))

@@ -254,6 +254,42 @@ Beim Löschen einer Partie löscht die aktuelle Datenbank die abhängigen
 Analyseberichte, Tags und stellungsbezogenen Trainingskandidaten per Fremdschlüssel.
 Paketfortschritt und eigenständige Trainingsversuche bleiben erhalten.
 
+## Aufgabenidentität für Connected Learning
+
+`PuzzleKey` verwendet für Katalogaufgaben weiterhin Paket-ID und
+Puzzle-ID. Für persönliche Rätsel ist `personal:local` die reservierte
+Kennung. Installierbare Paket-IDs schließen Doppelpunkte aus. Die
+persönliche Aufgabe verwendet die aus Kandidaten-ID und Lernziel
+abgeleitete Aufgaben-ID mit positiver Revision im Format
+`<Aufgaben-ID>@<Revision>`.
+
+Eine neue persönliche Revision erhält einen eigenen Fortschritt. Frühere
+Versuche und gespeicherte Katalogschlüssel behalten ihre Identität.
+`PuzzleKey.source` und `personal_revision` liefern die Quelle und
+gegebenenfalls die Aufgaben-ID mit Revisionsnummer.
+
+Für persönliche Mattübungen bietet
+`AnalysisTrainingCandidate.prove_mate()` einen Schachregelbeweis auf der
+eingebetteten Zuggeschichte. Matt in einem Zug prüft sämtliche legalen
+Erstzüge. Mehrzügige Beweise berücksichtigen alle legalen Verteidigungen
+sowie deren Remisansprüche. Die Suche gibt die kürzeste nachgewiesene
+Mattdistanz und für jeden gleichwertigen Erstzug eine der längsten
+Verteidigungsvarianten zurück. Der Standard untersucht höchstens zwei
+Angreiferzüge und 10.000 besuchte Stellungen. Ein abgebrochener oder
+ergebnisloser Beweis liefert keine bewertbare Lösung.
+
+SQLite v9 speichert persönliche Lösungsrevisionen und Sammlungsmetadaten
+getrennt im Profil. Die Lösung besteht aus begrenzten, legal überprüften
+Pfaden ab der tatsächlichen Trainingsstellung. Gemeinsame Präfixe
+bilden den Verzweigungsbaum, danach folgt eine zum Spielerzug passende
+geskriptete Antwort. Persönliche Aufgaben haben kein Katalograting.
+
+Die Engine-Validierung vergleicht die durch MultiPV ermittelten Züge
+und den historischen Zug einzeln mit identischem Suchzeitbudget.
+Sie benötigt eine registrierte lokale Engine und exakte Werte.
+Die Validierung verwendet eine eigene frische Suche. Ungeprüfte
+Züge sind im Training von abgelehnten Zügen unterscheidbar.
+
 ## Analyseberichte und Mattkette
 
 SQLite v5 speichert vollständige Bibliotheksanalysen in `analysis_reports`.
@@ -317,3 +353,11 @@ Analysebericht mit neu gestarteter Registry, Cache-Treffer, einen von
 der Partie entkoppelten Trainingskandidaten, reale Rätselversuche und
 die anschließende Wiederherstellung. Die Paketpfade und Prüfsummen
 sind im [Integrationsbericht](../reports/2026-11-28_Integration-Gate-III-IV-B.md) verzeichnet.
+
+
+Titel und Notiz persönlicher Aufgaben werden mit einem atomaren
+Altwertvergleich in der Sammlung aktualisiert. Die Lösungsrevision
+und zugehörige Versuche behalten ihre Schlüssel. Restore prüft
+enthaltene persönliche Checkpoints am gespeicherten Lösungsbaum.
+Fehlende externe Packdaten blockieren die Fortsetzung der betroffenen
+Kette und können später wieder bereitgestellt werden.

@@ -7,7 +7,8 @@ from datetime import datetime, timedelta, timezone
 import json
 import unittest
 
-from chess_and_chains.chess import INITIAL_FEN, Move
+from chess_and_chains.chess import Color, GameStatus, INITIAL_FEN, ChessGame, Move, parse_fen
+from chess_and_chains.puzzles.mate_proof import prove_forced_mate
 from chess_and_chains.puzzles.pack import load_demo_pack
 from chess_and_chains.puzzles.training import (
     AttemptStatus,
@@ -15,6 +16,7 @@ from chess_and_chains.puzzles.training import (
     DEMO_MATE_CHAIN,
     MAX_TRAINING_CHECKPOINT_BYTES,
     PuzzleKey,
+    PuzzleSource,
     QueueMode,
     ReviewSchedule,
     TrainingAttempt,
@@ -42,6 +44,65 @@ def attempt(
     return TrainingAttempt(
         str(index), key, NOW + timedelta(days=offset), status, mistakes, hints, milliseconds,
     )
+
+
+class PuzzleIdentityTests(unittest.TestCase):
+    def test_personal_revisions_and_catalog_keys_keep_independent_progress(self):
+        candidate_id = "a" * 64
+        first = PuzzleKey.personal(candidate_id, 1)
+        second = PuzzleKey.personal(candidate_id, 2)
+        catalog = PuzzleKey("study", first.puzzle_id)
+
+        self.assertIs(first.source, PuzzleSource.PERSONAL)
+        self.assertIs(catalog.source, PuzzleSource.CATALOG)
+        self.assertEqual(first.personal_revision, (candidate_id, 1))
+        self.assertIsNone(catalog.personal_revision)
+        self.assertEqual(PuzzleKey(first.pack_id, first.puzzle_id), first)
+        progress = summarize_attempts((
+            attempt(1, key=first),
+            attempt(2, key=second, hints=1),
+            attempt(3, key=catalog, status=AttemptStatus.REVEALED),
+        ))
+        self.assertEqual([progress[key].clean_solves for key in (first, second, catalog)], [1, 0, 0])
+        self.assertEqual([progress[key].solved for key in (first, second, catalog)], [1, 1, 0])
+
+    def test_invalid_personal_identities_cannot_be_loaded(self):
+        for candidate_id, revision in (("unknown", 1), ("a" * 64, 0), ("a" * 64, True)):
+            with self.subTest(candidate_id=candidate_id, revision=revision), self.assertRaises(ValueError):
+                PuzzleKey.personal(candidate_id, revision)
+
+
+class PersonalMateProofTests(unittest.TestCase):
+    def test_finds_all_mates_in_one_for_the_correct_side(self):
+        start = parse_fen("7k/8/6K1/8/5Q2/8/8/8 w - - 0 1")
+        proof = prove_forced_mate(start, max_moves=1)
+        self.assertIs(proof.attacker, Color.WHITE)
+        self.assertEqual(proof.mate_in, 1)
+        self.assertEqual({line[0].to_uci() for line in proof.lines}, {"f4b8", "f4f8"})
+        initial = parse_fen(INITIAL_FEN)
+        fools_mate = prove_forced_mate(
+            initial, tuple(Move.from_uci(move) for move in ("f2f3", "e7e5", "g2g4")), max_moves=1,
+        )
+        self.assertIs(fools_mate.attacker, Color.BLACK)
+        self.assertEqual(fools_mate.lines, ((Move.from_uci("d8h4"),),))
+
+    def test_forced_mates_require_a_completed_search(self):
+        start = parse_fen("7k/8/5K2/8/8/Q7/8/8 w - - 0 1")
+        self.assertIsNone(prove_forced_mate(start, max_moves=1))
+        self.assertIsNone(prove_forced_mate(start, node_budget=100))
+        proof = prove_forced_mate(start)
+        self.assertEqual(proof.mate_in, 2)
+        self.assertEqual(len(proof.lines), 6)
+        self.assertLessEqual(proof.positions_checked, 10_000)
+        for line in proof.lines:
+            game = ChessGame(start)
+            for move in line:
+                game.play(move)
+            self.assertIs(game.outcome().status, GameStatus.CHECKMATE)
+
+    def test_defenders_can_prevent_a_proof_by_claiming_draw(self):
+        start = parse_fen("7k/8/5K2/8/8/Q7/8/8 w - - 98 70")
+        self.assertIsNone(prove_forced_mate(start))
 
 
 class AttemptProjectionTests(unittest.TestCase):
@@ -98,6 +159,72 @@ class AttemptProjectionTests(unittest.TestCase):
         shaky = attempt(2, hints=1)
         self.assertEqual(summarize_attempts((clean, shaky))[BACK_RANK].clean_streak, 0)
         self.assertEqual(summarize_attempts((shaky, clean))[BACK_RANK].clean_streak, 1)
+
+
+class LearningStatisticsTests(unittest.TestCase):
+    def test_first_repeat_and_multitheme_history_keep_distinct_denominators(self):
+        from chess_and_chains.application.learning_analytics import learning_history, learning_statistics, weakness_profile
+
+        first = replace(attempt(1, mistakes=1, hints=1), themes=("fork", "fork", "mate"))
+        repeat = replace(attempt(2, offset=1, milliseconds=100), themes=("fork",))
+        skipped = replace(attempt(3, status=AttemptStatus.SKIPPED), themes=("mate",))
+        report = learning_statistics((first, repeat, skipped, first))
+        self.assertEqual((report.overall.graded, report.overall.tasks, report.overall.skipped), (2, 1, 1))
+        self.assertEqual((report.overall.first_clean_rate, report.overall.repeat_clean_rate), (0, 1))
+        self.assertEqual([theme.performance.graded for theme in report.themes], [2, 1])
+        self.assertIsNone(report.overall.median_solve_ms)
+        self.assertTrue(all(item.priority == "insufficient-data" for item in weakness_profile(report)))
+        points = learning_history((first, repeat), start=NOW - timedelta(days=1), end=NOW + timedelta(days=2))
+        self.assertIsNone(points[0].performance.solve_rate)
+        self.assertEqual(points[2].performance.repeat_clean_rate, 1)
+
+    def test_difficulty_advice_uses_curated_first_attempts_in_the_rating_window(self):
+        from chess_and_chains.application.learning_analytics import difficulty_advice
+
+        rows = tuple(replace(attempt(n, key=PuzzleKey("study", str(n))), rating=1400) for n in range(10))
+        repetitions = tuple(replace(item, attempt_id=f"repeat-{item.attempt_id}", hints_used=2) for item in rows)
+        self.assertEqual(difficulty_advice((*rows, *repetitions), minimum_rating=1300).direction, "higher")
+        self.assertEqual(difficulty_advice(rows, minimum_rating=1500).direction, "insufficient-data")
+        struggling = tuple(replace(item, hints_used=1) for item in rows)
+        self.assertEqual(difficulty_advice(struggling).direction, "lower")
+
+    def test_period_comparison_uses_complete_utc_days_and_keeps_prior_first_attempts(self):
+        from chess_and_chains.application.learning_analytics import compare_learning_periods
+
+        history = (
+            attempt(1, offset=-20),
+            attempt(2, offset=-10, key=SCHOLAR, hints=1),
+            attempt(3, offset=-1),
+            attempt(4, status=AttemptStatus.SOLVED),
+        )
+        comparison = compare_learning_periods(history, as_of=NOW, days=7)
+        self.assertEqual((comparison.previous.activity, comparison.current.activity), (1, 1))
+        self.assertEqual(comparison.previous.performance.first_clean_rate, 0)
+        self.assertIsNone(comparison.current.performance.first_clean_rate)
+        self.assertEqual(comparison.current.performance.repeat_clean_rate, 1)
+        self.assertEqual(sum(point.performance.graded for point in comparison.daily), 1)
+        self.assertEqual(len(comparison.daily), 7)
+        self.assertIsNone(comparison.daily[0].performance.clean_rate)
+
+    def test_weakness_does_not_use_tasks_with_only_a_repetition_in_the_theme(self):
+        from chess_and_chains.application.learning_analytics import learning_statistics, weakness_profile
+
+        others = [PuzzleKey("study", str(n)) for n in range(10)]
+        history = [replace(attempt(1, mistakes=1), themes=("fork",))]
+        for n, key in enumerate(others):
+            history.append(attempt(f"first-{n}", key=key))
+            history.append(replace(attempt(f"repeat-{n}", key=key, offset=1), themes=("fork",)))
+        entries = weakness_profile(learning_statistics(history))
+        self.assertEqual((entries[0].tasks, entries[0].priority), (1, "insufficient-data"))
+
+    def test_review_at_exact_boundary_and_absent_sources(self):
+        from chess_and_chains.application.learning_analytics import review_summary
+
+        history = (attempt(1, offset=-1), attempt(2, key=SCHOLAR, offset=-2), attempt(3, offset=1))
+        summary = review_summary(history, now=NOW, available={BACK_RANK})
+        self.assertEqual(summary.now, (BACK_RANK,))
+        self.assertEqual(summary.overdue, ())
+        self.assertEqual(summary.unavailable, (SCHOLAR,))
 
 
 class TrainingQueueTests(unittest.TestCase):

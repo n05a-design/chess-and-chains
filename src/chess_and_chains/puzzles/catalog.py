@@ -179,6 +179,12 @@ class PuzzleCatalog:
     def get(self, puzzle_id: str) -> Puzzle | None:
         return self._get_rows((puzzle_id,)).get(puzzle_id)
 
+    def get_many(self, ids: Sequence[str]) -> dict[str, Puzzle]:
+        """Read a bounded set of requested boards in one catalog query."""
+        if len(ids) > 250:
+            raise ValueError("A catalog read may request at most 250 tasks.")
+        return self._get_rows(ids)
+
     def content_identity(self, puzzle_id: str) -> str | None:
         with closing(self._connect()) as conn:
             row = conn.execute("SELECT content_id FROM puzzles WHERE id = ?", (puzzle_id,)).fetchone()

@@ -16,11 +16,13 @@ Safety rules
 
 from __future__ import annotations
 
+import json
 import sqlite3
 import tempfile
 import unicodedata
+from collections.abc import Mapping
 from contextlib import closing
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -30,12 +32,13 @@ from ..engines.analysis import AnalysisProgress
 from ..engines.analysis_report import MAX_REPORT_BYTES, decode_report, encode_report
 from ..game.clock import TimeControl
 from ..game.session import GameSessionSnapshot, MAX_SNAPSHOT_BYTES, SessionLifecycle
-from ..puzzles import load_demo_pack
+from ..puzzles import PuzzleSession, load_demo_pack
+from ..puzzles.personal import ExerciseGoal, MAX_EXERCISE_BYTES, PersonalExercise
 from ..puzzles.training import (
     DEMO_MATE_CHAIN, MAX_TRAINING_CHECKPOINT_BYTES, AttemptStatus, TrainingAttempt, TrainingCandidate,
-    TrainingCheckpoint, demo_chain_catalog, summarize_attempts,
+    PuzzleKey, TrainingChain, TrainingCheckpoint, TrainingTask, demo_chain_catalog, summarize_attempts,
 )
-from .analysis_candidate import AnalysisTrainingCandidate, MAX_CANDIDATE_BYTES
+from .analysis_candidate import AnalysisTrainingCandidate, CandidateStatus, MAX_CANDIDATE_BYTES
 from .exchange import write_atomic_export
 
 MAX_PGN_FILE_BYTES = 256 * 1024
@@ -140,6 +143,54 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         CREATE INDEX training_from_game ON analysis_training_candidates(source_game_id);
         CREATE INDEX training_from_report ON analysis_training_candidates(source_report_id);
+    """),
+    (9, """
+        CREATE TABLE personal_exercise_revisions (
+            exercise_id TEXT NOT NULL,
+            revision INTEGER NOT NULL CHECK (revision > 0),
+            candidate_id TEXT NOT NULL REFERENCES analysis_training_candidates(candidate_id),
+            checksum TEXT NOT NULL,
+            payload TEXT NOT NULL CHECK (length(CAST(payload AS BLOB)) <= 32768),
+            created_utc TEXT NOT NULL,
+            PRIMARY KEY (exercise_id, revision)
+        );
+        CREATE TABLE personal_exercises (
+            exercise_id TEXT PRIMARY KEY NOT NULL,
+            title TEXT NOT NULL DEFAULT '',
+            note TEXT NOT NULL DEFAULT '',
+            favorite INTEGER NOT NULL DEFAULT 0 CHECK (favorite IN (0, 1)),
+            archived INTEGER NOT NULL DEFAULT 0 CHECK (archived IN (0, 1)),
+            removed INTEGER NOT NULL DEFAULT 0 CHECK (removed IN (0, 1))
+        );
+    """),
+    (10, """
+        CREATE TABLE training_chain_definitions (
+            chain_id TEXT PRIMARY KEY NOT NULL,
+            signature TEXT NOT NULL,
+            payload TEXT NOT NULL CHECK (length(CAST(payload AS BLOB)) <= 65536)
+        );
+        CREATE TABLE training_chain_completions (
+            session_id TEXT PRIMARY KEY NOT NULL,
+            chain_id TEXT NOT NULL,
+            completed_utc TEXT NOT NULL,
+            passed INTEGER NOT NULL CHECK (passed IN (0, 1))
+        );
+    """),
+    (11, """
+        ALTER TABLE puzzle_attempts ADD COLUMN status TEXT CHECK (
+            status IN ('solved', 'revealed', 'skipped', 'abandoned', 'interrupted', 'unsolved')
+        );
+        ALTER TABLE puzzle_attempts ADD COLUMN themes TEXT CHECK (length(themes) <= 16384);
+        ALTER TABLE puzzle_attempts ADD COLUMN rating INTEGER CHECK (rating >= 0);
+        DROP VIEW puzzle_progress;
+        CREATE VIEW puzzle_progress AS
+            SELECT pack_id, puzzle_id, COUNT(*) AS attempts, MAX(solved) AS solved,
+                   SUM(CASE WHEN solved = 1 AND mistakes = 0 AND hints_used = 0 THEN 1 ELSE 0 END) AS clean_solves,
+                   MIN(CASE WHEN solved = 1 THEN duration_ms END) AS best_duration_ms,
+                   MAX(attempted_utc) AS last_attempt_utc
+            FROM puzzle_attempts
+            WHERE status IS NULL OR status IN ('solved', 'revealed', 'unsolved')
+            GROUP BY pack_id, puzzle_id;
     """),
 )
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -279,6 +330,17 @@ class Statistics:
     puzzles_attempted: int
     puzzles_solved: int
     puzzles_clean: int
+
+
+@dataclass(frozen=True, slots=True)
+class PersonalExerciseEntry:
+    exercise: PersonalExercise
+    title: str
+    note: str
+    favorite: bool
+    archived: bool
+    removed: bool
+    created_utc: str
 
 
 class Database:
@@ -427,6 +489,8 @@ class Database:
                             raise StorageError("Backup contains invalid references.")
                         for candidate in staged_db.training_candidates():
                             staged_db._validate_training_candidate(candidate)
+                        staged_db.training_chains()
+                        staged_db.training_attempts()
                         for (chain_id,) in staged.execute("SELECT chain_id FROM training_checkpoints"):
                             saved = staged_db.load_training_checkpoint(chain_id)
                             if saved is None:
@@ -435,13 +499,17 @@ class Database:
                             try:
                                 staged_db._validate_training_checkpoint(checkpoint)
                                 for attempt in checkpoint.attempts:
-                                    if attempt.counted:
-                                        staged_db._verify_chain_attempt(attempt)
+                                    staged_db._verify_chain_attempt(attempt)
                             except ValueError as error:
                                 raise StorageError(f"Invalid saved training chain: {error}") from error
                         for report in staged_db.analysis_reports():
                             staged_db.load_analysis_report(report.run_id)
                         staged_db.analysis_training_candidates()
+                        for entry in staged_db.personal_exercises(include_archived=True, include_history=True):
+                            try:
+                                entry.exercise.verify_rule_proof()
+                            except ValueError as error:
+                                raise StorageError(f"Invalid personal exercise proof: {error}") from error
                         safety = self.path.with_name(f"{self.path.name}.pre-restore-{_stamp()}.bak")
                         self._copy(self._conn, safety)
                         staged.backup(self._conn)
@@ -830,6 +898,148 @@ class Database:
             raise StorageError(f"Invalid analysis training candidate: {error}") from error
         return tuple(candidates)
 
+    def update_candidate_practice(self, candidate_id: str) -> None:
+        candidate = self._analysis_candidate(candidate_id)
+        if candidate.status is CandidateStatus.LEGAL_POSITION:
+            self._replace_candidate_status(candidate, CandidateStatus.FREE_PRACTICE)
+
+    def record_candidate_validation(self, candidate_id: str, *, validated: bool, note: str) -> None:
+        if not isinstance(note, str) or not 1 <= len(note) <= 1024:
+            raise ValueError("Invalid candidate validation note.")
+        candidate = self._analysis_candidate(candidate_id)
+        status = CandidateStatus.VALIDATED_EXERCISE if validated else CandidateStatus.FREE_PRACTICE
+        if candidate.status in (CandidateStatus.PERSONAL_PUZZLE, CandidateStatus.VALIDATED_EXERCISE):
+            status = candidate.status
+        self._replace_candidate_status(candidate, status, note=note)
+
+    def _analysis_candidate(self, candidate_id: str) -> AnalysisTrainingCandidate:
+        row = self._conn.execute(
+            "SELECT payload FROM analysis_training_candidates WHERE candidate_id = ?", (candidate_id,),
+        ).fetchone()
+        if row is None:
+            raise StorageError("The analysis training candidate is missing.")
+        candidate = AnalysisTrainingCandidate.decode(row[0])
+        if candidate.candidate_id != candidate_id:
+            raise StorageError("Analysis training candidate identity differs.")
+        return candidate
+
+    def _replace_candidate_status(
+        self, candidate: AnalysisTrainingCandidate, status: CandidateStatus, *, note: str | None = None,
+    ) -> None:
+        changed = self._conn.execute(
+            "UPDATE analysis_training_candidates SET payload = ? WHERE candidate_id = ? AND payload = ?",
+            (replace(candidate, status=status, validation_note=note).encode(), candidate.candidate_id, candidate.encode()),
+        )
+        if changed.rowcount != 1:
+            raise StorageError("The training candidate changed in another window.")
+
+    def save_personal_exercise(self, exercise: PersonalExercise) -> PersonalExercise:
+        """Save a content revision idempotently while preserving existing provenance."""
+        exercise.validate()
+        self._conn.execute("BEGIN IMMEDIATE")
+        try:
+            candidate = self._analysis_candidate(exercise.candidate_id)
+            if (exercise.source_game_id, exercise.report_id, exercise.initial_fen, exercise.history,
+                    exercise.played_move) != (
+                candidate.source_game_id, candidate.report_id, candidate.result.initial_fen,
+                candidate.result.history, candidate.played_move,
+            ):
+                raise StorageError("The exercise does not match its training candidate.")
+            old = self._conn.execute(
+                "SELECT revision, checksum, payload FROM personal_exercise_revisions WHERE exercise_id = ? "
+                "ORDER BY revision DESC LIMIT 1", (exercise.exercise_id,),
+            ).fetchone()
+            if old is not None and old[1] == exercise.content_sha256:
+                saved = PersonalExercise.decode(old[2])
+            else:
+                saved = replace(exercise, revision=old[0] + 1 if old else 1)
+                self._conn.execute(
+                    "INSERT INTO personal_exercise_revisions VALUES (?, ?, ?, ?, ?, ?)",
+                    (saved.exercise_id, saved.revision, saved.candidate_id, saved.content_sha256, saved.encode(), _now()),
+                )
+            self._conn.execute(
+                "INSERT INTO personal_exercises (exercise_id) VALUES (?) ON CONFLICT(exercise_id) DO NOTHING",
+                (saved.exercise_id,),
+            )
+            if candidate.status is not CandidateStatus.PERSONAL_PUZZLE:
+                self._replace_candidate_status(candidate, CandidateStatus.PERSONAL_PUZZLE)
+            self._conn.execute("COMMIT")
+        except BaseException:
+            self._conn.execute("ROLLBACK")
+            raise
+        return saved
+
+    def update_personal_exercise(
+        self, exercise_id: str, *, title: str, note: str, favorite: bool, archived: bool, removed: bool = False,
+    ) -> None:
+        if len(title) > 120 or len(note) > 2048:
+            raise ValueError("Personal exercise metadata is too long.")
+        changed = self._conn.execute(
+            "UPDATE personal_exercises SET title = ?, note = ?, favorite = ?, archived = ?, removed = ? "
+            "WHERE exercise_id = ? AND removed = 0",
+            (title, note, int(favorite), int(archived or removed), int(removed), exercise_id),
+        )
+        if changed.rowcount != 1:
+            raise StorageError("The personal exercise no longer exists.")
+
+    def edit_personal_exercise_details(
+        self, exercise_id: str, *, title: str, note: str, expected_title: str, expected_note: str,
+    ) -> None:
+        """Edit descriptive fields without rewriting an exercise revision or its collection flags."""
+        if len(title) > 120 or len(note) > 2048:
+            raise ValueError("Personal exercise metadata is too long.")
+        changed = self._conn.execute(
+            "UPDATE personal_exercises SET title = ?, note = ? "
+            "WHERE exercise_id = ? AND removed = 0 AND title = ? AND note = ?",
+            (title, note, exercise_id, expected_title, expected_note),
+        )
+        if changed.rowcount != 1:
+            raise StorageError("The exercise details changed or the exercise was removed.")
+
+    def personal_exercise(self, key: PuzzleKey) -> PersonalExerciseEntry | None:
+        identity = key.personal_revision
+        if identity is None:
+            return None
+        row = self._conn.execute(
+            "SELECT r.exercise_id, r.revision, r.candidate_id, r.checksum, r.payload, "
+            "e.title, e.note, e.favorite, e.archived, e.removed, r.created_utc "
+            "FROM personal_exercise_revisions r JOIN personal_exercises e USING(exercise_id) "
+            "WHERE r.exercise_id = ? AND r.revision = ?", identity,
+        ).fetchone()
+        try:
+            return self._read_personal_exercise(row) if row else None
+        except (ValueError, TypeError) as error:
+            raise StorageError(f"Invalid personal exercise: {error}") from error
+
+    def _read_personal_exercise(self, row: tuple) -> PersonalExerciseEntry:
+        identity, revision, candidate, checksum, payload, title, note, favorite, archived, removed, created = row
+        exercise = PersonalExercise.decode(payload)
+        if ((exercise.exercise_id, exercise.revision, exercise.candidate_id, exercise.content_sha256)
+                != (identity, revision, candidate, checksum)):
+            raise StorageError("Stored personal exercise revision differs from its index.")
+        return PersonalExerciseEntry(exercise, title, note, bool(favorite), bool(archived), bool(removed), created)
+
+    def personal_exercises(
+        self, *, include_archived: bool = False, include_history: bool = False,
+        goal: ExerciseGoal | None = None, theme: str | None = None,
+    ) -> tuple[PersonalExerciseEntry, ...]:
+        rows = self._conn.execute(
+            "SELECT r.exercise_id, r.revision, r.candidate_id, r.checksum, "
+            "CASE WHEN length(CAST(r.payload AS BLOB)) <= ? THEN r.payload END, "
+            "e.title, e.note, e.favorite, e.archived, e.removed, r.created_utc "
+            "FROM personal_exercise_revisions r JOIN personal_exercises e USING(exercise_id) "
+            "WHERE (? OR (e.archived = 0 AND e.removed = 0)) "
+            "AND (? OR r.revision = (SELECT MAX(revision) FROM personal_exercise_revisions "
+            "WHERE exercise_id = r.exercise_id)) ORDER BY r.created_utc DESC, r.exercise_id, r.revision",
+            (MAX_EXERCISE_BYTES, include_archived, include_history),
+        )
+        try:
+            entries = (self._read_personal_exercise(row) for row in rows)
+            return tuple(entry for entry in entries if (goal is None or entry.exercise.goal is goal)
+                         and (theme is None or theme in entry.exercise.themes))
+        except (TypeError, ValueError) as error:
+            raise StorageError(f"Invalid personal exercise: {error}") from error
+
     def _validate_training_candidate(self, candidate: TrainingCandidate) -> None:
         positions = self.load_game(candidate.source_game_id).to_game().played_positions()
         if candidate.ply >= len(positions) or to_fen(positions[candidate.ply]) != candidate.fen:
@@ -852,11 +1062,70 @@ class Database:
         except (ValueError, TypeError) as error:
             raise StorageError(f"Invalid training candidate: {error}") from error
 
+    def training_chains(self) -> tuple[TrainingChain, ...]:
+        return tuple(self._decode_chain(chain_id, payload) for chain_id, payload in self._conn.execute(
+            "SELECT chain_id, payload FROM training_chain_definitions ORDER BY chain_id"
+        ))
+
     @staticmethod
-    def _validate_training_checkpoint(checkpoint: TrainingCheckpoint) -> None:
-        if checkpoint.chain_id != DEMO_MATE_CHAIN.chain_id:
-            raise ValueError("Unknown saved training chain.")
-        DEMO_MATE_CHAIN.resume(demo_chain_catalog(load_demo_pack()), checkpoint)
+    def _decode_chain(chain_id: str, payload: str) -> TrainingChain:
+        chain = TrainingChain.decode(payload)
+        if chain.chain_id != chain_id or chain_id == DEMO_MATE_CHAIN.chain_id:
+            raise StorageError("Invalid training chain identity.")
+        return chain
+
+    def completed_training_chains(self) -> frozenset[str]:
+        return frozenset(row[0] for row in self._conn.execute(
+            "SELECT DISTINCT chain_id FROM training_chain_completions WHERE passed = 1"
+        ))
+
+    def save_training_chain(self, chain: TrainingChain, catalog: Mapping[PuzzleKey, TrainingTask]) -> None:
+        if chain.chain_id == DEMO_MATE_CHAIN.chain_id:
+            raise StorageError("The bundled chain cannot be replaced.")
+        payload = chain.encode()
+        self._decode_chain(chain.chain_id, payload)
+        session = chain.open(catalog, completed_chains=self.completed_training_chains())
+        signature = session.checkpoint().signature
+        changed = self._conn.execute(
+            "INSERT INTO training_chain_definitions VALUES (?, ?, ?) ON CONFLICT(chain_id) DO NOTHING",
+            (chain.chain_id, signature, payload),
+        )
+        if changed.rowcount != 1:
+            stored = self._conn.execute(
+                "SELECT signature, payload FROM training_chain_definitions WHERE chain_id = ?", (chain.chain_id,),
+            ).fetchone()
+            if stored != (signature, payload):
+                raise StorageError("This chain ID already has a different definition.")
+
+    def _validate_training_checkpoint(
+        self, checkpoint: TrainingCheckpoint, catalog: Mapping[PuzzleKey, TrainingTask] | None = None,
+    ) -> TrainingChain:
+        if checkpoint.chain_id == DEMO_MATE_CHAIN.chain_id:
+            DEMO_MATE_CHAIN.resume(demo_chain_catalog(load_demo_pack()), checkpoint)
+            return DEMO_MATE_CHAIN
+        row = self._conn.execute(
+            "SELECT signature, payload FROM training_chain_definitions WHERE chain_id = ?", (checkpoint.chain_id,),
+        ).fetchone()
+        if row is None or row[0] != checkpoint.signature:
+            raise ValueError("Unknown or changed training chain.")
+        chain = self._decode_chain(checkpoint.chain_id, row[1])
+        keys = tuple(item.key for item in checkpoint.attempts)
+        if checkpoint.active:
+            keys += (checkpoint.active.started.key,)
+        if keys != chain.tasks[:len(keys)]:
+            raise ValueError("Checkpoint tasks do not match the chain.")
+        if catalog is not None:
+            chain.resume(catalog, checkpoint, completed_chains=self.completed_training_chains())
+        else:
+            for key in chain.tasks:
+                if key.personal_revision is None:
+                    continue
+                entry = self.personal_exercise(key)
+                if entry is None:
+                    raise ValueError("The saved chain references a missing personal revision.")
+                if checkpoint.active is not None and checkpoint.active.started.key == key:
+                    checkpoint.active.restore(PuzzleSession(entry.exercise, clock=lambda: 0.0))
+        return chain
 
     @staticmethod
     def _chain_attempt_values(attempt: TrainingAttempt) -> tuple:
@@ -866,17 +1135,62 @@ class Database:
 
     def _verify_chain_attempt(self, attempt: TrainingAttempt) -> None:
         row = self._conn.execute(
-            "SELECT pack_id, puzzle_id, attempted_utc, solved, mistakes, hints_used, duration_ms "
+            "SELECT pack_id, puzzle_id, attempted_utc, solved, mistakes, hints_used, duration_ms, status, themes, rating "
             "FROM puzzle_attempts WHERE attempt_uid = ?", (attempt.attempt_id,),
         ).fetchone()
-        if row != self._chain_attempt_values(attempt):
+        if row is None and not attempt.counted and attempt.themes is None:
+            return  # Historical checkpoints did not persist ungraded attempts.
+        themes = json.dumps(attempt.themes, separators=(",", ":")) if attempt.themes is not None else None
+        if (row is None or row[:7] != self._chain_attempt_values(attempt)
+                or (row[7] is not None and row[7:] != (attempt.status.value, themes, attempt.rating))
+                or (row[7] is None and (not attempt.counted or attempt.themes is not None))):
             raise StorageError("Training attempt differs from its checkpoint.")
+
+    def record_training_attempt(self, attempt: TrainingAttempt) -> None:
+        if attempt.status is AttemptStatus.STARTED:
+            raise ValueError("A running attempt belongs in a checkpoint.")
+        themes = json.dumps(attempt.themes, separators=(",", ":")) if attempt.themes is not None else None
+        result = self._conn.execute(
+            "INSERT INTO puzzle_attempts(pack_id, puzzle_id, attempted_utc, solved, mistakes, hints_used, "
+            "duration_ms, attempt_uid, status, themes, rating) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+            "ON CONFLICT(attempt_uid) DO NOTHING",
+            (*self._chain_attempt_values(attempt), attempt.attempt_id, attempt.status, themes, attempt.rating),
+        )
+        if not result.rowcount:
+            self._verify_chain_attempt(attempt)
+
+    def training_attempts(self, pack_id: str | None = None) -> tuple[TrainingAttempt, ...]:
+        result = []
+        rows = self._conn.execute(
+            "SELECT id, pack_id, puzzle_id, attempted_utc, solved, mistakes, hints_used, duration_ms, "
+            "attempt_uid, status, themes, rating FROM puzzle_attempts WHERE (? IS NULL OR pack_id = ?) ORDER BY id",
+            (pack_id, pack_id),
+        )
+        try:
+            for row in rows:
+                attempt = TrainingAttempt.from_legacy(*row[:8])
+                uid, status, themes, rating = row[8:]
+                if status is not None:
+                    decoded_themes = json.loads(themes) if themes is not None else None
+                    if decoded_themes is not None and not isinstance(decoded_themes, list):
+                        raise ValueError("Invalid historical theme snapshot.")
+                    attempt = replace(attempt, attempt_id=uid, status=AttemptStatus(status),
+                                      themes=tuple(decoded_themes) if decoded_themes is not None else None, rating=rating)
+                    if attempt.status is AttemptStatus.STARTED or (attempt.status is AttemptStatus.SOLVED) != bool(row[4]):
+                        raise ValueError("Inconsistent persisted attempt status.")
+                result.append(attempt)
+        except (ValueError, OverflowError, TypeError) as error:
+            raise StorageError(f"Invalid training history: {error}") from error
+        return tuple(result)
 
     def save_training_checkpoint(
         self, checkpoint: TrainingCheckpoint, *, expected_revision: int, hint_stage: int,
+        catalog: Mapping[PuzzleKey, TrainingTask] | None = None,
     ) -> int:
         """Save the session and grade each completed attempt exactly once."""
-        self._validate_training_checkpoint(checkpoint)
+        if checkpoint.chain_id != DEMO_MATE_CHAIN.chain_id and catalog is None:
+            raise ValueError("A local task resolver is required for checkpoint writes.")
+        chain = self._validate_training_checkpoint(checkpoint, catalog)
         payload = checkpoint.encode()
         revision = expected_revision + 1
         self._conn.execute("BEGIN IMMEDIATE")
@@ -884,6 +1198,13 @@ class Database:
             previous = self.load_training_checkpoint(checkpoint.chain_id)
             if (previous[1] if previous else 0) != expected_revision:
                 raise StorageError("The training chain was changed by another window.")
+            if previous is not None:
+                old = previous[0]
+                if old.session_id == checkpoint.session_id:
+                    if checkpoint.attempts[:len(old.attempts)] != old.attempts:
+                        raise StorageError("Saved training attempts cannot be changed.")
+                elif len(old.attempts) < len(chain.tasks):
+                    raise StorageError("Complete or keep the existing training session before restarting.")
             self._conn.execute(
                 "INSERT INTO training_checkpoints(chain_id, revision, hint_stage, payload) VALUES (?, ?, ?, ?) "
                 "ON CONFLICT(chain_id) DO UPDATE SET revision = excluded.revision, "
@@ -891,15 +1212,17 @@ class Database:
                 (checkpoint.chain_id, revision, hint_stage, payload),
             )
             for attempt in checkpoint.attempts:
-                if attempt.counted:
-                    result = self._conn.execute(
-                        "INSERT INTO puzzle_attempts(pack_id, puzzle_id, attempted_utc, solved, mistakes, hints_used, "
-                        "duration_ms, attempt_uid) VALUES (?, ?, ?, ?, ?, ?, ?, ?) "
-                        "ON CONFLICT(attempt_uid) DO NOTHING",
-                        (*self._chain_attempt_values(attempt), attempt.attempt_id),
-                    )
-                    if not result.rowcount:
-                        self._verify_chain_attempt(attempt)
+                self.record_training_attempt(attempt)
+            if len(checkpoint.attempts) == len(chain.tasks):
+                passed = all(
+                    attempt.clean if chain.completion.value == "clean" else attempt.status is AttemptStatus.SOLVED
+                    for attempt in checkpoint.attempts
+                )
+                self._conn.execute(
+                    "INSERT INTO training_chain_completions VALUES (?, ?, ?, ?) ON CONFLICT(session_id) DO NOTHING",
+                    (checkpoint.session_id, checkpoint.chain_id, checkpoint.attempts[-1].recorded_at.isoformat(),
+                     int(passed)),
+                )
             self._conn.execute("COMMIT")
         except BaseException:
             self._conn.execute("ROLLBACK")
@@ -965,20 +1288,16 @@ class Database:
         """Project due reviews from the attempts of the selected pack."""
         if now.utcoffset() is None:
             raise ValueError("Review time must include a timezone.")
-        rows = self._conn.execute(
-            "SELECT id, pack_id, puzzle_id, attempted_utc, solved, mistakes, hints_used, duration_ms "
-            "FROM puzzle_attempts WHERE pack_id = ? ORDER BY id", (pack_id,),
+        progress = summarize_attempts(
+            attempt for attempt in self.training_attempts(pack_id) if attempt.recorded_at <= now
         )
-        try:
-            progress = summarize_attempts(TrainingAttempt.from_legacy(*row) for row in rows)
-        except (ValueError, OverflowError, TypeError) as error:
-            raise StorageError(f"Invalid training history for {pack_id}: {error}") from error
         return {key.puzzle_id for key, item in progress.items() if item.due_at <= now}
 
     def latest_puzzle_attempt(self, pack_id: str, puzzle_id: str) -> PuzzleAttempt | None:
         row = self._conn.execute(
             "SELECT solved, mistakes, hints_used, duration_ms FROM puzzle_attempts"
-            " WHERE pack_id = ? AND puzzle_id = ? ORDER BY id DESC LIMIT 1", (pack_id, puzzle_id),
+            " WHERE pack_id = ? AND puzzle_id = ? AND (status IS NULL OR status IN ('solved','revealed','unsolved'))"
+            " ORDER BY id DESC LIMIT 1", (pack_id, puzzle_id),
         ).fetchone()
         return PuzzleAttempt(bool(row[0]), row[1], row[2], row[3]) if row is not None else None
 

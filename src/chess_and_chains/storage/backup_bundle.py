@@ -19,6 +19,7 @@ from zlib import error as CompressionError
 
 from ..engines.registry import EngineRegistry
 from ..puzzles import DEMO_PACK_ID, PackError, PackLibrary
+from ..puzzles.training import PuzzleSource
 from .database import Database, StorageError
 from .exchange import write_atomic_export
 from .paths import DataLayout
@@ -56,8 +57,12 @@ def _read_settings(path: Path) -> Settings:
     return decode_settings(data.decode("utf-8"))
 
 
-def _pack_ids(layout: DataLayout, settings: Settings) -> tuple[str, ...]:
+def _pack_ids(database: Database, layout: DataLayout, settings: Settings) -> tuple[str, ...]:
     references = set(PackLibrary(layout.packs).ids())
+    references.update(
+        key.pack_id for chain in database.training_chains() for key in chain.tasks
+        if key.source is PuzzleSource.CATALOG and key.pack_id != DEMO_PACK_ID
+    )
     selected = settings.last_pack_id
     if selected not in (None, DEMO_PACK_ID):
         references.add(selected)
@@ -124,7 +129,7 @@ def _write_bundle(database: Database, layout: DataLayout, settings: Settings, de
             with path.open("rb") as handle:
                 checksums[name] = hashlib.file_digest(handle, "sha256").hexdigest()
         manifest = {"schema": BUNDLE_SCHEMA, "profile": "local", "sha256": checksums,
-                    "puzzle_packs": list(_pack_ids(layout, settings)), "engine_profiles": _engine_references(layout)}
+                    "puzzle_packs": list(_pack_ids(database, layout, settings)), "engine_profiles": _engine_references(layout)}
         _read_engine_references(manifest)
         manifest_data = json.dumps(manifest, sort_keys=True)
         if len(manifest_data) > LIMITS[MANIFEST]:

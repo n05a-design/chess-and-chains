@@ -18,6 +18,7 @@ from enum import Enum
 
 from ..chess import ChessGame, Color, GameState, GameStatus, IllegalMoveError, Move
 from .model import Puzzle
+from .personal import PersonalExercise, ProofMethod
 
 
 class Verdict(str, Enum):
@@ -25,6 +26,7 @@ class Verdict(str, Enum):
     SOLVED = "solved"
     WRONG = "wrong"          # legal but not the solution; position unchanged
     ILLEGAL = "illegal"
+    UNCHECKED = "unchecked"
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,12 +37,20 @@ class Feedback:
 
 
 class PuzzleSession:
-    def __init__(self, puzzle: Puzzle, *, clock=time.monotonic) -> None:
+    def __init__(self, puzzle: Puzzle | PersonalExercise, *, clock=time.monotonic) -> None:
         self.puzzle = puzzle
         self._clock = clock
         # Training replays a supplied line of legal moves.
-        self.game = ChessGame(puzzle.initial_state(), adjudicate_forced_capture_draws=False)
-        self.game.play(puzzle.setup_move)
+        if isinstance(puzzle, PersonalExercise):
+            self.game = puzzle.new_game()
+            self._history_length = len(puzzle.history)
+            self._lines = puzzle.lines
+        else:
+            self.game = ChessGame(puzzle.initial_state(), adjudicate_forced_capture_draws=False)
+            self.game.play(puzzle.setup_move)
+            self._history_length = 0
+            self._lines = (puzzle.solution,)
+        self._player_color = self.game.state.turn
         self._index = 0  # index into puzzle.solution of the next player move
         self.mistakes = 0
         self.hints_used = 0
@@ -51,7 +61,7 @@ class PuzzleSession:
 
     @property
     def player_color(self) -> Color:
-        return self.puzzle.player_color
+        return self._player_color
 
     @property
     def state(self) -> GameState:
@@ -63,13 +73,19 @@ class PuzzleSession:
 
     @property
     def last_move(self) -> Move | None:
-        return self.game.moves[-1] if self.game.moves else None
+        return self.exercise_moves[-1] if self.exercise_moves else None
+
+    @property
+    def exercise_moves(self) -> tuple[Move, ...]:
+        return tuple(self.game.moves[self._history_length:])
+
+    @property
+    def remaining_solution(self) -> tuple[Move, ...]:
+        return () if self.finished else self._lines[0][self._index:]
 
     @property
     def expected_move(self) -> Move | None:
-        if self.finished or self._index >= len(self.puzzle.solution):
-            return None
-        return self.puzzle.solution[self._index]
+        return next(iter(self.remaining_solution), None)
 
     def legal_moves(self) -> tuple[Move, ...]:
         if self.finished:
@@ -82,24 +98,27 @@ class PuzzleSession:
         if move not in self.legal_moves():
             return Feedback(Verdict.ILLEGAL)
         expected = self.expected_move
-        final = self._index == len(self.puzzle.solution) - 1
-        alternative = False
-        if move != expected:
-            if final and self._mates(move):
-                alternative = True
-            else:
-                self.mistakes += 1
-                return Feedback(Verdict.WRONG)
+        matches = tuple(line for line in self._lines if line[self._index] == move)
+        catalog_mate = not matches and isinstance(self.puzzle, Puzzle) and len(self.remaining_solution) == 1 and self._mates(move)
+        if not matches and not catalog_mate:
+            if (isinstance(self.puzzle, PersonalExercise) and self.puzzle.method is ProofMethod.ENGINE
+                    and all(entry[0] != move.to_uci() for entry in self.puzzle.comparisons)):
+                return Feedback(Verdict.UNCHECKED)
+            self.mistakes += 1
+            return Feedback(Verdict.WRONG)
+        if matches:
+            self._lines = matches
         self.game.play(move)
         self._index += 1
-        if self._index >= len(self.puzzle.solution):
+        if self._index >= len(self._lines[0]):
             self.solved = True
             self.duration_ms = int((self._clock() - self._started) * 1000)
-            return Feedback(Verdict.SOLVED, alternative=alternative)
-        reply = self.puzzle.solution[self._index]
+            return Feedback(Verdict.SOLVED, alternative=move != expected)
+        reply = self._lines[0][self._index]
         self.game.play(reply)
+        self._lines = tuple(line for line in self._lines if line[self._index] == reply)
         self._index += 1
-        return Feedback(Verdict.CORRECT, reply=reply)
+        return Feedback(Verdict.CORRECT, reply=reply, alternative=move != expected)
 
     def hint(self, *, destination: bool = False) -> int | None:
         """Return one endpoint of the expected move and count the hint."""
@@ -111,10 +130,10 @@ class PuzzleSession:
 
     def reveal(self) -> tuple[Move, ...]:
         """Play out the remaining solution; the puzzle counts as not solved."""
-        remaining = self.puzzle.solution[self._index:]
+        remaining = self.remaining_solution
         for move in remaining:
             self.game.play(move)
-        self._index = len(self.puzzle.solution)
+        self._index = len(self._lines[0])
         self.revealed = True
         self.duration_ms = int((self._clock() - self._started) * 1000)
         return remaining

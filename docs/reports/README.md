@@ -8,7 +8,10 @@ Neue Berichte bitte in der passenden Gruppe ergänzen. `scripts/verify_document_
 
 ## Übergreifend (W00–W12)
 
+- 2026-11-29 · [V Connected Learning – Final Integration Gate](2026-11-29_V-final-integration-gate.md)
 - 2026-11-28 · [Integrationsgate III / IV-B](2026-11-28_Integration-Gate-III-IV-B.md)
+- 2026-11-28 · [V Connected Learning – lokale Abnahme](2026-11-28_V-connected-learning-abnahme.md)
+- 2026-11-28 · [V Connected Learning – Arbeitsstand](2026-11-28_V-connected-learning-arbeitsstand.md)
 - 2026-11-28 · [IV-A Stockfish 19 und lokale Abnahme](2026-11-28_IV-A-stockfish-integration-compliance.md)
 
 - 2026-11-26 · [Logo-Integration der drei Inhaber-Master (W06)](2026-11-26_logo-integration.md)

@@ -814,6 +814,113 @@ class PuzzleUiTests(AppTestCase):
             self.assertEqual(following.db.puzzle_progress(following.pack.manifest.pack_id, first.puzzle_id).attempts, 1)
             following.close()
 
+    def test_connected_learning_opens_personal_revision_and_records_the_alternative(self):
+        from chess_and_chains.engines.analysis import AnalysisMode, AnalysisRequest, AnalysisService
+        from chess_and_chains.puzzles.personal import ExerciseGoal, PersonalExercise, ProofMethod
+        from chess_and_chains.puzzles.training import PuzzleKey
+        from tests.test_engine_analysis import FIXTURE
+
+        with tempfile.TemporaryDirectory() as folder:
+            layout = DataLayout(Path(folder))
+            app = self.make_app(data_layout=layout)
+            app._play_move(Move.from_uci("e2e4"))
+            game_id = app._save_game()
+            game = app.db.load_game(game_id)
+            fixture = EngineConfig(
+                (sys.executable, "-u", "-c", FIXTURE, str(Path(folder) / "uci.log"), "normal"),
+                "Protocol fixture", False, "fixture",
+            )
+            service = AnalysisService(fixture, engine_id="fixture")
+            job = service.start(AnalysisRequest("training-test", game.initial_fen, game.moves, AnalysisMode.GAME))
+            self.assertTrue(job.wait(5))
+            report = job.progress()
+            app.db.save_analysis_report(game_id, report)
+            candidate = app.db.save_analysis_training_candidate(report.job_id, 0)
+            first, alternative = Move.from_uci("d2d4"), Move.from_uci("g1f3")
+            exercise = app.db.save_personal_exercise(PersonalExercise(
+                candidate.candidate_id, game_id, report.job_id, game.initial_fen, (), Move.from_uci("e2e4"),
+                ExerciseGoal.BEST_MOVE, ProofMethod.ENGINE, ((first,), (alternative,)), ("fork",),
+                engine_ref="uci1:fixture", movetime_ms=100,
+                comparisons=(("d2d4", "cp", 100), ("g1f3", "cp", 95), ("e2e4", "cp", 20)),
+            ))
+            def exercise_details(_root, dialog):
+                frame, = dialog.winfo_children()
+                entry, = (widget for widget in frame.winfo_children() if isinstance(widget, ttk.Entry))
+                note, = (widget for widget in frame.winfo_children() if isinstance(widget, tk.Text))
+                entry.insert(0, "Own exercise")
+                note.insert("1.0", "Line one\nLine two")
+                save = next(widget for widget in frame.winfo_children()
+                            if isinstance(widget, ttk.Button) and widget.cget("text") == app.t("button.save"))
+                save.invoke()
+
+            def select_edit(_title, _labels, _confirm, **kwargs):
+                next(action for label, action, _ in kwargs["actions"] if label == app.t("learning.edit"))(0)
+                return None
+
+            with patch.object(app, "_choose_item", side_effect=select_edit), patch(
+                "chess_and_chains.ui.dialogs.modal_session.wait_modal", side_effect=exercise_details,
+            ):
+                app._open_personal_collection()
+            saved, = app.db.personal_exercises(include_history=True)
+            self.assertEqual((saved.title, saved.note), ("Own exercise", "Line one\nLine two"))
+            self.assertEqual(saved.exercise, exercise)
+            with patch.object(app, "_choose_item", return_value=0):
+                app._open_personal_collection()
+            self.assertEqual(app.puzzle.puzzle, exercise)
+            self.assertEqual(app.puzzle.exercise_moves, ())
+            app._pause_learning_chain()
+            with patch.object(app, "_choose_item", return_value=0):
+                app._choose_learning_chain()
+            self.assertEqual(app.puzzle.puzzle, exercise)
+            app._puzzle_move(alternative)
+            key = PuzzleKey.personal(exercise.exercise_id, exercise.revision)
+            self.assertTrue(app.db.puzzle_progress(key.pack_id, key.puzzle_id).solved)
+            self.assertEqual(app.db.training_attempts()[0].themes, ("fork",))
+            self.assertIsNone(app._analysis)
+            app.close()
+
+    def test_missing_pack_blocks_chain_without_losing_checkpoint_then_resumes(self):
+        from chess_and_chains.application.learning import TrainingCatalog
+        from chess_and_chains.puzzles.training import PuzzleKey, TrainingChain
+
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        layout = DataLayout(root / "data")
+        source = root / "source"
+        puzzle = load_demo_pack().puzzles[0]
+        write_pack(source, [puzzle], pack_id="study-case", version="1", source="Fixture", license_note="MPL-2.0")
+        app = self.make_app(data_layout=layout)
+        app._pack_library.install_catalog(source)
+        chain = TrainingChain("case-missing", "Fixture", "Practice", (PuzzleKey("study-case", puzzle.puzzle_id),))
+        tasks = TrainingCatalog(app.db, app._pack_library).resolve(chain.tasks)
+        app.db.save_training_chain(chain, tasks)
+        app._activate_learning_chain(chain)
+        app._puzzle_hint()
+        app._pause_learning_chain()
+        before = app.db.load_training_checkpoint(chain.chain_id)
+        installed = layout.packs / "study-case"
+        parked = root / "parked-pack"
+        installed.rename(parked)
+        with patch.object(app, "_choose_item", side_effect=[2, 0]):
+            app._open_connected_learning()
+        self.assertEqual(app.db.load_training_checkpoint(chain.chain_id), before)
+        self.assertTrue(app.interaction_text.get().startswith("Learning:"))
+        self.assertIsNone(app._chain)
+        parked.rename(installed)
+        app._activate_learning_chain(chain)
+        self.assertEqual(app.puzzle.hints_used, 1)
+
+    def test_period_view_displays_missing_rates_without_zero_percent(self):
+        from datetime import datetime, timezone
+
+        app = self.make_app()
+        with patch.object(app, "_choose_item") as choose:
+            app._show_learning_periods((), datetime(2026, 11, 29, tzinfo=timezone.utc), 30)
+        period_labels = choose.call_args.args[1]
+        self.assertEqual(len(period_labels), 2)
+        self.assertIn("2026-10-30", period_labels[0])
+        self.assertIn("2026-11-29", period_labels[1])
+        self.assertTrue(all("–" in line and "0%" not in line for line in period_labels))
+
     def test_rating_ranges_separate_2500_band_and_3000_plus(self):
         from chess_and_chains.puzzles import load_demo_pack
         from chess_and_chains.ui.app import PUZZLE_RATING_RANGES

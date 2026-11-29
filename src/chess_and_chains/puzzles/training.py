@@ -10,13 +10,15 @@ from datetime import datetime, timedelta, timezone
 from enum import StrEnum
 from hashlib import sha256
 import json
+import re
 from time import monotonic
 from uuid import UUID, uuid4
 
-from ..chess import Move, parse_fen, to_fen
+from ..chess import Color, GameState, Move, parse_fen, to_fen
 from .importer import MAX_SOLUTION_PLIES
 from .model import Puzzle, ValidationStatus
 from .pack import DEMO_PACK_ID, PuzzlePack
+from .personal import PersonalExercise
 from .session import PuzzleSession, Verdict
 
 
@@ -26,16 +28,48 @@ def _utc(value: datetime) -> datetime:
     return value.astimezone(timezone.utc)
 
 
+class PuzzleSource(StrEnum):
+    CATALOG = "catalog"
+    PERSONAL = "personal"
+
+
+# Installed pack IDs cannot contain a colon. Existing attempt and checkpoint
+# storage can therefore distinguish personal revisions without rewriting pack IDs.
+_PERSONAL_NAMESPACE = "personal:local"
+_PERSONAL_ID = re.compile(r"[0-9a-f]{64}@[1-9][0-9]{0,8}")
+
+
 @dataclass(frozen=True, slots=True, order=True)
 class PuzzleKey:
-    """Identify an installed puzzle across packs sharing the same puzzle IDs."""
+    """Identify one trainable task, including the revision of a personal exercise."""
 
     pack_id: str
     puzzle_id: str
 
     def __post_init__(self) -> None:
-        if not self.pack_id or not self.puzzle_id:
-            raise ValueError("A puzzle key requires both pack and puzzle IDs.")
+        if not isinstance(self.pack_id, str) or not isinstance(self.puzzle_id, str) or not (
+            self.pack_id and self.puzzle_id
+        ):
+            raise ValueError("A puzzle key requires both namespace and puzzle IDs.")
+        if self.source is PuzzleSource.PERSONAL and not _PERSONAL_ID.fullmatch(self.puzzle_id):
+            raise ValueError("Invalid personal puzzle identity.")
+
+    @property
+    def source(self) -> PuzzleSource:
+        return PuzzleSource.PERSONAL if self.pack_id == _PERSONAL_NAMESPACE else PuzzleSource.CATALOG
+
+    @classmethod
+    def personal(cls, exercise_id: str, revision: int) -> PuzzleKey:
+        if type(revision) is not int:
+            raise ValueError("A personal puzzle requires an integer revision.")
+        return cls(_PERSONAL_NAMESPACE, f"{exercise_id}@{revision}")
+
+    @property
+    def personal_revision(self) -> tuple[str, int] | None:
+        if self.source is PuzzleSource.CATALOG:
+            return None
+        exercise_id, revision = self.puzzle_id.split("@", 1)
+        return exercise_id, int(revision)
 
 
 class AttemptStatus(StrEnum):
@@ -57,12 +91,20 @@ class TrainingAttempt:
     mistakes: int = 0
     hints_used: int = 0
     duration_ms: int | None = None
+    themes: tuple[str, ...] | None = None
+    rating: int | None = None
 
     def __post_init__(self) -> None:
         if not self.attempt_id or min(self.mistakes, self.hints_used) < 0:
             raise ValueError("Invalid attempt identity or counters.")
         if self.duration_ms is not None and self.duration_ms < 0:
             raise ValueError("Attempt duration must be non-negative.")
+        if self.themes is not None and (
+            len(self.themes) > 128 or any(not isinstance(theme, str) or not 1 <= len(theme) <= 128 for theme in self.themes)
+        ):
+            raise ValueError("Invalid historical themes.")
+        if self.rating is not None and (type(self.rating) is not int or self.rating < 0):
+            raise ValueError("Invalid historical rating.")
         object.__setattr__(self, "recorded_at", _utc(self.recorded_at))
 
     @property
@@ -94,6 +136,9 @@ class ReviewSchedule:
 
     clean_intervals: tuple[int, ...] = (1, 3, 7, 14, 30)
     retry_delay: timedelta = timedelta(minutes=15)
+
+    POLICY_ID = "clean-streak"
+    POLICY_VERSION = 1
 
     def __post_init__(self) -> None:
         intervals = self.clean_intervals
@@ -171,11 +216,16 @@ def summarize_attempts(
 @dataclass(frozen=True, slots=True)
 class TrainingTask:
     key: PuzzleKey
-    puzzle: Puzzle
+    puzzle: Puzzle | PersonalExercise
 
     def __post_init__(self) -> None:
-        if self.key.puzzle_id != self.puzzle.puzzle_id or self.puzzle.validation is not ValidationStatus.VALID:
-            raise ValueError("Training tasks require a matching, validated catalog puzzle.")
+        if self.key.puzzle_id != self.puzzle.puzzle_id:
+            raise ValueError("Training task ID does not match the puzzle.")
+        if isinstance(self.puzzle, PersonalExercise):
+            if self.key != PuzzleKey.personal(self.puzzle.exercise_id, self.puzzle.revision):
+                raise ValueError("Training task does not match the personal revision.")
+        elif self.key.source is not PuzzleSource.CATALOG or self.puzzle.validation is not ValidationStatus.VALID:
+            raise ValueError("Training tasks require a validated catalog puzzle.")
 
 
 class QueueMode(StrEnum):
@@ -207,10 +257,11 @@ class TrainingSelection:
         puzzle = task.puzzle
         if self.theme is not None and self.theme not in puzzle.themes:
             return False
-        if self.minimum_rating is not None and puzzle.rating < self.minimum_rating:
-            return False
-        if self.maximum_rating is not None and puzzle.rating > self.maximum_rating:
-            return False
+        if puzzle.rating is not None:
+            if self.minimum_rating is not None and puzzle.rating < self.minimum_rating:
+                return False
+            if self.maximum_rating is not None and puzzle.rating > self.maximum_rating:
+                return False
         if progress is None:
             return self.mode in {QueueMode.NEW, QueueMode.MIXED}
         if self.mode is QueueMode.NEW:
@@ -240,6 +291,7 @@ def build_training_queue(
         key=lambda task: (
             task.key not in progress,
             progress[task.key].due_at if task.key in progress else as_of,
+            task.puzzle.rating is None,
             task.puzzle.rating,
             task.key,
         ),
@@ -269,13 +321,29 @@ class ActivePuzzleCheckpoint:
             (self.started.mistakes, self.started.hints_used, self.started.duration_ms is not None)
         ):
             raise ValueError("The active puzzle needs an ungraded starting attempt.")
-        if not 1 <= len(self.moves) <= MAX_SOLUTION_PLIES:
+        if not int(self.started.key.source is PuzzleSource.CATALOG) <= len(self.moves) <= MAX_SOLUTION_PLIES:
             raise ValueError("Invalid saved puzzle moves.")
         if self.status not in {AttemptStatus.STARTED, AttemptStatus.SOLVED, AttemptStatus.REVEALED}:
             raise ValueError("Invalid active puzzle status.")
         _checkpoint_integer(self.mistakes)
         _checkpoint_integer(self.hints_used)
         _checkpoint_integer(self.elapsed_ms)
+
+    def restore(self, puzzle: PuzzleSession) -> None:
+        if self.status is AttemptStatus.REVEALED:
+            puzzle.reveal()
+        else:
+            setup_plies = int(self.started.key.source is PuzzleSource.CATALOG)
+            for move in self.moves[setup_plies::2]:
+                if puzzle.finished or puzzle.submit(move).verdict not in {Verdict.CORRECT, Verdict.SOLVED}:
+                    raise ValueError("Illegal move in the saved puzzle.")
+        if (puzzle.exercise_moves != self.moves
+                or puzzle.solved != (self.status is AttemptStatus.SOLVED)):
+            raise ValueError("The saved moves do not match the puzzle state.")
+        puzzle.mistakes = self.mistakes
+        puzzle.hints_used = self.hints_used
+        if puzzle.finished:
+            puzzle.duration_ms = self.elapsed_ms
 
 
 @dataclass(frozen=True, slots=True)
@@ -388,6 +456,7 @@ def _attempt_record(attempt: TrainingAttempt) -> dict[str, object]:
         "mistakes": attempt.mistakes,
         "hints_used": attempt.hints_used,
         "duration_ms": attempt.duration_ms,
+        **({"themes": attempt.themes, "rating": attempt.rating} if attempt.themes is not None else {}),
     }
 
 
@@ -400,7 +469,18 @@ def _read_attempt(record: dict[str, object]) -> TrainingAttempt:
         AttemptStatus(record["status"]),
         _checkpoint_integer(record["mistakes"]), _checkpoint_integer(record["hints_used"]),
         _checkpoint_integer(duration) if duration is not None else None,
+        tuple(_checkpoint_text(theme) for theme in record["themes"]) if "themes" in record else None,
+        _checkpoint_integer(record["rating"]) if record.get("rating") is not None else None,
     )
+
+
+class ChainKind(StrEnum):
+    CURATED = "curated"
+    PERSONAL = "personal"
+    REVIEW = "review"
+    WEAKNESS = "weakness"
+    MIXED = "mixed"
+    THEMATIC = "thematic"
 
 
 @dataclass(frozen=True, slots=True)
@@ -412,12 +492,56 @@ class TrainingChain:
     themes: tuple[str, ...] = ()
     prerequisites: tuple[str, ...] = ()
     completion: ChainCompletion = ChainCompletion.SOLVED
+    kind: ChainKind = ChainKind.CURATED
+    revision: int = 1
+    selected_at: datetime | None = None
+    seed: int | None = None
+    reasons: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         if not all((self.chain_id, self.name_key, self.goal_key, self.tasks)):
             raise ValueError("A training chain requires an ID, text keys and an ordered task list.")
         if len(set(self.tasks)) != len(self.tasks) or self.chain_id in self.prerequisites:
             raise ValueError("A chain cannot repeat tasks or require itself.")
+        if (not 1 <= len(self.chain_id) <= 128 or len(self.tasks) > 100 or len(self.name_key) > 128
+                or len(self.goal_key) > 256 or type(self.revision) is not int or self.revision < 1
+                or (self.reasons and len(self.reasons) != len(self.tasks))
+                or len(set(self.prerequisites)) != len(self.prerequisites)):
+            raise ValueError("Invalid chain definition.")
+        if self.selected_at is not None:
+            object.__setattr__(self, "selected_at", _utc(self.selected_at))
+
+    def encode(self) -> str:
+        return json.dumps({
+            "version": 1, "id": self.chain_id, "name": self.name_key, "goal": self.goal_key,
+            "tasks": [[key.pack_id, key.puzzle_id] for key in self.tasks],
+            "themes": self.themes, "prerequisites": self.prerequisites,
+            "completion": self.completion, "kind": self.kind, "revision": self.revision,
+            "selected_at": self.selected_at.isoformat() if self.selected_at else None,
+            "seed": self.seed, "reasons": self.reasons,
+        }, ensure_ascii=True, separators=(",", ":"))
+
+    @classmethod
+    def decode(cls, payload: str) -> TrainingChain:
+        if not isinstance(payload, str) or len(payload.encode()) > MAX_TRAINING_CHECKPOINT_BYTES:
+            raise ValueError("Invalid chain definition size.")
+        try:
+            raw = json.loads(payload)
+            if type(raw["version"]) is not int or raw["version"] != 1:
+                raise ValueError("Unsupported chain definition version.")
+            return cls(
+                _checkpoint_text(raw["id"]), _checkpoint_text(raw["name"]), _checkpoint_text(raw["goal"]),
+                tuple(PuzzleKey(*pair) for pair in raw["tasks"]),
+                tuple(_checkpoint_text(theme) for theme in raw["themes"]),
+                tuple(_checkpoint_text(key) for key in raw["prerequisites"]),
+                ChainCompletion(raw["completion"]), ChainKind(raw["kind"]),
+                _checkpoint_integer(raw["revision"]),
+                datetime.fromisoformat(raw["selected_at"]) if raw["selected_at"] is not None else None,
+                _checkpoint_integer(raw["seed"]) if raw["seed"] is not None else None,
+                tuple(_checkpoint_text(reason) for reason in raw["reasons"]),
+            )
+        except (KeyError, TypeError, RecursionError) as error:
+            raise ValueError("Invalid chain definition.") from error
 
     def open(
         self, catalog: Mapping[PuzzleKey, TrainingTask], *, completed_chains: Iterable[str] = (),
@@ -444,11 +568,32 @@ class TrainingChain:
 
     def _signature(self, tasks: tuple[TrainingTask, ...]) -> str:
         puzzle_lines = [
+            (task.key.pack_id, task.key.puzzle_id, task.puzzle.content_sha256)
+            if isinstance(task.puzzle, PersonalExercise) else
             (task.key.pack_id, task.key.puzzle_id, to_fen(task.puzzle.initial_state()), task.puzzle.setup_move.to_uci(),
              [move.to_uci() for move in task.puzzle.solution])
             for task in tasks
         ]
-        return sha256(json.dumps((self.chain_id, self.completion, self.prerequisites, puzzle_lines)).encode()).hexdigest()
+        signature = (self.chain_id, self.completion, self.prerequisites, puzzle_lines)
+        if self.chain_id != DEMO_MATE_CHAIN.chain_id:
+            signature = (*signature, self.revision)
+        return sha256(json.dumps(signature).encode()).hexdigest()
+
+
+@dataclass(frozen=True, slots=True)
+class TrainingSessionView:
+    session_id: str
+    task: PuzzleKey | None
+    position: GameState | None
+    color: Color | None
+    legal_moves: tuple[Move, ...]
+    index: int
+    total: int
+    hints: int
+    mistakes: int
+    elapsed_ms: int
+    exhausted: bool
+    passed: bool
 
 
 class TrainingSession:
@@ -479,6 +624,19 @@ class TrainingSession:
     def current(self) -> PuzzleSession | None:
         return self._current
 
+    def view(self) -> TrainingSessionView:
+        current = self._current
+        elapsed = current.duration_ms if current is not None else None
+        if elapsed is None and self._elapsed is not None:
+            elapsed = int(self._elapsed() * 1000)
+        return TrainingSessionView(
+            self._session_id, self._started_attempt.key if self._started_attempt else None,
+            current.state if current is not None else None, current.player_color if current is not None else None,
+            current.legal_moves() if current is not None else (), len(self._attempts), len(self.tasks),
+            current.hints_used if current is not None else 0, current.mistakes if current is not None else 0,
+            elapsed or 0, self.exhausted, self.passed,
+        )
+
     def checkpoint(self) -> TrainingCheckpoint:
         if self._chain_id is None or self._signature is None:
             raise ValueError("Only curated chains can be checkpointed.")
@@ -492,7 +650,7 @@ class TrainingSession:
                 status = AttemptStatus.REVEALED
             time_ms = current.duration_ms if current.duration_ms is not None else int(elapsed() * 1000)
             active = ActivePuzzleCheckpoint(
-                started, tuple(current.game.moves), status, current.mistakes, current.hints_used, time_ms,
+                started, current.exercise_moves, status, current.mistakes, current.hints_used, time_ms,
             )
         return TrainingCheckpoint(self._chain_id, self._session_id, self._signature, self.attempts, active)
 
@@ -523,18 +681,7 @@ class TrainingSession:
 
         puzzle = PuzzleSession(task.puzzle, clock=elapsed)
         if checkpoint is not None:
-            if checkpoint.status is AttemptStatus.REVEALED:
-                puzzle.reveal()
-            else:
-                for move in checkpoint.moves[1::2]:
-                    if puzzle.finished or puzzle.submit(move).verdict not in {Verdict.CORRECT, Verdict.SOLVED}:
-                        raise ValueError("Illegal move in the saved puzzle.")
-            if tuple(puzzle.game.moves) != checkpoint.moves or puzzle.solved != (checkpoint.status is AttemptStatus.SOLVED):
-                raise ValueError("The saved moves do not match the puzzle state.")
-            puzzle.mistakes = checkpoint.mistakes
-            puzzle.hints_used = checkpoint.hints_used
-            if puzzle.finished:
-                puzzle.duration_ms = checkpoint.elapsed_ms
+            checkpoint.restore(puzzle)
         origin = self._clock()
         self._elapsed = elapsed
         self._current = puzzle
@@ -578,8 +725,12 @@ class TrainingSession:
             raise ValueError("An unfinished puzzle requires a disposition.")
         if _utc(at) < started.recorded_at:
             raise ValueError("An attempt cannot finish before it started.")
+        duration = current.duration_ms
+        if duration is None and self._elapsed is not None:
+            duration = int(self._elapsed() * 1000)
         attempt = TrainingAttempt(
-            started.attempt_id, started.key, at, status, current.mistakes, current.hints_used, current.duration_ms,
+            started.attempt_id, started.key, at,
+            status, current.mistakes, current.hints_used, duration, current.puzzle.themes, current.puzzle.rating,
         )
         self._attempts.append(attempt)
         self._current = None

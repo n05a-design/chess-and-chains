@@ -78,3 +78,10 @@ Engine-Bundles und -Downloads gesperrt; ADR-001 bleibt offen.
 Königs- und Bauernzüge, Schachabdeckung, Umwandlung in alle Figuren, EP-Entzug der Deckung, beidseitige Rochaden, unzulässige Rochade durch Angriff, Zugwiederholung und 50/75-Züge-Regel, Patt, unzureichendes Material, FEN-Castling/EP, PGN-Roundtrip, Engine-Hänger, Engine-Absturz, Zug während Berechnung, Undo, Katalog-Integrität, native Skalierung.
 
 Die typisierten Befehle und Ansichten für eine spätere Oberfläche stehen im [Bento-Integrationsvertrag](BENTO_INTEGRATION_READINESS.md).
+
+
+Connected Learning ergänzt die Tk-freie Anwendungsschicht
+`chess_and_chains.application`. Katalogauflösung, adaptive Auswahl und
+Statistik verwenden die vorhandenen Puzzle-, Trainings- und
+SQLite-Verträge. Die Tk-App bindet diese Dienste über vorhandene
+Menüs und Dialoge ein. [Lernsystemvertrag](CONNECTED_LEARNING_CONTRACT.md)

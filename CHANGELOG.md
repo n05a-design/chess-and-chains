@@ -1,5 +1,12 @@
 # Changelog
 
+## Unveröffentlicht – Connected Learning
+
+- Persönliche Übungen aus Analysepositionen mit mehreren Lösungen offline spielen.
+- Gemischte, persönliche und kuratierte Ketten speichern, fortsetzen und anhand von Fälligkeit und Themen priorisieren.
+- Lokale Erstversuche, Wiederholungen, Themen und Verlauf auswerten.
+- SQLite v9 bis v11 ergänzt Übungen, Kettendefinitionen und historische Versuchsdaten. Profilsicherungen enthalten diese Daten.
+
 ## Unveröffentlicht – Engine- und Analyseintegration (2026-11-28)
 
 - Persistente UCI-Registry mit lokaler Freigabe, Binär- und Ressourcenprüfung vor dem Start sowie historischer Konfigurationsreferenz.
