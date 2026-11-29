@@ -2279,14 +2279,13 @@ class NativeBoardAnnotationsTests(AppTestCase):
         study, added = app.db.studies.import_games(study, games)
 
         dialog = StudyDialog(app)
-        dialog.window.geometry("720x720")
         dialog.board.configure(width=400, height=400)
-        dialog.window.update()
+        self.root.update_idletasks()
         dialog.study_picker.current(0)
         dialog._open_study()
         child = dialog.game.mainline()[0]
         dialog._select(child.node_id)
-        dialog.window.update()
+        self.root.update_idletasks()
         dialog.board.redraw()
         self.assertEqual(dialog.board._arrows, (ArrowMark(MarkColor.GREEN, "e2", "e4"),))
         self.assertEqual(dialog.board._squares, (SquareMark(MarkColor.RED, "d4"),))
