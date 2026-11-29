@@ -374,3 +374,23 @@ Archivvertrag von lokalen Schnappschüssen. Persönliche Übungen mit
 lokaler Quelle nutzen Payload-Schema 2 und die bestehende
 `personal:local`-Aufgabenidentität. Historische Payloads bleiben lesbar.
 [Positionsvertrag](STUDY_POSITION_CONTRACT.md)
+
+### V13 · Studienbibliothek und Knotenanalysen
+
+`studies`, `study_games`, `study_nodes` und `study_analyses` speichern
+Mehrpartien-Studien mit stabilen IDs, geordneten Variantenbäumen,
+Annotationen, CAS-Revisionen und pfadgebundenen Engine-Analysen.
+Die bestehende Archivtabelle `games` bleibt für lineare Partien unverändert.
+
+### V14 · Persönliches Eröffnungsrepertoire und Migrationsschutz
+
+`repertoires` und `repertoire_edges` speichern gerichtete
+Positions-/Zuggraphen auf Basis von `opening_position_key` mit
+CAS-Revisionsschutz und legalitätsgeprüften Kanten.
+
+Vor jeder Schema-Migration legt `Database.open` automatisch eine
+konsistente Vormigrationssicherung (`*.pre-migration-*.bak`) an. Ein
+Downgrade auf ältere App-Versionen mit niedrigerer `SCHEMA_VERSION`
+wird kontrolliert abgelehnt (`StorageError`), um Datenverlust oder
+inkonsistente Schemas auszuschließen. Restore validiert Entwürfe,
+Studienbäume, Repertoiregraphen und persönliche Übungen vor der Übernahme.

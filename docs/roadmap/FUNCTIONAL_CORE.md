@@ -30,11 +30,11 @@
 | F19 | Persönliche Aufgaben aus Analyse-Trainingskandidaten mit Regelbeweis, begrenztem Engine-Vergleich und versionierten Alternativen. | Lokal offline erprobt. Aufgaben, Revisionsstand und Herkunft überstehen Ursprungslöschung und Restore. |
 | F20 | Unabhängige Ketten-Checkpoints, gemischte Sitzungen, adaptive Auswahl und versionierte Wiederholungspolitik. | Lokale gemischte Sitzung mit persönlicher Aufgabe und vorhandenem Lichess-Index geprüft. |
 | F21 | Gemeinsame Versuchshistorie, Themenstatistik, Schwächenprofil, tägliche Zeitreihe und typisierte Sitzungsansicht. | Auswertung und Restore lokal geprüft. 7/30/90-Tage-Vergleich ergänzt. F21.2 bleibt für vergleichbare Rating- und Quellkohorten offen. F21.3 bleibt für Kettenabschlüsse pro Zeitraum und Filter nach Quelle oder Rating offen. Plattformmatrix siehe [Final Integration Gate](../reports/2026-11-29_V-final-integration-gate.md). |
-| F22 | Vorhandener FEN-Dialog für Prüfung, Laden und Export. | Vollständiger Positionseditor ausstehend. |
-| F23 | PGN-Hauptvariante, Metadaten, Uhrannotationen und Wiedergabe. | Studienverwaltung und Erhalt weiterer Varianten/Kommentare ausstehend. |
-| F24 | Eröffnungs-Tags und Endspiel-Themen aus dem lokalen Pack. | Eigenständige Eröffnungs-/Endspiel-Funktionen ausstehend. |
-| F25 | Tk-freie Verträge für Spiel, Registry, Analyse, Katalog und Training. | Stabile Anwendungsbefehle und gemeinsame ViewModels für Bento ausstehend. |
-| F26 | Erneute vollständige lokale Regression und Offline-Durchlauf auf dem Integrationsbranch. | Windows-/Linux-Branch-CI sowie Release- und Auslieferungsabnahme ausstehend. |
+| F22 | Visueller Positionseditor (`PositionDraft`, `PositionEditorDialog`), vollständige FEN-Prüfung und sichere Übergabe an Spiel, Analyse, Studie, Endspielwerkstatt und persönliche Übungen. | Lokal auf Apple Silicon (inkl. Stockfish 19 und nativem Tk-Dialog) geprüft. Plattformmatrix auf Windows/Linux steht über PR-CI aus. |
+| F23 | Mehrpartien-PGN-Studien mit verschachtelten Varianten, Kommentaren, NAGs, Uhrannotationen, SQLite-V13-Bibliothek, CAS-Revision, Knotenanalyse und PV-Übernahme. | Semantischer Roundtrip, Cache-Pfadidentität und Restore lokal mit Stockfish 19 und nativer UI geprüft. Grafische `%cal`/`%csl`-Brettbearbeitung bleibt als spätere Erweiterung offen. |
+| F24 | Lokaler Opening Explorer (`F24.1`), gerichtetes persönliches Eröffnungsrepertoire (`F24.2`, SQLite V14), Endgame Lab mit getrennten Evidenzstufen (`F24.3`) und gemischte Connected-Learning-Ketten (`F24.4`). | Lokal offline mit Stockfish 19, `lichess-core-20k` und nativer UI geprüft. Keine externen Opening-/Tablebase-Downloads; F21-Restpunkte bleiben separat offen. |
+| F25 | Tk-freie Verträge für Spiel, Registry, Analyse, Katalog, Training sowie Study/Opening/Endgame (`application/study_tools.py`). | `BENTO_INTEGRATION_READINESS.md` mit Bento-0.4.0-Zuordnung aktualisiert; eigentliche Bento-Migration bleibt Auftrag VIII. |
+| F26 | Vollständige lokale Regression (529 Tests) und 12 Offline-E2E-Szenarien (`E2E-VI01`–`E2E-VI12`). | Branch-Push und PR-CI-Matrix auf Windows/Linux/macOS sowie Lizenz-/Release-Gates stehen aus. |
 
 [Integrationsnachweis III / IV-B](../reports/2026-11-28_Integration-Gate-III-IV-B.md) ·
 [Auftrag III](../reports/2026-11-28_phase-a-completion-phase-b-engine-analysis.md) ·

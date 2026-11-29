@@ -47,8 +47,16 @@ Ausgeführt unter `sandbox-exec -p '(version 1) (allow default) (deny network*)'
 | `scripts/build_brand_assets.py --check` | PASS | 41 / 41 Markenausgaben |
 | `verify_starter.py`, `verify_document_links.py`, `check_policy.py`, `compileall` | PASS | alle Struktur-, Link- und Policy-Prüfungen grün |
 
-## 5. Offene Gates & nächste Schritte
+## 5. Klassifizierte Restanforderungen & offene Gates
 
-- **Plattform-CI:** Remote-CI auf Windows/Linux/macOS (Python 3.11 / 3.14) steht bis zum explizit freigegebenen Branch-Push aus (`REMOTE_CI_TESTED` noch offen).
-- **Externe Owner-Entscheidungen:** Lizenz-/Distributionsgate (Stockfish GPLv3 / Lichess-Pack), plattformübergreifende Signierung und spätere Glide-Bento-Migration (Auftrag VIII) bleiben unverändert offen.
-- **Nächster Schritt:** Owner-Review des lokalen Branches `codex/study-position-tools` und Freigabe für Push / PR.
+- **A. Technische Merge-Blocker:** keine festgestellt (`merge-base` ist aktueller `origin/main` `bc8879348ed6d7d65b6b33a2c582f075cea59681`).
+- **B. Fachliche Restanforderungen:**
+  - Aus Auftrag V erhalten: direkte Bearbeitung von Titel/Notiz in weiteren Dialogpfaden, ausführlichere Zeitraum-/Kohortenvergleiche (`F21.2`/`F21.3`).
+  - Aus Auftrag VI: grafische Brettbearbeitung für `%cal`/`%csl`-Markierungen (Text-Roundtrip und Anzeige sind umgesetzt).
+- **C. Spätere Komfort- und Produktverbesserungen:** erweiterte Suche über Partietags innerhalb großer Studien, manuelle Hoch-DPI-/Screenreader-Sonderfallproben, Übergabe in Auftrag VII (*Application Integration & Functional Completion*).
+- **D. Externe Plattform-, Compliance- und Release-Gates:** Remote-CI auf Windows/Linux/macOS (Python 3.11 / 3.14), Lizenz-/Distributionsgate (Stockfish GPLv3 / Lichess-Pack), Plattformsignierung und spätere Glide-Bento-0.4.0-Migration (Auftrag VIII; verifiziert: Glide `main` `e8eee591`, PR #201 `a5662506`).
+
+## 6. Nächste Schritte
+
+- Push von `codex/study-position-tools` und Pull Request gegen `main` (freigegeben, kein automatischer Merge).
+- Auswertung der Push-CI und PR-CI inklusive Windows-Tk-Laufzeiten (Python 3.11 und 3.14 gegen das 270-s-Limit).
