@@ -339,7 +339,8 @@ class BotVerticalSliceTests(AppTestCase):
     def test_resign_ends_game(self):
         app = self.make_app()
         app._play_move(Move.from_uci("e2e4"))
-        app._resign()
+        with patch("chess_and_chains.ui.app.messagebox.askyesno", return_value=True):
+            app._resign()
         self.assertIs(app.game.outcome().status, GameStatus.RESIGNED)
         self.assertIn("wins by resignation", app.panel_text.get())
 
@@ -347,7 +348,8 @@ class BotVerticalSliceTests(AppTestCase):
         app = self.make_app()
         app.controller.new_game(GameSetup(initial_fen="4k3/8/8/8/8/8/4P3/4K3 b - - 0 1"))
         app._play_move(Move.from_uci("e8d7"))
-        app.resign_button.invoke()
+        with patch("chess_and_chains.ui.app.messagebox.askyesno", return_value=True):
+            app.resign_button.invoke()
         self.assertIn("Draw after resignation", app.panel_text.get())
         self.assertTrue(app._current_pgn().endswith("1/2-1/2"))
 
@@ -2271,6 +2273,42 @@ class NativeUnifiedLibraryTests(AppTestCase):
         dialog.window.destroy()
 
 
+    def test_study_game_search_keeps_scope_and_blocks_stale_native_selection(self):
+        from chess_and_chains.chess.study_pgn import parse_study_pgn
+        from chess_and_chains.ui.study_game_search import StudyGameSearchDialog
+
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        app = self.make_app(data_layout=DataLayout(Path(directory.name) / "data"))
+        first, first_games = app.db.studies.create_from_import(
+            "Study one", parse_study_pgn('[White "Änne"]\n\n1. e4 *').games,
+        )
+        _, second_games = app.db.studies.create_from_import(
+            "Study two", parse_study_pgn('[White "Änne"]\n\n1. d4 *').games,
+        )
+        dialog = StudyGameSearchDialog(app, self.root, first.study_id)
+        dialog.fields["tag_key"].set("white")
+        dialog.fields["tag_value"].set("änne")
+        dialog.search()
+        self.assertEqual(dialog.tree.get_children(), first_games)
+        dialog.current.set(False)
+        dialog.search()
+        self.assertEqual(set(dialog.tree.get_children()), {*first_games, *second_games})
+        dialog.tree.selection_set(first_games[0])
+        app.db.studies.update(first, description="changed")
+        with patch.object(app, "_open_studies") as opened:
+            dialog._open()
+            opened.assert_not_called()
+            self.assertIn("Refresh", dialog.status.cget("text"))
+            dialog.search()
+            dialog.tree.selection_set(first_games[0])
+            dialog._open()
+            self.assertEqual(opened.call_args.kwargs["game_id"], first_games[0])
+            self.assertEqual(opened.call_args.kwargs["study_id"], first.study_id)
+        self.assertEqual(dialog.fields["tag_value"].get(), "änne")
+        dialog.window.destroy()
+
+
 class NativeEndgameLabTests(AppTestCase):
     def test_endgame_lab_filters_material_and_creates_exercise(self):
         from chess_and_chains.puzzles.training import PuzzleKey
@@ -2478,6 +2516,27 @@ class ProductIntegrityUiTests(AppTestCase):
             app._redo()
         self.assertEqual([call.args[0] for call in dispatch.call_args_list], [CommandId.PLAY_UNDO, CommandId.PLAY_REDO])
         self.assertEqual([move.to_uci() for move in game.moves], ["e2e4", "e7e5"])
+
+    def test_navigation_command_updates_native_panel_and_back(self):
+        from chess_and_chains.application.commands import CommandContext, CommandId, CommandStatus
+        from chess_and_chains.application.navigation import AppRoute, WorkspaceArea
+
+        app = self.make_app()
+        app._play_move(Move.from_uci("e2e4"))
+        game = app.game
+        dispatch = app.command_bus.dispatch
+        opened = dispatch(CommandId.NAVIGATE_OPEN, CommandContext(), {"route": AppRoute(WorkspaceArea.PUZZLE)})
+        self.assertEqual(opened.status, CommandStatus.OK)
+        self.assertEqual(app.active_panel, "puzzles")
+        self.assertEqual(app.navigation.current.area, WorkspaceArea.PUZZLE)
+        returned = dispatch(CommandId.NAVIGATE_BACK, CommandContext())
+        self.assertEqual(returned.status, CommandStatus.OK)
+        self.assertEqual(app.active_panel, "play")
+        self.assertIs(app.game, game)
+        self.assertEqual([move.to_uci() for move in game.moves], ["e2e4"])
+        unsupported = dispatch(CommandId.NAVIGATE_OPEN, CommandContext(), {"route": AppRoute(WorkspaceArea.STUDY)})
+        self.assertEqual(unsupported.status, CommandStatus.BLOCKED)
+        self.assertEqual(app.navigation.current.area, WorkspaceArea.PLAY)
 
     def test_study_commands_import_atomically_and_check_annotation_revision(self):
         from chess_and_chains.application.commands import CommandContext, CommandId, CommandStatus

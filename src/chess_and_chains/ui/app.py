@@ -67,6 +67,7 @@ from ..chess import (
     to_fen,
     to_san,
 )
+from ..chess.endgames import LocalEndgamePosition, endgame_exercise
 from ..chess.position_identity import PositionPath
 from ..chess.positions import PositionDraft, PositionIntent, PositionLaunchRequest
 from ..chess.studies import StudyGame
@@ -2681,10 +2682,15 @@ class ChessApp:
             self.interaction_text.set(result.error.detail)
 
     def _resign(self) -> None:
-        try:
-            self.controller.resign()
-        except ChessError as error:
-            self.interaction_text.set(str(error))
+        context = replace(self._game_command_context(), request_id=str(uuid4()))
+        result = self.command_bus.dispatch(CommandId.PLAY_RESIGN, context)
+        if result.status is CommandStatus.NEEDS_CONFIRMATION:
+            if not messagebox.askyesno(self.t("button.resign"), self.t("confirm.resign"),
+                                       parent=self.root, default=messagebox.NO):
+                return
+            result = self.command_bus.dispatch(CommandId.PLAY_RESIGN, replace(context, confirmed=True))
+        if result.error is not None and result.error.detail:
+            self.interaction_text.set(result.error.detail)
 
     def _choose_item(
         self,
@@ -3364,7 +3370,11 @@ class ChessApp:
                 return CommandResult(
                     CommandStatus.NEEDS_CONFIRMATION,
                     CommandId.PLAY_RESIGN,
-                    confirmation=ConfirmationPrompt("resign", "confirm.resign"),
+                    confirmation=ConfirmationPrompt(
+                        "resign", "confirm.resign",
+                        target_revision=len(self.game.moves), target_session_id=self._game_command_context().session_id,
+                        target_generation=self.controller.generation,
+                    ),
                 )
             self.controller.resign()
             return ok(CommandId.PLAY_RESIGN)
@@ -3531,10 +3541,13 @@ class ChessApp:
             return ok(CommandId.ENDGAME_OPEN) if opened else blocked(CommandId.ENDGAME_OPEN, "no-profile", "editor.profile")
 
         def cmd_endgame_train(_ctx: CommandContext, payload) -> CommandResult:
-            path = payload.get("path")
-            if path is None:
-                return blocked(CommandId.ENDGAME_TRAIN, "missing-path", "endgame.title")
-            ex = position_mate_exercise(path, ExerciseSource("endgame", path.fingerprint, "authored", 1))
+            fixture, path = payload.get("fixture"), payload.get("path")
+            if isinstance(fixture, LocalEndgamePosition):
+                ex = endgame_exercise(fixture)
+            elif isinstance(path, PositionPath):
+                ex = position_mate_exercise(path, ExerciseSource("endgame", path.fingerprint, "authored", 1))
+            else:
+                raise CommandInputError("Endgame exercise requires a selected fixture or position path.")
             if ex is None:
                 return blocked(CommandId.ENDGAME_TRAIN, "no-proof", "learning.no_proof")
             self.db.save_personal_exercise(ex)
@@ -3678,16 +3691,27 @@ class ChessApp:
             result = restore_backup(self.data_layout, Path(source))
             return ok(CommandId.PROFILE_RESTORE, data=result)
 
+        panels = {WorkspaceArea.PLAY: "play", WorkspaceArea.ANALYZE: "moves", WorkspaceArea.PUZZLE: "puzzles"}
+
         def cmd_navigate_open(_ctx: CommandContext, payload) -> CommandResult:
             route = payload.get("route")
             if not isinstance(route, AppRoute):
-                return blocked(CommandId.NAVIGATE_OPEN, "invalid-route", "error.invalid_input")
-            self.navigation.open(route)
-            return ok(CommandId.NAVIGATE_OPEN, data=route)
+                raise CommandInputError("Invalid workspace route.")
+            if route.area not in panels or route != AppRoute(route.area):
+                return blocked(CommandId.NAVIGATE_OPEN, "workspace-needs-domain-command", "error.workspace_route")
+            self.tab_rail.set_active(panels[route.area])
+            return ok(CommandId.NAVIGATE_OPEN, data=self.navigation.current)
 
         def cmd_navigate_back(_ctx: CommandContext, _payload) -> CommandResult:
-            route = self.navigation.back()
-            return ok(CommandId.NAVIGATE_BACK, data=route)
+            history = self.navigation.history
+            if len(history) < 2:
+                return blocked(CommandId.NAVIGATE_BACK, "no-previous-workspace", "error.workspace_route")
+            route = history[-2]
+            if self.navigation.current.area not in panels or route.area not in panels or route != AppRoute(route.area):
+                return blocked(CommandId.NAVIGATE_BACK, "workspace-needs-domain-command", "error.workspace_route")
+            self.navigation.back()
+            self.tab_rail.set_active(panels[route.area])
+            return ok(CommandId.NAVIGATE_BACK, data=self.navigation.current)
 
         bus.register(CommandId.PLAY_NEW, cmd_play_new)
         bus.register(CommandId.PLAY_RESUME, cmd_play_resume, availability=need_db)
