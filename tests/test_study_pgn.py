@@ -1,0 +1,142 @@
+"""Tests for bounded multi-game study PGN and legal tree editing.
+
+SPDX-License-Identifier: MPL-2.0
+"""
+import unittest
+
+from chess_and_chains.chess import ChessError, Move, parse_pgn
+from chess_and_chains.chess.studies import AnnotationAnchor, StudyAnnotation
+from chess_and_chains.chess.study_pgn import PGNLimits, export_study_pgn, parse_study_pgn, study_content_key
+
+
+FIXTURE = r'''[Event "Übung \"Nord\""]
+[Result "*"]
+[X_Provenance "lokal \\ PGN"]
+
+{Wurzel [Event "keine Partie"]} 1. {vor e4} e4!? {danach (sicher)}
+(1. {Zweig} d4 d5 (1... Nf6 $255) 2. c4) 1... e5 {[%clk 0:04:55] [%echo test]}
+2. Nf3 (2. Bc4 ;Kommentare mit } bleiben erhalten
+) Nc6 * {nach Resultat}
+
+[Event "Black starts"]
+[SetUp "1"]
+[FEN "4k3/8/8/8/8/8/p7/4K3 b - - 0 43"]
+
+43... a1=R+ *
+
+1. d4 d5 1/2-1/2
+'''
+
+
+class StudyPGNTests(unittest.TestCase):
+    def test_multi_game_nested_tree_annotations_and_semantic_roundtrip(self):
+        preview = parse_study_pgn(("\ufeff" + FIXTURE).replace("\n", "\r\n").encode("utf-8"))
+        self.assertIsNone(preview.error)
+        self.assertEqual(len(preview.games), 3)
+        study = preview.games[0]
+        children = study.children()
+        e4, d4 = children[study.root.node_id]
+        self.assertEqual((e4.move.to_uci(), d4.move.to_uci()), ("e2e4", "d2d4"))
+        d5, nf6 = children[d4.node_id]
+        self.assertEqual([node.move.to_uci() for node in children[d5.node_id]], ["c2c4"])
+        self.assertEqual(nf6.annotations[0].nag, 255)
+        self.assertEqual(e4.annotations[0], StudyAnnotation(AnnotationAnchor.BEFORE, "vor e4"))
+        self.assertEqual(e4.annotations[1].nag, 5)
+        self.assertEqual(study.root.annotations[-1].anchor, AnnotationAnchor.END)
+        self.assertIn("43...", export_study_pgn((preview.games[1],)))
+        roundtrip = parse_study_pgn(export_study_pgn(preview.games))
+        self.assertIsNone(roundtrip.error)
+        self.assertEqual(tuple(map(study_content_key, preview.games)), tuple(map(study_content_key, roundtrip.games)))
+        self.assertEqual(dict(roundtrip.games[0].tags)["Event"], 'Übung "Nord"')
+
+    def test_later_invalid_game_has_location_and_keeps_prior_preview(self):
+        preview = parse_study_pgn('1. e4 *\n\n1. d4 (1. e5) *')
+        self.assertFalse(preview.complete)
+        self.assertEqual(len(preview.games), 1)
+        self.assertEqual(preview.error.game, 2)
+        self.assertEqual(preview.error.token.value, "e5")
+        self.assertEqual(preview.error.token.line, 3)
+        invalid_header = parse_study_pgn('1. e4 *\n[Event bad]')
+        self.assertEqual(len(invalid_header.games), 1)
+        self.assertEqual(invalid_header.error.game, 2)
+
+    def test_input_limits_and_cancellation(self):
+        for data, limits, text in (
+            (b"\xff", PGNLimits(), "decode"),
+            ("1. e4 *", PGNLimits(bytes=3), "byte budget"),
+            ("1. e4 (1. d4 d5 (1... Nf6)) *", PGNLimits(depth=1), "nested"),
+            ("1. e4 e5 *", PGNLimits(nodes_per_game=2), "node limit"),
+            ("[SetUp \"1\"]\n*", PGNLimits(), "SetUp"),
+            ("[Variant \"Chess960\"]\n*", PGNLimits(), "standard chess"),
+            ("1. e4+ *", PGNLimits(), "suffix"),
+            ("[Result \"0-1\"]\n1. e4 *", PGNLimits(), "disagree"),
+        ):
+            with self.subTest(data=data):
+                self.assertIn(text, str(parse_study_pgn(data, limits).error))
+        self.assertIn("cancelled", str(parse_study_pgn(FIXTURE, cancelled=lambda: True).error))
+
+    def test_tree_editing_changes_mainline_without_changing_node_ids(self):
+        game, = parse_study_pgn("1. e4 e5 1-0").games
+        e4, e5 = game.mainline()
+        edited, c5 = game.insert_line(e4.node_id, (Move.from_uci("c7c5"),))
+        self.assertEqual(edited.mainline(), game.mainline())
+        again, repeated = edited.insert_line(e4.node_id, (Move.from_uci("c7c5"),))
+        self.assertEqual(again, edited)
+        self.assertEqual(repeated, c5)
+        promoted = edited.move_branch(c5, 0)
+        self.assertEqual(promoted.mainline()[-1].node_id, c5)
+        self.assertEqual(promoted.original_result, "1-0")
+        self.assertEqual(promoted.result, "*")
+        removed, parent, count = promoted.remove_branch(e5.node_id)
+        self.assertEqual((parent, count), (e4.node_id, 1))
+        self.assertEqual(removed.mainline()[-1].node_id, c5)
+
+    def test_legacy_parse_keeps_its_mainline_projection(self):
+        legacy = parse_pgn("1. e4 (1. d4 d5) e5 2. Nf3 *")
+        game, = parse_study_pgn("1. e4 (1. d4 d5) e5 2. Nf3 *").games
+        self.assertEqual(tuple(node.move for node in game.mainline()), legacy.moves)
+
+    def test_insertion_rejects_illegal_move_without_mutating_tree(self):
+        game, = parse_study_pgn("1. e4 *").games
+        with self.assertRaises(ChessError):
+            game.insert_line(game.root.node_id, (Move.from_uci("e7e5"),))
+        self.assertEqual(len(game.nodes), 2)
+
+
+class StudyLibraryTests(unittest.TestCase):
+    def test_study_library_atomic_revisions_resume_and_restore(self):
+        from contextlib import closing
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from chess_and_chains.storage import Database
+        from chess_and_chains.storage.studies import StudyConflict
+
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            with closing(Database.open(root / "db.sqlite")) as database:
+                repo = database.studies
+                entry = repo.create("Überblick", tags=("Eröffnung",))
+                games = parse_study_pgn(FIXTURE).games
+                old = entry
+                entry, added = repo.import_games(entry, games)
+                self.assertEqual(len(added), 3)
+                self.assertEqual(repo.get(entry.study_id).node_count, sum(len(game.nodes) for game in games))
+                with self.assertRaises(StudyConflict):
+                    repo.import_games(old, games)
+                entry, repeated = repo.import_games(entry, parse_study_pgn(FIXTURE).games)
+                self.assertEqual(repeated, ())
+                self.assertEqual(repo.summaries(text="Eröffnung"), (entry,))
+                game = repo.load_game(added[0])
+                child = game.mainline()[0]
+                updated = game.annotate(child.node_id, (StudyAnnotation(AnnotationAnchor.AFTER, "Hinweis"),))
+                entry = repo.save_game(entry, updated, child.node_id)
+                database.backup(root / "backup.sqlite")
+            with closing(Database.open(root / "other.sqlite")) as other:
+                other.restore(root / "backup.sqlite")
+                restored = other.studies.get(entry.study_id)
+                self.assertEqual(restored.selected_node, child.node_id)
+                self.assertEqual(other.studies.load_game(added[0]), updated)
+                changed, parent, _ = updated.remove_branch(child.node_id)
+                after = other.studies.save_game(restored, changed, parent)
+                self.assertEqual(after.selected_node, parent)
+                self.assertEqual(other.studies.load_game(added[0]), changed)

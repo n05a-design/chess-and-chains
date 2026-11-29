@@ -1,5 +1,12 @@
 # Changelog
 
+## Unveröffentlicht – Study & Position Tools (2026-11-29)
+
+- Visueller Positionseditor (`F22.1`–`F22.3`) mit getrenntem Entwurfsstatus, vollständiger FEN-Prüfung, lokalem Undo/Redo und Übergabe an Spiel, Analyse, Studie, Endspielwerkstatt und persönliche Übungen.
+- Mehrpartien-PGN-Studien (`F23.1`–`F23.5`) mit verschachtelten Varianten, Kommentaren, NAGs, Uhrannotationen, SQLite-V13-Bibliothek, CAS-Revision, knotenspezifischer Engine-Analyse und PV-Übernahme.
+- Lokaler Opening Explorer (`F24.1`), persönliches Eröffnungsrepertoire (`F24.2`, SQLite V14) mit Transpositionen und Zyklusschutz, Endgame Lab (`F24.3`) mit getrennten Evidenzstufen sowie gemischte Connected-Learning-Ketten (`F24.4`).
+- Typisierte Application-DTOs (`application/study_tools.py`) und aktualisierte Bento-Readiness ohne Framework-Migration.
+
 ## Unveröffentlicht – Connected Learning
 
 - Persönliche Übungen aus Analysepositionen mit mehreren Lösungen offline spielen.

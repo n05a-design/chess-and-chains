@@ -2118,5 +2118,121 @@ class PieceRendererContractTests(unittest.TestCase):
                 self.assertIn(expected, problems)
 
 
+class NativePositionEditorTests(AppTestCase):
+    def test_editor_board_and_fen_actions_keep_live_game_unchanged(self):
+        from chess_and_chains.chess import square_name
+        from chess_and_chains.chess.positions import PositionDraft
+        from chess_and_chains.ui.position_editor import PositionEditorDialog
+
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        app = self.make_app(data_layout=DataLayout(Path(directory.name) / "data"))
+        original = app.game.state
+        callback_errors = []
+        self.root.report_callback_exception = lambda *error: callback_errors.append(error)
+        dialog = PositionEditorDialog(self.root, app.t, app.theme, PositionDraft.empty(), app.db)
+        self.pump_until(lambda: dialog.board.winfo_width() > 1)
+        self.root.update_idletasks()
+        self.addCleanup(lambda: dialog.window.winfo_exists() and dialog.window.destroy())
+        dialog.palette.current(2)
+        x, y = map(round, dialog.board.square_center(4))
+        dialog.board.event_generate("<ButtonPress-1>", x=x, y=y)
+        dialog.board.event_generate("<ButtonRelease-1>", x=x, y=y)
+        self.assertEqual(dialog.editor.draft.board[4].kind, PieceType.KING)
+        dialog._flip()
+        dialog.palette.current(8)
+        x, y = map(round, dialog.board.square_center(60))
+        dialog.board.event_generate("<ButtonPress-1>", x=x, y=y)
+        dialog.board.event_generate("<ButtonRelease-1>", x=x, y=y)
+        self.assertEqual(square_name(60), "e8")
+        self.assertEqual(dialog.editor.draft.board[60].color, Color.BLACK)
+        dialog.title.set("Königsentwurf")
+        dialog._save()
+        self.assertEqual(app.db.saved_positions()[0].draft, dialog.editor.draft)
+        self.assertEqual(app.game.state, original)
+        dialog.window.destroy()
+        self.assertEqual(callback_errors, [])
+
+
+class NativeStudyTests(AppTestCase):
+    def test_study_widget_opens_branch_and_preserves_live_game(self):
+        from chess_and_chains.chess.study_pgn import parse_study_pgn
+        from chess_and_chains.ui.study_dialog import StudyDialog
+
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        app = self.make_app(data_layout=DataLayout(Path(directory.name) / "data"))
+        repo = app.db.studies
+        entry = repo.create("Nested study")
+        preview = parse_study_pgn("1. e4 (1. d4 {Queen pawn}) e5 *")
+        _, added = repo.import_games(entry, preview.games)
+        self.assertEqual(len(added), 1)
+        dialog = StudyDialog(app)
+        self.root.update_idletasks()
+        game = preview.games[0]
+        variant = game.children()[game.root.node_id][1]
+        dialog.tree.selection_set(variant.node_id)
+        dialog.tree.event_generate("<<TreeviewSelect>>")
+        self.pump_until(lambda: dialog.node_id == variant.node_id)
+        self.assertEqual(dialog.node_id, variant.node_id)
+        self.assertIn("Queen pawn", dialog.notes.cget("text"))
+        self.assertEqual(repo.get(entry.study_id).selected_node, variant.node_id)
+        self.assertEqual(app.game.moves, [])
+        dialog.window.destroy()
+
+
+class NativeOpeningLabTests(AppTestCase):
+    def test_opening_lab_explores_played_game_and_creates_repertoire_exercise(self):
+        from chess_and_chains.chess import ChessGame
+        from chess_and_chains.chess.openings import RepertoireRole
+        from chess_and_chains.puzzles.training import PuzzleKey
+        from chess_and_chains.ui.opening_dialog import OpeningLabDialog
+
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        app = self.make_app(data_layout=DataLayout(Path(directory.name) / "data"))
+        game = ChessGame()
+        game.play_uci("e2e4")
+        game.play_uci("e7e5")
+        app.db.save_game(game, mode="human-vs-human")
+        rep = app.db.repertoires.create("King's Pawn", Color.WHITE)
+        app.db.repertoires.save(rep)
+
+        dialog = OpeningLabDialog(app, focus_repertoire=True)
+        self.root.update_idletasks()
+        self.assertIn("e2e4", dialog.move_tree.get_children())
+        dialog.move_tree.selection_set("e2e4")
+        dialog._add_selected_to_rep(RepertoireRole.OWN_MAIN)
+        dialog._train_repertoire()
+        self.root.update_idletasks()
+        exercises = app.db.personal_exercises()
+        self.assertEqual(len(exercises), 1)
+        key = PuzzleKey.personal(exercises[0].exercise.exercise_id, exercises[0].exercise.revision)
+        self.assertIsNotNone(app.db.personal_exercise(key))
+        dialog.window.destroy()
+
+
+class NativeEndgameLabTests(AppTestCase):
+    def test_endgame_lab_filters_material_and_creates_exercise(self):
+        from chess_and_chains.puzzles.training import PuzzleKey
+        from chess_and_chains.ui.endgame_dialog import EndgameLabDialog
+
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        app = self.make_app(data_layout=DataLayout(Path(directory.name) / "data"))
+        dialog = EndgameLabDialog(app)
+        self.root.update_idletasks()
+        self.assertIn("local-kqk-dual-mate", dialog.tree.get_children())
+        dialog.tree.selection_set("local-kqk-dual-mate")
+        dialog._on_select()
+        dialog._create_exercise()
+        self.root.update_idletasks()
+        exercises = app.db.personal_exercises()
+        self.assertEqual(len(exercises), 1)
+        key = PuzzleKey.personal(exercises[0].exercise.exercise_id, exercises[0].exercise.revision)
+        self.assertIsNotNone(app.db.personal_exercise(key))
+        dialog.window.destroy()
+
+
 if __name__ == "__main__":
     unittest.main()

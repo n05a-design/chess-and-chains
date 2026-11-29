@@ -1,0 +1,165 @@
+"""Tests for local Opening Explorer and Personal Repertoire (F24.1-F24.2).
+
+SPDX-License-Identifier: MPL-2.0
+"""
+from __future__ import annotations
+
+from contextlib import closing
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+
+from chess_and_chains.chess import ChessGame, Color, GameState, Move, parse_fen, to_fen
+from chess_and_chains.chess.openings import (
+    OpeningObservation,
+    OpeningSourceKind,
+    RepertoireRole,
+    explore_opening_position,
+    repertoire_exercise,
+)
+from chess_and_chains.chess.position_identity import PositionPath, opening_position_key
+from chess_and_chains.chess.study_pgn import parse_study_pgn
+from chess_and_chains.puzzles.training import PuzzleKey
+from chess_and_chains.storage import Database
+from chess_and_chains.storage.openings import RepertoireConflict
+
+
+class OpeningExplorerTests(unittest.TestCase):
+    def test_explorer_counts_denominators_open_results_and_variants_separately(self):
+        start = to_fen(ChessGame().initial_state)
+        observations = (
+            OpeningObservation(
+                OpeningSourceKind.PLAYED, "game:1", "G1", start,
+                tuple(Move.from_uci(u) for u in ("e2e4", "e7e5", "g1f3")),
+                result="1-0", tags=(("ECO", "C20"), ("Opening", "King's Pawn")),
+            ),
+            OpeningObservation(
+                OpeningSourceKind.PLAYED, "game:2", "G2", start,
+                tuple(Move.from_uci(u) for u in ("e2e4", "c7c5")),
+                result="*", tags=(("ECO", "B20"),),
+            ),
+            OpeningObservation(
+                OpeningSourceKind.PLAYED, "game:3", "G3", start,
+                tuple(Move.from_uci(u) for u in ("d2d4", "d7d5")),
+                result="1/2-1/2", tags=(),
+            ),
+            # Study variant must not count as a played win/loss or inflate played_denominator
+            OpeningObservation(
+                OpeningSourceKind.STUDY_VARIANT, "study:1:n1", "Study", start,
+                tuple(Move.from_uci(u) for u in ("e2e4", "e7e5")),
+                result="1-0", tags=(),
+            ),
+        )
+        root_view = explore_opening_position(observations, PositionPath(start, ()))
+        self.assertEqual(root_view.played_denominator, 3)
+        by_uci = {stat.uci: stat for stat in root_view.moves}
+        self.assertEqual(by_uci["e2e4"].played_games, 2)
+        self.assertEqual(by_uci["e2e4"].played_wins_white, 1)
+        self.assertEqual(by_uci["e2e4"].played_unknown, 1)
+        self.assertEqual(by_uci["e2e4"].played_draws, 0)
+        self.assertEqual(by_uci["e2e4"].study_variants, 1)
+        self.assertAlmostEqual(by_uci["e2e4"].played_share, 2 / 3)
+        self.assertEqual(by_uci["d2d4"].played_draws, 1)
+        self.assertAlmostEqual(by_uci["d2d4"].played_share, 1 / 3)
+
+        # Empty denominator -> None share, not 0.0
+        empty_view = explore_opening_position(observations, PositionPath(start, (Move.from_uci("h2h4"),)))
+        self.assertEqual(empty_view.played_denominator, 0)
+        self.assertEqual(empty_view.moves, ())
+
+    def test_transpositions_share_key_and_keep_rights_distinct(self):
+        start = to_fen(ChessGame().initial_state)
+        path_a = PositionPath(start, tuple(Move.from_uci(u) for u in ("d2d4", "g8f6", "c2c4")))
+        path_b = PositionPath(start, tuple(Move.from_uci(u) for u in ("c2c4", "g8f6", "d2d4")))
+        self.assertEqual(
+            opening_position_key(path_a.replay().state),
+            opening_position_key(path_b.replay().state),
+        )
+        obs = (
+            OpeningObservation(OpeningSourceKind.PLAYED, "g1", "A", start, (*path_a.moves, Move.from_uci("e7e6")), "1-0"),
+            OpeningObservation(OpeningSourceKind.PLAYED, "g2", "B", start, (*path_b.moves, Move.from_uci("g7g6")), "0-1"),
+        )
+        view = explore_opening_position(obs, path_a)
+        self.assertEqual(view.played_denominator, 2)
+        self.assertEqual({m.uci for m in view.moves}, {"e7e6", "g7g6"})
+
+        # Different castling rights must stay distinct
+        no_castle = parse_fen("rnbqkb1r/pppppppp/5n2/8/2PP4/8/PP2PPPP/RNBQKBNR b - - 0 2")
+        self.assertNotEqual(
+            opening_position_key(path_a.replay().state),
+            opening_position_key(no_castle),
+        )
+
+
+class PersonalRepertoireTests(unittest.TestCase):
+    def test_repertoire_transposition_edge_removal_training_and_restore(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            with closing(Database.open(root / "db.sqlite")) as db:
+                rep = db.repertoires.create("Queen's Gambit", Color.WHITE)
+                start_state = ChessGame().initial_state
+                # Path 1: 1. d4 Nf6 2. c4
+                rep, e_d4 = rep.add_move(start_state, Move.from_uci("d2d4"), RepertoireRole.OWN_MAIN)
+                s_d4 = PositionPath(to_fen(start_state), (Move.from_uci("d2d4"),)).replay().state
+                rep, e_nf6 = rep.add_move(s_d4, Move.from_uci("g8f6"), RepertoireRole.OPPONENT_EXPECTED)
+                s_d4_nf6 = PositionPath(to_fen(start_state), (Move.from_uci("d2d4"), Move.from_uci("g8f6"))).replay().state
+                rep, e_c4 = rep.add_move(s_d4_nf6, Move.from_uci("c2c4"), RepertoireRole.OWN_MAIN)
+
+                # Path 2: 1. c4 Nf6 2. d4 (transposes to same position!)
+                rep, e_c4_1 = rep.add_move(start_state, Move.from_uci("c2c4"), RepertoireRole.OWN_ALT)
+                s_c4 = PositionPath(to_fen(start_state), (Move.from_uci("c2c4"),)).replay().state
+                rep, _ = rep.add_move(s_c4, Move.from_uci("g8f6"), RepertoireRole.OPPONENT_EXPECTED)
+                s_c4_nf6 = PositionPath(to_fen(start_state), (Move.from_uci("c2c4"), Move.from_uci("g8f6"))).replay().state
+                rep, _ = rep.add_move(s_c4_nf6, Move.from_uci("d2d4"), RepertoireRole.OWN_MAIN)
+
+                # Move after transposition: 2... e6 3. Nc3
+                trans_path = PositionPath(
+                    to_fen(start_state),
+                    tuple(Move.from_uci(u) for u in ("d2d4", "g8f6", "c2c4")),
+                )
+                s_trans = trans_path.replay().state
+                rep, _ = rep.add_move(s_trans, Move.from_uci("e7e6"), RepertoireRole.OPPONENT_EXPECTED)
+                s_trans_e6 = PositionPath(
+                    trans_path.initial_fen, (*trans_path.moves, Move.from_uci("e7e6")),
+                ).replay().state
+                rep, _ = rep.add_move(s_trans_e6, Move.from_uci("b1c3"), RepertoireRole.OWN_MAIN)
+
+                saved = db.repertoires.save(rep)
+                # Removing one incoming edge keeps the other path and shared node intact
+                trimmed = saved.remove_edge(e_c4_1.edge_id)
+                saved2 = db.repertoires.save(trimmed)
+                self.assertEqual(len(saved2.own_moves_at(s_trans_e6)), 1)
+
+                # CAS conflict check
+                with self.assertRaises(RepertoireConflict):
+                    db.repertoires.save(saved)
+
+                # Create V-compatible repertoire exercise from own turn
+                ex_path = PositionPath(to_fen(start_state), ())
+                exercise = repertoire_exercise(saved2, ex_path, revision=saved2.metadata.revision)
+                self.assertIsNotNone(exercise)
+                saved_ex = db.save_personal_exercise(exercise)
+                key = PuzzleKey.personal(saved_ex.exercise_id, saved_ex.revision)
+
+                # PGN export contains moves and metadata notice
+                pgn = saved2.export_pgn()
+                self.assertIn("Repertoire export:", pgn)
+                self.assertIn("1. d4", pgn)
+
+                backup = db.backup(root / "backup.sqlite")
+
+            with closing(Database.open(root / "restored.sqlite")) as other:
+                other.restore(backup)
+                restored_rep = other.repertoires.load(saved2.metadata.repertoire_id)
+                self.assertEqual(len(restored_rep.edges), len(saved2.edges))
+                self.assertEqual(other.personal_exercise(key).exercise, saved_ex)
+
+    def test_import_study_into_repertoire(self):
+        with TemporaryDirectory() as folder:
+            with closing(Database.open(Path(folder) / "db.sqlite")) as db:
+                rep = db.repertoires.create("Sicilian", Color.BLACK)
+                study_game = parse_study_pgn("1. e4 c5 (1... e5) 2. Nf3 d6 *").games[0]
+                imported = rep.import_study_game(study_game)
+                saved = db.repertoires.save(imported)
+                after_e4 = PositionPath(to_fen(ChessGame().initial_state), (Move.from_uci("e2e4"),)).replay().state
+                self.assertEqual({m.to_uci() for m in saved.own_moves_at(after_e4)}, {"c7c5", "e7e5"})
