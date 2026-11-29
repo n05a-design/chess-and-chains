@@ -74,3 +74,14 @@ Der spätere Adapter übernimmt die Prozentdarstellung, lokale Labels
 und eine explizite Zeitzone für Kalenderansichten.
 [Bento-Datenvertrag](https://github.com/n05a-design/glide-to-do/blob/a5662506b91182d00697811366e12b955429a8f2/01_Repository/Glide/src/glide/glide_bento/data.py) ·
 [Diagrammkomponenten](https://github.com/n05a-design/glide-to-do/blob/a5662506b91182d00697811366e12b955429a8f2/01_Repository/Glide/src/glide/glide_bento/charts.py)
+
+## Auftrag VI – Study & Position Tools (`application/study_tools.py`)
+
+| Fach-DTO | Inhalt & Identität | Spätere Bento-Zuordnung |
+| --- | --- | --- |
+| `PositionEditorView`, `PositionSummary` | Draft-ID/Revision, 64 Felder, Validierungsbefunde | `BentoCard`, Status-Badge, Aktionsleiste |
+| `StudyLibrarySummary`, `StudyTreeView`, `StudyNodeView`, `StudyAnalysisView` | Stabile Study-/Game-/Node-IDs, `PositionPath.fingerprint`, gespeicherte Analysen | `BentoTable`, Baum/Zugliste, Bewertungsdiagramm |
+| `OpeningExplorerView`, `BentoPointData` | `opening_position_key`, `played_denominator`, `played_share` (`None` bei Nenner 0), getrennte `study_variants` | `BentoTable`, `Series`/`Point` mit erhaltenem `None` |
+| `RepertoireGraphView`, `RepertoireSummary` | Gerichteter Positionsgraph mit Zyklen- und Revisionsschutz | Graph-/Baumansicht, Fortschrittskarte |
+| `EndgameCollectionView`, `EndgameItemView` | Board-abgeleitete Materialklasse, Evidenzstufe, Lernziel | Filterliste, Evidenz-Badge |
+| `StudyLearningLink` | Verknüpfung auf V-`PersonalExercise` mit `ExerciseSource` und Revision | Gemeinsame Trainingskette & Statistik |

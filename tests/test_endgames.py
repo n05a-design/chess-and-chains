@@ -152,3 +152,20 @@ class ConnectedLearningMixedChainTests(unittest.TestCase):
                 self.assertEqual(stats.overall.solved, 4)
                 rev = review_summary(restored.training_attempts(), now=now + timedelta(days=2))
                 self.assertEqual(len(rev.now), 4)
+
+                from chess_and_chains.application.study_tools import (
+                    bento_points_for_opening_moves,
+                    build_study_learning_link,
+                    build_study_tree_view,
+                )
+                from chess_and_chains.chess import ChessGame
+                from chess_and_chains.chess.openings import explore_opening_position
+
+                link = build_study_learning_link(saved_end)
+                self.assertIsNotNone(link)
+                self.assertEqual(link.source_kind, "endgame")
+                empty_explorer = explore_opening_position((), PositionPath(to_fen(ChessGame().initial_state), ()))
+                self.assertEqual(bento_points_for_opening_moves(empty_explorer), ())
+                restored_study = restored.studies.load_game(added[0])
+                tree_view = build_study_tree_view(restored_study, restored_study.root.node_id)
+                self.assertEqual(tree_view.game_id, restored_study.game_id)
