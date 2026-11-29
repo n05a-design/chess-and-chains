@@ -17,7 +17,7 @@ from functools import partial
 from queue import Empty, SimpleQueue
 from weakref import proxy
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from tkinter import filedialog, font, messagebox, ttk
 from typing import Callable, Sequence
@@ -43,11 +43,16 @@ from glide_shell.custom_controls import (
 )
 
 from .. import DISPLAY_VERSION
-from ..application.commands import ApplicationBus, CommandContext, CommandId, CommandResult, CommandStatus
+from ..application.commands import (
+    ApplicationBus, CommandAvailability, CommandContext, CommandId, CommandResult, CommandStatus, ConfirmationPrompt,
+)
+from ..application.errors import ErrorCategory, RecoveryAction, map_exception
 from ..application.learning import TrainingCatalog, adaptive_queue
+from ..application.library import LibraryKind, LibraryQuery, query_unified_library
 from ..application.navigation import AppRoute, NavigationState, OpenIntent, WorkspaceArea
 from ..application.learning_analytics import (
-    compare_learning_periods, difficulty_advice, learning_statistics, review_summary, weakness_profile,
+    LearningFilter, cohort_weakness_profile, compare_custom_periods, compare_learning_periods,
+    difficulty_advice, learning_statistics, review_summary, summarize_chain_outcomes, weakness_profile,
 )
 from ..chess import (
     CapturedMaterial,
@@ -78,11 +83,11 @@ from ..puzzles import DEMO_PACK_ID, PackError, PackLibrary, Puzzle, PuzzlePack, 
 from ..puzzles.catalog import IndexedPuzzlePack, PuzzleSelection
 from ..puzzles.personal import ExerciseGoal, ExerciseSource, PersonalExercise, position_mate_exercise
 from ..puzzles.training import (
-    AttemptStatus, ChainKind, DEMO_MATE_CHAIN, PuzzleKey, TrainingAttempt, TrainingChain, TrainingSession,
+    AttemptStatus, ChainKind, DEMO_MATE_CHAIN, PuzzleKey, PuzzleSource, TrainingAttempt, TrainingChain, TrainingSession,
     demo_chain_catalog,
 )
 from ..storage.analysis_candidate import AnalysisTrainingCandidate
-from ..storage.backup_bundle import open_profile
+from ..storage.backup_bundle import open_profile, restore_backup, write_backup
 from ..storage import Database, DataLayout, SavedGame, SessionConflict, Settings, SettingsError, StorageError, load_settings, save_settings
 from .analysis_dialog import AnalysisDialog
 from .appearance_dialog import AppearanceDialog
@@ -3248,30 +3253,422 @@ class ChessApp:
 
     def _build_command_bus(self) -> ApplicationBus:
         bus = ApplicationBus()
-        bus.register(CommandId.PLAY_NEW, lambda _ctx, _payload=None: (self._new_game(), CommandResult(CommandStatus.OK, CommandId.PLAY_NEW))[1])
-        bus.register(CommandId.PLAY_UNDO, lambda _ctx, _payload=None: (self._undo(), CommandResult(CommandStatus.OK, CommandId.PLAY_UNDO))[1])
-        bus.register(CommandId.PLAY_REDO, lambda _ctx, _payload=None: (self._redo(), CommandResult(CommandStatus.OK, CommandId.PLAY_REDO))[1])
-        bus.register(CommandId.POSITION_OPEN_EDITOR, lambda _ctx, _payload=None: (self._open_position_editor(), CommandResult(CommandStatus.OK, CommandId.POSITION_OPEN_EDITOR))[1])
-        bus.register(CommandId.STUDY_OPEN, lambda _ctx, _payload=None: (self._open_studies(), CommandResult(CommandStatus.OK, CommandId.STUDY_OPEN))[1])
-        bus.register(CommandId.ARCHIVE_OPEN, lambda _ctx, _payload=None: (self._open_unified_library(), CommandResult(CommandStatus.OK, CommandId.ARCHIVE_OPEN))[1])
+
+        def need_db(_ctx: CommandContext, _payload) -> CommandAvailability:
+            if self.db is None:
+                return CommandAvailability(False, "no-profile", "save.unavailable")
+            return CommandAvailability(True)
+
+        def blocked(cid: CommandId, reason: str, message_key: str) -> CommandResult:
+            return CommandResult(
+                CommandStatus.BLOCKED,
+                cid,
+                error=map_exception(RuntimeError(reason)),
+                route=self.navigation.current.encode(),
+            ) if reason == "error" else CommandResult(
+                CommandStatus.BLOCKED,
+                cid,
+                route=self.navigation.current.encode(),
+            )
+
+        def ok(cid: CommandId, data=None) -> CommandResult:
+            return CommandResult(CommandStatus.OK, cid, data=data, route=self.navigation.current.encode())
+
+        def cmd_play_new(ctx: CommandContext, payload) -> CommandResult:
+            if self._has_game_to_replace() and not ctx.confirmed:
+                return CommandResult(
+                    CommandStatus.NEEDS_CONFIRMATION,
+                    CommandId.PLAY_NEW,
+                    confirmation=ConfirmationPrompt("unsaved-game", "new_game.confirm_title"),
+                )
+            if self.active_panel == "puzzles":
+                self.tab_rail.set_active("play")
+            if ctx.confirmed:
+                try:
+                    self.start_game(self.mode_var.get(), time_control=payload.get("time_control"))
+                except EngineConfigError as error:
+                    return CommandResult(CommandStatus.ERROR, CommandId.PLAY_NEW, error=map_exception(error))
+                return ok(CommandId.PLAY_NEW)
+            self._new_game(payload.get("time_control"))
+            return ok(CommandId.PLAY_NEW)
+
+        def cmd_play_resume(ctx: CommandContext, payload) -> CommandResult:
+            if ctx.entity_id is not None:
+                saved = self.db.load_game(int(ctx.entity_id))
+                self._open_saved_replay(saved)
+                return ok(CommandId.PLAY_RESUME, data=saved.id)
+            msg = self._restore_session(allow_engine_change=bool(payload.get("allow_engine_change", False)))
+            if msg is None:
+                return blocked(CommandId.PLAY_RESUME, "no-session", "session.none")
+            return ok(CommandId.PLAY_RESUME, data=msg)
+
+        def cmd_play_move(_ctx: CommandContext, payload) -> CommandResult:
+            raw_move = payload.get("move")
+            if raw_move is None:
+                return blocked(CommandId.PLAY_MOVE, "missing-move", "move.rejected")
+            move = Move.from_uci(raw_move) if isinstance(raw_move, str) else raw_move
+            before = len(self.game.moves)
+            self._play_move(move)
+            if len(self.game.moves) == before:
+                return blocked(CommandId.PLAY_MOVE, "rejected", "move.rejected")
+            return ok(CommandId.PLAY_MOVE, data=move.to_uci())
+
+        def cmd_play_undo(_ctx: CommandContext, _payload) -> CommandResult:
+            if not self.game.can_undo or self.active_panel == "puzzles":
+                return blocked(CommandId.PLAY_UNDO, "cannot-undo", "button.undo")
+            self._undo()
+            return ok(CommandId.PLAY_UNDO)
+
+        def cmd_play_redo(_ctx: CommandContext, _payload) -> CommandResult:
+            if not self.game.can_redo or self.active_panel == "puzzles":
+                return blocked(CommandId.PLAY_REDO, "cannot-redo", "button.redo")
+            self._redo()
+            return ok(CommandId.PLAY_REDO)
+
+        def cmd_play_resign(ctx: CommandContext, _payload) -> CommandResult:
+            if self.game.outcome().status is not GameStatus.ACTIVE or self.active_panel == "puzzles":
+                return blocked(CommandId.PLAY_RESIGN, "not-active", "button.resign")
+            if not ctx.confirmed:
+                return CommandResult(
+                    CommandStatus.NEEDS_CONFIRMATION,
+                    CommandId.PLAY_RESIGN,
+                    confirmation=ConfirmationPrompt("resign", "confirm.resign"),
+                )
+            self.controller.resign()
+            return ok(CommandId.PLAY_RESIGN)
+
+        def cmd_play_claim_draw(_ctx: CommandContext, _payload) -> CommandResult:
+            if not self.game.outcome().claimable_draws or self.active_panel == "puzzles":
+                return blocked(CommandId.PLAY_CLAIM_DRAW, "no-draw-claim", "button.claim_draw")
+            self._claim_draw()
+            return ok(CommandId.PLAY_CLAIM_DRAW) if self.game.outcome().status is not GameStatus.ACTIVE else blocked(CommandId.PLAY_CLAIM_DRAW, "cancelled", "button.claim_draw")
+
+        def cmd_play_save(_ctx: CommandContext, _payload) -> CommandResult:
+            game_id = self._save_game()
+            return ok(CommandId.PLAY_SAVE, data=game_id) if game_id is not None else blocked(CommandId.PLAY_SAVE, "save-failed", "save.unavailable")
+
+        def cmd_position_open(ctx: CommandContext, payload) -> CommandResult:
+            saved_pos = payload.get("saved_position")
+            if saved_pos is None and ctx.entity_id is not None and self.db is not None:
+                saved_pos = self.db.load_position(ctx.entity_id)
+            opened = self._open_position_editor(
+                payload.get("game"),
+                source=payload.get("source"),
+                saved_position=saved_pos,
+            )
+            return ok(CommandId.POSITION_OPEN_EDITOR) if opened else blocked(CommandId.POSITION_OPEN_EDITOR, "cancelled", "editor.title")
+
+        def cmd_position_launch(_ctx: CommandContext, payload) -> CommandResult:
+            req = payload.get("request")
+            if req is None:
+                return blocked(CommandId.POSITION_LAUNCH, "missing-request", "editor.title")
+            self._launch_position(req)
+            return ok(CommandId.POSITION_LAUNCH)
+
+        def cmd_analysis_start(_ctx: CommandContext, payload) -> CommandResult:
+            try:
+                config = self._configured_engine(self.settings)
+            except EngineConfigError:
+                return blocked(CommandId.ANALYSIS_START, "engine-required", "analysis.engine_required")
+            if config.is_mock:
+                return blocked(CommandId.ANALYSIS_START, "engine-required", "analysis.engine_required")
+            game = payload.get("game", self.game)
+            mode = payload.get("mode", AnalysisMode.POSITION)
+            self._analyse_game(game, mode, source_game_id=payload.get("source_game_id"))
+            return ok(CommandId.ANALYSIS_START)
+
+        def cmd_analysis_cancel(_ctx: CommandContext, _payload) -> CommandResult:
+            if self._exercise_job is None:
+                return blocked(CommandId.ANALYSIS_CANCEL, "no-active-job", "analysis.cancel")
+            self._cancel_exercise_validation()
+            return ok(CommandId.ANALYSIS_CANCEL)
+
+        def cmd_study_open(ctx: CommandContext, payload) -> CommandResult:
+            opened = self._open_studies(
+                payload.get("game"),
+                origin=payload.get("origin", "position"),
+                study_id=ctx.entity_id or payload.get("study_id"),
+            )
+            return ok(CommandId.STUDY_OPEN) if opened else blocked(CommandId.STUDY_OPEN, "no-profile", "editor.profile")
+
+        def cmd_study_import(ctx: CommandContext, payload) -> CommandResult:
+            from ..chess.study_pgn import parse_study_pgn
+            pgn_text = payload.get("pgn_text")
+            if not pgn_text:
+                return blocked(CommandId.STUDY_IMPORT, "missing-pgn", "study.import_file")
+            study = self.db.studies.get(ctx.entity_id) if ctx.entity_id else self.db.studies.create(payload.get("title", "Study"))
+            parsed = parse_study_pgn(pgn_text)
+            study, added = self.db.studies.import_games(study, parsed.games)
+            return ok(CommandId.STUDY_IMPORT, data={"study_id": study.study_id, "added": added})
+
+        def cmd_study_annotate(ctx: CommandContext, payload) -> CommandResult:
+            from ..chess.annotations import update_board_marks
+            from ..chess.studies import AnnotationAnchor, StudyAnnotation
+            study_id = payload.get("study_id")
+            game_id = ctx.entity_id or payload.get("game_id")
+            node_id = payload.get("node_id")
+            if not (study_id and game_id and node_id):
+                return blocked(CommandId.STUDY_ANNOTATE, "missing-target", "study.marks")
+            study = self.db.studies.get(study_id)
+            game = self.db.studies.load_game(game_id)
+            node = next(n for n in game.nodes if n.node_id == node_id)
+            anchor = AnnotationAnchor.ROOT if node.parent_id is None else AnnotationAnchor.AFTER
+            index = next((i for i, n in enumerate(node.annotations) if n.anchor is anchor and n.text is not None), None)
+            existing = node.annotations[index].text if index is not None and node.annotations[index].text else ""
+            updated = update_board_marks(existing, tuple(payload.get("arrows", ())), tuple(payload.get("squares", ())))
+            notes = list(node.annotations)
+            if index is not None:
+                notes.pop(index)
+            if updated:
+                notes.insert(index if index is not None else len(notes), StudyAnnotation(anchor, updated))
+            self.db.studies.update_game(study, game.annotate(node_id, tuple(notes)))
+            return ok(CommandId.STUDY_ANNOTATE, data=updated)
+
+        def cmd_opening_explore(ctx: CommandContext, payload) -> CommandResult:
+            if "path" in payload:
+                from ..chess.openings import explore_opening_position
+                obs = self.db.repertoires.explorer_observations(studies_repo=self.db.studies)
+                rep = self.db.repertoires.load(ctx.entity_id) if ctx.entity_id else None
+                view = explore_opening_position(obs, payload["path"], repertoire=rep)
+                return ok(CommandId.OPENING_EXPLORE, data=view)
+            opened = self._open_opening_lab(
+                focus_repertoire=bool(payload.get("focus_repertoire", False)),
+                repertoire_id=ctx.entity_id,
+            )
+            return ok(CommandId.OPENING_EXPLORE) if opened else blocked(CommandId.OPENING_EXPLORE, "no-profile", "editor.profile")
+
+        def cmd_repertoire_add_move(ctx: CommandContext, payload) -> CommandResult:
+            from ..chess.openings import RepertoireRole
+            rep_id = ctx.entity_id or payload.get("repertoire_id")
+            path = payload.get("path")
+            move = payload.get("move")
+            if not (rep_id and path and move):
+                return blocked(CommandId.REPERTOIRE_ADD_MOVE, "missing-args", "opening.rep_add_main")
+            rep = self.db.repertoires.load(rep_id)
+            role = payload.get("role", RepertoireRole.OWN_MAIN)
+            updated = self.db.repertoires.add_move(rep, path, move, role=role)
+            return ok(CommandId.REPERTOIRE_ADD_MOVE, data=updated.metadata.revision)
+
+        def cmd_repertoire_train(ctx: CommandContext, payload) -> CommandResult:
+            from ..chess.openings import repertoire_exercise
+            rep_id = ctx.entity_id or payload.get("repertoire_id")
+            if not rep_id:
+                return blocked(CommandId.REPERTOIRE_TRAIN, "missing-repertoire", "opening.rep_train")
+            rep = self.db.repertoires.load(rep_id)
+            ex = repertoire_exercise(rep, payload["path"], payload["edge"])
+            self.db.save_personal_exercise(ex)
+            return ok(CommandId.REPERTOIRE_TRAIN, data=ex.exercise_id)
+
+        def cmd_endgame_open(_ctx: CommandContext, payload) -> CommandResult:
+            opened = self._open_endgame_lab(initial_fen=payload.get("initial_fen"))
+            return ok(CommandId.ENDGAME_OPEN) if opened else blocked(CommandId.ENDGAME_OPEN, "no-profile", "editor.profile")
+
+        def cmd_endgame_train(_ctx: CommandContext, payload) -> CommandResult:
+            path = payload.get("path")
+            if path is None:
+                return blocked(CommandId.ENDGAME_TRAIN, "missing-path", "endgame.title")
+            ex = position_mate_exercise(path, ExerciseSource("endgame", path.fingerprint, "authored", 1))
+            if ex is None:
+                return blocked(CommandId.ENDGAME_TRAIN, "no-proof", "learning.no_proof")
+            self.db.save_personal_exercise(ex)
+            return ok(CommandId.ENDGAME_TRAIN, data=ex.exercise_id)
+
+        def cmd_learning_queue(_ctx: CommandContext, payload) -> CommandResult:
+            resolver = TrainingCatalog(self.db, self._pack_library)
+            q = adaptive_queue(
+                resolver,
+                as_of=payload.get("as_of", datetime.now(timezone.utc)),
+                limit=int(payload.get("limit", 10)),
+            )
+            return ok(CommandId.LEARNING_QUEUE, data=q)
+
+        def cmd_learning_open_chain(ctx: CommandContext, payload) -> CommandResult:
+            chain_id = ctx.entity_id or payload.get("chain_id")
+            if not chain_id:
+                return blocked(CommandId.LEARNING_OPEN_CHAIN, "missing-chain", "learning.empty")
+            elig = self.db.chain_eligibility(chain_id)
+            if elig.status == "blocked":
+                return blocked(CommandId.LEARNING_OPEN_CHAIN, "prerequisites-unmet", "learning.locked")
+            chain = next((c for c in self.db.training_chains() if c.chain_id == chain_id), None)
+            if chain is None:
+                return blocked(CommandId.LEARNING_OPEN_CHAIN, "not-found", "learning.empty")
+            activated = self._activate_learning_chain(chain)
+            return ok(CommandId.LEARNING_OPEN_CHAIN, data=chain_id) if activated else blocked(CommandId.LEARNING_OPEN_CHAIN, "cancelled", "learning.empty")
+
+        def cmd_learning_abort_chain(ctx: CommandContext, _payload) -> CommandResult:
+            chain_id = ctx.entity_id or (self._chain.checkpoint().chain_id if self._chain else None)
+            if not chain_id:
+                return blocked(CommandId.LEARNING_ABORT_CHAIN, "no-chain", "learning.empty")
+            if not ctx.confirmed:
+                return CommandResult(
+                    CommandStatus.NEEDS_CONFIRMATION,
+                    CommandId.LEARNING_ABORT_CHAIN,
+                    confirmation=ConfirmationPrompt("abort-chain", "learning.abort_confirm", target_id=chain_id),
+                )
+            aborted = self._abort_chain_by_id(chain_id, confirm=False)
+            return ok(CommandId.LEARNING_ABORT_CHAIN, data=chain_id) if aborted else blocked(CommandId.LEARNING_ABORT_CHAIN, "no-checkpoint", "learning.empty")
+
+        def cmd_learning_restart_chain(ctx: CommandContext, _payload) -> CommandResult:
+            chain_id = ctx.entity_id or (self._chain.checkpoint().chain_id if self._chain else None)
+            if not chain_id:
+                return blocked(CommandId.LEARNING_RESTART_CHAIN, "no-chain", "learning.empty")
+            chain = next((c for c in self.db.training_chains() if c.chain_id == chain_id), None)
+            if chain is None:
+                return blocked(CommandId.LEARNING_RESTART_CHAIN, "not-found", "learning.empty")
+            if not ctx.confirmed:
+                return CommandResult(
+                    CommandStatus.NEEDS_CONFIRMATION,
+                    CommandId.LEARNING_RESTART_CHAIN,
+                    confirmation=ConfirmationPrompt("restart-chain", "training.chain.restart", target_id=chain_id),
+                )
+            restarted = self._restart_chain_by_id(chain, confirm=False)
+            return ok(CommandId.LEARNING_RESTART_CHAIN, data=chain_id) if restarted else blocked(CommandId.LEARNING_RESTART_CHAIN, "blocked", "learning.empty")
+
+        def cmd_learning_edit_metadata(ctx: CommandContext, payload) -> CommandResult:
+            ex_id = ctx.entity_id or payload.get("exercise_id")
+            if not ex_id:
+                return blocked(CommandId.LEARNING_EDIT_METADATA, "missing-exercise", "learning.empty")
+            updated = self.db.edit_personal_exercise_details(
+                ex_id,
+                title=payload.get("title", ""),
+                note=payload.get("note", ""),
+                expected_title=payload.get("expected_title"),
+                expected_note=payload.get("expected_note"),
+            )
+            return ok(CommandId.LEARNING_EDIT_METADATA, data=updated)
+
+        def cmd_library_search(_ctx: CommandContext, payload) -> CommandResult:
+            page = query_unified_library(self.db, payload.get("query") or LibraryQuery())
+            return ok(CommandId.LIBRARY_SEARCH, data=page)
+
+        def cmd_library_open(ctx: CommandContext, payload) -> CommandResult:
+            kind_raw = payload.get("kind")
+            eid = ctx.entity_id or payload.get("entity_id")
+            if not (kind_raw and eid):
+                return blocked(CommandId.LIBRARY_OPEN, "missing-ref", "library.unified_title")
+            kind = kind_raw if isinstance(kind_raw, LibraryKind) else LibraryKind(kind_raw)
+            if kind is LibraryKind.GAME:
+                saved = self.db.load_game(int(eid))
+                self._open_saved_replay(saved)
+            elif kind is LibraryKind.STUDY:
+                self._open_studies(study_id=str(eid), origin="library")
+            elif kind is LibraryKind.POSITION:
+                pos = self.db.load_position(str(eid))
+                self._open_position_editor(saved_position=pos, source=pos.source)
+            elif kind is LibraryKind.REPERTOIRE:
+                self._open_opening_lab(focus_repertoire=True, repertoire_id=str(eid))
+            return ok(CommandId.LIBRARY_OPEN, data=str(eid))
+
+        def cmd_archive_open(_ctx: CommandContext, _payload) -> CommandResult:
+            opened = self._open_unified_library()
+            return ok(CommandId.ARCHIVE_OPEN) if opened else blocked(CommandId.ARCHIVE_OPEN, "no-profile", "editor.profile")
+
+        def cmd_profile_backup(_ctx: CommandContext, payload) -> CommandResult:
+            target = payload.get("path")
+            if self.data_layout is None or target is None:
+                return blocked(CommandId.PROFILE_BACKUP, "missing-target", "save.unavailable")
+            result = write_backup(self.data_layout, Path(target))
+            return ok(CommandId.PROFILE_BACKUP, data=result)
+
+        def cmd_profile_restore(ctx: CommandContext, payload) -> CommandResult:
+            source = payload.get("path")
+            if self.data_layout is None or source is None:
+                return blocked(CommandId.PROFILE_RESTORE, "missing-source", "save.unavailable")
+            if not ctx.confirmed:
+                return CommandResult(
+                    CommandStatus.NEEDS_CONFIRMATION,
+                    CommandId.PROFILE_RESTORE,
+                    confirmation=ConfirmationPrompt("restore-profile", "save.unavailable"),
+                )
+            result = restore_backup(self.data_layout, Path(source))
+            return ok(CommandId.PROFILE_RESTORE, data=result)
+
+        def cmd_navigate_open(_ctx: CommandContext, payload) -> CommandResult:
+            route = payload.get("route")
+            if not isinstance(route, AppRoute):
+                return blocked(CommandId.NAVIGATE_OPEN, "invalid-route", "error.invalid_input")
+            self.navigation.open(route)
+            return ok(CommandId.NAVIGATE_OPEN, data=route)
+
+        def cmd_navigate_back(_ctx: CommandContext, _payload) -> CommandResult:
+            route = self.navigation.back()
+            return ok(CommandId.NAVIGATE_BACK, data=route)
+
+        bus.register(CommandId.PLAY_NEW, cmd_play_new)
+        bus.register(CommandId.PLAY_RESUME, cmd_play_resume, availability=need_db)
+        bus.register(CommandId.PLAY_MOVE, cmd_play_move)
+        bus.register(CommandId.PLAY_UNDO, cmd_play_undo)
+        bus.register(CommandId.PLAY_REDO, cmd_play_redo)
+        bus.register(CommandId.PLAY_RESIGN, cmd_play_resign)
+        bus.register(CommandId.PLAY_CLAIM_DRAW, cmd_play_claim_draw)
+        bus.register(CommandId.PLAY_SAVE, cmd_play_save, availability=need_db)
+        bus.register(CommandId.ARCHIVE_OPEN, cmd_archive_open, availability=need_db)
+        bus.register(CommandId.ANALYSIS_START, cmd_analysis_start)
+        bus.register(CommandId.ANALYSIS_CANCEL, cmd_analysis_cancel)
+        bus.register(CommandId.POSITION_OPEN_EDITOR, cmd_position_open)
+        bus.register(CommandId.POSITION_LAUNCH, cmd_position_launch)
+        bus.register(CommandId.STUDY_OPEN, cmd_study_open, availability=need_db)
+        bus.register(CommandId.STUDY_IMPORT, cmd_study_import, availability=need_db)
+        bus.register(CommandId.STUDY_ANNOTATE, cmd_study_annotate, availability=need_db)
+        bus.register(CommandId.OPENING_EXPLORE, cmd_opening_explore, availability=need_db)
+        bus.register(CommandId.REPERTOIRE_ADD_MOVE, cmd_repertoire_add_move, availability=need_db)
+        bus.register(CommandId.REPERTOIRE_TRAIN, cmd_repertoire_train, availability=need_db)
+        bus.register(CommandId.ENDGAME_OPEN, cmd_endgame_open, availability=need_db)
+        bus.register(CommandId.ENDGAME_TRAIN, cmd_endgame_train, availability=need_db)
+        bus.register(CommandId.LEARNING_QUEUE, cmd_learning_queue, availability=need_db)
+        bus.register(CommandId.LEARNING_OPEN_CHAIN, cmd_learning_open_chain, availability=need_db)
+        bus.register(CommandId.LEARNING_ABORT_CHAIN, cmd_learning_abort_chain, availability=need_db)
+        bus.register(CommandId.LEARNING_RESTART_CHAIN, cmd_learning_restart_chain, availability=need_db)
+        bus.register(CommandId.LEARNING_EDIT_METADATA, cmd_learning_edit_metadata, availability=need_db)
+        bus.register(CommandId.LIBRARY_SEARCH, cmd_library_search, availability=need_db)
+        bus.register(CommandId.LIBRARY_OPEN, cmd_library_open, availability=need_db)
+        bus.register(CommandId.PROFILE_BACKUP, cmd_profile_backup)
+        bus.register(CommandId.PROFILE_RESTORE, cmd_profile_restore)
+        bus.register(CommandId.NAVIGATE_OPEN, cmd_navigate_open)
+        bus.register(CommandId.NAVIGATE_BACK, cmd_navigate_back)
         return bus
 
-    def _open_position_editor(self, game: ChessGame | None = None, *, source: str | None = None) -> None:
-        self.navigation.open(AppRoute(WorkspaceArea.POSITION, OpenIntent.EDIT))
-        game = self.game if game is None else game
-        path = PositionPath(to_fen(game.initial_state), tuple(game.moves))
-        artwork = self.board._artwork
-        if artwork is None and self.board.board_design == "marble":
-            artwork = self.board._ensure_marble_2d_artwork()
-        dialog = PositionEditorDialog(
-            self.root, self.t, self.theme, PositionDraft.from_state(game.state), self.db,
-            piece_set=self.board.piece_set, orientation=self.orientation, artwork=artwork,
-            source_path=path, source=source,
-            intents=tuple(PositionIntent),
-        )
-        modal_session.wait_modal(self.root, dialog.window)
-        if dialog.result is not None and not self._closed:
-            self._launch_position(dialog.result)
+    def _open_position_editor(
+        self,
+        game: ChessGame | None = None,
+        *,
+        source: str | None = None,
+        saved_position=None,
+    ) -> bool:
+        self.navigation.open(AppRoute(
+            WorkspaceArea.POSITION,
+            OpenIntent.EDIT_COPY,
+            entity_kind="position",
+            entity_id=saved_position.position_id if saved_position is not None else None,
+            revision=saved_position.revision if saved_position is not None else None,
+        ))
+        try:
+            game = self.game if game is None else game
+            path = (
+                PositionPath(saved_position.draft.export_fen() if saved_position.draft.is_valid() else to_fen(game.initial_state), ())
+                if saved_position is not None
+                else PositionPath(to_fen(game.initial_state), tuple(game.moves))
+            )
+            draft = saved_position.draft if saved_position is not None else PositionDraft.from_state(game.state)
+            artwork = self.board._artwork
+            if artwork is None and self.board.board_design == "marble":
+                artwork = self.board._ensure_marble_2d_artwork()
+            dialog = PositionEditorDialog(
+                self.root, self.t, self.theme, draft, self.db,
+                piece_set=self.board.piece_set, orientation=self.orientation, artwork=artwork,
+                source_path=path, source=saved_position.source if saved_position is not None else source,
+                intents=tuple(PositionIntent),
+                saved_position=saved_position,
+            )
+            modal_session.wait_modal(self.root, dialog.window)
+            result = dialog.result
+            saved_entry = dialog.entry
+        finally:
+            self.navigation.back()
+        if result is not None and not self._closed:
+            self._launch_position(result)
+            return True
+        return saved_entry is not None and saved_entry != saved_position
 
     def _launch_position(self, request: PositionLaunchRequest) -> None:
         if request.intent is PositionIntent.ANALYZE:
@@ -3289,37 +3686,74 @@ class ChessApp:
         elif request.intent is PositionIntent.ADD_TO_ENDGAME:
             self._open_endgame_lab(initial_fen=request.path.initial_fen)
 
-    def _open_studies(self, game: StudyGame | None = None, *, origin: str = "position") -> None:
+    def _open_studies(
+        self,
+        game: StudyGame | None = None,
+        *,
+        origin: str = "position",
+        study_id: str | None = None,
+    ) -> bool:
         if self.db is None:
             self.interaction_text.set(self.t("editor.profile"))
-            return
-        self.navigation.open(AppRoute(WorkspaceArea.STUDY, OpenIntent.INSPECT))
-        dialog = StudyDialog(self, game, origin)
-        modal_session.wait_modal(self.root, dialog.window)
+            return False
+        self.navigation.open(AppRoute(
+            WorkspaceArea.STUDY,
+            OpenIntent.INSPECT,
+            entity_kind="study" if study_id else None,
+            entity_id=study_id,
+        ))
+        try:
+            dialog = StudyDialog(self, game, origin, study_id=study_id)
+            modal_session.wait_modal(self.root, dialog.window)
+            return True
+        finally:
+            self.navigation.back()
 
-    def _open_opening_lab(self, *, focus_repertoire: bool = False) -> None:
+    def _open_opening_lab(
+        self,
+        *,
+        focus_repertoire: bool = False,
+        repertoire_id: str | None = None,
+    ) -> bool:
         if self.db is None:
             self.interaction_text.set(self.t("editor.profile"))
-            return
-        self.navigation.open(AppRoute(WorkspaceArea.OPENING, OpenIntent.INSPECT))
-        dialog = OpeningLabDialog(self, focus_repertoire=focus_repertoire)
-        modal_session.wait_modal(self.root, dialog.window)
+            return False
+        self.navigation.open(AppRoute(
+            WorkspaceArea.OPENING,
+            OpenIntent.INSPECT,
+            entity_kind="repertoire" if repertoire_id else None,
+            entity_id=repertoire_id,
+        ))
+        try:
+            dialog = OpeningLabDialog(self, focus_repertoire=focus_repertoire, repertoire_id=repertoire_id)
+            modal_session.wait_modal(self.root, dialog.window)
+            return True
+        finally:
+            self.navigation.back()
 
-    def _open_endgame_lab(self, *, initial_fen: str | None = None) -> None:
+    def _open_endgame_lab(self, *, initial_fen: str | None = None) -> bool:
         if self.db is None:
             self.interaction_text.set(self.t("editor.profile"))
-            return
+            return False
         self.navigation.open(AppRoute(WorkspaceArea.ENDGAME, OpenIntent.INSPECT))
-        dialog = EndgameLabDialog(self, initial_fen=initial_fen)
-        modal_session.wait_modal(self.root, dialog.window)
+        try:
+            dialog = EndgameLabDialog(self, initial_fen=initial_fen)
+            modal_session.wait_modal(self.root, dialog.window)
+            return True
+        finally:
+            self.navigation.back()
 
-    def _open_unified_library(self) -> None:
+    def _open_unified_library(self) -> bool:
         if self.db is None:
             self.interaction_text.set(self.t("editor.profile"))
-            return
+            return False
         self.navigation.open(AppRoute(WorkspaceArea.LIBRARY, OpenIntent.INSPECT))
-        dialog = UnifiedLibraryDialog(self)
-        modal_session.wait_modal(self.root, dialog.window)
+        try:
+            dialog = UnifiedLibraryDialog(self)
+            modal_session.wait_modal(self.root, dialog.window)
+            return True
+        finally:
+            self.navigation.back()
 
     def _copy_archive_to_study(self, game_id: int) -> None:
         saved = self.db.load_game(game_id)
@@ -3979,6 +4413,8 @@ class ChessApp:
             ("learning.thematic", partial(self._create_learning_chain, ChainKind.THEMATIC)),
             ("learning.statistics", self._show_learning_statistics),
             ("learning.pause", self._pause_learning_chain),
+            ("learning.abort", self._abort_learning_chain),
+            ("learning.restart_chain", self._restart_learning_chain),
             ("learning.skip", self._skip_learning_task),
             ("learning.cancel_validation", self._cancel_exercise_validation),
         )
@@ -4170,8 +4606,61 @@ class ChessApp:
 
     def _choose_learning_chain(self) -> None:
         chains = self.db.training_chains()
-        selected = self._choose_item(self.t("learning.resume"), [chain.name_key for chain in chains],
-                                     self.t("learning.open"), empty=self.t("learning.empty"))
+        completed = self.db.completed_training_chains()
+
+        def chain_label(chain: TrainingChain) -> str:
+            elig = self.db.chain_eligibility(chain.chain_id)
+            if elig.status == "blocked":
+                badge = self.t("learning.locked", missing=", ".join(elig.missing_prerequisites))
+            elif chain.chain_id in completed:
+                badge = self.t("learning.completed_badge")
+            else:
+                badge = self.t("learning.ready")
+            return f"{chain.name_key} · {badge}"
+
+        def set_prereq(index: int | None) -> None:
+            if index is None:
+                return
+            target = chains[index]
+            others = tuple(c for c in chains if c.chain_id != target.chain_id)
+            if not others:
+                return
+            picked = self._choose_item(
+                self.t("learning.set_prerequisite"),
+                [c.name_key for c in others],
+                self.t("learning.open"),
+                empty=self.t("learning.empty"),
+            )
+            if picked is None:
+                return
+            prereq_id = others[picked].chain_id
+            updated = replace(target, prerequisites=tuple(dict.fromkeys((*target.prerequisites, prereq_id))))
+            resolver = TrainingCatalog(self.db, self._pack_library)
+            self.db.save_training_chain(updated, resolver.resolve(updated.tasks))
+            self.interaction_text.set(self.t("learning.saved"))
+
+        def abort_selected(index: int | None) -> None:
+            if index is None:
+                return
+            target = chains[index]
+            self._abort_chain_by_id(target.chain_id)
+
+        def restart_selected(index: int | None) -> None:
+            if index is None:
+                return
+            self._restart_chain_by_id(chains[index])
+
+        selected = self._choose_item(
+            self.t("learning.resume"),
+            [chain_label(chain) for chain in chains],
+            self.t("learning.open"),
+            empty=self.t("learning.empty"),
+            actions=(
+                (self.t("learning.set_prerequisite"), set_prereq, True),
+                (self.t("learning.abort"), abort_selected, True),
+                (self.t("learning.restart_chain"), restart_selected, True),
+            ),
+        )
         if selected is not None:
             self._activate_learning_chain(chains[selected])
 
@@ -4213,9 +4702,13 @@ class ChessApp:
         self.db.save_training_chain(chain, resolver.resolve(chain.tasks))
         self._activate_learning_chain(chain)
 
-    def _activate_learning_chain(self, chain: TrainingChain) -> None:
+    def _activate_learning_chain(self, chain: TrainingChain) -> bool:
         if self._pack_loading or (self._chain is not None and not self._save_mate_chain()):
-            return
+            return False
+        elig = self.db.chain_eligibility(chain.chain_id)
+        if elig.status == "blocked":
+            self.interaction_text.set(self.t("learning.locked", missing=", ".join(elig.missing_prerequisites)))
+            return False
         resolver = TrainingCatalog(self.db, self._pack_library)
         tasks = resolver.resolve(chain.tasks)
         saved = self.db.load_training_checkpoint(chain.chain_id)
@@ -4229,7 +4722,7 @@ class ChessApp:
             if run.exhausted:
                 if not messagebox.askyesno(chain.name_key, self.t("training.chain.restart"),
                                            parent=self.root, default=messagebox.NO):
-                    return
+                    return False
                 run = chain.open(tasks, completed_chains=completed)
                 hint_stage = 0
         if run.current is None:
@@ -4250,12 +4743,69 @@ class ChessApp:
         self._set_chain_filters()
         self._update_puzzle_history()
         self._refresh()
+        return True
 
     def _pause_learning_chain(self) -> None:
         if self._chain is not None and self._save_mate_chain():
             self._leave_mate_chain()
             self._start_puzzle(0)
             self.interaction_text.set(self.t("learning.paused"))
+
+    def _abort_chain_by_id(self, chain_id: str, *, confirm: bool = True) -> bool:
+        if self.db is None:
+            return False
+        saved = self.db.load_training_checkpoint(chain_id)
+        if saved is None:
+            return False
+        checkpoint, revision, _ = saved
+        if confirm and not messagebox.askyesno(
+            self.t("learning.abort"), self.t("learning.abort_confirm"), parent=self.root, default=messagebox.NO,
+        ):
+            return False
+        self.db.abort_training_session(
+            chain_id,
+            expected_revision=revision,
+            session_id=checkpoint.session_id,
+            aborted_at=datetime.now(timezone.utc),
+        )
+        if self._chain is not None and self._chain.checkpoint().chain_id == chain_id:
+            self._leave_mate_chain()
+            self._start_puzzle(0)
+        self.interaction_text.set(self.t("learning.aborted"))
+        return True
+
+    def _abort_learning_chain(self) -> None:
+        if self._chain is None:
+            return
+        self._abort_chain_by_id(self._chain.checkpoint().chain_id)
+
+    def _restart_chain_by_id(self, chain: TrainingChain, *, confirm: bool = True) -> bool:
+        if self.db is None:
+            return False
+        saved = self.db.load_training_checkpoint(chain.chain_id)
+        if saved is not None:
+            checkpoint, revision, _ = saved
+            if confirm and not messagebox.askyesno(
+                chain.name_key, self.t("training.chain.restart"), parent=self.root, default=messagebox.NO,
+            ):
+                return False
+            self.db.abort_training_session(
+                chain.chain_id,
+                expected_revision=revision,
+                session_id=checkpoint.session_id,
+                aborted_at=datetime.now(timezone.utc),
+            )
+            if self._chain is not None and self._chain.checkpoint().chain_id == chain.chain_id:
+                self._leave_mate_chain()
+        return self._activate_learning_chain(chain)
+
+    def _restart_learning_chain(self) -> None:
+        if self._chain is None:
+            return
+        chain_id = self._chain.checkpoint().chain_id
+        chain = next((c for c in self.db.training_chains() if c.chain_id == chain_id), None)
+        if chain is not None:
+            self._restart_chain_by_id(chain)
 
     def _skip_learning_task(self) -> None:
         if self._chain is None or self._chain.current is None or self._chain.current.finished:
@@ -4284,12 +4834,27 @@ class ChessApp:
         report = learning_statistics(history)
         now = datetime.now().astimezone()
         review = review_summary(history, now=now)
+        outcomes = self.db.training_session_outcomes()
+        chain_summary = summarize_chain_outcomes(outcomes)
         data = report.overall
-        labels = [self.t("learning.stats_line", tasks=data.tasks, clean=data.clean, graded=data.graded,
-                         due=len(review.now), unknown=report.unknown_theme_history)]
+        labels = [
+            self.t("learning.stats_line", tasks=data.tasks, clean=data.clean, graded=data.graded,
+                   due=len(review.now), unknown=report.unknown_theme_history),
+            self.t("learning.outcomes_summary", completed=chain_summary.completed,
+                   aborted=chain_summary.aborted, restarted=chain_summary.restarted),
+        ]
         for item in weakness_profile(report):
             labels.append(self.t("learning.theme_line", theme=self.t.puzzle_theme_label(item.theme), tasks=item.tasks,
                                  priority=self.t(f"learning.priority.{item.priority}")))
+        for cw in cohort_weakness_profile(history):
+            labels.append(self.t(
+                "learning.cohort_line",
+                source=cw.cohort.source.value,
+                band=cw.cohort.rating_band,
+                theme=self.t.puzzle_theme_label(cw.theme),
+                tasks=cw.tasks,
+                priority=self.t(f"learning.priority.{cw.priority}"),
+            ))
         rating_index = self.puzzle_rating_filter.current()
         lower, upper = PUZZLE_RATING_RANGES[rating_index - 1] if rating_index > 0 else (0, None)
         advice = difficulty_advice(history, minimum_rating=lower, maximum_rating=upper)
@@ -4297,15 +4862,37 @@ class ChessApp:
             labels.append(self.t(f"learning.difficulty.{advice.direction}", tasks=advice.first_tasks))
         self._choose_item(
             self.t("learning.statistics"), labels, self.t("learning.open"),
-            actions=tuple(
-                (self.t("learning.compare", days=days),
-                 lambda _index, days=days: self._show_learning_periods(history, now, days), False)
-                for days in (7, 30, 90)
+            actions=(
+                *(
+                    (self.t("learning.compare", days=days),
+                     lambda _index, days=days: self._show_learning_periods(history, now, days, outcomes=outcomes), False)
+                    for days in (7, 30, 90)
+                ),
+                (self.t("learning.custom_period"),
+                 lambda _index: self._show_custom_learning_period(history, now, outcomes=outcomes), False),
             ),
         )
 
-    def _show_learning_periods(self, history: tuple[TrainingAttempt, ...], now: datetime, days: int) -> None:
-        comparison = compare_learning_periods(history, as_of=now, days=days)
+    def _show_learning_periods(
+        self,
+        history: tuple[TrainingAttempt, ...],
+        now: datetime,
+        days: int,
+        *,
+        outcomes=(),
+        learning_filter: LearningFilter | None = None,
+    ) -> None:
+        end = datetime(now.year, now.month, now.day, tzinfo=timezone.utc)
+        start = end - timedelta(days=days)
+        prev_start = start - timedelta(days=days)
+        ext = compare_custom_periods(
+            history,
+            previous_start=prev_start,
+            current_start=start,
+            current_end=end,
+            learning_filter=learning_filter,
+            outcomes=outcomes,
+        )
 
         def rate(value: float | None) -> str:
             return "–" if value is None else f"{value:.0%}"
@@ -4314,14 +4901,43 @@ class ChessApp:
             self.t("learning.period_line", start=period.start.isoformat(), end=period.end_exclusive.isoformat(),
                    activity=period.activity, graded=period.performance.graded, tasks=period.performance.tasks,
                    first=rate(period.performance.first_clean_rate), repeat=rate(period.performance.repeat_clean_rate))
-            for period in (comparison.previous, comparison.current)
+            for period in (ext.previous, ext.current)
         ]
+        labels.append(self.t(
+            "learning.outcomes_summary",
+            completed=ext.current_chains.completed,
+            aborted=ext.current_chains.aborted,
+            restarted=ext.current_chains.restarted,
+        ))
         labels.extend(
             self.t("learning.history_line", date=point.day.isoformat(),
                    clean=point.performance.clean, graded=point.performance.graded)
-            for point in comparison.daily if point.performance.graded
+            for point in ext.daily if point.performance.graded
         )
         self._choose_item(self.t("learning.compare", days=days), labels, self.t("learning.open"), searchable=True)
+
+    def _show_custom_learning_period(
+        self,
+        history: tuple[TrainingAttempt, ...],
+        now: datetime,
+        *,
+        outcomes=(),
+    ) -> None:
+        days_raw = simpledialog.askinteger(self.t("learning.custom_period"), "Days (1-365)", parent=self.root, initialvalue=14, minvalue=1, maxvalue=365)
+        if days_raw is None:
+            return
+        sources = (None, PuzzleSource.PERSONAL, PuzzleSource.CATALOG)
+        src_idx = self._choose_item(
+            self.t("learning.custom_period"),
+            ["all", PuzzleSource.PERSONAL.value, PuzzleSource.CATALOG.value],
+            self.t("learning.open"),
+        )
+        if src_idx is None:
+            return
+        self._show_learning_periods(
+            history, now, days_raw, outcomes=outcomes,
+            learning_filter=LearningFilter(source=sources[src_idx]),
+        )
 
     def _open_training_positions(self) -> None:
         if self.db is None:

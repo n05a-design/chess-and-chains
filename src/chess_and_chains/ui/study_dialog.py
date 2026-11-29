@@ -15,8 +15,8 @@ from uuid import uuid4
 
 from glide_shell import modal_session, window_lifetime
 
-from ..chess import GameStatus
-from ..chess.annotations import parse_board_marks, update_board_marks
+from ..chess import GameStatus, square_name
+from ..chess.annotations import ArrowMark, MarkColor, SquareMark, parse_board_marks, update_board_marks
 from ..chess.studies import AnnotationAnchor, StudyAnnotation, StudyGame, StudyNode
 from ..chess.study_pgn import export_study_pgn, parse_study_pgn, read_study_pgn
 from ..engines.analysis import AnalysisProgress, AnalysisRequest, JobStatus
@@ -34,12 +34,13 @@ _LOCAL_ERRORS = (ValueError, StorageError, sqlite3.Error, RuntimeError, OSError,
 class StudyDialog:
     VIEW_LIMIT = 600
 
-    def __init__(self, app, incoming: StudyGame | None = None, origin: str = "position"):
+    def __init__(self, app, incoming: StudyGame | None = None, origin: str = "position", *, study_id: str | None = None):
         self.app = app
         self.t = app.t
         self.store = app.db.studies
         self.origin = origin
         self.incoming = incoming
+        self._initial_study_id = study_id
         self.study = None
         self.game = None
         self.node_id = None
@@ -88,6 +89,7 @@ class StudyDialog:
                                  artwork=app.board._artwork, translator=self.t, theme=app.theme)
         self.board.configure(width=390, height=390)
         self.board.set_orientation(app.orientation)
+        self.board.set_mark_handler(self._on_board_mark)
         self.board.grid(row=2, column=0, sticky="nsew", padx=(0, 8))
         sidebar = ttk.Frame(frame, style="Glide.TFrame")
         sidebar.grid(row=2, column=1, sticky="nsew")
@@ -118,8 +120,23 @@ class StudyDialog:
             ("analyze", self._analyze), ("analysis_open", self._saved_analysis), ("analysis_cancel", self._cancel_analysis),
             ("use_pv", self._use_pv), ("learn", self._learn),
         ), columns=4)
+        marks_bar = ttk.Frame(frame, style="Glide.TFrame")
+        marks_bar.grid(row=4, column=0, columnspan=2, sticky="ew", pady=(4, 0))
+        self.mark_color_var = tk.StringVar(w, value=MarkColor.GREEN.value)
+        self.mark_color_picker = ttk.Combobox(
+            marks_bar, state="readonly", width=6, textvariable=self.mark_color_var,
+            values=tuple(c.value for c in MarkColor), style="Glide.TCombobox",
+        )
+        self.mark_color_picker.pack(side="left", padx=(0, 4))
+        self.mark_mode_var = tk.BooleanVar(w, value=False)
+        ttk.Checkbutton(
+            marks_bar, text=self.t("study.marks"), variable=self.mark_mode_var,
+            command=self._toggle_mark_mode,
+        ).pack(side="left", padx=(0, 6))
+        ttk.Button(marks_bar, text=self.t("editor.clear"), command=self._clear_marks, style="Glide.TButton").pack(side="left", padx=(0, 4))
+        ttk.Button(marks_bar, text=self.t("editor.flip"), command=self._flip_board, style="Glide.TButton").pack(side="left")
         self.status = ttk.Label(frame, style="Glide.TLabel", wraplength=660)
-        self.status.grid(row=4, column=0, columnspan=2, sticky="ew", pady=5)
+        self.status.grid(row=5, column=0, columnspan=2, sticky="ew", pady=5)
         w.bind("<Destroy>", self._destroyed, add="+")
         w.bind("<Escape>", lambda _: w.destroy())
         self._library()
@@ -139,8 +156,9 @@ class StudyDialog:
             self.studies = self.store.summaries(text=self.query.get(), archived=self.archived.get(),
                                                 favorites=self.favorites.get())
             self.study_picker.configure(values=[("★ " if item.favorite else "") + item.title for item in self.studies])
-            index = next((i for i, item in enumerate(self.studies)
-                          if self.study and item.study_id == self.study.study_id), 0)
+            target_id = (self.study.study_id if self.study else None) or self._initial_study_id
+            index = next((i for i, item in enumerate(self.studies) if target_id and item.study_id == target_id), 0)
+            self._initial_study_id = None
             if self.studies:
                 self.study_picker.current(index)
                 self._open_study()
@@ -206,8 +224,10 @@ class StudyDialog:
         if self.study and messagebox.askyesno(self.t("study.delete"), self.t("study.confirm_delete"),
                                               parent=self.window, default=messagebox.NO):
             try:
+                deleted_id = self.study.study_id
                 self.store.delete(self.study)
                 self.study = None
+                self.app.navigation.invalidate_entity("study", deleted_id)
                 self._library()
             except _LOCAL_ERRORS as error:
                 self._message(error)
@@ -467,6 +487,63 @@ class StudyDialog:
             self._message(ValueError(f"Invalid board marks: {', '.join(parsed.malformed)}"))
             return
         updated = update_board_marks(existing, parsed.arrows, parsed.squares)
+        notes = list(node.annotations)
+        if index is not None:
+            notes.pop(index)
+        if updated:
+            notes.insert(index if index is not None else len(notes), StudyAnnotation(anchor, updated))
+        self._edit(self.game.annotate(node.node_id, tuple(notes)), node.node_id)
+
+    def _toggle_mark_mode(self) -> None:
+        self.board.set_mark_mode(self.mark_mode_var.get())
+
+    def _flip_board(self) -> None:
+        current = self.board._orientation
+        self.board.set_orientation("black" if current == "white" else "white")
+
+    def _on_board_mark(self, start_sq: int, end_sq: int) -> None:
+        if self.game is None:
+            return
+        node = self._node()
+        anchor = AnnotationAnchor.ROOT if node.parent_id is None else AnnotationAnchor.AFTER
+        index = next((i for i, note in enumerate(node.annotations) if note.anchor is anchor and note.text is not None), None)
+        existing = node.annotations[index].text if index is not None and node.annotations[index].text else ""
+        parsed = parse_board_marks(existing)
+        color = MarkColor(self.mark_color_var.get())
+        arrows = list(parsed.arrows)
+        squares = list(parsed.squares)
+        if start_sq == end_sq:
+            sq_name = square_name(start_sq)
+            exact = SquareMark(color, sq_name)
+            if exact in squares:
+                squares.remove(exact)
+            else:
+                squares = [s for s in squares if s.square != sq_name]
+                squares.append(exact)
+        else:
+            s_name, e_name = square_name(start_sq), square_name(end_sq)
+            exact = ArrowMark(color, s_name, e_name)
+            if exact in arrows:
+                arrows.remove(exact)
+            else:
+                arrows = [a for a in arrows if not (a.start == s_name and a.end == e_name)]
+                arrows.append(exact)
+        updated = update_board_marks(existing, tuple(arrows), tuple(squares))
+        notes = list(node.annotations)
+        if index is not None:
+            notes.pop(index)
+        if updated:
+            notes.insert(index if index is not None else len(notes), StudyAnnotation(anchor, updated))
+        self._edit(self.game.annotate(node.node_id, tuple(notes)), node.node_id)
+
+    def _clear_marks(self) -> None:
+        if self.game is None:
+            return
+        node = self._node()
+        anchor = AnnotationAnchor.ROOT if node.parent_id is None else AnnotationAnchor.AFTER
+        index = next((i for i, note in enumerate(node.annotations) if note.anchor is anchor and note.text is not None), None)
+        existing = node.annotations[index].text if index is not None and node.annotations[index].text else ""
+        updated = update_board_marks(existing, (), ())
         notes = list(node.annotations)
         if index is not None:
             notes.pop(index)

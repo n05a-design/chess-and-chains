@@ -106,6 +106,9 @@ class BoardCanvas(tk.Canvas):
         self._square_size = 0.0
         self._arrows: tuple[ArrowMark, ...] = ()
         self._squares: tuple[SquareMark, ...] = ()
+        self._mark_handler: Callable[[int, int], None] | None = None
+        self._mark_mode = False
+        self._mark_press_square: int | None = None
 
         self.bind("<Configure>", self._on_configure)
         self.bind("<FocusIn>", self._on_focus_in)
@@ -113,6 +116,10 @@ class BoardCanvas(tk.Canvas):
         self.bind("<ButtonPress-1>", self._on_button_press)
         self.bind("<B1-Motion>", self._on_drag)
         self.bind("<ButtonRelease-1>", self._on_button_release)
+        self.bind("<ButtonPress-2>", self._on_mark_press)
+        self.bind("<ButtonRelease-2>", self._on_mark_release)
+        self.bind("<ButtonPress-3>", self._on_mark_press)
+        self.bind("<ButtonRelease-3>", self._on_mark_release)
         self.bind("<KeyPress>", self._on_key)
 
     @property
@@ -189,6 +196,16 @@ class BoardCanvas(tk.Canvas):
         self._arrows = tuple(arrows)
         self._squares = tuple(squares)
         self.redraw()
+
+    def set_mark_handler(self, handler: Callable[[int, int], None] | None) -> None:
+        """Register callback invoked with ``(start_square, end_square)`` for board mark gestures."""
+        self._mark_handler = handler
+
+    def set_mark_mode(self, enabled: bool) -> None:
+        """Toggle whether primary mouse gestures create/toggle board marks instead of moves."""
+        self._mark_mode = bool(enabled)
+        if self._mark_mode:
+            self.clear_selection()
 
     def square_bounds(self, square: int) -> tuple[float, float, float, float]:
         """Return ``(x0, y0, x1, y1)`` pixel bounds for ``square`` in the current 2D layout."""
@@ -558,10 +575,12 @@ class BoardCanvas(tk.Canvas):
         self._drag_pointer = None
         if square is not None:
             self._set_focus_square(square)
-            if self._is_current_side_piece(square):
+            if not self._mark_mode and self._is_current_side_piece(square):
                 self._set_selection(square)
 
     def _on_drag(self, event: tk.Event) -> None:
+        if self._mark_mode:
+            return
         if self._press_point is None or self._press_square is None:
             return
         if self._selected != self._press_square:
@@ -585,11 +604,31 @@ class BoardCanvas(tk.Canvas):
             self.redraw()
             return
         self._set_focus_square(target)
+        if self._mark_mode and self._mark_handler is not None:
+            self._mark_handler(source if source is not None else target, target)
+            return
         if was_drag and source is not None and target != source:
             self._request_move(source, target)
         else:
             self._handle_square(target)
         self.redraw()
+
+    def _on_mark_press(self, event: tk.Event) -> str:
+        self.focus_set()
+        square = self._square_at(event.x, event.y)
+        self._mark_press_square = square
+        if square is not None:
+            self._set_focus_square(square)
+        return "break"
+
+    def _on_mark_release(self, event: tk.Event) -> str:
+        source = self._mark_press_square
+        self._mark_press_square = None
+        target = self._square_at(event.x, event.y)
+        if target is not None and self._mark_handler is not None:
+            self._set_focus_square(target)
+            self._mark_handler(source if source is not None else target, target)
+        return "break"
 
     def _on_key(self, event: tk.Event) -> str | None:
         key = event.keysym

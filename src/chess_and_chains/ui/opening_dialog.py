@@ -30,7 +30,7 @@ _LOCAL_ERRORS = (ValueError, StorageError, sqlite3.Error, RuntimeError, OSError,
 
 
 class OpeningLabDialog:
-    def __init__(self, app, *, focus_repertoire: bool = False):
+    def __init__(self, app, *, focus_repertoire: bool = False, repertoire_id: str | None = None):
         self.app = app
         self.t = app.t
         self.db = app.db
@@ -128,6 +128,11 @@ class OpeningLabDialog:
         self.status.grid(row=3, column=0, columnspan=2, sticky="w", pady=(4, 0))
 
         self._load_repertoires()
+        if repertoire_id is not None:
+            ids = [item.repertoire_id for item in self._repertoires]
+            if repertoire_id in ids:
+                self.rep_picker.current(ids.index(repertoire_id))
+                self._select_repertoire()
         if focus_repertoire and self._repertoires and self.repertoire is None:
             self.rep_picker.current(0)
             self._select_repertoire()
@@ -228,8 +233,10 @@ class OpeningLabDialog:
         if self.repertoire is None:
             return
         try:
+            deleted_id = self.repertoire.metadata.repertoire_id
             self.db.repertoires.delete(self.repertoire)
             self.repertoire = None
+            self.app.navigation.invalidate_entity("repertoire", deleted_id)
             self._load_repertoires()
             self._refresh()
         except _LOCAL_ERRORS as error:

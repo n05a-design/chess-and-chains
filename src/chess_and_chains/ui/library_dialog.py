@@ -10,7 +10,6 @@ from tkinter import ttk
 from glide_shell import modal_session, window_lifetime
 
 from ..application.library import LibraryEntry, LibraryKind, LibraryQuery, query_unified_library
-from ..chess import ChessGame
 
 
 class UnifiedLibraryDialog:
@@ -106,9 +105,9 @@ class UnifiedLibraryDialog:
             saved = self.db.load_game(int(eid))
             self.app._open_saved_replay(saved)
         elif kind is LibraryKind.STUDY:
-            self.app._open_studies()
+            self.app._open_studies(study_id=eid, origin="library")
         elif kind is LibraryKind.POSITION:
             pos = self.db.load_position(eid)
-            self.app._open_position_editor(ChessGame(), source=f"position:{pos.position_id}")
+            self.app._open_position_editor(saved_position=pos, source=pos.source)
         elif kind is LibraryKind.REPERTOIRE:
-            self.app._open_opening_lab(focus_repertoire=True)
+            self.app._open_opening_lab(focus_repertoire=True, repertoire_id=eid)

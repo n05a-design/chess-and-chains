@@ -73,15 +73,22 @@ class EditorBoard(BoardCanvas):
 class PositionEditorDialog:
     def __init__(self, parent, translator, theme, draft: PositionDraft, db: Database | None, *,
                  piece_set="original", orientation="white", artwork=None, source_path: PositionPath | None = None,
-                 source=None, intents=tuple(PositionIntent)[:4]):
+                 source=None, intents=tuple(PositionIntent)[:4], saved_position: SavedPosition | None = None):
         self.t = translator
+        if saved_position is not None:
+            draft = saved_position.draft
+            source = saved_position.source
+            source_path = None
         self.editor = PositionEditor(draft)
         self.db = db
         self.source = source
         self.source_path = source_path
-        self.entry: SavedPosition | None = None
+        self.entry: SavedPosition | None = saved_position
         self.result = None
-        self._saved = (draft, "", "")
+        self._saved = (
+            (saved_position.draft, saved_position.title, saved_position.note)
+            if saved_position is not None else (draft, "", "")
+        )
         self._selected = None
         w = self.window = modal_session.create_dialog(
             parent, self.t("editor.title"), background=theme.acetate, transient=bool(parent.winfo_viewable()),
@@ -123,6 +130,9 @@ class PositionEditorDialog:
             ttk.Checkbutton(rights, text=label, variable=flag, command=self._metadata).pack(side="left")
         self.ep, self.halfmove, self.fullmove = (tk.StringVar(w) for _ in range(3))
         self.title, self.note, self.fen = (tk.StringVar(w) for _ in range(3))
+        if saved_position is not None:
+            self.title.set(saved_position.title)
+            self.note.set(saved_position.note)
         for row, (key, entry) in enumerate((
             ("editor.turn", self.turn), ("editor.castling", rights),
             ("editor.ep", self._entry(controls, self.ep)), ("editor.halfmove", self._entry(controls, self.halfmove)),

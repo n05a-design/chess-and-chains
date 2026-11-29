@@ -401,3 +401,64 @@ class BentoIntegrationContractTests(unittest.TestCase):
         points = bento_points_for_opening_moves(explorer)
         self.assertEqual(points[0], BentoPointData("e2e4", "e4", 1.0, 3))
         self.assertIsNone(points[1].value)
+
+
+class ProductIntegrityNegativeTests(unittest.TestCase):
+    def test_navigation_command_and_analytics_negative_contracts(self):
+        from datetime import timedelta
+        from chess_and_chains.application.commands import ApplicationBus, CommandAvailability, CommandContext, CommandId, CommandStatus
+        from chess_and_chains.application.learning_analytics import LearningFilter, compare_custom_periods
+        from chess_and_chains.application.navigation import AppRoute, NavigationState, OpenIntent, WorkspaceArea
+        from chess_and_chains.puzzles.training import PuzzleSource
+
+        self.assertFalse(hasattr(OpenIntent, "EDIT"))
+        route, used_fallback = AppRoute.decode("{bad-json")
+        self.assertTrue(used_fallback)
+        self.assertEqual(route.area, WorkspaceArea.PLAY)
+        with self.assertRaises(ValueError):
+            AppRoute(WorkspaceArea.POSITION, OpenIntent.EDIT_COPY, revision=0)
+
+        nav = NavigationState()
+        nav.open(AppRoute(WorkspaceArea.POSITION, OpenIntent.EDIT_COPY, entity_kind="position", entity_id="pos-1", revision=1))
+        self.assertTrue(nav.invalidate_entity("position", "pos-1"))
+        self.assertEqual(nav.current.area, WorkspaceArea.PLAY)
+        self.assertEqual(nav.stale_notice, "position:pos-1")
+
+        bus = ApplicationBus()
+        unknown = bus.dispatch(CommandId.PLAY_NEW, CommandContext())
+        self.assertEqual(unknown.status, CommandStatus.ERROR)
+        bus.register(
+            CommandId.STUDY_OPEN,
+            lambda _ctx, _payload: None,
+            availability=lambda _ctx, _payload: CommandAvailability(False, "no-profile", "save.unavailable"),
+        )
+        blocked = bus.dispatch(CommandId.STUDY_OPEN, CommandContext())
+        self.assertEqual(blocked.status, CommandStatus.BLOCKED)
+        self.assertEqual(blocked.error.reason_code, "no-profile")
+
+        base = datetime(2026, 11, 20, 12, 0, tzinfo=timezone.utc)
+        empty_comp = compare_custom_periods(
+            (),
+            previous_start=base,
+            current_start=base + timedelta(days=3),
+            current_end=base + timedelta(days=6),
+            learning_filter=LearningFilter(source=PuzzleSource.PERSONAL),
+        )
+        self.assertIsNone(empty_comp.current.performance.first_clean_rate)
+        self.assertIsNone(empty_comp.current.performance.repeat_clean_rate)
+
+    def test_strict_e2e_verifier_rejects_missing_assets(self):
+        from pathlib import Path
+        import sys
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+
+        scripts_dir = str(Path(__file__).resolve().parents[1] / "scripts")
+        if scripts_dir not in sys.path:
+            sys.path.insert(0, scripts_dir)
+        import verify_application_integration as vai
+
+        with TemporaryDirectory() as tmp:
+            with patch.object(vai, "offline", return_value=None):
+                with self.assertRaisesRegex(RuntimeError, "BLOCKED"):
+                    vai.verify(Path(tmp), None, None, None, strict=True)
