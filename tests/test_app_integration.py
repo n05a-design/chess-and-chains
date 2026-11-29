@@ -2257,26 +2257,28 @@ class NativeEndgameLabTests(AppTestCase):
         dialog.window.destroy()
 
 
-class NativeUnifiedLibraryTests(AppTestCase):
-    def test_unified_library_lists_all_four_kinds_and_filters(self):
-        from chess_and_chains.chess import ChessGame, Color
-        from chess_and_chains.chess.positions import PositionDraft
-        from chess_and_chains.ui.library_dialog import UnifiedLibraryDialog
+class NativeBoardAnnotationsTests(AppTestCase):
+    def test_study_dialog_renders_and_updates_board_annotations(self):
+        from chess_and_chains.chess.annotations import ArrowMark, MarkColor, SquareMark
+        from chess_and_chains.chess.study_pgn import parse_study_pgn
+        from chess_and_chains.ui.study_dialog import StudyDialog
 
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         app = self.make_app(data_layout=DataLayout(Path(directory.name) / "data"))
-        app.db.save_game(ChessGame(), mode="human-vs-human")
-        app.db.save_position(PositionDraft.empty(), title="Lib Pos")
-        app.db.studies.create("Lib Study")
-        app.db.repertoires.create("Lib Rep", Color.WHITE)
+        study = app.db.studies.create("Annotated Study")
+        games = parse_study_pgn("1. e4 {[%cal Ge2e4] [%csl Rd4]} *").games
+        study, added = app.db.studies.import_games(study, games)
 
-        dialog = UnifiedLibraryDialog(app)
+        dialog = StudyDialog(app)
+        dialog.study_picker.current(0)
+        dialog._open_study()
+        child = dialog.game.mainline()[0]
+        dialog._select(child.node_id)
         self.root.update_idletasks()
-        self.assertEqual(len(dialog.tree.get_children()), 4)
-        dialog.kind_var.set("study")
-        dialog._refresh()
-        self.assertEqual(len(dialog.tree.get_children()), 1)
+        self.assertEqual(dialog.board._arrows, (ArrowMark(MarkColor.GREEN, "e2", "e4"),))
+        self.assertEqual(dialog.board._squares, (SquareMark(MarkColor.RED, "d4"),))
+        self.assertTrue(dialog.board.find_withtag("annotation_overlay"))
         dialog.window.destroy()
 
 

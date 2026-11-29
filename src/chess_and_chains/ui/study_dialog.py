@@ -16,6 +16,7 @@ from uuid import uuid4
 from glide_shell import modal_session, window_lifetime
 
 from ..chess import GameStatus
+from ..chess.annotations import parse_board_marks, update_board_marks
 from ..chess.studies import AnnotationAnchor, StudyAnnotation, StudyGame, StudyNode
 from ..chess.study_pgn import export_study_pgn, parse_study_pgn, read_study_pgn
 from ..engines.analysis import AnalysisProgress, AnalysisRequest, JobStatus
@@ -113,7 +114,7 @@ class StudyDialog:
         tools.grid(row=3, column=0, columnspan=2, sticky="ew")
         self._buttons(tools, (
             ("main", self._promote), ("branch_delete", self._delete_branch), ("undo", self._recover_edit),
-            ("comment", self._comment), ("nag", self._nag), ("editor", self._position_editor),
+            ("comment", self._comment), ("nag", self._nag), ("marks", self._edit_marks), ("editor", self._position_editor),
             ("analyze", self._analyze), ("analysis_open", self._saved_analysis), ("analysis_cancel", self._cancel_analysis),
             ("use_pv", self._use_pv), ("learn", self._learn),
         ), columns=4)
@@ -373,6 +374,8 @@ class StudyDialog:
         moves = position.rules.legal_moves(position.state) if position.outcome().status is GameStatus.ACTIVE else ()
         self.board.set_position(position.state, moves, last, position.rules.is_in_check(position.state))
         selected = self._node()
+        parsed = parse_board_marks(" ".join(note.text for note in selected.annotations if note.text))
+        self.board.set_annotations(parsed.arrows, parsed.squares)
         self.notes.configure(text=" · ".join(note.text if note.text is not None else f"${note.nag}"
                                                for note in selected.annotations)[:1500])
 
@@ -443,6 +446,33 @@ class StudyDialog:
             if text:
                 notes.insert(index if index is not None else len(notes), StudyAnnotation(anchor, text))
             self._edit(self.game.annotate(node.node_id, tuple(notes)), node.node_id)
+
+    def _edit_marks(self):
+        if self.game is None:
+            return
+        node = self._node()
+        anchor = AnnotationAnchor.ROOT if node.parent_id is None else AnnotationAnchor.AFTER
+        index = next((i for i, note in enumerate(node.annotations) if note.anchor is anchor and note.text is not None), None)
+        existing = node.annotations[index].text if index is not None and node.annotations[index].text else ""
+        parsed_existing = parse_board_marks(existing)
+        initial = " ".join(
+            [f"[%cal {','.join(a.encode() for a in parsed_existing.arrows)}]" if parsed_existing.arrows else "",
+             f"[%csl {','.join(s.encode() for s in parsed_existing.squares)}]" if parsed_existing.squares else ""]
+        ).strip()
+        raw = simpledialog.askstring(self.t("study.marks"), "[%cal Ge2e4] [%csl Rd4]", parent=self.window, initialvalue=initial)
+        if raw is None:
+            return
+        parsed = parse_board_marks(raw)
+        if parsed.malformed:
+            self._message(ValueError(f"Invalid board marks: {', '.join(parsed.malformed)}"))
+            return
+        updated = update_board_marks(existing, parsed.arrows, parsed.squares)
+        notes = list(node.annotations)
+        if index is not None:
+            notes.pop(index)
+        if updated:
+            notes.insert(index if index is not None else len(notes), StudyAnnotation(anchor, updated))
+        self._edit(self.game.annotate(node.node_id, tuple(notes)), node.node_id)
 
     def _nag(self):
         if self.game is None or self._node().parent_id is None:

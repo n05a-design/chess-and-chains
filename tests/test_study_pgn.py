@@ -140,3 +140,54 @@ class StudyLibraryTests(unittest.TestCase):
                 after = other.studies.save_game(restored, changed, parent)
                 self.assertEqual(after.selected_node, parent)
                 self.assertEqual(other.studies.load_game(added[0]), changed)
+
+    def test_board_marks_and_study_game_search(self):
+        from contextlib import closing
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from chess_and_chains.chess.annotations import (
+            ArrowMark,
+            MAX_MARKS_PER_NODE,
+            MarkColor,
+            SquareMark,
+            parse_board_marks,
+            update_board_marks,
+        )
+        from chess_and_chains.storage import Database
+
+        parsed = parse_board_marks("Strong center [%cal Ge2e4,Re4d5,BAD] [%csl Ya1,Bb2,Z9]")
+        self.assertEqual(len(parsed.arrows), 2)
+        self.assertEqual(parsed.arrows[0], ArrowMark(MarkColor.GREEN, "e2", "e4"))
+        self.assertEqual(parsed.squares, (SquareMark(MarkColor.YELLOW, "a1"), SquareMark(MarkColor.BLUE, "b2")))
+        self.assertEqual(parsed.malformed, ("BAD", "Z9"))
+
+        updated = update_board_marks(
+            "Strong center [%cal Ge2e4] [%clk 0:05:00]",
+            (ArrowMark(MarkColor.BLUE, "d2", "d4"),),
+            (SquareMark(MarkColor.RED, "f7"),),
+        )
+        self.assertIn("Strong center", updated)
+        self.assertIn("[%clk 0:05:00]", updated)
+        self.assertIn("[%cal Bd2d4]", updated)
+        self.assertIn("[%csl Rf7]", updated)
+
+        too_many = " ".join(["[%csl Ga1]"] * (MAX_MARKS_PER_NODE + 5))
+        bounded = parse_board_marks(too_many)
+        self.assertEqual(len(bounded.squares), MAX_MARKS_PER_NODE)
+        self.assertEqual(len(bounded.malformed), 5)
+
+        with TemporaryDirectory() as folder:
+            with closing(Database.open(Path(folder) / "db.sqlite")) as database:
+                repo = database.studies
+                s1 = repo.create("Sicilian Study", tags=("e4",))
+                s1, _ = repo.import_games(s1, parse_study_pgn(FIXTURE).games)
+                s2 = repo.create("Archived Study")
+                s2 = repo.update(s2, archived=True)
+                s2, _ = repo.import_games(s2, parse_study_pgn("1. d4 d5 1-0").games)
+                found = repo.search_games(text="Sicilian")
+                self.assertEqual(len(found), 3)
+                self.assertEqual(repo.search_games(result="1-0"), ())
+                self.assertEqual(len(repo.search_games(result="1-0", include_archived=True)), 1)
+                self.assertEqual(len(repo.search_games(limit=2, offset=1)), 2)
+                with self.assertRaises(ValueError):
+                    repo.search_games(limit=0)

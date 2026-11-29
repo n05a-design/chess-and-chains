@@ -300,3 +300,43 @@ class CohortAndHistoryTests(unittest.TestCase):
         self.assertEqual(comp.previous_chains.completed_passed, 1)
         self.assertEqual(comp.current_chains.aborted, 1)
         self.assertEqual(comp.current_chains.completed_not_passed, 1)
+
+
+class CoreRulesHardeningTests(unittest.TestCase):
+    def test_rules_edge_cases_and_clock_bounds(self):
+        from chess_and_chains.chess import ChessGame, ChessRules, Color, GameStatus, Move, parse_fen
+        from chess_and_chains.game.clock import GameClock, TimeControl
+
+        rules = ChessRules()
+
+        # 1. Capture-promotion
+        promo_state = parse_fen("4k2r/6P1/8/8/8/8/8/4K3 w - - 0 1")
+        cap_promo = Move.from_uci("g7h8q")
+        self.assertIn(cap_promo, rules.legal_moves(promo_state))
+        after_promo = rules.apply(promo_state, cap_promo)
+        self.assertEqual(rules.to_fen(after_promo).split()[2], "-")
+
+        # 2. Horizontal en-passant pin (white king a5, white pawn d5, black pawn e5, black rook h5)
+        ep_pin = parse_fen("4k3/8/8/K2pP2r/8/8/8/8 w - d6 0 1")
+        self.assertNotIn(Move.from_uci("e5d6"), rules.legal_moves(ep_pin))
+
+        # 3. Castling rights cleared on rook capture on a1/h1/a8/h8
+        rook_cap = parse_fen("r3k2r/8/8/8/8/8/1B6/R3K2R w KQkq - 0 1")
+        after_rook_cap = rules.apply(rook_cap, Move.from_uci("b2h8"))
+        self.assertEqual(rules.to_fen(after_rook_cap).split()[2], "KQq")
+
+        # 4. Checkmate beats 50/75-move draw at halfmove_clock == 150
+        mate_state = parse_fen("6k1/6Q1/6K1/8/8/8/8/8 b - - 150 100")
+        self.assertEqual(ChessGame(mate_state).outcome().status, GameStatus.CHECKMATE)
+
+        # 5. K+N vs K+N is NOT automatic insufficient material (mate is legally possible)
+        kn_kn = parse_fen("4k3/8/8/8/8/8/4N3/4K2n w - - 0 1")
+        self.assertFalse(rules.insufficient_material(kn_kn))
+
+        # 6. GameClock non-negative and pause/increment safety
+        clock = GameClock(TimeControl(60_000, 2_000), Color.WHITE)
+        clock.resume(1_000_000_000)
+        clock.pause(5_000_000_000)
+        self.assertEqual(clock.reading(999_000_000_000).remaining_ns(Color.WHITE), 56_000_000_000)
+        clock.resume(10_000_000_000)
+        self.assertEqual(clock.reading(200_000_000_000).remaining_ns(Color.WHITE), 0)
