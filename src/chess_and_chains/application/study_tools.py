@@ -108,7 +108,7 @@ def build_position_summary(saved: SavedPosition) -> PositionSummary:
         position_id=saved.position_id,
         revision=saved.revision,
         title=saved.title,
-        fen=saved.draft.fen(),
+        fen=saved.draft.draft_fen(),
         source=saved.source,
         modified_utc=saved.modified_utc,
         valid=report.valid,

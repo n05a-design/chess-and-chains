@@ -340,3 +340,64 @@ class CoreRulesHardeningTests(unittest.TestCase):
         self.assertEqual(clock.reading(999_000_000_000).remaining_ns(Color.WHITE), 56_000_000_000)
         clock.resume(10_000_000_000)
         self.assertEqual(clock.reading(200_000_000_000).remaining_ns(Color.WHITE), 0)
+
+
+class BentoIntegrationContractTests(unittest.TestCase):
+    def test_neutral_application_dtos_and_bento_points_without_tk(self):
+        from contextlib import closing
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from chess_and_chains.application.commands import ApplicationBus, CommandContext, CommandId
+        from chess_and_chains.application.library import LibraryKind, LibraryQuery, query_unified_library
+        from chess_and_chains.application.navigation import WorkspaceArea
+        from chess_and_chains.application.study_tools import (
+            BentoPointData,
+            bento_points_for_opening_moves,
+            build_position_summary,
+        )
+        from chess_and_chains.application.viewmodels import build_dashboard_view
+        from chess_and_chains.chess import ChessGame
+        from chess_and_chains.chess.openings import OpeningExplorerView, OpeningMoveStat
+        from chess_and_chains.chess.positions import PositionDraft
+        from chess_and_chains.storage import Database
+
+        with TemporaryDirectory() as folder:
+            with closing(Database.open(Path(folder) / "db.sqlite")) as db:
+                db.save_game(ChessGame(), mode="human-vs-human")
+                pos = db.save_position(PositionDraft.empty(), title="Bento Pos")
+                summary = build_position_summary(pos)
+                self.assertEqual(summary.title, "Bento Pos")
+                self.assertFalse(summary.valid)
+
+                page = query_unified_library(db, LibraryQuery())
+                self.assertEqual(page.total_count, 2)
+                self.assertTrue(all(item.capabilities.can_open for item in page.entries))
+
+                dash = build_dashboard_view(db, active_game_label="Current Game")
+                self.assertEqual(dash.recent_games.total_count, 1)
+                self.assertEqual(dash.recent_positions.total_count, 1)
+
+                bus = ApplicationBus()
+                bus.register(CommandId.PLAY_NEW, lambda ctx, payload=None: {"ok": True})
+                res_ok = bus.dispatch(CommandId.PLAY_NEW, CommandContext(confirmed=True))
+                self.assertEqual(res_ok, {"ok": True})
+
+        explorer = OpeningExplorerView(
+            position_key="start",
+            initial_fen="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+            path_uci=(),
+            source_filter="all",
+            color_perspective="white",
+            max_plies=16,
+            played_denominator=3,
+            total_matching_games=3,
+            moves=(
+                OpeningMoveStat("e2e4", "e4", "t1", 3, 2, 1, 0, 0, 1.0, 3, 0, (), ()),
+                OpeningMoveStat("d2d4", "d4", "t2", 0, 0, 0, 0, 0, None, 0, 1, (), ()),
+            ),
+            opening_names=(),
+            sources=(),
+        )
+        points = bento_points_for_opening_moves(explorer)
+        self.assertEqual(points[0], BentoPointData("e2e4", "e4", 1.0, 3))
+        self.assertIsNone(points[1].value)

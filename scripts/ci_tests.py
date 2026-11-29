@@ -51,6 +51,16 @@ SUITES = {
     "pytest": ("test_piece_sets",),
 }
 
+GUI_GROUPS = {
+    "core": (
+        "test_board_ui",
+        "test_final_audit",
+        "test_glide_shell_integration",
+        "test_regression_audit",
+    ),
+    "integration": ("test_app_integration",),
+}
+
 
 def verify_inventory() -> int:
     import pytest
@@ -72,6 +82,14 @@ def verify_inventory() -> int:
             f"Missing CI assignment: {sorted(files - assignments.keys())}; "
             f"stale assignments: {sorted(assignments.keys() - files)}"
         )
+    grouped: list[str] = []
+    for group_name, modules in GUI_GROUPS.items():
+        for module in modules:
+            if module in grouped:
+                raise SystemExit(f"{module}: assigned to multiple GUI groups")
+            grouped.append(module)
+    if set(grouped) != set(SUITES["gui"]):
+        raise SystemExit("GUI_GROUPS must partition SUITES['gui'] without gaps or extras")
 
     class Inventory:
         def pytest_collection_finish(self, session):
@@ -123,7 +141,11 @@ class GuiTimingResult(unittest.TextTestResult):
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("suite", choices=("inventory", *SUITES))
-    suite = parser.parse_args().suite
+    parser.add_argument("--group", choices=tuple(GUI_GROUPS), help="Optional serial GUI shard group")
+    args = parser.parse_args()
+    suite = args.suite
+    if args.group is not None and suite != "gui":
+        parser.error("--group is only valid with the 'gui' suite")
     if suite == "inventory":
         return verify_inventory()
     if suite == "pytest":
@@ -132,8 +154,9 @@ def main() -> int:
         return pytest.main(["-rs", *(f"tests/{module}.py" for module in SUITES[suite])])
     if suite == "gui" and sys.platform != "linux":
         faulthandler.dump_traceback_later(270, exit=True)
+    modules = GUI_GROUPS[args.group] if (suite == "gui" and args.group) else SUITES[suite]
     tests = unittest.defaultTestLoader.loadTestsFromNames(
-        [f"tests.{module}" for module in SUITES[suite]]
+        [f"tests.{module}" for module in modules]
     )
     if suite == "gui":
         result = unittest.TextTestRunner(verbosity=2, resultclass=GuiTimingResult).run(tests)

@@ -897,5 +897,50 @@ class SettingsTests(TempDirTestCase):
         self.assertIsNone(warning)
 
 
+class SchemaV1ToV15AndFaultInjectionTests(TempDirTestCase):
+    def test_v1_to_v15_migration_and_backup_restore_and_fault_injection(self):
+        import sqlite3
+        from contextlib import closing
+        from chess_and_chains.storage.database import MIGRATIONS, SCHEMA_VERSION
+
+        # 1. Synthetic V1 database -> migrates cleanly to V15
+        v1_path = self.tmp / "v1.sqlite"
+        with closing(sqlite3.connect(v1_path)) as conn:
+            conn.executescript(MIGRATIONS[0][1])
+            conn.execute(
+                "INSERT INTO games (created_utc, initial_fen, moves_uci, pgn, result, mode) "
+                "VALUES ('2026-01-01T00:00:00Z', 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', '', '*', '*', 'human-vs-human')"
+            )
+            conn.execute("PRAGMA user_version = 1")
+            conn.commit()
+        with closing(Database.open(v1_path)) as db:
+            version = db._conn.execute("PRAGMA user_version").fetchone()[0]
+            self.assertEqual(version, SCHEMA_VERSION)
+            self.assertEqual(SCHEMA_VERSION, 15)
+            tables = {row[0] for row in db._conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            self.assertIn("training_session_outcomes", tables)
+            self.assertEqual(len(db.game_summaries()), 1)
+
+            # 2. Backup and restore at V15
+            backup_path = self.tmp / "v15_backup.sqlite"
+            db.backup(backup_path)
+            with closing(Database.open(self.tmp / "restored.sqlite")) as restored:
+                restored.restore(backup_path)
+                self.assertEqual(len(restored.game_summaries()), 1)
+
+        # 3. Fault injection: corrupt SQLite file is quarantined and recovered cleanly
+        corrupt = self.tmp / "corrupt.sqlite"
+        corrupt.write_bytes(b"not a sqlite database at all")
+        with closing(Database.open(corrupt)) as recovered_db:
+            self.assertIsNotNone(recovered_db.recovered_from)
+
+        # 4. Future schema version raises StorageError
+        future = self.tmp / "future.sqlite"
+        with closing(sqlite3.connect(future)) as conn:
+            conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION + 1}")
+        with self.assertRaises(StorageError):
+            Database.open(future)
+
+
 if __name__ == "__main__":
     unittest.main()
