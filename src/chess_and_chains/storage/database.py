@@ -1547,8 +1547,16 @@ class Database:
         expected_revision: int,
         session_id: str,
         aborted_at: datetime,
+        replacement: TrainingCheckpoint | None = None,
+        catalog: Mapping[PuzzleKey, TrainingTask] | None = None,
     ) -> int:
-        """Atomically abort an active training session and release its checkpoint slot."""
+        """Abort the old session and optionally install a fresh checkpoint atomically."""
+
+        if replacement is not None and (
+            replacement.chain_id != chain_id or replacement.session_id == session_id
+            or replacement.attempts or replacement.active is None or catalog is None
+        ):
+            raise ValueError("A replacement must start a fresh attempt in the same chain.")
         if aborted_at.utcoffset() is None:
             raise ValueError("Abort timestamp must be timezone-aware.")
         ended = aborted_at.astimezone(timezone.utc).isoformat()
@@ -1560,6 +1568,12 @@ class Database:
             checkpoint, _, _ = current
             if checkpoint.session_id != session_id:
                 raise SessionConflict("Session ID mismatch during abort.")
+            if replacement is not None:
+                self._validate_training_checkpoint(replacement, catalog)
+                if self._conn.execute(
+                    "SELECT 1 FROM training_session_outcomes WHERE session_id = ?", (replacement.session_id,),
+                ).fetchone():
+                    raise SessionConflict("Replacement training session already ended.")
             if checkpoint.active is not None:
                 active = checkpoint.active
                 finished = TrainingAttempt(
@@ -1586,7 +1600,13 @@ class Database:
                     checkpoint.signature,
                 ),
             )
-            self._conn.execute("DELETE FROM training_checkpoints WHERE chain_id = ?", (chain_id,))
+            if replacement is None:
+                self._conn.execute("DELETE FROM training_checkpoints WHERE chain_id = ?", (chain_id,))
+            else:
+                self._conn.execute(
+                    "UPDATE training_checkpoints SET revision=?, hint_stage=0, payload=? WHERE chain_id=?",
+                    (expected_revision + 1, replacement.encode(), chain_id),
+                )
             self._conn.execute("COMMIT")
         except BaseException:
             self._conn.execute("ROLLBACK")

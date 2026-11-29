@@ -598,8 +598,25 @@ def independent_chains(directory, _config, _pack, evidence, searches):
                 and not searches, "Abort history lost its graded attempt or duplicated records.")
         checks.extend(("A gets a fresh session and B remains unchanged", "Stale retry is rejected without mutation",
                        "There is exactly one aborted session, one previous graded attempt and one ungraded attempt"))
+        restart_preview = dispatch(CommandId.LEARNING_RESTART_CHAIN, CommandContext(entity_id=a.chain_id))
+        confirmation = restart_preview.confirmation
+        require(restart_preview.status is CommandStatus.NEEDS_CONFIRMATION
+                and confirmation.target_session_id == new.session_id, "Restart preview did not bind A's new active identity.")
+        result = dispatch(CommandId.LEARNING_RESTART_CHAIN, CommandContext(
+            entity_id=a.chain_id, session_id=confirmation.target_session_id,
+            expected_revision=confirmation.target_revision, confirmed=True,
+        ))
+        replaced, revision, _ = db.load_training_checkpoint(a.chain_id)
+        require(result.status is CommandStatus.OK and replaced.session_id != new.session_id
+                and revision == confirmation.target_revision + 1 and db.load_training_checkpoint(b.chain_id) == other,
+                "Direct atomic replacement failed or changed the independent chain.")
+        require(len(db.training_session_outcomes(chain_id=a.chain_id)) == 2
+                and sum(attempt.status is AttemptStatus.SOLVED for attempt in db.training_attempts()) == 1,
+                "Direct restart duplicated a previously graded attempt.")
+        checks.append("Restart of an active A replaces the checkpoint and writes its terminal history atomically")
         evidence["input"] = {"old_a": old.session_id, "independent_b": other[0].session_id}
-        evidence["output"] = {"new_a": new.session_id, "attempt_ids": [attempt.attempt_id for attempt in attempts]}
+        evidence["output"] = {"new_a": new.session_id, "direct_restart": replaced.session_id,
+                              "attempt_ids": [attempt.attempt_id for attempt in db.training_attempts()]}
         evidence["executed"] = ["persist two active chains with previous grade for A", "preview and confirm A abort",
                                 "inject stale callback into empty slot", "restart A through ApplicationBus",
                                 "retry original abort and inspect independent B and history"]

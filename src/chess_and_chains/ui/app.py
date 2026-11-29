@@ -4876,6 +4876,12 @@ class ChessApp:
             hint_stage = 0
         revision = self.db.save_training_checkpoint(run.checkpoint(), expected_revision=revision,
                                                     hint_stage=hint_stage, catalog=tasks)
+        self._display_learning_chain(chain, run, revision, hint_stage)
+        return True
+
+    def _display_learning_chain(
+        self, chain: TrainingChain, run: TrainingSession, revision: int, hint_stage: int,
+    ) -> None:
         self._chain = run
         self._chain_revision = revision
         self._puzzle_selection = tuple(task.puzzle for task in run.tasks)
@@ -4889,7 +4895,6 @@ class ChessApp:
         self._set_chain_filters()
         self._update_puzzle_history()
         self._refresh()
-        return True
 
     def _pause_learning_chain(self) -> None:
         if self._chain is not None and self._save_mate_chain():
@@ -4953,23 +4958,27 @@ class ChessApp:
         observed = (saved[1], saved[0].session_id) if saved is not None else (0, None)
         if expected is not None and expected != observed:
             raise SessionConflict("Training session changed before restart.")
-        # Verify prerequisites and resources before discarding the old checkpoint.
-        TrainingCatalog(self.db, self._pack_library).resolve(chain.tasks)
-        if saved is not None:
-            checkpoint, revision, _ = saved
-            if confirm and not messagebox.askyesno(
-                chain.name_key, self.t("training.chain.restart"), parent=self.root, default=messagebox.NO,
-            ):
-                return False
-            self.db.abort_training_session(
-                chain.chain_id,
-                expected_revision=revision,
-                session_id=checkpoint.session_id,
-                aborted_at=datetime.now(timezone.utc),
+        if saved is not None and confirm and not messagebox.askyesno(
+            chain.name_key, self.t("training.chain.restart"), parent=self.root, default=messagebox.NO,
+        ):
+            return False
+        if (self._chain is not None and self._chain.checkpoint().chain_id != chain.chain_id
+                and not self._save_mate_chain()):
+            return False
+        tasks = TrainingCatalog(self.db, self._pack_library).resolve(chain.tasks)
+        run = chain.open(tasks, completed_chains=self.db.completed_training_chains())
+        now = datetime.now(timezone.utc)
+        run.start_next(now)
+        replacement = run.checkpoint()
+        if saved is None:
+            revision = self.db.save_training_checkpoint(replacement, expected_revision=0, hint_stage=0, catalog=tasks)
+        else:
+            revision = self.db.abort_training_session(
+                chain.chain_id, expected_revision=saved[1], session_id=saved[0].session_id, aborted_at=now,
+                replacement=replacement, catalog=tasks,
             )
-            if self._chain is not None and self._chain.checkpoint().chain_id == chain.chain_id:
-                self._leave_mate_chain()
-        return self._activate_learning_chain(chain)
+        self._display_learning_chain(chain, run, revision, 0)
+        return True
 
     def _restart_learning_chain(self) -> None:
         self._run_chain_action(CommandId.LEARNING_RESTART_CHAIN)

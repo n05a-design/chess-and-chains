@@ -360,6 +360,34 @@ class ChainLifecycleAndMetadataTests(unittest.TestCase):
                     db.save_training_chain(invalid, catalog)
                 self.assertEqual(db.training_chains(), baseline)
 
+    def test_restart_rolls_back_aborted_history_when_replacement_write_fails(self):
+        import sqlite3
+
+        from chess_and_chains.application.learning import TrainingCatalog
+        from chess_and_chains.puzzles import DEMO_PACK_ID, PackLibrary, load_demo_pack
+        from chess_and_chains.puzzles.training import TrainingChain
+
+        with TemporaryDirectory() as folder, closing(Database.open(Path(folder) / "db.sqlite")) as db:
+            key = PuzzleKey(DEMO_PACK_ID, load_demo_pack().puzzles[0].puzzle_id)
+            catalogue = TrainingCatalog(db, PackLibrary(Path(folder) / "packs")).resolve((key,))
+            chain = TrainingChain("restart-transaction", "Chain", "Solve", (key,))
+            db.save_training_chain(chain, catalogue)
+            now = datetime.now(timezone.utc)
+            original, replacement = chain.open(catalogue), chain.open(catalogue)
+            original.start_next(now)
+            replacement.start_next(now)
+            checkpoint = original.checkpoint()
+            revision = db.save_training_checkpoint(checkpoint, expected_revision=0, hint_stage=0, catalog=catalogue)
+            db._conn.execute("CREATE TEMP TRIGGER stop_restart BEFORE UPDATE ON training_checkpoints "
+                             "BEGIN SELECT RAISE(ABORT, 'injected failure'); END")
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.abort_training_session(chain.chain_id, expected_revision=revision,
+                                          session_id=checkpoint.session_id, aborted_at=now,
+                                          replacement=replacement.checkpoint(), catalog=catalogue)
+            self.assertEqual(db.load_training_checkpoint(chain.chain_id), (checkpoint, revision, 0))
+            self.assertEqual(db.training_session_outcomes(), ())
+            self.assertEqual(db.training_attempts(), ())
+
     def test_vr2_transactional_abort_and_restart_and_vr5_metadata_edit(self):
         from chess_and_chains.application.learning import TrainingCatalog
         from chess_and_chains.chess import Move
