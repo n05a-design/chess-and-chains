@@ -86,15 +86,15 @@ class OpeningLabDialog:
         )
         self.board.configure(width=360, height=360)
         self.board.set_orientation(app.orientation)
-        self.board.grid(row=2, column=0, sticky="nsew", padx=(0, 8))
+        self.board.grid(row=2, column=0, sticky="nw", padx=(0, 8))
 
         right = ttk.Frame(frame, style="Glide.TFrame")
         right.grid(row=2, column=1, sticky="nsew")
         right.columnconfigure(0, weight=1)
         right.rowconfigure(1, weight=1)
 
-        self.header_label = ttk.Label(right, style="Glide.TLabel", wraplength=420)
-        self.header_label.grid(row=0, column=0, sticky="ew", pady=(0, 4))
+        self.header_label = ttk.Label(right, style="Glide.TLabel", wraplength=400)
+        self.header_label.grid(row=0, column=0, sticky="w", pady=(0, 4))
 
         self.move_tree = ttk.Treeview(
             right, columns=("san", "played", "wdl", "share", "study", "rep"),
@@ -124,8 +124,8 @@ class OpeningLabDialog:
         ):
             ttk.Button(actions, text=self.t(text_key), command=handler).pack(side="left", padx=2)
 
-        self.status = ttk.Label(frame, style="Glide.TLabel", wraplength=760)
-        self.status.grid(row=3, column=0, columnspan=2, sticky="ew", pady=(4, 0))
+        self.status = ttk.Label(frame, style="Glide.TLabel", wraplength=720)
+        self.status.grid(row=3, column=0, columnspan=2, sticky="w", pady=(4, 0))
 
         self._load_repertoires()
         if focus_repertoire and self._repertoires and self.repertoire is None:
