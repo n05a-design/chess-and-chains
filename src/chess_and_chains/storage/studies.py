@@ -68,6 +68,17 @@ class StudyGameSummary:
 
 
 @dataclass(frozen=True, slots=True)
+class StudyGameSearchResult:
+    study_id: str
+    study_title: str
+    game_id: str
+    tags: tuple[tuple[str, str], ...]
+    result: str
+    node_count: int
+    origin: str
+
+
+@dataclass(frozen=True, slots=True)
 class StoredStudyAnalysis:
     run_id: str
     node_id: str
@@ -117,6 +128,52 @@ class StudyRepository:
             "AND (? = '' OR instr(lower(s.title), lower(?)) OR instr(lower(s.tags), lower(?)))",
             (archived, favorites, text, text, text), limit,
         )
+
+    def search_games(
+        self,
+        *,
+        study_id: str | None = None,
+        text: str = "",
+        tag_key: str | None = None,
+        tag_value: str | None = None,
+        result: str | None = None,
+        include_archived: bool = False,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> tuple[StudyGameSearchResult, ...]:
+        """Search study games by metadata and PGN tags without loading study nodes."""
+        if type(limit) is not int or not 1 <= limit <= 200 or type(offset) is not int or offset < 0:
+            raise ValueError("Invalid study game search page.")
+        if len(text) > 120:
+            raise ValueError("Search text exceeds 120 characters.")
+        if study_id is not None:
+            str(UUID(study_id))
+        rows = self._conn.execute(
+            "SELECT g.study_id, s.title, g.game_id, g.tags, g.result, g.node_count, g.origin "
+            "FROM study_games g JOIN studies s ON s.study_id = g.study_id "
+            "WHERE (? OR NOT s.archived) AND (? IS NULL OR g.study_id = ?) AND (? IS NULL OR g.result = ?) "
+            "ORDER BY s.modified_at DESC, g.study_id, g.ordinal",
+            (include_archived, study_id, study_id, result, result),
+        ).fetchall()
+        needle = text.casefold()
+        key_fold = tag_key.casefold() if tag_key else None
+        val_fold = tag_value.casefold() if tag_value else None
+        matches: list[StudyGameSearchResult] = []
+        for s_id, s_title, g_id, tags_raw, g_res, n_count, origin in rows:
+            tags = tuple((str(k), str(v)) for k, v in json.loads(tags_raw))
+            if needle:
+                haystack = [s_title, g_res, *(v for _, v in tags)]
+                if not any(needle in item.casefold() for item in haystack):
+                    continue
+            if key_fold is not None or val_fold is not None:
+                if not any(
+                    (key_fold is None or k.casefold() == key_fold)
+                    and (val_fold is None or val_fold in v.casefold())
+                    for k, v in tags
+                ):
+                    continue
+            matches.append(StudyGameSearchResult(s_id, s_title, g_id, tags, g_res, n_count, origin))
+        return tuple(matches[offset : offset + limit])
 
     def get(self, study_id: str) -> StudyLibrarySummary:
         rows = self._query("s.study_id = ?", (study_id,), 1)

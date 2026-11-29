@@ -47,6 +47,7 @@ CATALOGS: dict[str, dict[str, str]] = {
         "study.undo": "Recover last edit",
         "study.comment": "Edit comment",
         "study.nag": "Edit annotation glyph",
+        "study.marks": "Edit board marks",
         "study.editor": "Edit a position copy",
         "study.analyze": "Analyze node",
         "study.analysis_open": "Saved analysis",
@@ -628,6 +629,10 @@ CATALOGS: dict[str, dict[str, str]] = {
         "endgame.editor": "Open in editor",
         "endgame.study": "Add to study",
         "endgame.train": "Create training exercise",
+        "library.unified_menu": "Unified Library",
+        "library.unified_title": "Unified Library",
+        "library.kind_all": "All types",
+        "library.open_selected": "Open",
     },
     "de": {
         "study.title": "Studien",
@@ -658,6 +663,7 @@ CATALOGS: dict[str, dict[str, str]] = {
         "study.undo": "Letzte Änderung zurückholen",
         "study.comment": "Kommentar bearbeiten",
         "study.nag": "Zugannotation bearbeiten",
+        "study.marks": "Brettmarkierungen bearbeiten",
         "study.editor": "Stellungskopie bearbeiten",
         "study.analyze": "Knoten analysieren",
         "study.analysis_open": "Gespeicherte Analyse",
@@ -1239,6 +1245,10 @@ CATALOGS: dict[str, dict[str, str]] = {
         "endgame.editor": "Im Editor öffnen",
         "endgame.study": "Zur Studie hinzufügen",
         "endgame.train": "Trainingsaufgabe erzeugen",
+        "library.unified_menu": "Gemeinsame Bibliothek",
+        "library.unified_title": "Gemeinsame Bibliothek",
+        "library.kind_all": "Alle Typen",
+        "library.open_selected": "Öffnen",
     },
 }
 

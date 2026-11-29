@@ -5,7 +5,8 @@ from __future__ import annotations
 import tkinter as tk
 from typing import Callable, Literal, Sequence
 
-from ..chess import GameState, Move, Piece, PieceType, square_name
+from ..chess import GameState, Move, Piece, PieceType, parse_square, square_name
+from ..chess.annotations import ArrowMark, MarkColor, SquareMark
 from ..i18n import Translator
 from .board_artwork import MAX_BOARD_PREVIEW_SIZE, BoardArtwork, Marble2DArtwork
 from .pieces import OwnerSvgPieces, PieceRenderer, get_piece_set
@@ -103,6 +104,8 @@ class BoardCanvas(tk.Canvas):
         self._board_x = 0.0
         self._board_y = 0.0
         self._square_size = 0.0
+        self._arrows: tuple[ArrowMark, ...] = ()
+        self._squares: tuple[SquareMark, ...] = ()
 
         self.bind("<Configure>", self._on_configure)
         self.bind("<FocusIn>", self._on_focus_in)
@@ -177,6 +180,16 @@ class BoardCanvas(tk.Canvas):
         self._artwork = artwork
         self.redraw()
 
+    def set_annotations(
+        self,
+        arrows: Sequence[ArrowMark] = (),
+        squares: Sequence[SquareMark] = (),
+    ) -> None:
+        """Set structured arrow and square mark overlays without mutating game state."""
+        self._arrows = tuple(arrows)
+        self._squares = tuple(squares)
+        self.redraw()
+
     def square_bounds(self, square: int) -> tuple[float, float, float, float]:
         """Return ``(x0, y0, x1, y1)`` pixel bounds for ``square`` in the current 2D layout."""
         column, row = screen_cell(square, self._orientation)
@@ -230,6 +243,7 @@ class BoardCanvas(tk.Canvas):
         self._draw_board()
         if self._state is not None:
             self._draw_position()
+        self._draw_annotations()
         self._draw_focus()
         self._draw_coordinates()
         outline = self._theme.focus_ink if self._has_focus else self._theme.muted_ink
@@ -303,6 +317,48 @@ class BoardCanvas(tk.Canvas):
                         outline="",
                         tags=("selected-square",),
                     )
+
+    def _mark_color(self, color: MarkColor) -> str:
+        return {
+            MarkColor.GREEN: "#2E8B57",
+            MarkColor.RED: "#C83E37",
+            MarkColor.YELLOW: "#D4A017",
+            MarkColor.BLUE: "#2B6CB0",
+        }[color]
+
+    def _draw_annotations(self) -> None:
+        if not self._squares and not self._arrows:
+            return
+        size = self._square_size
+        inset = max(2, round(size * 0.06))
+        for mark in self._squares:
+            x1, y1, x2, y2 = self.square_bounds(parse_square(mark.square))
+            self.create_rectangle(
+                x1 + inset,
+                y1 + inset,
+                x2 - inset,
+                y2 - inset,
+                outline=self._mark_color(mark.color),
+                width=max(2, round(size * 0.08)),
+                tags=("annotation_overlay",),
+            )
+        line_w = max(3, round(size * 0.1))
+        shape = (max(8, round(size * 0.22)), max(10, round(size * 0.26)), max(4, round(size * 0.1)))
+        for arrow in self._arrows:
+            sx, sy = self.square_center(parse_square(arrow.start))
+            ex, ey = self.square_center(parse_square(arrow.end))
+            self.create_line(
+                sx,
+                sy,
+                ex,
+                ey,
+                fill=self._mark_color(arrow.color),
+                width=line_w,
+                arrow=tk.LAST,
+                arrowshape=shape,
+                capstyle=tk.ROUND,
+                tags=("annotation_overlay",),
+            )
 
     def _draw_focus(self) -> None:
         if not self._has_focus or self._focused_square is None:

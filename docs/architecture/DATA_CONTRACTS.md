@@ -394,3 +394,11 @@ Downgrade auf ältere App-Versionen mit niedrigerer `SCHEMA_VERSION`
 wird kontrolliert abgelehnt (`StorageError`), um Datenverlust oder
 inkonsistente Schemas auszuschließen. Restore validiert Entwürfe,
 Studienbäume, Repertoiregraphen und persönliche Übungen vor der Übernahme.
+
+### V15 · Kettenabschlüsse und Abbruchverfolgung
+
+`training_session_outcomes` speichert atomare Sitzungsabschlüsse
+(`completed_passed`, `completed_not_passed`, `aborted`) mit Zeitstempel und
+Fehleranzahl (inkl. Backfill aus `training_chain_completions`). `abort_training_session`
+schreibt Abbrüche gemeinsam mit `AttemptStatus.ABANDONED` und löscht den
+aktiven Checkpoint atomar.

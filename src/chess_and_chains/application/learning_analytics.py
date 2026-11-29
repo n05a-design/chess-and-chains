@@ -253,3 +253,208 @@ def compare_learning_periods(
         LearningPeriod(start.date(), end.date(), len(current), _performance(current)),
         learning_history((attempt for attempt, _ in observations), start=start, end=end),
     )
+
+
+RATING_BANDS: tuple[tuple[int | None, int | None, str], ...] = (
+    (None, 1000, "<1000"),
+    (1000, 1400, "1000-1399"),
+    (1400, 1800, "1400-1799"),
+    (1800, 2200, "1800-2199"),
+    (2200, 2600, "2200-2599"),
+    (2600, 3000, "2600-2999"),
+    (3000, None, ">=3000"),
+)
+
+
+def cohort_rating_band(attempt: TrainingAttempt) -> str:
+    """Classify an attempt into a comparable rating band without faking personal ratings."""
+    if attempt.key.source is PuzzleSource.PERSONAL:
+        return "unrated"
+    if attempt.rating is None:
+        return "unknown_rating"
+    for low, high, label in RATING_BANDS:
+        if (low is None or attempt.rating >= low) and (high is None or attempt.rating < high):
+            return label
+    return "unknown_rating"
+
+
+@dataclass(frozen=True, slots=True, order=True)
+class CohortKey:
+    source: PuzzleSource
+    pack_id: str | None
+    rating_band: str
+
+
+@dataclass(frozen=True, slots=True)
+class LearningFilter:
+    source: PuzzleSource | None = None
+    pack_id: str | None = None
+    rating_band: str | None = None
+    minimum_rating: int | None = None
+    maximum_rating: int | None = None
+    theme: str | None = None
+    start: datetime | None = None
+    end: datetime | None = None
+    as_of: datetime | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class CohortWeakness:
+    cohort: CohortKey
+    weakness: Weakness
+
+
+def _matches_filter(attempt: TrainingAttempt, lf: LearningFilter) -> bool:
+    if lf.as_of is not None and attempt.recorded_at > lf.as_of.astimezone(timezone.utc):
+        return False
+    if lf.start is not None and attempt.recorded_at < lf.start.astimezone(timezone.utc):
+        return False
+    if lf.end is not None and attempt.recorded_at >= lf.end.astimezone(timezone.utc):
+        return False
+    if lf.source is not None and attempt.key.source is not lf.source:
+        return False
+    if lf.pack_id is not None and attempt.key.pack_id != lf.pack_id:
+        return False
+    if lf.rating_band is not None and cohort_rating_band(attempt) != lf.rating_band:
+        return False
+    if lf.minimum_rating is not None and (attempt.rating is None or attempt.rating < lf.minimum_rating):
+        return False
+    if lf.maximum_rating is not None and (attempt.rating is None or attempt.rating > lf.maximum_rating):
+        return False
+    if lf.theme is not None and lf.theme not in (attempt.themes or ()):
+        return False
+    return True
+
+
+def cohort_weakness_profile(
+    history: Iterable[TrainingAttempt],
+    *,
+    learning_filter: LearningFilter | None = None,
+) -> tuple[CohortWeakness, ...]:
+    """Compute comparable weakness profiles using full-history first-attempt classification."""
+    lf = learning_filter or LearningFilter()
+    observations = _observations(history)
+    if lf.as_of is not None:
+        cutoff = lf.as_of.astimezone(timezone.utc)
+        observations = [row for row in observations if row[0].recorded_at <= cutoff]
+    grouped: dict[CohortKey, list[tuple[TrainingAttempt, bool]]] = defaultdict(list)
+    for row in observations:
+        attempt = row[0]
+        if not _matches_filter(attempt, lf):
+            continue
+        ck = CohortKey(
+            attempt.key.source,
+            attempt.key.pack_id if attempt.key.source is PuzzleSource.CATALOG else None,
+            cohort_rating_band(attempt),
+        )
+        grouped[ck].append(row)
+
+    results: list[CohortWeakness] = []
+    for ck in sorted(grouped):
+        rows = grouped[ck]
+        themes: dict[str, list[tuple[TrainingAttempt, bool]]] = defaultdict(list)
+        for row in rows:
+            for theme in set(row[0].themes or ()):
+                if lf.theme is None or theme == lf.theme:
+                    themes[theme].append(row)
+        stats = LearningStatistics(
+            _performance(rows),
+            tuple(ThemeStatistics(t, _performance(t_rows)) for t, t_rows in sorted(themes.items())),
+            sum(a.themes is None for a, _ in rows),
+        )
+        for w in weakness_profile(stats):
+            results.append(CohortWeakness(ck, w))
+    return tuple(results)
+
+
+@dataclass(frozen=True, slots=True)
+class ChainCompletionSummary:
+    completed_passed: int
+    completed_not_passed: int
+    aborted: int
+    unique_chains_passed: int
+
+
+@dataclass(frozen=True, slots=True)
+class ExtendedLearningComparison:
+    previous: LearningPeriod
+    current: LearningPeriod
+    previous_chains: ChainCompletionSummary
+    current_chains: ChainCompletionSummary
+    daily: tuple[LearningPoint, ...]
+
+
+def summarize_chain_outcomes(
+    outcomes: Iterable[object],
+    *,
+    start: datetime | None = None,
+    end: datetime | None = None,
+    chain_id: str | None = None,
+) -> ChainCompletionSummary:
+    passed = 0
+    not_passed = 0
+    aborted = 0
+    passed_chains: set[str] = set()
+    start_utc = start.astimezone(timezone.utc) if start is not None else None
+    end_utc = end.astimezone(timezone.utc) if end is not None else None
+    for item in outcomes:
+        if chain_id is not None and item.chain_id != chain_id:
+            continue
+        ended = datetime.fromisoformat(item.ended_utc)
+        if ended.utcoffset() is None:
+            ended = ended.replace(tzinfo=timezone.utc)
+        ended = ended.astimezone(timezone.utc)
+        if start_utc is not None and ended < start_utc:
+            continue
+        if end_utc is not None and ended >= end_utc:
+            continue
+        if item.outcome == "completed_passed":
+            passed += 1
+            passed_chains.add(item.chain_id)
+        elif item.outcome == "completed_not_passed":
+            not_passed += 1
+        elif item.outcome == "aborted":
+            aborted += 1
+    return ChainCompletionSummary(passed, not_passed, aborted, len(passed_chains))
+
+
+def compare_custom_periods(
+    attempts: Iterable[TrainingAttempt],
+    *,
+    previous_start: datetime,
+    current_start: datetime,
+    current_end: datetime,
+    learning_filter: LearningFilter | None = None,
+    outcomes: Iterable[object] = (),
+) -> ExtendedLearningComparison:
+    """Compare custom timezone-aware intervals with historical chain outcome counts."""
+    if any(dt.utcoffset() is None for dt in (previous_start, current_start, current_end)):
+        raise ValueError("Custom period comparison requires timezone-aware datetimes.")
+    p_start = previous_start.astimezone(timezone.utc)
+    c_start = current_start.astimezone(timezone.utc)
+    c_end = current_end.astimezone(timezone.utc)
+    if not (p_start < c_start < c_end):
+        raise ValueError("Periods must be strictly increasing.")
+    lf = learning_filter or LearningFilter()
+    observations = _observations(attempts)
+    prev_rows, curr_rows = [], []
+    for row in observations:
+        attempt = row[0]
+        if not _matches_filter(attempt, lf):
+            continue
+        if p_start <= attempt.recorded_at < c_start:
+            prev_rows.append(row)
+        elif c_start <= attempt.recorded_at < c_end:
+            curr_rows.append(row)
+    outcome_list = tuple(outcomes)
+    return ExtendedLearningComparison(
+        LearningPeriod(previous_start.date(), current_start.date(), len(prev_rows), _performance(prev_rows)),
+        LearningPeriod(current_start.date(), current_end.date(), len(curr_rows), _performance(curr_rows)),
+        summarize_chain_outcomes(outcome_list, start=p_start, end=c_start),
+        summarize_chain_outcomes(outcome_list, start=c_start, end=c_end),
+        learning_history(
+            (row[0] for row in observations if _matches_filter(row[0], lf)),
+            start=current_start,
+            end=current_end,
+        ),
+    )

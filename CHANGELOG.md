@@ -1,5 +1,12 @@
 # Changelog
 
+## Unveröffentlicht – Application Integration & Functional Completion (2026-11-29)
+
+- Einheitliche Tk-freie Anwendungsschicht (`F25.1`–`F25.7`): `application/{errors,commands,viewmodels,navigation,library}.py`, `UnifiedLibraryDialog` und verifizierte Bento-DTO-Verträge (`BentoPointData`, `build_position_summary`).
+- Connected-Learning-Abschluss (`V-R1`–`V-R5`): SQLite-V15-Migration (`training_session_outcomes`), DAG-Voraussetzungsprüfung (`chain_eligibility`), expliziter Abbruch (`abort_training_session`), Rating-/Quellkohorten (`cohort_weakness_profile`) und benutzerdefinierte Zeitraumvergleiche.
+- Study- & Regelhärtung (`VI-R1`–`VI-R2`, `CORE-R`): `[%cal]`/`[%csl]`-Brettmarkierungen in `BoardCanvas` und `StudyDialog`, `StudyRepository.search_games` sowie Edge-Case-Tests für Regeln und `GameClock`.
+- Qualitätssicherung (`F26.1`–`F26.6`): V1–V15-Migrations- und Fault-Injection-Tests, deterministisches GUI-Sharding (`ci_tests.py gui --group core|integration`), 16 Offline-E2E-Prüfungen (`E2E-VII01`–`VII16`) sowie `PRODUCT_ACCEPTANCE_MATRIX.md` und `GLIDE_ECOSYSTEM_HANDOVER.md`.
+
 ## Unveröffentlicht – Study & Position Tools (2026-11-29)
 
 - Visueller Positionseditor (`F22.1`–`F22.3`) mit getrenntem Entwurfsstatus, vollständiger FEN-Prüfung, lokalem Undo/Redo und Übergabe an Spiel, Analyse, Studie, Endspielwerkstatt und persönliche Übungen.

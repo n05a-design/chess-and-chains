@@ -288,6 +288,24 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         CREATE INDEX repertoire_edges_from ON repertoire_edges(repertoire_id, from_key, priority);
     """),
+    (15, """
+        CREATE TABLE training_session_outcomes (
+            session_id TEXT PRIMARY KEY NOT NULL,
+            chain_id TEXT NOT NULL,
+            outcome TEXT NOT NULL CHECK (outcome IN ('completed_passed', 'completed_not_passed', 'aborted')),
+            started_utc TEXT,
+            ended_utc TEXT NOT NULL,
+            attempts_count INTEGER NOT NULL CHECK (attempts_count >= 0),
+            definition_signature TEXT,
+            source_snapshot TEXT
+        );
+        CREATE INDEX training_session_outcomes_chain ON training_session_outcomes(chain_id, ended_utc DESC);
+        INSERT INTO training_session_outcomes(session_id, chain_id, outcome, started_utc, ended_utc, attempts_count, definition_signature, source_snapshot)
+        SELECT session_id, chain_id,
+               CASE WHEN passed = 1 THEN 'completed_passed' ELSE 'completed_not_passed' END,
+               NULL, completed_utc, 0, NULL, NULL
+        FROM training_chain_completions;
+    """),
 )
 SCHEMA_VERSION = MIGRATIONS[-1][0]
 
@@ -382,6 +400,26 @@ class SavedGame:
                 game.agree_draw()
         game.record_result(self.result, historical=True)
         return game
+
+
+@dataclass(frozen=True, slots=True)
+class ChainEligibility:
+    chain_id: str
+    status: str  # "eligible" | "blocked" | "unavailable"
+    missing_prerequisites: tuple[str, ...] = ()
+    reason: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class ChainSessionOutcome:
+    session_id: str
+    chain_id: str
+    outcome: str
+    ended_utc: str
+    attempts_count: int
+    started_utc: str | None = None
+    definition_signature: str | None = None
+    source_snapshot: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -1273,13 +1311,56 @@ class Database:
             "SELECT DISTINCT chain_id FROM training_chain_completions WHERE passed = 1"
         ))
 
+    def _check_prerequisite_dag(self, chain: TrainingChain) -> None:
+        if chain.chain_id in chain.prerequisites or len(set(chain.prerequisites)) != len(chain.prerequisites):
+            raise ValueError("Invalid or duplicate chain prerequisites.")
+        known: dict[str, tuple[str, ...]] = {DEMO_MATE_CHAIN.chain_id: DEMO_MATE_CHAIN.prerequisites}
+        for row_id, payload in self._conn.execute("SELECT chain_id, payload FROM training_chain_definitions"):
+            known[row_id] = self._decode_chain(row_id, payload).prerequisites
+        for prereq in chain.prerequisites:
+            if prereq not in known:
+                raise ValueError(f"Unknown prerequisite chain {prereq!r}.")
+        known[chain.chain_id] = chain.prerequisites
+        # Iterative cycle detection from chain.chain_id
+        stack = list(chain.prerequisites)
+        visited: set[str] = set()
+        while stack:
+            current = stack.pop()
+            if current == chain.chain_id:
+                raise ValueError("Prerequisite cycle detected.")
+            if current in visited:
+                continue
+            visited.add(current)
+            if len(visited) > 1000:
+                raise ValueError("Prerequisite graph limit exceeded.")
+            stack.extend(known.get(current, ()))
+
+    def chain_eligibility(self, chain_id: str) -> ChainEligibility:
+        if chain_id == DEMO_MATE_CHAIN.chain_id:
+            return ChainEligibility(chain_id, "eligible")
+        row = self._conn.execute(
+            "SELECT payload FROM training_chain_definitions WHERE chain_id = ?", (chain_id,),
+        ).fetchone()
+        if row is None:
+            return ChainEligibility(chain_id, "unavailable", reason="Chain definition not found.")
+        chain = self._decode_chain(chain_id, row[0])
+        completed = self.completed_training_chains()
+        missing = tuple(req for req in chain.prerequisites if req not in completed)
+        if missing:
+            return ChainEligibility(chain_id, "blocked", missing, "Unmet prerequisites.")
+        return ChainEligibility(chain_id, "eligible")
+
     def save_training_chain(self, chain: TrainingChain, catalog: Mapping[PuzzleKey, TrainingTask]) -> None:
         if chain.chain_id == DEMO_MATE_CHAIN.chain_id:
             raise StorageError("The bundled chain cannot be replaced.")
         payload = chain.encode()
         self._decode_chain(chain.chain_id, payload)
-        session = chain.open(catalog, completed_chains=self.completed_training_chains())
-        signature = session.checkpoint().signature
+        self._check_prerequisite_dag(chain)
+        try:
+            tasks = tuple(catalog[key] for key in chain.tasks)
+        except KeyError as error:
+            raise ValueError(f"Training task missing from catalog: {error}") from error
+        signature = chain._signature(tasks)
         changed = self._conn.execute(
             "INSERT INTO training_chain_definitions VALUES (?, ?, ?) ON CONFLICT(chain_id) DO NOTHING",
             (chain.chain_id, signature, payload),
@@ -1417,11 +1498,95 @@ class Database:
                     (checkpoint.session_id, checkpoint.chain_id, checkpoint.attempts[-1].recorded_at.isoformat(),
                      int(passed)),
                 )
+                self._conn.execute(
+                    "INSERT INTO training_session_outcomes(session_id, chain_id, outcome, started_utc, ended_utc, attempts_count, definition_signature, source_snapshot) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(session_id) DO NOTHING",
+                    (
+                        checkpoint.session_id,
+                        checkpoint.chain_id,
+                        "completed_passed" if passed else "completed_not_passed",
+                        checkpoint.attempts[0].recorded_at.isoformat() if checkpoint.attempts else None,
+                        checkpoint.attempts[-1].recorded_at.isoformat(),
+                        len(checkpoint.attempts),
+                        checkpoint.signature,
+                        json.dumps([k.source.value for k in chain.tasks], separators=(",", ":")),
+                    ),
+                )
             self._conn.execute("COMMIT")
         except BaseException:
             self._conn.execute("ROLLBACK")
             raise
         return revision
+
+    def abort_training_session(
+        self,
+        chain_id: str,
+        *,
+        expected_revision: int,
+        session_id: str,
+        aborted_at: datetime,
+    ) -> int:
+        """Atomically abort an active training session and release its checkpoint slot."""
+        if aborted_at.utcoffset() is None:
+            raise ValueError("Abort timestamp must be timezone-aware.")
+        ended = aborted_at.astimezone(timezone.utc).isoformat()
+        self._conn.execute("BEGIN IMMEDIATE")
+        try:
+            current = self.load_training_checkpoint(chain_id)
+            if current is None or current[1] != expected_revision:
+                raise SessionConflict("The training checkpoint changed before abort.")
+            checkpoint, _, _ = current
+            if checkpoint.session_id != session_id:
+                raise SessionConflict("Session ID mismatch during abort.")
+            if checkpoint.active is not None:
+                active = checkpoint.active
+                abandoned = TrainingAttempt(
+                    attempt_id=active.started.attempt_id,
+                    key=active.started.key,
+                    recorded_at=aborted_at,
+                    status=AttemptStatus.ABANDONED,
+                    mistakes=active.mistakes,
+                    hints_used=active.hints_used,
+                    duration_ms=active.elapsed_ms,
+                    themes=active.started.themes,
+                    rating=active.started.rating,
+                )
+                self.record_training_attempt(abandoned)
+            self._conn.execute(
+                "INSERT INTO training_session_outcomes(session_id, chain_id, outcome, started_utc, ended_utc, attempts_count, definition_signature, source_snapshot) "
+                "VALUES (?, ?, 'aborted', ?, ?, ?, ?, NULL) ON CONFLICT(session_id) DO NOTHING",
+                (
+                    session_id,
+                    chain_id,
+                    checkpoint.attempts[0].recorded_at.isoformat() if checkpoint.attempts else ended,
+                    ended,
+                    len(checkpoint.attempts),
+                    checkpoint.signature,
+                ),
+            )
+            self._conn.execute("DELETE FROM training_checkpoints WHERE chain_id = ?", (chain_id,))
+            self._conn.execute("COMMIT")
+        except BaseException:
+            self._conn.execute("ROLLBACK")
+            raise
+        return expected_revision + 1
+
+    def training_session_outcomes(self, *, chain_id: str | None = None) -> tuple[ChainSessionOutcome, ...]:
+        if chain_id is None:
+            rows = self._conn.execute(
+                "SELECT session_id, chain_id, outcome, ended_utc, attempts_count, started_utc, definition_signature, source_snapshot "
+                "FROM training_session_outcomes ORDER BY ended_utc, session_id"
+            )
+        else:
+            rows = self._conn.execute(
+                "SELECT session_id, chain_id, outcome, ended_utc, attempts_count, started_utc, definition_signature, source_snapshot "
+                "FROM training_session_outcomes WHERE chain_id = ? ORDER BY ended_utc, session_id",
+                (chain_id,),
+            )
+        return tuple(
+            ChainSessionOutcome(r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7])
+            for r in rows
+        )
 
     def load_training_checkpoint(self, chain_id: str) -> tuple[TrainingCheckpoint, int, int] | None:
         row = self._conn.execute(

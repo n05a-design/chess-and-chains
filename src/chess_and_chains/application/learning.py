@@ -13,7 +13,7 @@ from random import Random
 from ..puzzles import DEMO_PACK_ID, PackLibrary, load_demo_pack
 from ..puzzles.training import PuzzleKey, PuzzleSource, TrainingTask, demo_chain_catalog, summarize_attempts
 from ..storage.database import Database
-from .learning_analytics import learning_statistics, weakness_profile
+from .learning_analytics import LearningFilter, cohort_weakness_profile, learning_statistics, weakness_profile
 
 
 class TrainingCatalog:
@@ -77,7 +77,16 @@ def adaptive_queue(
         raise ValueError("Invalid adaptive training filters or time.")
     history = tuple(item for item in resolver.database.training_attempts() if item.recorded_at <= as_of)
     progress = summarize_attempts(history)
-    weaknesses = [item.theme for item in weakness_profile(learning_statistics(history)) if item.priority == "high"]
+    cohort_filter = LearningFilter(
+        source=PuzzleSource.CATALOG,
+        minimum_rating=minimum_rating if minimum_rating > 0 else None,
+        maximum_rating=maximum_rating,
+    )
+    weaknesses = [
+        cw.weakness.theme
+        for cw in cohort_weakness_profile(history, learning_filter=cohort_filter)
+        if cw.weakness.priority == "high"
+    ]
     selected: dict[PuzzleKey, QueueItem] = {}
     personal = {}
     if include_personal:
