@@ -69,3 +69,22 @@ Regelbeweis und `PuzzleKey`. Die Quelle trägt eine typisierte Standort-ID
 und eine optionale Revision. Archivaufgaben behalten ihr Schema und ihre
 IDs. Es gibt keine künstliche Archivpartie für eine lokale Stellung.
 Die Sicherungsprüfung validiert auch Entwürfe und die neuen Aufgabenquellen.
+
+## Studien-PGN
+
+Studien-PGN besitzt einen eigenen Lexer mit Spielnummer, Zeile und Spalte
+für Diagnose. Mehrere Partien, UTF-8 mit BOM, Varianten und geordnete
+Annotationen bleiben erhalten. Der Archivparser bleibt für lineare PGN
+zuständig. Ein RAV startet am Parent des vorherigen Zugs. Engine- oder
+Uhrdirektiven bleiben PGN-Text. Numerische NAGs bleiben erhalten,
+Kurzformen normalisieren zu ihren numerischen Codes.
+
+Das Standardbudget umfasst 16 MiB, 1.000 Partien, 100.000 Knoten gesamt,
+20.000 je Partie, 128 verschachtelte Varianten, 750.000 Tokens und
+8 MiB Kommentartext. Pro Tag gelten 4 KiB und pro Kommentar 64 KiB.
+Der Import liefert vollständig validierte Spiele vor einem Fehler als
+Vorschau. Semantischer Export normalisiert Headerreihenfolge, SAN,
+Zugnummern und Leerraum. Enthält ein Zeilenkommentar eine schließende
+Klammer in geschweifter Form, bleibt er ein Zeilenkommentar. Bei
+mehrzeiligen Kommentaren mit demselben Zeichen verlangt der Export
+eine Änderung, damit kein Text verloren geht.
