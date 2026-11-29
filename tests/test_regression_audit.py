@@ -84,19 +84,7 @@ class Marble2DArtworkFallbackTests(unittest.TestCase):
     """Verify Marble2DArtwork.image() degrades gracefully when SVG is unavailable."""
 
     def setUp(self) -> None:
-        try:
-            self.root = tk.Tk()
-        except tk.TclError as exc:
-            self.skipTest(f"Tk unavailable: {exc}")
-        self.root.withdraw()
-        self.addCleanup(self._cleanup)
-
-    def _cleanup(self) -> None:
-        try:
-            if self.root.winfo_exists():
-                self.root.destroy()
-        except tk.TclError:
-            pass
+        self.root = create_root(self)
 
     def test_svg_path_returns_correct_dimensions(self) -> None:
         """When SVG IS supported, image dimensions must equal tile_size * 8."""
@@ -245,24 +233,47 @@ class SettingsTransactionSafetyTests(unittest.TestCase):
     """
 
     def setUp(self) -> None:
-        try:
-            self.root = tk.Tk()
-        except tk.TclError as exc:
-            self.skipTest(f"Tk unavailable: {exc}")
-        self.root.withdraw()
         self._tmpdir = tempfile.TemporaryDirectory()
-        self.addCleanup(self._cleanup)
-
-    def _cleanup(self) -> None:
-        try:
-            if self.root.winfo_exists():
-                self.root.destroy()
-        except tk.TclError:
-            pass
-        self._tmpdir.cleanup()
+        self.addCleanup(self._tmpdir.cleanup)
+        self.root = create_root(self)
 
     def _layout(self) -> DataLayout:
         return DataLayout(Path(self._tmpdir.name) / "data")
+
+    def test_live_preview_keeps_images_on_recolor_and_replaces_them_on_set_change(self) -> None:
+        from chess_and_chains.ui.appearance_dialog import AppearanceDialog
+
+        dlg = AppearanceDialog(self.root, Translator("en"), LIGHT_THEME, modal=False)
+        canvas = dlg._piece_preview_canvas
+        renderer = dlg._piece_preview_renderer
+        initial_items = canvas.find_withtag("piece")
+        self.assertEqual(len(initial_items), 6)
+        initial_names = tuple(canvas.itemcget(item, "image") for item in initial_items)
+        image_names = self.root.tk.call("image", "names")
+        for name in initial_names:
+            self.assertIn(name, image_names)
+        square = dlg._piece_preview_squares[0][0]
+        initial_fill = canvas.itemcget(square, "fill")
+
+        with patch.object(renderer, "draw", wraps=renderer.draw) as draw:
+            dlg.theme_var.set("dark")
+            dlg._on_any_change("dark")
+            self.assertEqual(canvas.find_withtag("piece"), initial_items)
+            self.assertNotEqual(canvas.itemcget(square, "fill"), initial_fill)
+            dlg.hints_var.set(False)
+            dlg._on_any_change("hints")
+            draw.assert_not_called()
+
+            dlg.piece_set_var.set("top")
+            dlg._on_piece_set_change("top")
+            self.assertEqual(draw.call_count, 6)
+            self.assertEqual(renderer.piece_set, "top")
+            self.assertTrue(set(initial_names).isdisjoint(self.root.tk.call("image", "names")))
+
+        new_names = {canvas.itemcget(item, "image") for item in canvas.find_withtag("piece")}
+        self.assertEqual(len(new_names), 6)
+        dlg.destroy()
+        self.assertTrue(new_names.isdisjoint(self.root.tk.call("image", "names")))
 
     def test_live_preview_does_not_write_settings_file(self) -> None:
         """SHA-256 of settings file must NOT change during live preview."""
@@ -418,19 +429,7 @@ class ResolveThemeKeywordTests(unittest.TestCase):
 
 class BoardDesignPerspectiveDecouplingTests(unittest.TestCase):
     def setUp(self) -> None:
-        try:
-            self.root = tk.Tk()
-        except tk.TclError as exc:
-            self.skipTest(f"Tk unavailable: {exc}")
-        self.root.withdraw()
-        self.addCleanup(self._cleanup)
-
-    def _cleanup(self) -> None:
-        try:
-            if self.root.winfo_exists():
-                self.root.destroy()
-        except tk.TclError:
-            pass
+        self.root = create_root(self)
 
     def test_custom_board_locked_to_2d_in_dialog(self) -> None:
         """Custom board design must lock perspective dropdown to 2D (not marble)."""
@@ -500,19 +499,7 @@ class MaterialBarContrastTests(unittest.TestCase):
     """Verify that the +N advantage pill text achieves WCAG-AA (4.5:1) contrast."""
 
     def setUp(self) -> None:
-        try:
-            self.root = tk.Tk()
-        except tk.TclError as exc:
-            self.skipTest(f"Tk unavailable: {exc}")
-        self.root.withdraw()
-        self.addCleanup(self._cleanup)
-
-    def _cleanup(self) -> None:
-        try:
-            if self.root.winfo_exists():
-                self.root.destroy()
-        except tk.TclError:
-            pass
+        self.root = create_root(self)
 
     def _make_bar_with_advantage(self, theme, advantage: int) -> CapturedMaterialBar:
         bar = CapturedMaterialBar(self.root, Color.WHITE, lambda k, **_: k, theme=theme)
@@ -579,19 +566,7 @@ class MaterialBarImageErrorTests(unittest.TestCase):
     """Verify that piece image loading errors do not crash the material bar render."""
 
     def setUp(self) -> None:
-        try:
-            self.root = tk.Tk()
-        except tk.TclError as exc:
-            self.skipTest(f"Tk unavailable: {exc}")
-        self.root.withdraw()
-        self.addCleanup(self._cleanup)
-
-    def _cleanup(self) -> None:
-        try:
-            if self.root.winfo_exists():
-                self.root.destroy()
-        except tk.TclError:
-            pass
+        self.root = create_root(self)
 
     def test_broken_image_load_does_not_crash_and_label_visible(self) -> None:
         """When piece image loading fails, the bar must not raise; label must still appear."""
@@ -625,19 +600,7 @@ class MaterialBarPuzzleResetTests(unittest.TestCase):
     """Verify material bars are cleared when no puzzle is selected."""
 
     def setUp(self) -> None:
-        try:
-            self.root = tk.Tk()
-        except tk.TclError as exc:
-            self.skipTest(f"Tk unavailable: {exc}")
-        self.root.withdraw()
-        self.addCleanup(self._cleanup)
-
-    def _cleanup(self) -> None:
-        try:
-            if self.root.winfo_exists():
-                self.root.destroy()
-        except tk.TclError:
-            pass
+        self.root = create_root(self)
 
     def test_set_material_none_clears_advantage_display(self) -> None:
         """set_material(..., None) must clear all advantage pill items from canvas."""
@@ -697,19 +660,7 @@ class DropdownAndSettingsP2Tests(unittest.TestCase):
     """Verify GlideDropdown label readability, popup boundaries, and footer alignment."""
 
     def setUp(self) -> None:
-        try:
-            self.root = tk.Tk()
-        except tk.TclError as exc:
-            self.skipTest(f"Tk unavailable: {exc}")
-        self.root.withdraw()
-        self.addCleanup(self._cleanup)
-
-    def _cleanup(self) -> None:
-        try:
-            if self.root.winfo_exists():
-                self.root.destroy()
-        except tk.TclError:
-            pass
+        self.root = create_root(self)
 
     def test_dropdown_no_24_char_blind_truncation(self) -> None:
         """Labels longer than 24 chars must NOT be blindly truncated with an ellipsis."""

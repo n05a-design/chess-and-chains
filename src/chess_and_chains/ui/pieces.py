@@ -5,13 +5,13 @@
 
 from __future__ import annotations
 
-import base64
 import tkinter as tk
 from bisect import bisect_right
 from collections import OrderedDict
 from dataclasses import dataclass
-from importlib.resources import files
+from importlib.resources import as_file, files
 from typing import Protocol
+from weakref import WeakValueDictionary
 
 from ..chess import Color, Piece
 from .piece_contract import (
@@ -184,8 +184,17 @@ class OwnerSvgPieces:
 
     def _copy_png_piece(self, canvas: tk.Canvas, name: str, band: int) -> tk.PhotoImage:
         if self._atlas is None:
-            data = base64.b64encode(self._assets.joinpath("fallback.png").read_bytes())
-            self._atlas = tk.PhotoImage(master=canvas, data=data, format="png")
+            root = canvas._root()
+            atlases = getattr(root, "_chess_piece_atlases", None)
+            if atlases is None:
+                atlases = root._chess_piece_atlases = WeakValueDictionary()
+            key = (self.piece_set, self.asset_version)
+            atlas = atlases.get(key)
+            if atlas is None:
+                with as_file(self._assets.joinpath("fallback.png")) as path:
+                    atlas = tk.PhotoImage(master=root, file=str(path), format="png")
+                atlases[key] = atlas
+            self._atlas = atlas
         size = PIECE_FALLBACK_SIZES[band]
         image = tk.PhotoImage(master=canvas, width=size, height=size)
         canvas.tk.call(image, "copy", self._atlas, "-from", *piece_atlas_box(name, band))

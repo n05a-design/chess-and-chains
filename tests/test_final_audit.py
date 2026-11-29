@@ -19,23 +19,12 @@ from chess_and_chains.ui.appearance_dialog import AppearanceDialog
 from chess_and_chains.ui.branding import macos_dock_icon
 from chess_and_chains.ui.dropdown import GlideDropdown
 from chess_and_chains.ui.theme import resolve_theme
+from tests.tk_support import create_root
 
 
 class FinalAuditTests(unittest.TestCase):
     def setUp(self) -> None:
-        try:
-            self.root = tk.Tk()
-        except tk.TclError as exc:
-            self.skipTest(f"Tk unavailable: {exc}")
-        self.root.withdraw()
-        self.addCleanup(self._cleanup_root)
-
-    def _cleanup_root(self) -> None:
-        try:
-            if self.root.winfo_exists():
-                self.root.destroy()
-        except tk.TclError:
-            pass
+        self.root = create_root(self)
 
     def test_macos_dock_icon_has_transparent_hig_margin(self) -> None:
         img = macos_dock_icon(self.root, "app-icon")

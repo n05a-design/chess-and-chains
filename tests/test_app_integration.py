@@ -1383,6 +1383,36 @@ class OwnerPieceUiTests(AppTestCase):
             shaded_side = root.tk.call(image, "get", 33, 35)[0]
             self.assertGreaterEqual(abs(lit_side - shaded_side), minimum_drop)
 
+    def test_png_atlas_is_shared_only_with_compatible_renderers_in_one_root(self):
+        root = create_root(self)
+        canvas = tk.Canvas(root)
+        other_root = create_root(self)
+        other_canvas = tk.Canvas(other_root)
+        band = PIECE_FALLBACK_SIZES.index(28)
+        first, second, isolated = OwnerSvgPieces(), OwnerSvgPieces(), OwnerSvgPieces()
+
+        first._copy_png_piece(canvas, "wK.svg", band)
+        second._copy_png_piece(canvas, "wK.svg", band)
+        isolated._copy_png_piece(other_canvas, "wK.svg", band)
+        self.assertIs(first._atlas, second._atlas)
+        self.assertIsNot(first._atlas, isolated._atlas)
+        self.assertIs(isolated._atlas.tk, other_root.tk)
+
+        second.set_piece_set("top")
+        second._copy_png_piece(canvas, "wK.svg", band)
+        self.assertIsNot(first._atlas, second._atlas)
+        second.set_piece_set("original")
+        second._copy_png_piece(canvas, "wK.svg", band)
+        self.assertIs(first._atlas, second._atlas)
+
+    def test_switching_back_to_original_restores_the_board_and_material_renderers(self):
+        app = self.make_app()
+        for set_id in ("top", "classic", "original"):
+            app.apply_appearance(piece_set=set_id, persist=False)
+            self.assertEqual(app.board.piece_set, set_id)
+            self.assertEqual(app.top_material_bar._piece_renderer.piece_set, set_id)
+            self.assertEqual(app.bottom_material_bar._piece_renderer.piece_set, set_id)
+
     def test_top_view_uses_its_own_artwork_in_play_and_puzzles(self):
         renderer = OwnerSvgPieces(top_view=True)
         app = self.make_app(piece_renderer=renderer)

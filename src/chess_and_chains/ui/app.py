@@ -135,6 +135,7 @@ from .theme import (
     apply_listbox_theme,
     apply_optionmenu_theme,
     clip_button_text,
+    flush_legacy_ttk_events,
     font_spec,
     install_shell_providers,
     install_ttk_theme,
@@ -462,6 +463,7 @@ class ChessApp:
         persist: bool = True,
     ) -> ThemePalette:
         """Apply Glide theme, Themenfarbe, background, typography, and decoupled board settings."""
+        previous_font = (self.settings.font_scale_choice, self.settings.font_weight_choice)
         changes: dict[str, object] = {}
         eff_theme = self.settings.theme_id if theme_id is None else theme_id
         eff_bg = self.settings.background_choice if background_choice is None else background_choice
@@ -475,26 +477,30 @@ class ChessApp:
         eff_sidebar_vis = self.sidebar_visible if sidebar_visible is None else bool(sidebar_visible)
         eff_sidebar_narrow = self._sidebar_narrow if sidebar_narrow is None else bool(sidebar_narrow)
 
-        if piece_set is not None:
-            if hasattr(self, "board"):
-                self.board.set_piece_set(piece_set)
-            if hasattr(self, "top_material_bar"):
-                self.top_material_bar.set_piece_set(piece_set)
-            if hasattr(self, "bottom_material_bar"):
-                self.bottom_material_bar.set_piece_set(piece_set)
-        elif piece_view is not None and hasattr(self, "board"):
-            self.board.set_piece_view(piece_view)  # type: ignore[arg-type]
-            if hasattr(self, "top_material_bar"):
-                self.top_material_bar.set_piece_set("top" if piece_view == "top" else "original")
-            if hasattr(self, "bottom_material_bar"):
-                self.bottom_material_bar.set_piece_set("top" if piece_view == "top" else "original")
-        if board_design_choice is not None and hasattr(self, "board"):
+        requested_set = piece_set
+        if requested_set is None and piece_view is not None:
+            if piece_view not in ("front", "top"):
+                raise ValueError(f"Unknown piece view: {piece_view}")
+            requested_set = "top" if piece_view == "top" else "original"
+        if requested_set is not None and hasattr(self, "board"):
+            target_set = get_piece_set(requested_set).set_id
+            if target_set != self.board.piece_set:
+                self.board.set_piece_set(target_set)
+                self.top_material_bar.set_piece_set(target_set)
+                self.bottom_material_bar.set_piece_set(target_set)
+        if (
+            board_design_choice is not None and hasattr(self, "board")
+            and board_design_choice != self.board.board_design
+        ):
             try:
                 self.board.set_board_design(board_design_choice)  # type: ignore[arg-type]
             except (OSError, tk.TclError):
                 self.board.set_board_design("standard")
                 self.interaction_text.set(self.t("board.marble_unavailable"))
-        if board_perspective is not None and hasattr(self, "board"):
+        if (
+            board_perspective is not None and hasattr(self, "board")
+            and board_perspective != self.board.perspective
+        ):
             try:
                 self.board.set_perspective(board_perspective)  # type: ignore[arg-type]
             except (OSError, tk.TclError):
@@ -562,14 +568,15 @@ class ChessApp:
             accent=eff_acc,
             background=eff_bg,
         )
+        if palette != self.theme or previous_font != (eff_scale, eff_weight):
+            install_ttk_theme(
+                self.root,
+                palette,
+                scale_choice=eff_scale,
+                weight_choice=eff_weight,
+            )
         self.theme = palette
         self.root.configure(background=palette.window)
-        install_ttk_theme(
-            self.root,
-            palette,
-            scale_choice=eff_scale,
-            weight_choice=eff_weight,
-        )
         for callback in self._theme_callbacks:
             callback(palette)
         self.tab_rail.update_theme(
@@ -4368,6 +4375,10 @@ class ChessApp:
             self.db.close()
         if self._profile_lock is not None:
             self._profile_lock.close()
+        try:
+            flush_legacy_ttk_events(self.root)
+        except tk.TclError:
+            pass
         try:
             self.root.destroy()
         except tk.TclError:

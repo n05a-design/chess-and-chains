@@ -6,8 +6,10 @@ from __future__ import annotations
 
 import argparse
 import faulthandler
+from collections import defaultdict
 from pathlib import Path
 import sys
+from time import perf_counter
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -83,6 +85,36 @@ def verify_inventory() -> int:
     return pytest.main(["--collect-only", "-q", "tests"], plugins=[Inventory()])
 
 
+class GuiTimingResult(unittest.TextTestResult):
+    """Measure GUI tests, including their cleanup, on every supported Python."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.timings: list[tuple[float, str, str]] = []
+
+    def startTest(self, test):
+        self._started = perf_counter()
+        super().startTest(test)
+
+    def stopTest(self, test):
+        self.timings.append((perf_counter() - self._started, type(test).__module__, test.id()))
+        super().stopTest(test)
+
+    def print_timings(self) -> None:
+        from tests import tk_support
+
+        if tk_support.TK_RUNTIME is not None:
+            tk_version, tcl_version, windowing = tk_support.TK_RUNTIME
+            print(f"GUI runtime: {sys.platform}, Python {sys.version.split()[0]}, Tk {tk_version}, Tcl {tcl_version}, {windowing}")
+        modules: dict[str, float] = defaultdict(float)
+        for seconds, module, _ in self.timings:
+            modules[module] += seconds
+        for module, seconds in sorted(modules.items()):
+            print(f"GUI suite {module}: {seconds:.3f}s")
+        for seconds, _, test_id in sorted(self.timings, reverse=True)[:10]:
+            print(f"GUI slow test {seconds:.3f}s {test_id}")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("suite", choices=("inventory", *SUITES))
@@ -98,7 +130,11 @@ def main() -> int:
     tests = unittest.defaultTestLoader.loadTestsFromNames(
         [f"tests.{module}" for module in SUITES[suite]]
     )
-    result = unittest.TextTestRunner(verbosity=2).run(tests)
+    if suite == "gui":
+        result = unittest.TextTestRunner(verbosity=2, resultclass=GuiTimingResult).run(tests)
+        result.print_timings()
+    else:
+        result = unittest.TextTestRunner(verbosity=2).run(tests)
     allowed_skips = {
         "tests.test_regression_audit.Marble2DArtworkFallbackTests.test_svg_path_returns_correct_dimensions":
             "SVG not supported in this Tk build",

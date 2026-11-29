@@ -16,7 +16,6 @@ from ..chess import Color, Piece, PieceType
 from .board import BoardCanvas, screen_cell
 from .board_artwork import Marble2DArtwork
 from .piece_contract import PIECE_FILE_NAMES
-from .pieces import OwnerSvgPieces, PieceRenderer, get_piece_set
 from .theme import ThemePalette
 
 BoardDesignChoice = Literal["standard", "marble", "custom"]
@@ -74,8 +73,6 @@ class MarbleBoardCanvas(BoardCanvas):
         self._marble_2d_artwork: Marble2DArtwork | None = None
         self._board_design: BoardDesignChoice = "custom" if self._custom_artwork is not None else "standard"
         self._perspective: BoardPerspective = "2d"
-        self._piece_view: PieceView = "top" if getattr(self.renderer, "top_view", False) else "front"
-        self._piece_renderers: dict[str, PieceRenderer] = {getattr(self.renderer, "piece_set", "original"): self.renderer}
         self._masters: dict[str, tk.PhotoImage] = {}
         self._images: OrderedDict[tuple[int, str], tk.PhotoImage] = OrderedDict()
         self._factor = 1
@@ -153,22 +150,6 @@ class MarbleBoardCanvas(BoardCanvas):
             self._board_design = "marble"
         self._perspective = perspective
         self._sync_render_mode()
-
-    def set_piece_set(self, piece_set: str) -> None:
-        """Switch active piece set across boards cleanly without altering game state."""
-        info = get_piece_set(piece_set)
-        renderer = self._piece_renderers.get(info.set_id)
-        if renderer is None:
-            if hasattr(self.renderer, "set_piece_set"):
-                self.renderer.set_piece_set(info.set_id)
-                renderer = self.renderer
-            else:
-                renderer = OwnerSvgPieces(piece_set=info.set_id)
-            self._piece_renderers[info.set_id] = renderer
-        else:
-            self.renderer = renderer
-        self._piece_view = "top" if info.perspective == "top" else "front"
-        self.redraw()
 
     def set_piece_view(self, view: PieceView) -> None:
         """Switch piece depiction between front and top views without altering game state."""
