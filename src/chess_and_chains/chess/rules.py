@@ -70,9 +70,11 @@ class ChessRules:
         return tuple(legal)
 
     def apply(self, state: GameState, move: Move) -> GameState:
-        if move not in self.legal_moves(state):
-            raise IllegalMoveError(f"Illegal move {move.to_uci()} in this position.")
-        return self._apply_unchecked(state, move)
+        if move in self._pseudo_moves(state):
+            child = self._apply_unchecked(state, move)
+            if not self.is_in_check(child, state.turn):
+                return child
+        raise IllegalMoveError(f"Illegal move {move.to_uci()} in this position.")
 
     def is_in_check(self, state: GameState, color: Color | None = None) -> bool:
         side = color or state.turn
@@ -157,8 +159,11 @@ class ChessRules:
             raise ValueError("Perft depth cannot be negative.")
         if depth == 0:
             return 1
+        moves = self.legal_moves(state)
+        if depth == 1:
+            return len(moves)
         total = 0
-        for move in self.legal_moves(state):
+        for move in moves:
             child = self._apply_unchecked(state, move)
             total += self.perft(child, depth - 1)
         return total

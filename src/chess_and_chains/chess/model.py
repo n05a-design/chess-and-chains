@@ -175,7 +175,7 @@ class GameState:
 
     def king_square(self, color: Color) -> Square:
         for square, piece in enumerate(self.board):
-            if piece == Piece(color, PieceType.KING):
+            if piece is not None and piece.color is color and piece.kind is PieceType.KING:
                 return square
         raise ChessError(f"Position has no {color.name.lower()} king.")
 

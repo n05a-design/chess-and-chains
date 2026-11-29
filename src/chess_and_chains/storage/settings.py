@@ -16,6 +16,7 @@ from uuid import UUID
 from glide_shell import window_geometry
 
 SETTINGS_SCHEMA = 1
+MAX_SETTINGS_BYTES = 128 * 1024
 LOCALES = (None, "en", "de")
 ORIENTATIONS = ("white", "black", "auto")
 PLAY_MODES = ("human-vs-human", "human-vs-bot-white", "human-vs-bot-black")
@@ -128,7 +129,10 @@ class Settings:
 
 
 def decode_settings(text: str) -> Settings:
-    raw = json.loads(text)
+    try:
+        raw = json.loads(text)
+    except RecursionError as error:
+        raise SettingsError("Settings JSON is nested too deeply.") from error
     if not isinstance(raw, dict):
         raise SettingsError("Settings root must be an object.")
     # Migration: populate piece_set from legacy piece_view if missing or invalid.
@@ -145,10 +149,14 @@ def decode_settings(text: str) -> Settings:
 
 def load_settings(path: Path) -> tuple[Settings, str | None]:
     """Return settings plus an optional warning. A broken file is quarantined, never deleted."""
-    if not path.exists():
-        return Settings(), None
     try:
-        return decode_settings(path.read_text(encoding="utf-8")), None
+        with path.open("rb") as stream:
+            data = stream.read(MAX_SETTINGS_BYTES + 1)
+        if len(data) > MAX_SETTINGS_BYTES:
+            raise SettingsError("Settings exceed the size limit.")
+        return decode_settings(data.decode("utf-8")), None
+    except FileNotFoundError:
+        return Settings(), None
     except (OSError, ValueError, TypeError) as error:
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
         quarantine = path.with_name(f"{path.name}.invalid-{stamp}")
@@ -161,8 +169,10 @@ def load_settings(path: Path) -> tuple[Settings, str | None]:
 
 def save_settings(path: Path, settings: Settings) -> None:
     settings.validate()
-    path.parent.mkdir(parents=True, exist_ok=True)
     data = json.dumps(asdict(settings), indent=2, sort_keys=True).encode("utf-8")
+    if len(data) > MAX_SETTINGS_BYTES:
+        raise SettingsError("Settings exceed the size limit.")
+    path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
     try:
         with os.fdopen(fd, "wb") as handle:

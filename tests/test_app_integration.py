@@ -464,6 +464,10 @@ class SessionRecoveryUiTests(AppTestCase):
         app = self.make_app(locale="de")
         with patch("chess_and_chains.ui.app.messagebox.askyesno", side_effect=(False, True)) as ask:
             app._offer_draw()
+            ask.assert_not_called()
+            app._play_move(Move.from_uci("e2e4"))
+            app._play_move(Move.from_uci("e7e5"))
+            app._offer_draw()
             self.assertIs(app.game.outcome().status, GameStatus.ACTIVE)
             self.assertIn("Schwarz", ask.call_args.args[1])
             app._offer_draw()

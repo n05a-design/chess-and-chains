@@ -53,6 +53,15 @@ def random_game(seed: int, plies: int = 120) -> ChessGame:
 
 
 class PerftReferenceTests(unittest.TestCase):
+    def test_start_position_and_kiwipete_depths_one_to_three(self):
+        for state, counts in (
+            (RULES.initial_state(), (20, 400, 8902)),
+            (parse_fen("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1"),
+             (48, 2039, 97862)),
+        ):
+            with self.subTest(fen=to_fen(state)):
+                self.assertEqual(tuple(RULES.perft(state, d) for d in (1, 2, 3)), counts)
+
     def test_position3_depth4(self):
         self.assertEqual(RULES.perft(parse_fen("8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1"), 4), 43238)
 
@@ -162,6 +171,13 @@ class NotationGoldenTests(unittest.TestCase):
         for name, text in cases.items():
             with self.subTest(case=name), self.assertRaises(PGNError):
                 parse_pgn(text)
+
+    def test_mainline_pgn_validates_variant_and_start_tags(self):
+        self.assertEqual(parse_pgn('[SetUp "0"]\n\n1. e4 *').initial_state, RULES.initial_state())
+        fen = "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1"
+        for header in ('[Variant "Chess960"]', f'[FEN "{fen}"]', f'[SetUp "0"]\n[FEN "{fen}"]'):
+            with self.subTest(header=header), self.assertRaises(PGNError):
+                parse_pgn(header + "\n\n1. e4 *")
 
     def test_result_star_is_allowed_for_finished_position(self):
         self.assertEqual(parse_pgn("1. f3 e5 2. g4 Qh4# *").result, "*")

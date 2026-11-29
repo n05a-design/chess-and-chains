@@ -391,13 +391,13 @@ class SavedGame:
             for move in self.moves:
                 game.play(move)
             if self.resigned_by is not None:
-                game.resign(self.resigned_by)
+                game.resign(self.resigned_by, recorded_result=self.result)
             elif self.draw_claim is not None:
                 game.claim_draw(self.draw_claim, self.declared_move)
         if self.session_snapshot is not None and self.result == "1/2-1/2":
             timeline = self.session_snapshot.timeline
             if timeline.agreed_draw and timeline.cursor > len(timeline.moves):
-                game.agree_draw()
+                game.agree_draw(historical=True)
         game.record_result(self.result, historical=True)
         return game
 
@@ -850,7 +850,8 @@ class Database:
             raise StorageError(f"No saved game with id {game_id}.")
         try:
             moves = tuple(Move.from_uci(token) for token in row[3].split())
-            pgn = parse_pgn(row[4])
+            # Older imports ignored a lone FEN or Variant tag. The saved FEN and moves still have to match.
+            pgn = parse_pgn(row[4], historical_headers=True)
             resigned_by, draw_claim, declared_move, engine_ref, payload = row[10:]
             saved = SavedGame(
                 row[0], row[1], row[2], moves, *row[4:10], pgn_tags=pgn.tags,

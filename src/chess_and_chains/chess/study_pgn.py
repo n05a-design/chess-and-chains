@@ -13,7 +13,7 @@ from uuid import uuid4
 
 from .game import ChessGame
 from .model import ChessError, PGNError
-from .notation import parse_fen, parse_san, to_fen, to_san
+from .notation import _pgn_initial_state, parse_san, to_fen, to_san
 from .position_identity import MAX_POSITION_PATH_PLIES
 from .rules import INITIAL_FEN
 from .studies import (
@@ -206,11 +206,7 @@ def _parse_game(current, advance, limits: PGNLimits, available_nodes: int) -> tu
             raise PGNError("Duplicate or oversized PGN tags.")
         tags[token.tag] = token.value
         advance()
-    if tags.get("Variant", "Standard").casefold() not in ("standard", "chess"):
-        raise PGNError("Only standard chess studies are supported.")
-    if tags.get("SetUp", "0") not in ("0", "1") or (tags.get("SetUp") == "1") != ("FEN" in tags):
-        raise PGNError("Invalid SetUp/FEN tag combination.")
-    game = ChessGame(parse_fen(tags.get("FEN", INITIAL_FEN)), adjudicate_forced_capture_draws=False)
+    game = ChessGame(_pgn_initial_state(tags), adjudicate_forced_capture_draws=False)
     if "FEN" in tags:
         tags["FEN"] = to_fen(game.initial_state)
     root = StudyNode(str(uuid4()))

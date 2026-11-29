@@ -331,20 +331,29 @@ def _clock_comment(milliseconds: int) -> str:
     return f"{{[%clk {hours}:{minutes:02d}:{seconds:02d}{decimals}]}}"
 
 
-def parse_pgn(text: str, rules: ChessRules | None = None, *, max_plies: int | None = None) -> PGNDocument:
+def _pgn_initial_state(tags: dict[str, str], *, historical_headers: bool = False) -> GameState:
+    if not historical_headers and tags.get("Variant", "Standard").casefold() not in ("standard", "chess"):
+        raise PGNError("Only standard chess is supported.")
+    setup = tags.get("SetUp", "0")
+    if (setup not in ("0", "1") or (setup == "1" and "FEN" not in tags)
+            or (setup == "0" and "FEN" in tags and not historical_headers)):
+        raise PGNError("Invalid SetUp/FEN tag combination.")
+    try:
+        return parse_fen(tags["FEN"] if setup == "1" else INITIAL_FEN)
+    except FenError as exc:
+        raise PGNError(f"Invalid PGN starting position: {exc}") from exc
+
+
+def parse_pgn(
+    text: str, rules: ChessRules | None = None, *, max_plies: int | None = None,
+    historical_headers: bool = False,
+) -> PGNDocument:
     if "\0" in text:
         raise PGNError("PGN must not contain NUL characters.")
     chess_rules = rules or ChessRules()
     lines = iter(text.splitlines())
     tag_map, first_move_line = _split_pgn_headers(lines)
-    if "SetUp" in tag_map and tag_map["SetUp"] != "1":
-        raise PGNError("PGN SetUp tag must be 1 when present.")
-    if tag_map.get("SetUp") == "1" and "FEN" not in tag_map:
-        raise PGNError("PGN SetUp=1 requires a FEN tag.")
-    try:
-        initial = parse_fen(tag_map["FEN"]) if tag_map.get("SetUp") == "1" else parse_fen(INITIAL_FEN)
-    except FenError as exc:
-        raise PGNError(f"Invalid PGN starting position: {exc}") from exc
+    initial = _pgn_initial_state(tag_map, historical_headers=historical_headers)
 
     movetext = _remove_comments_and_variations("\n".join((first_move_line, *lines)))
     tokens = re.sub(r"(\S)(\$\d+)", r"\1 \2", movetext).split()

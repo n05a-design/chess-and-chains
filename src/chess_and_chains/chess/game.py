@@ -102,12 +102,8 @@ class ChessGame:
     def play(self, move: Move) -> GameState:
         if self._termination is not None or self.outcome().status is not GameStatus.ACTIVE:
             raise IllegalMoveError("The game has already ended.")
-        legal = self.rules.legal_moves(self.state)
-        canonical = next((candidate for candidate in legal if candidate == move), None)
-        if canonical is None:
-            raise IllegalMoveError(f"Illegal move {move.to_uci()} in this position.")
-        child = self.rules.apply(self.state, canonical)
-        self._append(_HistoryEntry(self.state, child, canonical, self.rules.position_key(child)))
+        child = self.rules.apply(self.state, move)
+        self._append(_HistoryEntry(self.state, child, move, self.rules.position_key(child)))
         return self.state
 
     def play_uci(self, text: str) -> GameState:
@@ -125,9 +121,11 @@ class ChessGame:
         self._finish(_Termination(GameStatus.DRAW_CLAIMED, claim=reason, declared_move=move))
         return self.outcome()
 
-    def agree_draw(self) -> MoveOutcome:
+    def agree_draw(self, *, historical: bool = False) -> MoveOutcome:
         if self.outcome().status is not GameStatus.ACTIVE:
             raise ChessError("A draw cannot be agreed after the game has ended.")
+        if not historical and len(self.moves) < 2:
+            raise ChessError("Both players must have made a move before agreeing a draw.")
         self._finish(_Termination(GameStatus.DRAW_AGREED))
         return self.outcome()
 
@@ -150,18 +148,24 @@ class ChessGame:
                     options.append((DrawClaim.THREEFOLD_REPETITION, move))
         return tuple(options)
 
-    def resign(self, color: Color | None = None) -> MoveOutcome:
+    def resign(self, color: Color | None = None, *, recorded_result: str | None = None) -> MoveOutcome:
+        """Apply modern adjudication, preserving a validated legacy result during restore."""
         if self._termination is not None or self.outcome().status is not GameStatus.ACTIVE:
             raise ChessError("A resignation cannot end a game that has already ended.")
         resigning = color or self.state.turn
         opponent = resigning.opposite
-        has_piece_besides_king = any(
-            piece is not None and piece.color is opponent and piece.kind is not PieceType.KING
-            for piece in self.state.board
-        )
-        self._finish(_Termination(
-            GameStatus.RESIGNED, winner=opponent if has_piece_besides_king else None, resigned_by=resigning,
-        ))
+        winner = None if self.mate_possibility(opponent) is MatePossibility.IMPOSSIBLE else opponent
+        if recorded_result is not None and winner is None:
+            legacy_win = "1-0" if opponent is Color.WHITE else "0-1"
+            if recorded_result == legacy_win and any(
+                piece is not None and piece.color is opponent and piece.kind is not PieceType.KING
+                for piece in self.state.board
+            ):
+                winner = opponent
+        expected = {Color.WHITE: "1-0", Color.BLACK: "0-1", None: "1/2-1/2"}[winner]
+        if recorded_result is not None and recorded_result != expected:
+            raise ChessError("The recorded result contradicts the resignation.")
+        self._finish(_Termination(GameStatus.RESIGNED, winner=winner, resigned_by=resigning))
         return self.outcome()
 
     def record_result(self, result: str, *, historical: bool = False) -> None:
@@ -270,11 +274,11 @@ class ChessGame:
             for move in timeline.moves:
                 game.play(move)
             if timeline.resigned_by is not None:
-                game.resign(timeline.resigned_by)
+                game.resign(timeline.resigned_by, recorded_result=timeline.result)
             elif timeline.claim is not None:
                 game.claim_draw(timeline.claim, timeline.declared_move)
             elif timeline.agreed_draw:
-                game.agree_draw()
+                game.agree_draw(historical=True)
         if timeline.result is not None and game._termination is None:
             game.record_result(timeline.result, historical=True)
         action_count = len(game._undo)

@@ -13,7 +13,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from uuid import uuid4
 
-from chess_and_chains.chess import ChessGame, Color, GameStatus, parse_fen, to_fen
+from chess_and_chains.chess import ChessError, ChessGame, Color, GameStatus, parse_fen, to_fen
 from chess_and_chains.game import GameSetup
 from chess_and_chains.game.session import GameSessionSnapshot, SessionLifecycle
 from chess_and_chains.storage import Database, SessionConflict, StorageError
@@ -64,10 +64,40 @@ class GameSessionTests(unittest.TestCase):
         self.assertIs(restored.outcome().status, GameStatus.RESIGNED)
         self.assertEqual(restored.outcome().resigned_by, Color.WHITE)
 
+    def test_resignation_uses_forced_mate_impossibility_and_keeps_legacy_results(self):
+        game = ChessGame(parse_fen("8/8/8/8/4R3/8/r1k5/K7 w - - 0 1"))
+        self.assertIs(game.outcome().status, GameStatus.ACTIVE)
+        self.assertEqual([move.to_uci() for move in game.rules.legal_moves(game.state)], ["a1a2"])
+        outcome = game.resign(Color.WHITE)
+        self.assertIs(outcome.status, GameStatus.RESIGNED)
+        self.assertIsNone(outcome.winner)
+
+        with Database.open(self.path) as db:
+            row = db.save_game(game, mode="human-vs-human", session_snapshot=snapshot_of(game))
+            saved = db.load_game(row)
+            self.assertEqual(saved.result, "1/2-1/2")
+            self.assertIsNone(saved.to_game().outcome().winner)
+            legacy = replace(saved, result="0-1", session_snapshot=None)
+            self.assertIs(legacy.to_game().outcome().winner, Color.BLACK)
+
+            game.undo()
+            snapshot = snapshot_of(game)
+            historical = replace(snapshot, timeline=replace(snapshot.timeline, result="0-1"))
+            for pending, winner in ((snapshot, None), (historical, Color.BLACK)):
+                db.save_session(pending)
+                _, restored = db.load_session()
+                self.assertIs(restored.outcome().status, GameStatus.ACTIVE)
+                restored.redo()
+                self.assertIs(restored.outcome().winner, winner)
+                self.assertIs(restored.outcome().resigned_by, Color.WHITE)
+
     def test_draw_agreement_remains_distinct_in_archive_and_session_history(self):
         game = ChessGame()
         game.play_uci("e2e4")
-        game.agree_draw()
+        with self.assertRaises(ChessError):
+            game.agree_draw()
+        # A V.0.3.0 save can contain an agreement before Black's first move.
+        game.agree_draw(historical=True)
         with Database.open(self.path) as db:
             snapshot = snapshot_of(game)
             row = db.save_game(game, mode="human-vs-human", session_snapshot=snapshot)

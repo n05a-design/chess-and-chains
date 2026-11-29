@@ -24,13 +24,13 @@ from .database import Database, StorageError
 from .exchange import write_atomic_export
 from .paths import DataLayout
 from .profile_lock import acquire_profile_lock
-from .settings import Settings, decode_settings, save_settings
+from .settings import MAX_SETTINGS_BYTES, Settings, decode_settings, save_settings
 
 BUNDLE_SCHEMA = 1
 MANIFEST = "manifest.json"
 DATABASE = "games.sqlite3"
 SETTINGS = "settings.json"
-LIMITS = {MANIFEST: 128 * 1024, DATABASE: 1024 * 1024 * 1024, SETTINGS: 128 * 1024}
+LIMITS = {MANIFEST: 128 * 1024, DATABASE: 1024 * 1024 * 1024, SETTINGS: MAX_SETTINGS_BYTES}
 RESTORE_JOURNAL = ".profile-restore.json"
 RESTORE_SCHEMA = 1
 _RESTORE_PHASES = ("BACKUP_DURABLE", "APPLYING", "DATABASE_APPLIED", "SETTINGS_APPLIED", "COMMITTED", "ROLLING_BACK")

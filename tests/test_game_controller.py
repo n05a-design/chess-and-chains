@@ -80,6 +80,12 @@ class ControllerUnitTests(unittest.TestCase):
     def test_draw_offer_requires_acceptance_and_expires_on_move(self):
         controller = GameController()
         self.addCleanup(controller.shutdown)
+        with self.assertRaises(ChessError):
+            controller.offer_draw()
+        controller.play_human(Move.from_uci("e2e4"))
+        with self.assertRaises(ChessError):
+            controller.offer_draw()
+        controller.play_human(Move.from_uci("e7e5"))
         self.assertIs(controller.offer_draw(), Color.WHITE)
         self.assertIs(controller.view().outcome.status, GameStatus.ACTIVE)
         with self.assertRaises(ChessError):
@@ -87,14 +93,14 @@ class ControllerUnitTests(unittest.TestCase):
         controller.respond_to_draw(Color.BLACK, accept=False)
         self.assertIs(controller.view().outcome.status, GameStatus.ACTIVE)
         controller.offer_draw()
-        controller.play_human(Move.from_uci("e2e4"))
+        controller.play_human(Move.from_uci("g1f3"))
         with self.assertRaises(ChessError):
             controller.respond_to_draw(Color.BLACK, accept=True)
         self.assertIs(controller.offer_draw(), Color.BLACK)
         controller.respond_to_draw(Color.WHITE, accept=True)
         self.assertIs(controller.view().outcome.status, GameStatus.DRAW_AGREED)
         with self.assertRaises(ChessError):
-            controller.play_human(Move.from_uci("e7e5"))
+            controller.play_human(Move.from_uci("b8c6"))
         with self.assertRaises(ChessError):
             controller.respond_to_draw(Color.WHITE, accept=True)
 

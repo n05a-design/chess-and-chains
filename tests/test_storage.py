@@ -104,6 +104,21 @@ class DatabaseTests(TempDirTestCase):
                 self.assertIs(outcome.resigned_by, Color.WHITE if resigned else None)
                 self.assertIs(outcome.claimed_draw, DrawClaim.FIFTY_MOVE_RULE if draw_claim else None)
 
+    def test_old_pgn_with_ignored_start_tags_is_readable_from_the_archive(self):
+        db = self.open_db()
+        fen = to_fen(ChessGame().initial_state)
+        pgn = '[Variant "Chess960"]\n[FEN "unused"]\n\n1. e4 *'
+        with self.assertRaises(PGNError):
+            db.import_pgn(pgn)
+        inserted = db._conn.execute(
+            "INSERT INTO games (created_utc, initial_fen, moves_uci, pgn, result, mode)"
+            " VALUES (?, ?, ?, ?, ?, ?)",
+            ("2026-11-20", fen, "e2e4", pgn, "*", "human-vs-human"),
+        )
+        saved = db.load_game(inserted.lastrowid)
+        self.assertEqual(saved.pgn, pgn)
+        self.assertEqual(saved.to_game().moves, [Move.from_uci("e2e4")])
+
     def test_saving_a_new_dead_position_keeps_the_automatic_draw(self):
         db = self.open_db()
         game = ChessGame(parse_fen("8/8/8/8/8/8/1rk5/K7 b - - 0 1"))
@@ -884,6 +899,36 @@ class SettingsTests(TempDirTestCase):
         quarantined = list(self.tmp.glob("settings.json.invalid-*"))
         self.assertEqual(len(quarantined), 1)
         self.assertEqual(quarantined[0].read_text(), "{ not json")
+
+    def test_oversized_settings_are_quarantined_byte_for_byte(self):
+        path = self.tmp / "settings.json"
+        content = b" " * (128 * 1024 + 1)
+        path.write_bytes(content)
+        settings, warning = load_settings(path)
+        self.assertEqual(settings, Settings())
+        self.assertIn("defaults loaded", warning)
+        self.assertFalse(path.exists())
+        (quarantined,) = self.tmp.glob("settings.json.invalid-*")
+        self.assertEqual(quarantined.read_bytes(), content)
+
+    def test_decoder_recursion_error_is_quarantined(self):
+        path = self.tmp / "settings.json"
+        content = b'{"future":[[]]}'
+        path.write_bytes(content)
+        with patch("chess_and_chains.storage.settings.json.loads", side_effect=RecursionError):
+            settings, warning = load_settings(path)
+        self.assertEqual(settings, Settings())
+        self.assertIn("nested too deeply", warning)
+        (quarantined,) = self.tmp.glob("settings.json.invalid-*")
+        self.assertEqual(quarantined.read_bytes(), content)
+
+    def test_oversized_settings_write_preserves_previous_file(self):
+        path = self.tmp / "settings.json"
+        original = Settings(locale="de")
+        save_settings(path, original)
+        with self.assertRaises(SettingsError):
+            save_settings(path, Settings(engine_path="x" * (128 * 1024)))
+        self.assertEqual(load_settings(path), (original, None))
 
     def test_invalid_values_are_rejected_and_unknown_keys_ignored(self):
         path = self.tmp / "settings.json"

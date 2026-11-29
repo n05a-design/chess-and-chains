@@ -368,6 +368,8 @@ class GameController:
             self._notify()
         if self._setup.mode is not PlayMode.HUMAN_VS_HUMAN or not self._human_to_move(self._game.outcome()):
             raise ChessError("A draw can only be offered during an active two-player game.")
+        if len(self._game.moves) < 2:
+            raise ChessError("Both players must have made a move before offering a draw.")
         if self._draw_offer is not None:
             raise ChessError("A draw offer already awaits a response.")
         self._draw_offer = self._game.state.turn
