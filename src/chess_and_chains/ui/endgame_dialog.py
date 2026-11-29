@@ -86,7 +86,7 @@ class EndgameLabDialog:
         )
         self.board.configure(width=350, height=350)
         self.board.set_orientation(app.orientation)
-        self.board.grid(row=0, column=0, sticky="nsew", padx=(0, 8))
+        self.board.grid(row=0, column=0, sticky="nw", padx=(0, 8))
 
         right = ttk.Frame(body, style="Glide.TFrame")
         right.grid(row=0, column=1, sticky="nsew")
@@ -142,12 +142,7 @@ class EndgameLabDialog:
                 values=(view.title, view.category.value, view.goal.value, view.evidence.value),
             )
         if self._items:
-            self._selecting = True
-            try:
-                self.tree.selection_set(self._items[0].endgame_id)
-            finally:
-                self._selecting = False
-            self._on_select()
+            self._select_fixture(self._items[0].endgame_id)
         else:
             self._selected = None
             self.board.set_position(None, (), None, False)
@@ -165,7 +160,10 @@ class EndgameLabDialog:
         sel = self.tree.selection()
         if not sel:
             return
-        fixture = self._find_fixture(sel[0])
+        self._select_fixture(sel[0])
+
+    def _select_fixture(self, endgame_id: str) -> None:
+        fixture = self._find_fixture(endgame_id)
         if fixture is None:
             return
         self._selected = fixture
