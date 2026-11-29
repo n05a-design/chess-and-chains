@@ -92,6 +92,7 @@ from .captured_material import CapturedMaterialBar
 from .dialogs import (
     PositionDialog, ask_archive_tag, ask_exercise_details, ask_time_control, bind_button_enter as _bind_button_enter,
 )
+from .endgame_dialog import EndgameLabDialog
 from .marble_board import MarbleBoardCanvas
 from .opening_dialog import OpeningLabDialog
 from .pieces import OwnerSvgPieces, PieceRenderer, get_piece_set
@@ -709,6 +710,7 @@ class ChessApp:
                 (t("study.title"), self._open_studies, "", "studies"),
                 (t("opening.menu"), lambda: self._open_opening_lab(focus_repertoire=False), "", "opening_lab"),
                 (t("opening.repertoire_menu"), lambda: self._open_opening_lab(focus_repertoire=True), "", "personal_repertoire"),
+                (t("endgame.menu"), lambda: self._open_endgame_lab(), "", "endgame_lab"),
                 (t("analysis.position"), self._analyse_position, "", "analyse_position"),
                 (t("analysis.archive"), self._open_analysis_reports, "", "analysis_reports"),
                 None,
@@ -3246,7 +3248,7 @@ class ChessApp:
             self.root, self.t, self.theme, PositionDraft.from_state(game.state), self.db,
             piece_set=self.board.piece_set, orientation=self.orientation, artwork=artwork,
             source_path=path, source=source,
-            intents=tuple(intent for intent in PositionIntent if intent is not PositionIntent.ADD_TO_ENDGAME),
+            intents=tuple(PositionIntent),
         )
         modal_session.wait_modal(self.root, dialog.window)
         if dialog.result is not None and not self._closed:
@@ -3265,6 +3267,8 @@ class ChessApp:
             self._start_editor_game(request.path.initial_fen)
         elif request.intent is PositionIntent.ADD_TO_STUDY:
             self._open_studies(StudyGame.from_path(request.path))
+        elif request.intent is PositionIntent.ADD_TO_ENDGAME:
+            self._open_endgame_lab(initial_fen=request.path.initial_fen)
 
     def _open_studies(self, game: StudyGame | None = None, *, origin: str = "position") -> None:
         if self.db is None:
@@ -3278,6 +3282,13 @@ class ChessApp:
             self.interaction_text.set(self.t("editor.profile"))
             return
         dialog = OpeningLabDialog(self, focus_repertoire=focus_repertoire)
+        modal_session.wait_modal(self.root, dialog.window)
+
+    def _open_endgame_lab(self, *, initial_fen: str | None = None) -> None:
+        if self.db is None:
+            self.interaction_text.set(self.t("editor.profile"))
+            return
+        dialog = EndgameLabDialog(self, initial_fen=initial_fen)
         modal_session.wait_modal(self.root, dialog.window)
 
     def _copy_archive_to_study(self, game_id: int) -> None:

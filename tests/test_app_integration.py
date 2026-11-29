@@ -2211,5 +2211,27 @@ class NativeOpeningLabTests(AppTestCase):
         dialog.window.destroy()
 
 
+class NativeEndgameLabTests(AppTestCase):
+    def test_endgame_lab_filters_material_and_creates_exercise(self):
+        from chess_and_chains.puzzles.training import PuzzleKey
+        from chess_and_chains.ui.endgame_dialog import EndgameLabDialog
+
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        app = self.make_app(data_layout=DataLayout(Path(directory.name) / "data"))
+        dialog = EndgameLabDialog(app)
+        self.root.update()
+        self.assertIn("local-kqk-dual-mate", dialog.tree.get_children())
+        dialog.tree.selection_set("local-kqk-dual-mate")
+        dialog._on_select()
+        dialog._create_exercise()
+        self.root.update()
+        exercises = app.db.personal_exercises()
+        self.assertEqual(len(exercises), 1)
+        key = PuzzleKey.personal(exercises[0].exercise.exercise_id, exercises[0].exercise.revision)
+        self.assertIsNotNone(app.db.personal_exercise(key))
+        dialog.window.destroy()
+
+
 if __name__ == "__main__":
     unittest.main()
