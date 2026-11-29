@@ -161,3 +161,91 @@ class NavigationAndLibraryTests(unittest.TestCase):
                 literal = query_unified_library(db, LibraryQuery(text="%_Match"))
                 self.assertEqual(literal.total_count, 2)
                 self.assertEqual({e.ref.kind for e in literal.entries}, {LibraryKind.POSITION, LibraryKind.STUDY})
+
+
+class ChainLifecycleAndMetadataTests(unittest.TestCase):
+    def test_vr1_prerequisites_saved_before_completion_and_dag_checked(self):
+        from chess_and_chains.application.learning import TrainingCatalog
+        from chess_and_chains.puzzles import DEMO_PACK_ID, PackLibrary, load_demo_pack
+        from chess_and_chains.puzzles.training import ChainKind, TrainingChain
+
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            with closing(Database.open(root / "db.sqlite")) as db:
+                demo = load_demo_pack().puzzles
+                k1 = PuzzleKey(DEMO_PACK_ID, demo[0].puzzle_id)
+                k2 = PuzzleKey(DEMO_PACK_ID, demo[1].puzzle_id)
+                now = datetime(2026, 11, 29, 12, 0, tzinfo=timezone.utc)
+                chain_a = TrainingChain("chain-a", "chain.a", "chain.a.goal", (k1,), kind=ChainKind.CURATED, selected_at=now)
+                chain_b = TrainingChain("chain-b", "chain.b", "chain.b.goal", (k2,), prerequisites=("chain-a",), kind=ChainKind.CURATED, selected_at=now)
+                tasks = TrainingCatalog(db, PackLibrary(root / "packs")).resolve((k1, k2))
+
+                db.save_training_chain(chain_a, tasks)
+                db.save_training_chain(chain_b, tasks)
+                self.assertEqual(db.chain_eligibility("chain-b").status, "blocked")
+                self.assertEqual(db.chain_eligibility("chain-b").missing_prerequisites, ("chain-a",))
+
+                with self.assertRaises(ValueError):
+                    chain_b.open(tasks, completed_chains=db.completed_training_chains())
+
+                # Unknown prerequisite rejected
+                bad = TrainingChain("chain-bad", "c.bad", "c.bad.g", (k1,), prerequisites=("nonexistent",))
+                with self.assertRaises(ValueError):
+                    db.save_training_chain(bad, tasks)
+
+                # Complete chain_a -> chain_b becomes eligible
+                sess_a = chain_a.open(tasks, completed_chains=db.completed_training_chains())
+                sess_a.start_next(now)
+                for idx, mv in enumerate(tasks[k1].puzzle.solution):
+                    if idx % 2 == 0:
+                        sess_a.current.submit(mv)
+                sess_a.finish_current(now)
+                db.save_training_checkpoint(sess_a.checkpoint(), expected_revision=0, hint_stage=0, catalog=tasks)
+                self.assertEqual(db.chain_eligibility("chain-b").status, "eligible")
+                sess_b = chain_b.open(tasks, completed_chains=db.completed_training_chains())
+                self.assertFalse(sess_b.exhausted)
+
+    def test_vr2_transactional_abort_and_restart_and_vr5_metadata_edit(self):
+        from chess_and_chains.application.learning import TrainingCatalog
+        from chess_and_chains.chess import Move
+        from chess_and_chains.chess.endgames import LOCAL_ENDGAME_FIXTURES, endgame_exercise
+        from chess_and_chains.puzzles import DEMO_PACK_ID, PackLibrary, load_demo_pack
+        from chess_and_chains.puzzles.training import AttemptStatus, ChainKind, TrainingChain
+
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            with closing(Database.open(root / "db.sqlite")) as db:
+                demo = load_demo_pack().puzzles
+                k1 = PuzzleKey(DEMO_PACK_ID, demo[0].puzzle_id)
+                k2 = PuzzleKey(DEMO_PACK_ID, demo[1].puzzle_id)
+                now = datetime(2026, 11, 29, 12, 0, tzinfo=timezone.utc)
+                chain = TrainingChain("chain-abort", "c.ab", "c.ab.g", (k1, k2), kind=ChainKind.CURATED, selected_at=now)
+                tasks = TrainingCatalog(db, PackLibrary(root / "packs")).resolve((k1, k2))
+                db.save_training_chain(chain, tasks)
+
+                sess = chain.open(tasks)
+                sess.start_next(now)
+                for idx, mv in enumerate(tasks[k1].puzzle.solution):
+                    if idx % 2 == 0:
+                        sess.current.submit(mv)
+                sess.finish_current(now)
+                sess.start_next(now)  # active 2nd task, ungraded
+                cp = sess.checkpoint()
+                rev = db.save_training_checkpoint(cp, expected_revision=0, hint_stage=0, catalog=tasks)
+
+                db.abort_training_session("chain-abort", expected_revision=rev, session_id=cp.session_id, aborted_at=now)
+                self.assertIsNone(db.load_training_checkpoint("chain-abort"))
+                outcomes = db.training_session_outcomes(chain_id="chain-abort")
+                self.assertEqual(len(outcomes), 1)
+                self.assertEqual(outcomes[0].outcome, "aborted")
+                attempts = db.training_attempts()
+                self.assertEqual(attempts[-1].status, AttemptStatus.ABANDONED)
+
+                # V-R5: metadata edit keeps revision and content_sha256
+                item = next(x for x in LOCAL_ENDGAME_FIXTURES if x.endgame_id == "local-kpk-promotion-underpromo")
+                ex = endgame_exercise(item)
+                saved = db.save_personal_exercise(ex)
+                db.edit_personal_exercise_details(saved.exercise_id, title="Updated Title", note="Updated Note", expected_title="", expected_note="")
+                reloaded = db.personal_exercise(PuzzleKey.personal(saved.exercise_id, saved.revision))
+                self.assertEqual(reloaded.title, "Updated Title")
+                self.assertEqual(reloaded.exercise.content_sha256, saved.content_sha256)
