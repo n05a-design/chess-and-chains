@@ -967,6 +967,14 @@ def _ttk_style(root: "tk.Misc | None" = None) -> "object":
     return _ttk.Style(root)
 
 
+def flush_legacy_ttk_events(root: "tk.Misc") -> None:
+    """Deliver pending ttk idle work while Tk commands are still available."""
+    version = root.tk.call("package", "provide", "Tk")
+    if int(root.tk.call("package", "vcompare", version, "8.6.14")) < 0:
+        # Older Tk leaves its C-level ThemeChanged callback queued on destroy.
+        root.update_idletasks()
+
+
 def install_ttk_theme(
     root: "tk.Misc",
     palette: "ThemePalette",

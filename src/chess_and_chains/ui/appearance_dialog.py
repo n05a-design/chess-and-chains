@@ -25,7 +25,7 @@ from glide_shell.custom_controls import ThemedAutoScrollbar
 from ..chess import Color, Piece, PieceType
 from ..i18n import Translator
 from .dropdown import GlideDropdown
-from .pieces import OwnerSvgPieces
+from .pieces import OwnerSvgPieces, get_piece_set
 from .branding import draw_signet_canvas
 from .theme import (
     ACCENT_CHOICES,
@@ -331,6 +331,8 @@ class AppearanceDialog(tk.Toplevel):
             highlightthickness=0,
             bd=0,
         )
+        self._piece_preview_renderer = OwnerSvgPieces(piece_set=self.piece_set_var.get())
+        self._piece_preview_squares: list[tuple[int, bool]] = []
         self._piece_preview_canvas.pack(anchor="w")
         self._row_frames.append(preview_frame)
         self._row_items.append(("row", preview_frame))
@@ -469,38 +471,36 @@ class AppearanceDialog(tk.Toplevel):
 
     def _on_piece_set_change(self, val: str) -> None:
         self.piece_view_var.set("top" if val == "top" else "front")
-        self._update_piece_preview()
         self._on_any_change(val)
 
-    def _update_piece_preview(self) -> None:
-        if not hasattr(self, "_piece_preview_canvas"):
-            return
+    def _update_piece_preview(self, *, recolor: bool = True) -> None:
         c = self._piece_preview_canvas
-        c.delete("all")
         p = self._palette
-        c.configure(background=p.window)
-        renderer = OwnerSvgPieces(piece_set=self.piece_set_var.get())
-        sq_size = 32
-        pieces = [
-            (Piece(Color.WHITE, PieceType.PAWN), True),
-            (Piece(Color.BLACK, PieceType.ROOK), False),
-            (Piece(Color.WHITE, PieceType.KNIGHT), True),
-            (Piece(Color.BLACK, PieceType.BISHOP), False),
-            (Piece(Color.WHITE, PieceType.QUEEN), True),
-            (Piece(Color.BLACK, PieceType.KING), False),
-        ]
-        light_sq = p.square_light
-        dark_sq = p.square_dark
-        for i, (pc, is_dark) in enumerate(pieces):
-            x0 = i * sq_size + 1
-            y0 = 1
-            x1 = x0 + sq_size
-            y1 = y0 + sq_size
-            sq_fill = dark_sq if is_dark else light_sq
-            c.create_rectangle(x0, y0, x1, y1, fill=sq_fill, outline=p.line, width=1)
-            cx = (x0 + x1) / 2
-            cy = (y0 + y1) / 2
-            renderer.draw(c, cx, cy, sq_size - 4, pc)
+        renderer = self._piece_preview_renderer
+        info = get_piece_set(self.piece_set_var.get())
+        redraw = not self._piece_preview_squares or info.set_id != renderer.piece_set
+        if redraw:
+            c.delete("piece")
+            renderer.set_piece_set(info.set_id)
+            sq_size = 32
+            pieces = (
+                Piece(Color.WHITE, PieceType.PAWN),
+                Piece(Color.BLACK, PieceType.ROOK),
+                Piece(Color.WHITE, PieceType.KNIGHT),
+                Piece(Color.BLACK, PieceType.BISHOP),
+                Piece(Color.WHITE, PieceType.QUEEN),
+                Piece(Color.BLACK, PieceType.KING),
+            )
+            for i, piece in enumerate(pieces):
+                x = i * sq_size + 1
+                if len(self._piece_preview_squares) <= i:
+                    square = c.create_rectangle(x, 1, x + sq_size, 1 + sq_size, width=1)
+                    self._piece_preview_squares.append((square, i % 2 == 0))
+                renderer.draw(c, x + sq_size / 2, 1 + sq_size / 2, sq_size - 4, piece)
+        if recolor:
+            c.configure(background=p.window)
+            for square, is_dark in self._piece_preview_squares:
+                c.itemconfigure(square, fill=p.square_dark if is_dark else p.square_light, outline=p.line)
 
     def _on_binary_change(self, _val: str) -> None:
         self.animations_var.set(self._anim_str.get() == "on")
@@ -516,15 +516,22 @@ class AppearanceDialog(tk.Toplevel):
         self._apply_live_preview()
 
     def _apply_live_preview(self) -> None:
-        self._palette = resolve_theme(
+        palette = resolve_theme(
             self.theme_var.get(),
             accent=self.accent_var.get(),
             background=self.bg_var.get(),
         )
-        self._corner_radius = RADIUS_MAP.get(self.radius_var.get(), 12)
-        self._scale_choice = self.scale_var.get()
-        self._weight_choice = self.weight_var.get()
-        self._retheme_dialog()
+        radius = RADIUS_MAP.get(self.radius_var.get(), 12)
+        scale = self.scale_var.get()
+        weight = self.weight_var.get()
+        recolor = palette != self._palette
+        if recolor or (radius, scale, weight) != (self._corner_radius, self._scale_choice, self._weight_choice):
+            self._palette = palette
+            self._corner_radius = radius
+            self._scale_choice = scale
+            self._weight_choice = weight
+            self._retheme_dialog()
+        self._update_piece_preview(recolor=recolor)
         self._emit_preview(self._snapshot())
 
     def _emit_preview(self, payload: dict[str, object]) -> None:
@@ -587,7 +594,6 @@ class AppearanceDialog(tk.Toplevel):
                     scale_choice=self._scale_choice,
                     weight_choice=self._weight_choice,
                 )
-        self._update_piece_preview()
 
     def _emit_apply(self, payload: dict[str, object]) -> None:
         if self.on_apply is None:
@@ -617,3 +623,9 @@ class AppearanceDialog(tk.Toplevel):
             pass
         modal_session.return_focus(self.master, self, self._remembered_focus)
         self.destroy()
+
+    def destroy(self) -> None:
+        super().destroy()
+        renderer = getattr(self, "_piece_preview_renderer", None)
+        if renderer is not None:
+            renderer.clear_cache()

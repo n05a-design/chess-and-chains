@@ -118,6 +118,23 @@ class GlideShellIntegrationTests(unittest.TestCase):
             self.assertTrue(app.transitions.closed)
             self.assertEqual(window_lifetime.pending_jobs(root), frozenset())
 
+    def test_close_never_delivers_a_theme_error_to_the_next_tk_root(self):
+        root = create_root(self)
+        interpreter = root.tk
+        interpreter.eval("set ::themeErrors {}; proc bgerror {msg} {lappend ::themeErrors $msg}")
+        app = ChessApp(root, locale="en")
+        self.addCleanup(app.close)
+        root.update_idletasks()
+
+        from tkinter import ttk
+
+        ttk.Style(root).configure("Glide.TFrame", background="#112233")
+        app.close()
+        next_root = create_root(self)
+        next_root.update()
+        self.assertEqual(interpreter.splitlist(interpreter.call("set", "::themeErrors")), ())
+        self.assertFalse(window_lifetime.pending_jobs(root))
+
     def test_04_modal_session_focus_and_grab_contract(self):
         root = create_root(self)
         app = ChessApp(root, locale="en")
