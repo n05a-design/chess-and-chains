@@ -3446,16 +3446,19 @@ class ChessApp:
                 return blocked(CommandId.REPERTOIRE_ADD_MOVE, "missing-args", "opening.rep_add_main")
             rep = self.db.repertoires.load(rep_id)
             role = payload.get("role", RepertoireRole.OWN_MAIN)
-            updated = self.db.repertoires.add_move(rep, path, move, role=role)
+            state = path.replay(historical=True).state if hasattr(path, "replay") else path
+            mv = Move.from_uci(move) if isinstance(move, str) else move
+            next_rep, _edge = rep.add_move(state, mv, role)
+            updated = self.db.repertoires.save(next_rep)
             return ok(CommandId.REPERTOIRE_ADD_MOVE, data=updated.metadata.revision)
 
         def cmd_repertoire_train(ctx: CommandContext, payload) -> CommandResult:
             from ..chess.openings import repertoire_exercise
             rep_id = ctx.entity_id or payload.get("repertoire_id")
-            if not rep_id:
+            if not rep_id or "path" not in payload:
                 return blocked(CommandId.REPERTOIRE_TRAIN, "missing-repertoire", "opening.rep_train")
             rep = self.db.repertoires.load(rep_id)
-            ex = repertoire_exercise(rep, payload["path"], payload["edge"])
+            ex = repertoire_exercise(rep, payload["path"])
             self.db.save_personal_exercise(ex)
             return ok(CommandId.REPERTOIRE_TRAIN, data=ex.exercise_id)
 
