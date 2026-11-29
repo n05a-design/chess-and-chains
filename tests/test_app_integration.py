@@ -2173,7 +2173,7 @@ class NativeStudyTests(AppTestCase):
         variant = game.children()[game.root.node_id][1]
         dialog.tree.selection_set(variant.node_id)
         dialog.tree.event_generate("<<TreeviewSelect>>")
-        self.root.update()
+        self.pump_until(lambda: dialog.node_id == variant.node_id)
         self.assertEqual(dialog.node_id, variant.node_id)
         self.assertIn("Queen pawn", dialog.notes.cget("text"))
         self.assertEqual(repo.get(entry.study_id).selected_node, variant.node_id)
