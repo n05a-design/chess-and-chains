@@ -8,6 +8,7 @@ Neue Berichte bitte in der passenden Gruppe ergänzen. `scripts/verify_document_
 
 ## Übergreifend (W00–W12)
 
+- 2026-11-29 · [V Connected Learning – Final Integration Gate](2026-11-29_V-final-integration-gate.md)
 - 2026-11-28 · [Integrationsgate III / IV-B](2026-11-28_Integration-Gate-III-IV-B.md)
 - 2026-11-28 · [V Connected Learning – lokale Abnahme](2026-11-28_V-connected-learning-abnahme.md)
 - 2026-11-28 · [V Connected Learning – Arbeitsstand](2026-11-28_V-connected-learning-arbeitsstand.md)

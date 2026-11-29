@@ -41,3 +41,36 @@ ausführen. Die Ergebnisse enthalten keine Widget-Referenzen.
 
 Der Windows-/Linux-Branchlauf und die spätere visuelle Bento-Abnahme
 stehen separat aus. [Lernsystemvertrag](CONNECTED_LEARNING_CONTRACT.md)
+
+## Upstream-Abgleich am 29.11.2026
+
+| Quelle | Glide-System | Glide Shell | Bento |
+| --- | --- | --- | --- |
+| Glide `main` `e8eee591`, App 1.0.3 | 1.88 | 0.6.2 | 0.2.0 |
+| Entwicklungs-PR #201 `a5662506` | 1.98 | 0.11.0 | 0.4.0 |
+
+Die Versionskonstanten stammen aus den jeweils gepinnten Quellen.
+Bento 0.4.0 verlangt mindestens Shell 0.11.0. Chess & Chains bleibt
+auf der verwalteten Shell 0.6.2. Die folgenden Zuordnungen beziehen
+sich auf die Entwicklungsfassungen der Komponenten.
+[Glide main](https://github.com/n05a-design/glide-to-do/tree/e8eee5911bed6b76363b259a9f64296572e93014) ·
+[Entwicklungs-PR #201](https://github.com/n05a-design/glide-to-do/pull/201) ·
+[Bento-Versionsgrenze](https://github.com/n05a-design/glide-to-do/blob/a5662506b91182d00697811366e12b955429a8f2/01_Repository/Glide/src/glide/glide_bento/__init__.py)
+
+| Connected-Learning-Schnittstelle | Adapter für spätere Bento-Ansicht |
+| --- | --- |
+| `learning_statistics` → `LearningStatistics`, `ThemeStatistics`, `Performance` | `BentoMetric` für Aktivität und Nenner, `BentoTable` für Themenzeilen und Stichprobenumfang. Balkenwerte als `Series` mit Themen-ID je `Point`. |
+| `weakness_profile` → `Weakness` mit Erstaufgaben, Priorität, Begründung und Quote | Priorität als Text oder Badge neben Evidenzumfang. Bei `insufficient-data` eine beschreibende Zeile oder `BentoEmptyState`. Auswahl über `adaptive_queue`, die Schwellen verbleiben in der Fachschicht. |
+| `learning_history` und `compare_learning_periods` → `LearningPoint`, `LearningComparison`, `LearningPeriod` | `LineChart` für getrennte Erst- und Wiederholungsquoten, `CalendarHeatmap` für Aktivitätszählungen. UTC-Datum als Punkt-ID, Periode und Nenner als Metadaten. |
+| `review_summary` → `ReviewSummary` | `BentoMetric` für jetzt fällige, überfällige und kommende Aufgaben. Fehlende Quellen als eigenständiger Status. Die Präsentation übergibt die Menge verfügbarer Aufgaben an die Fachabfrage. |
+| `TrainingSession.view` → `TrainingSessionView`, Checkpoint aus der Datenbank | `ProgressBar` mit Index und Umfang, `BentoActions` für Fortsetzen, Pause und Wiederholungen. Die Ansicht enthält keine Lösung. |
+| `Database.personal_exercises`, `adaptive_queue` | `BentoTable` mit Revisionsschlüssel, Kenntnisstand und Auswahlgrund. Anzeige und Befehle bleiben über identische Aufgaben-IDs gekoppelt. |
+
+`None` bleibt ein fehlender Wert. Die Upstream-`Point`-Implementierung
+unterscheidet ihn von einer numerischen Null. Eine Aktivität ohne
+gewerteten Versuch kann deshalb sichtbar sein, ohne eine Quote
+vorzutäuschen. Anteile aus Chess & Chains liegen zwischen 0 und 1.
+Der spätere Adapter übernimmt die Prozentdarstellung, lokale Labels
+und eine explizite Zeitzone für Kalenderansichten.
+[Bento-Datenvertrag](https://github.com/n05a-design/glide-to-do/blob/a5662506b91182d00697811366e12b955429a8f2/01_Repository/Glide/src/glide/glide_bento/data.py) ·
+[Diagrammkomponenten](https://github.com/n05a-design/glide-to-do/blob/a5662506b91182d00697811366e12b955429a8f2/01_Repository/Glide/src/glide/glide_bento/charts.py)

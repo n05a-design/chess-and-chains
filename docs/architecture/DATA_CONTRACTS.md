@@ -353,3 +353,11 @@ Analysebericht mit neu gestarteter Registry, Cache-Treffer, einen von
 der Partie entkoppelten Trainingskandidaten, reale Rätselversuche und
 die anschließende Wiederherstellung. Die Paketpfade und Prüfsummen
 sind im [Integrationsbericht](../reports/2026-11-28_Integration-Gate-III-IV-B.md) verzeichnet.
+
+
+Titel und Notiz persönlicher Aufgaben werden mit einem atomaren
+Altwertvergleich in der Sammlung aktualisiert. Die Lösungsrevision
+und zugehörige Versuche behalten ihre Schlüssel. Restore prüft
+enthaltene persönliche Checkpoints am gespeicherten Lösungsbaum.
+Fehlende externe Packdaten blockieren die Fortsetzung der betroffenen
+Kette und können später wieder bereitgestellt werden.

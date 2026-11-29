@@ -53,3 +53,11 @@ mindestens fünf unabhängige Aufgaben. Eine hohe Priorität erfordert
 mindestens zehn unabhängige Aufgaben und eine niedrige Quote sauberer
 Erstlösungen. Die spätere Oberfläche nutzt dieselben Headless-Dienste.
 [Bento-Vertrag](BENTO_INTEGRATION_READINESS.md)
+
+
+Zeitraumvergleiche verwenden zwei gleich lange, vollständig
+abgelaufene UTC-Fenster mit exklusiver Obergrenze. Die verfügbare
+Vorgeschichte bestimmt, ob ein Versuch ein Erstversuch oder eine
+Wiederholung ist. Für die Mindestdatenbasis eines Themas zählen nur
+tatsächliche Erstversuche mit diesem historischen Thema. Stichtagsabfragen
+zur Fälligkeit verwenden die bis dahin erfassten Versuche.

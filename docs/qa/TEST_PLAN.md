@@ -121,3 +121,8 @@ Katalogprüfung läuft gezielt über
 `scripts/verify_connected_learning.py` unter einer Netzsperre. Sie setzt
 bereits vorhandene und genehmigte lokale Artefakte voraus.
 [Abnahmebericht und Befehle](../reports/2026-11-28_V-connected-learning-abnahme.md)
+
+Die ergänzende Prüfung im [Final Integration Gate](../reports/2026-11-29_V-final-integration-gate.md)
+prüft Titel- und Notizbearbeitung im nativen Dialog, leere
+Zeitraumvergleiche, Wiederaufnahme nach Rückkehr eines Fixture-Packs
+und die Ablehnung illegaler persönlicher Checkpoints beim Restore.

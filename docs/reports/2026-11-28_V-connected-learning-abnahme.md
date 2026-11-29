@@ -1,5 +1,8 @@
 # Connected Learning · lokale Abnahme
 
+Dieser Bericht hält die Erstabnahme fest. Die späteren Korrekturen und
+Prüfungen stehen im [Final Integration Gate](2026-11-29_V-final-integration-gate.md).
+
 ## A. Basis und Arbeitsumgebung
 
 Implementierungsbasis ist `origin/main` bei
