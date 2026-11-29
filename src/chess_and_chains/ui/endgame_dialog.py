@@ -108,11 +108,11 @@ class EndgameLabDialog:
         self.tree.grid(row=0, column=0, sticky="nsew")
         self.tree.bind("<<TreeviewSelect>>", lambda _: self._on_select())
 
-        self.detail = ttk.Label(right, style="Glide.TLabel", wraplength=440)
-        self.detail.grid(row=1, column=0, sticky="ew", pady=4)
+        self.detail = ttk.Label(right, style="Glide.TLabel", wraplength=400)
+        self.detail.grid(row=1, column=0, sticky="w", pady=4)
 
         actions = ttk.Frame(right, style="Glide.TFrame")
-        actions.grid(row=2, column=0, sticky="ew")
+        actions.grid(row=2, column=0, sticky="w")
         for key, handler in (
             ("endgame.play", self._play_selected),
             ("endgame.analyze", self._analyze_selected),
@@ -122,9 +122,10 @@ class EndgameLabDialog:
         ):
             ttk.Button(actions, text=self.t(key), command=handler).pack(side="left", padx=2)
 
-        self.status = ttk.Label(w, padding=(10, 0, 10, 10), style="Glide.TLabel", wraplength=760)
-        self.status.grid(row=2, column=0, sticky="ew")
+        self.status = ttk.Label(w, padding=(10, 0, 10, 10), style="Glide.TLabel", wraplength=720)
+        self.status.grid(row=2, column=0, sticky="w")
 
+        self._selecting = False
         self._refresh()
         modal_session.remember_focus(w, app.root)
 
@@ -141,7 +142,11 @@ class EndgameLabDialog:
                 values=(view.title, view.category.value, view.goal.value, view.evidence.value),
             )
         if self._items:
-            self.tree.selection_set(self._items[0].endgame_id)
+            self._selecting = True
+            try:
+                self.tree.selection_set(self._items[0].endgame_id)
+            finally:
+                self._selecting = False
             self._on_select()
         else:
             self._selected = None
@@ -155,6 +160,8 @@ class EndgameLabDialog:
         return None
 
     def _on_select(self) -> None:
+        if self._selecting:
+            return
         sel = self.tree.selection()
         if not sel:
             return
