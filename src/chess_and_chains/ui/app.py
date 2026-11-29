@@ -62,6 +62,7 @@ from ..chess import (
 )
 from ..chess.position_identity import PositionPath
 from ..chess.positions import PositionDraft, PositionIntent, PositionLaunchRequest
+from ..chess.studies import StudyGame
 from ..engines.analysis import AnalysisJob, AnalysisMode, AnalysisProgress, AnalysisRequest, AnalysisResult, AnalysisService
 from ..engines.bot import EngineConfig, EngineConfigError, MoveProvider, UCIBot, resolve_engine_config
 from ..engines.registry import EngineAvailability, EngineProfile, EngineRegistry
@@ -95,6 +96,7 @@ from .marble_board import MarbleBoardCanvas
 from .pieces import OwnerSvgPieces, PieceRenderer, get_piece_set
 from .position_editor import PositionEditorDialog, position_outcome_label
 from .replay import ReplayDialog
+from .study_dialog import StudyDialog
 from .text_board import TextBoardDialog
 from .theme import (
     ACCENT_CHOICES,
@@ -703,6 +705,7 @@ class ChessApp:
                 (t("learning.menu"), self._open_connected_learning, "", "open_connected_learning"),
                 (t("position.button"), self._open_position, "", "open_position"),
                 (t("editor.title"), self._open_position_editor, "", "position_editor"),
+                (t("study.title"), self._open_studies, "", "studies"),
                 (t("analysis.position"), self._analyse_position, "", "analyse_position"),
                 (t("analysis.archive"), self._open_analysis_reports, "", "analysis_reports"),
                 None,
@@ -3105,6 +3108,8 @@ class ChessApp:
                     (self.t("editor.title"), lambda index: self._open_position_editor(
                         self.db.load_game(rows[index].id).to_game(), source=f"archive:{rows[index].id}",
                     ) if index is not None else None, True),
+                    (self.t("study.title"), lambda index: self._copy_archive_to_study(rows[index].id)
+                     if index is not None else None, True),
                     (self.t("replay.title"), lambda index: self._open_saved_replay(self.db.load_game(rows[index].id))
                      if index is not None else None, True),
                     (self.t("library.labels"), lambda index: self._edit_archive_labels(rows[index].id)
@@ -3238,6 +3243,7 @@ class ChessApp:
             self.root, self.t, self.theme, PositionDraft.from_state(game.state), self.db,
             piece_set=self.board.piece_set, orientation=self.orientation, artwork=artwork,
             source_path=path, source=source,
+            intents=tuple(intent for intent in PositionIntent if intent is not PositionIntent.ADD_TO_ENDGAME),
         )
         modal_session.wait_modal(self.root, dialog.window)
         if dialog.result is not None and not self._closed:
@@ -3254,6 +3260,21 @@ class ChessApp:
             self._create_position_mate(request.path, source)
         elif request.intent is PositionIntent.PLAY:
             self._start_editor_game(request.path.initial_fen)
+        elif request.intent is PositionIntent.ADD_TO_STUDY:
+            self._open_studies(StudyGame.from_path(request.path))
+
+    def _open_studies(self, game: StudyGame | None = None, *, origin: str = "position") -> None:
+        if self.db is None:
+            self.interaction_text.set(self.t("editor.profile"))
+            return
+        dialog = StudyDialog(self, game, origin)
+        modal_session.wait_modal(self.root, dialog.window)
+
+    def _copy_archive_to_study(self, game_id: int) -> None:
+        saved = self.db.load_game(game_id)
+        original = saved.to_game()
+        path = PositionPath(to_fen(original.initial_state), tuple(original.moves))
+        self._open_studies(StudyGame.from_path(path, saved.pgn_tags, saved.result), origin="archive")
 
     def _start_editor_game(self, fen: str) -> None:
         modes = ("human-vs-human", "human-vs-bot-white", "human-vs-bot-black")
@@ -3820,24 +3841,25 @@ class ChessApp:
     def _analyse_position(self) -> None:
         self._analyse_game(self.game, AnalysisMode.POSITION)
 
+    def _approved_analysis_service(self) -> AnalysisService:
+        if self.controller.view().bot_status is BotStatus.THINKING:
+            raise ValueError(self.t("analysis.bot_busy"))
+        config = self._configured_engine(self.settings)
+        if config.is_mock:
+            raise ValueError(self.t("analysis.engine_required"))
+        reference = config.session_reference()
+        if self._analysis is None or self._analysis[0] != reference:
+            self._analysis = (reference, AnalysisService(
+                config, engine_id=reference, engine_version=config.verified_version,
+                cache_path=self.layout.analysis_cache if self.layout else None,
+            ))
+        return self._analysis[1]
+
     def _analyse_game(
         self, game: ChessGame, mode: AnalysisMode, *, source_game_id: int | None = None,
     ) -> None:
         try:
-            if self.controller.view().bot_status is BotStatus.THINKING:
-                self.interaction_text.set(self.t("analysis.bot_busy"))
-                return
-            config = self._configured_engine(self.settings)
-            if config.is_mock:
-                self.interaction_text.set(self.t("analysis.engine_required"))
-                return
-            reference = config.session_reference()
-            if self._analysis is None or self._analysis[0] != reference:
-                self._analysis = (reference, AnalysisService(
-                    config, engine_id=reference, engine_version=config.verified_version,
-                    cache_path=self.layout.analysis_cache if self.layout else None,
-                ))
-            job = self._analysis[1].start(AnalysisRequest(
+            job = self._approved_analysis_service().start(AnalysisRequest(
                 str(uuid4()), to_fen(game.initial_state), tuple(game.moves), mode, multipv=3,
             ))
         except (OSError, RuntimeError, ValueError) as error:

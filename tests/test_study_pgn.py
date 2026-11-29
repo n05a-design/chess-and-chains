@@ -101,3 +101,42 @@ class StudyPGNTests(unittest.TestCase):
         with self.assertRaises(ChessError):
             game.insert_line(game.root.node_id, (Move.from_uci("e7e5"),))
         self.assertEqual(len(game.nodes), 2)
+
+
+class StudyLibraryTests(unittest.TestCase):
+    def test_study_library_atomic_revisions_resume_and_restore(self):
+        from contextlib import closing
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from chess_and_chains.storage import Database
+        from chess_and_chains.storage.studies import StudyConflict
+
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            with closing(Database.open(root / "db.sqlite")) as database:
+                repo = database.studies
+                entry = repo.create("Überblick", tags=("Eröffnung",))
+                games = parse_study_pgn(FIXTURE).games
+                old = entry
+                entry, added = repo.import_games(entry, games)
+                self.assertEqual(len(added), 3)
+                self.assertEqual(repo.get(entry.study_id).node_count, sum(len(game.nodes) for game in games))
+                with self.assertRaises(StudyConflict):
+                    repo.import_games(old, games)
+                entry, repeated = repo.import_games(entry, parse_study_pgn(FIXTURE).games)
+                self.assertEqual(repeated, ())
+                self.assertEqual(repo.summaries(text="Eröffnung"), (entry,))
+                game = repo.load_game(added[0])
+                child = game.mainline()[0]
+                updated = game.annotate(child.node_id, (StudyAnnotation(AnnotationAnchor.AFTER, "Hinweis"),))
+                entry = repo.save_game(entry, updated, child.node_id)
+                database.backup(root / "backup.sqlite")
+            with closing(Database.open(root / "other.sqlite")) as other:
+                other.restore(root / "backup.sqlite")
+                restored = other.studies.get(entry.study_id)
+                self.assertEqual(restored.selected_node, child.node_id)
+                self.assertEqual(other.studies.load_game(added[0]), updated)
+                changed, parent, _ = updated.remove_branch(child.node_id)
+                after = other.studies.save_game(restored, changed, parent)
+                self.assertEqual(after.selected_node, parent)
+                self.assertEqual(other.studies.load_game(added[0]), changed)

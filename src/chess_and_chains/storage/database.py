@@ -43,6 +43,7 @@ from ..puzzles.training import (
 from .analysis_candidate import AnalysisTrainingCandidate, CandidateStatus, MAX_CANDIDATE_BYTES
 from .exchange import write_atomic_export
 from .positions import SavedPosition
+from .studies import StudyRepository
 
 MAX_PGN_FILE_BYTES = 256 * 1024
 MAX_PGN_FILE_PLIES = 512
@@ -210,6 +211,57 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         CREATE INDEX saved_positions_activity ON saved_positions(archived, modified_utc DESC, position_id);
     """),
+    (13, """
+        CREATE TABLE studies (
+            study_id TEXT PRIMARY KEY NOT NULL,
+            title TEXT NOT NULL CHECK (length(title) BETWEEN 1 AND 120),
+            description TEXT NOT NULL CHECK (length(description) <= 4096),
+            tags TEXT NOT NULL CHECK (length(CAST(tags AS BLOB)) <= 16384),
+            favorite INTEGER NOT NULL CHECK (favorite IN (0, 1)),
+            archived INTEGER NOT NULL CHECK (archived IN (0, 1)),
+            revision INTEGER NOT NULL CHECK (revision > 0),
+            modified_at TEXT NOT NULL,
+            selected_game TEXT,
+            selected_node TEXT
+        );
+        CREATE TABLE study_games (
+            game_id TEXT PRIMARY KEY NOT NULL,
+            study_id TEXT NOT NULL REFERENCES studies(study_id) ON DELETE CASCADE,
+            ordinal INTEGER NOT NULL CHECK (ordinal >= 0),
+            initial_fen TEXT NOT NULL CHECK (length(initial_fen) BETWEEN 1 AND 4096),
+            tags TEXT NOT NULL CHECK (length(CAST(tags AS BLOB)) <= 2097152),
+            result TEXT NOT NULL CHECK (result IN ('*', '1-0', '0-1', '1/2-1/2')),
+            original_result TEXT,
+            node_count INTEGER NOT NULL CHECK (node_count BETWEEN 1 AND 20000),
+            origin TEXT NOT NULL CHECK (origin IN ('pgn','archive','position','authored')),
+            content_key TEXT NOT NULL,
+            UNIQUE (study_id, content_key)
+        );
+        CREATE INDEX study_game_order ON study_games(study_id, ordinal);
+        CREATE TABLE study_nodes (
+            game_id TEXT NOT NULL REFERENCES study_games(game_id) ON DELETE CASCADE,
+            node_id TEXT NOT NULL,
+            parent_id TEXT,
+            move TEXT,
+            ordinal INTEGER NOT NULL CHECK (ordinal >= 0),
+            notes TEXT NOT NULL CHECK (length(CAST(notes AS BLOB)) <= 524288),
+            PRIMARY KEY (game_id,node_id),
+            FOREIGN KEY (game_id,parent_id) REFERENCES study_nodes(game_id,node_id) DEFERRABLE INITIALLY DEFERRED,
+            CHECK ((parent_id IS NULL) = (move IS NULL))
+        );
+        CREATE INDEX study_node_order ON study_nodes(game_id,ordinal);
+        CREATE INDEX study_children ON study_nodes(game_id,parent_id,ordinal);
+        CREATE TABLE study_analyses (
+            run_id TEXT PRIMARY KEY NOT NULL,
+            game_id TEXT NOT NULL,
+            node_id TEXT NOT NULL,
+            path_key TEXT NOT NULL,
+            saved_at TEXT NOT NULL,
+            payload TEXT NOT NULL CHECK (length(CAST(payload AS BLOB)) <= 262144),
+            FOREIGN KEY (game_id,node_id) REFERENCES study_nodes(game_id,node_id) ON DELETE CASCADE
+        );
+        CREATE INDEX study_analysis_by_node ON study_analyses(game_id,node_id,saved_at);
+    """),
 )
 SCHEMA_VERSION = MIGRATIONS[-1][0]
 
@@ -365,6 +417,7 @@ class Database:
     def __init__(self, connection: sqlite3.Connection, path: Path, recovered_from: Path | None,
                  migration_backup: Path | None) -> None:
         self._conn = connection
+        self.studies = StudyRepository(connection)
         self.path = path
         self.recovered_from = recovered_from
         self.migration_backup = migration_backup
@@ -530,6 +583,10 @@ class Database:
                                 entry.exercise.verify_rule_proof()
                             except ValueError as error:
                                 raise StorageError(f"Invalid personal exercise proof: {error}") from error
+                        try:
+                            staged_db.studies.validate_all()
+                        except (ValueError, TypeError, KeyError, RecursionError) as error:
+                            raise StorageError(f"Invalid study backup: {error}") from error
                         safety = self.path.with_name(f"{self.path.name}.pre-restore-{_stamp()}.bak")
                         self._copy(self._conn, safety)
                         staged.backup(self._conn)

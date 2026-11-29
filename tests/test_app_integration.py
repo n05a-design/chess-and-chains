@@ -2153,5 +2153,32 @@ class NativePositionEditorTests(AppTestCase):
         self.assertEqual(callback_errors, [])
 
 
+class NativeStudyTests(AppTestCase):
+    def test_study_widget_opens_branch_and_preserves_live_game(self):
+        from chess_and_chains.chess.study_pgn import parse_study_pgn
+        from chess_and_chains.ui.study_dialog import StudyDialog
+
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        app = self.make_app(data_layout=DataLayout(Path(directory.name) / "data"))
+        repo = app.db.studies
+        entry = repo.create("Nested study")
+        preview = parse_study_pgn("1. e4 (1. d4 {Queen pawn}) e5 *")
+        _, added = repo.import_games(entry, preview.games)
+        self.assertEqual(len(added), 1)
+        dialog = StudyDialog(app)
+        self.root.update()
+        game = preview.games[0]
+        variant = game.children()[game.root.node_id][1]
+        dialog.tree.selection_set(variant.node_id)
+        dialog.tree.event_generate("<<TreeviewSelect>>")
+        self.root.update()
+        self.assertEqual(dialog.node_id, variant.node_id)
+        self.assertIn("Queen pawn", dialog.notes.cget("text"))
+        self.assertEqual(repo.get(entry.study_id).selected_node, variant.node_id)
+        self.assertEqual(app.game.moves, [])
+        dialog.window.destroy()
+
+
 if __name__ == "__main__":
     unittest.main()
