@@ -487,20 +487,20 @@ class RepertoireGraph:
         )
 
         visited_global: set[tuple[str, str]] = set()
-        queue: deque[tuple[GameState, tuple[Move, ...], frozenset[str]]] = deque(
-            [(root_state, (), frozenset({self.root_key}))]
+        queue: deque[tuple[GameState, tuple[Move, ...], frozenset[str], tuple[int, ...]]] = deque(
+            [(root_state, (), frozenset({self.root_key}), ())]
         )
-        exported_lines: list[tuple[Move, ...]] = []
+        exported_lines: list[tuple[tuple[int, ...], tuple[Move, ...]]] = []
         while queue and len(exported_lines) < 200:
-            state, path_moves, seen_keys = queue.popleft()
+            state, path_moves, seen_keys, branch_order = queue.popleft()
             pos_key = opening_position_key(state, rules)
             outgoing = self.edges_from(pos_key)
             if not outgoing or len(path_moves) >= max_plies:
                 if path_moves:
-                    exported_lines.append(path_moves)
+                    exported_lines.append((branch_order, path_moves))
                 continue
             progressed = False
-            for edge in outgoing:
+            for rank, edge in enumerate(outgoing):
                 if (pos_key, edge.move_uci) in visited_global or edge.to_key in seen_keys:
                     continue
                 move = Move.from_uci(edge.move_uci)
@@ -508,16 +508,17 @@ class RepertoireGraph:
                     continue
                 visited_global.add((pos_key, edge.move_uci))
                 next_state = rules.apply(state, move)
-                queue.append((next_state, (*path_moves, move), seen_keys | {edge.to_key}))
+                queue.append((next_state, (*path_moves, move), seen_keys | {edge.to_key}, (*branch_order, rank)))
                 progressed = True
             if not progressed and path_moves:
-                exported_lines.append(path_moves)
+                exported_lines.append((branch_order, path_moves))
 
         note = StudyAnnotation(AnnotationAnchor.ROOT, "Repertoire export: internal roles and notes remain in profile backup.")
         root = StudyNode(str(uuid4()), annotations=(note,))
         nodes = [root]
         branches: dict[tuple[str, Move], StudyNode] = {}
-        for line in exported_lines:
+        # The bounded breadth-first traversal can discover shorter sidelines first.
+        for _, line in sorted(exported_lines, key=lambda entry: entry[0]):
             parent = root
             for move in line:
                 key = parent.node_id, move

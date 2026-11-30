@@ -107,10 +107,12 @@ class PersonalRepertoireTests(unittest.TestCase):
             (study,) = preview.games
             self.assertEqual(dict(study.tags)["Event"], title)
             children = study.children()
-            first_moves = {node.move.to_uci(): node for node in children[study.root.node_id]}
-            self.assertEqual(set(first_moves), {"e2e4", "d2d4"})
-            self.assertEqual({node.move.to_uci() for node in children[first_moves["e2e4"].node_id]},
-                             {"e7e5", "c7c5"})
+            main, alternate = children[study.root.node_id]
+            self.assertEqual((main.move.to_uci(), alternate.move.to_uci()), ("e2e4", "d2d4"))
+            self.assertEqual(
+                [node.move.to_uci() for node in children[main.node_id]],
+                ["e7e5", "c7c5"],
+            )
 
     def test_repertoire_transposition_edge_removal_training_and_restore(self):
         with TemporaryDirectory() as folder:
@@ -126,7 +128,7 @@ class PersonalRepertoireTests(unittest.TestCase):
                 rep, e_c4 = rep.add_move(s_d4_nf6, Move.from_uci("c2c4"), RepertoireRole.OWN_MAIN)
 
                 # Path 2: 1. c4 Nf6 2. d4 (transposes to same position!)
-                rep, e_c4_1 = rep.add_move(start_state, Move.from_uci("c2c4"), RepertoireRole.OWN_ALT)
+                rep, e_c4_1 = rep.add_move(start_state, Move.from_uci("c2c4"), RepertoireRole.OWN_ALT, priority=1)
                 s_c4 = PositionPath(to_fen(start_state), (Move.from_uci("c2c4"),)).replay().state
                 rep, _ = rep.add_move(s_c4, Move.from_uci("g8f6"), RepertoireRole.OPPONENT_EXPECTED)
                 s_c4_nf6 = PositionPath(to_fen(start_state), (Move.from_uci("c2c4"), Move.from_uci("g8f6"))).replay().state
@@ -145,6 +147,14 @@ class PersonalRepertoireTests(unittest.TestCase):
                 rep, _ = rep.add_move(s_trans_e6, Move.from_uci("b1c3"), RepertoireRole.OWN_MAIN)
 
                 saved = db.repertoires.save(rep)
+                preview = parse_study_pgn(saved.export_pgn())
+                self.assertIsNone(preview.error)
+                (study,) = preview.games
+                children = study.children()
+                self.assertEqual(
+                    [node.move.to_uci() for node in children[study.root.node_id]],
+                    ["d2d4", "c2c4"],
+                )
                 # Removing one incoming edge keeps the other path and shared node intact
                 trimmed = saved.remove_edge(e_c4_1.edge_id)
                 saved2 = db.repertoires.save(trimmed)
