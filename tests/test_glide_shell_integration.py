@@ -538,11 +538,22 @@ class GlideShellIntegrationTests(unittest.TestCase):
             self.assertIsNotNone(about)
             self.assertTrue(about.winfo_exists())
             self.assertTrue(hasattr(about, "_about_emblem"))  # Logo 02
-            about.focus_force()
-            root.update()
-            about.event_generate("<Escape>", when="tail")
-            root.update()
-            self.assertIsNone(app.about_dialog)
+            deadline = monotonic() + 5
+            while monotonic() < deadline:
+                about.focus_force()
+                root.update()
+                focus = root.focus_get()
+                if focus is not None and focus.winfo_toplevel() is about:
+                    break
+                root.after(10)
+            else:
+                self.fail("The visible About dialog did not receive keyboard focus.")
+            focus.event_generate("<Escape>", when="tail")
+            deadline = monotonic() + 5
+            while app.about_dialog is not None and monotonic() < deadline:
+                root.update()
+                root.after(10)
+            self.assertIsNone(app.about_dialog, "Escape did not close the focused About dialog.")
         finally:
             if about.winfo_exists():
                 about.destroy()
