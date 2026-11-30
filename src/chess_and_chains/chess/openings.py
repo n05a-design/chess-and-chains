@@ -15,7 +15,8 @@ from .model import ChessError, Color, GameState, Move
 from .notation import parse_fen, to_fen, to_san
 from .position_identity import PositionPath, opening_position_key
 from .rules import ChessRules
-from .studies import StudyGame
+from .studies import AnnotationAnchor, StudyAnnotation, StudyGame, StudyNode
+from .study_pgn import export_study_pgn
 
 DEFAULT_OPENING_MAX_PLIES = 24
 MAX_OPENING_MAX_PLIES = 128
@@ -475,20 +476,15 @@ class RepertoireGraph:
         """Export bounded, cycle-safe lines as standard PGN with metadata notice."""
         rules = ChessRules()
         root_state = parse_fen(self.metadata.root_fen)
-        lines: list[str] = [
-            f'[Event "{self.metadata.title}"]',
-            '[Site "Local Repertoire"]',
-            '[Date "????.??.??"]',
-            '[Round "-"]',
-            f'[White "{"Owner" if self.metadata.color is Color.WHITE else "?"}"]',
-            f'[Black "{"Owner" if self.metadata.color is Color.BLACK else "?"}"]',
-            '[Result "*"]',
-        ]
-        if self.metadata.root_fen != to_fen(rules.initial_state()):
-            lines.append('[SetUp "1"]')
-            lines.append(f'[FEN "{self.metadata.root_fen}"]')
-        lines.append("")
-        lines.append("{Repertoire export: internal roles and notes remain in profile backup.}")
+        tags = (
+            ("Event", self.metadata.title),
+            ("Site", "Local Repertoire"),
+            ("Date", "????.??.??"),
+            ("Round", "-"),
+            ("White", "Owner" if self.metadata.color is Color.WHITE else "?"),
+            ("Black", "Owner" if self.metadata.color is Color.BLACK else "?"),
+            ("Result", "*"),
+        )
 
         visited_global: set[tuple[str, str]] = set()
         queue: deque[tuple[GameState, tuple[Move, ...], frozenset[str]]] = deque(
@@ -517,22 +513,22 @@ class RepertoireGraph:
             if not progressed and path_moves:
                 exported_lines.append(path_moves)
 
-        if not exported_lines:
-            lines.append("*")
-        else:
-            for idx, line_moves in enumerate(exported_lines):
-                game = ChessGame(root_state, adjudicate_forced_capture_draws=False)
-                tokens: list[str] = []
-                for move in line_moves:
-                    if game.state.turn is Color.WHITE:
-                        tokens.append(f"{game.state.fullmove_number}.")
-                    elif not tokens:
-                        tokens.append(f"{game.state.fullmove_number}...")
-                    tokens.append(to_san(game.state, move, rules))
-                    game.play(move)
-                prefix = f"; Line {idx + 1}: " if idx > 0 else ""
-                lines.append(f"{prefix}{' '.join(tokens)} *")
-        return "\n".join(lines) + "\n"
+        note = StudyAnnotation(AnnotationAnchor.ROOT, "Repertoire export: internal roles and notes remain in profile backup.")
+        root = StudyNode(str(uuid4()), annotations=(note,))
+        nodes = [root]
+        branches: dict[tuple[str, Move], StudyNode] = {}
+        for line in exported_lines:
+            parent = root
+            for move in line:
+                key = parent.node_id, move
+                child = branches.get(key)
+                if child is None:
+                    child = StudyNode(str(uuid4()), parent.node_id, move)
+                    branches[key] = child
+                    nodes.append(child)
+                parent = child
+        game = StudyGame(str(uuid4()), self.metadata.root_fen, tags, "*", tuple(nodes))
+        return export_study_pgn((game,))
 
     def view(self, current_state: GameState) -> RepertoireGraphView:
         key = opening_position_key(current_state)

@@ -92,6 +92,26 @@ class OpeningExplorerTests(unittest.TestCase):
 
 
 class PersonalRepertoireTests(unittest.TestCase):
+    def test_repertoire_pgn_roundtrips_quoted_title_and_playable_variations(self):
+        with TemporaryDirectory() as folder, closing(Database.open(Path(folder) / "db.sqlite")) as db:
+            title = 'Club "Sicilian" \\ Rapid'
+            repertoire = db.repertoires.create(title, Color.WHITE)
+            position = ChessGame().initial_state
+            repertoire, _ = repertoire.add_move(position, Move.from_uci("e2e4"), RepertoireRole.OWN_MAIN)
+            repertoire, _ = repertoire.add_move(position, Move.from_uci("d2d4"), RepertoireRole.OWN_ALT, priority=1)
+            after_e4 = PositionPath(to_fen(position), (Move.from_uci("e2e4"),)).replay().state
+            repertoire, _ = repertoire.add_move(after_e4, Move.from_uci("e7e5"))
+            repertoire, _ = repertoire.add_move(after_e4, Move.from_uci("c7c5"), RepertoireRole.SIDELINE, priority=1)
+            preview = parse_study_pgn(repertoire.export_pgn())
+            self.assertIsNone(preview.error)
+            (study,) = preview.games
+            self.assertEqual(dict(study.tags)["Event"], title)
+            children = study.children()
+            first_moves = {node.move.to_uci(): node for node in children[study.root.node_id]}
+            self.assertEqual(set(first_moves), {"e2e4", "d2d4"})
+            self.assertEqual({node.move.to_uci() for node in children[first_moves["e2e4"].node_id]},
+                             {"e7e5", "c7c5"})
+
     def test_repertoire_transposition_edge_removal_training_and_restore(self):
         with TemporaryDirectory() as folder:
             root = Path(folder)
