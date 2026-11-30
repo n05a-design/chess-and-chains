@@ -233,6 +233,15 @@ class AICoachTests(unittest.TestCase):
         self.assertEqual(tuple(game.moves), moves_before)
         self.assertEqual(ctx.principal_variation_san, ("e4",))
 
+    def test_knowledge_facts_injected_from_puzzle_themes(self) -> None:
+        game = ChessGame()
+        ctx_de = build_context_packet(game, puzzle_themes=("fork",), language="de")
+        self.assertTrue(ctx_de.knowledge_facts)
+        self.assertTrue(any("Gabel" in f or "Springer" in f for f in ctx_de.knowledge_facts))
+        ctx_en = build_context_packet(game, puzzle_themes=("fork",), language="en")
+        self.assertTrue(ctx_en.knowledge_facts)
+        self.assertTrue(any("Knights" in f or "fork" in f.lower() for f in ctx_en.knowledge_facts))
+
 
 if __name__ == "__main__":
     unittest.main()

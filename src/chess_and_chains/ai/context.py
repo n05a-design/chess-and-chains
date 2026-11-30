@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 from ..chess import ChessGame, Color, PieceType, to_fen, to_san
+from ..chess.knowledge import topics_for_puzzle_themes
 from ..chess.material import PIECE_MATERIAL_VALUES
 from ..engines.analysis import AnalysisResult, EvaluationKind, ScoreBound
 from .models import ChessContextPacket, ExplanationLevel
@@ -88,6 +89,12 @@ def build_context_packet(
                 if line_san:
                     candidate_lines.append(f"#{line.rank}: {' '.join(line_san)}")
 
+    facts: list[str] = []
+    if puzzle_themes:
+        is_de = language.lower().startswith("de")
+        for topic in topics_for_puzzle_themes(puzzle_themes)[:2]:
+            facts.extend(topic.facts_de if is_de else topic.facts_en)
+
     return ChessContextPacket(
         fen=to_fen(state),
         side_to_move="white" if state.turn is Color.WHITE else "black",
@@ -103,6 +110,7 @@ def build_context_packet(
         principal_variation_san=pv_san,
         candidate_lines=tuple(candidate_lines),
         puzzle_themes=tuple(puzzle_themes),
+        knowledge_facts=tuple(facts[:4]),
         user_move_san=user_move_san,
         untrusted_pgn_comment=untrusted_pgn_comment,
         language=language,

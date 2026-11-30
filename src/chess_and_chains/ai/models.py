@@ -86,6 +86,7 @@ class ChessContextPacket:
     principal_variation_san: tuple[str, ...] = ()
     candidate_lines: tuple[str, ...] = ()
     puzzle_themes: tuple[str, ...] = ()
+    knowledge_facts: tuple[str, ...] = ()
     user_move_san: str | None = None
     untrusted_pgn_comment: str | None = None
     language: str = "de"
