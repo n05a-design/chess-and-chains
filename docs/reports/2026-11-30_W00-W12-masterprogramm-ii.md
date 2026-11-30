@@ -367,3 +367,111 @@ und Backup bestand 94 Tests in 28,334 s. Starter, Links, Policy,
 Beide Shell-Selbsttests meldeten 13/13. Für weitere Prüfungen
 bleiben der freigegebene Realdatenkatalog, native Zielplattformen
 und Stromausfallproben offen. Auf dem Host war kein WSL-Gast verfügbar.
+
+## IV-B-Folgeprüfung unter Windows
+
+Arbeitsbasis **1daefd2dfa7165c26b9bc9302914d7ded08be887**.
+Der im [IV-B-Nachweis](2026-11-28_W08-IV-B-lichess-produktdaten.md)
+verzeichnete offizielle Export wurde am 30.11.2026 erneut lokal geladen.
+HTTP 200 lieferte 309.751.173 Byte in 48,119 s. Der gemessene
+komprimierte SHA-256
+`7b0d235fa40cfd7fdb7df1fec56a96b3b6ee1496b32ed2eb05be90d0ebf94253`
+entspricht dem freigegebenen Snapshot. Der Build verwendet deshalb
+das historische Snapshot-Label `2026-11-28`. Rohdaten, Paket,
+Prüfausgaben und isolierte Prüfprofile liegen außerhalb von Git.
+[Offizielle Quelle und CC0-Freigabe](https://database.lichess.org/#puzzles)
+
+### Reproduziertes Paket
+
+`py -3.14 -u scripts/build_lichess_core_pack.py QUELLE ZIEL --expected-sha256 HASH --snapshot 2026-11-28`
+lief mit Exit 0. Es profilierte 6.193.530 CSV-Zeilen in 206,216 s
+und prüfte 20.001 Kandidaten in 97,744 s. Ein Duplikat wurde
+in der 3000+-Schicht durch den nächsten Kandidaten ersetzt.
+Alle sieben vorgesehenen Quoten wurden gefüllt. Schema 1,
+Revision `2026-11-28-7b0d235fa40c`, 20.000 Aufgaben und 10.818.647
+Bytes JSONL. SHA-256
+`2ebc99d811d159e42a39ae33acb280c2e6a410826d9c67f24386924343b338a6`
+entspricht dem früheren macOS-Payload bytegenau. Das neu erzeugte
+Manifest und Importprotokoll tragen eigene Erstellungszeiten.
+Das Pack wurde über die reguläre `PackLibrary.install` im konfigurierten
+Windows-Standardkatalog installiert. Der Index wurde geöffnet und die
+installierte JSONL erneut gegen den historischen SHA-256 abgeglichen.
+Die Installation hat die aktive Pack-Auswahl und Lernhistorie nicht geändert.
+
+Ein unabhängiger Lauf mit chess.js 1.4.0 spielte die
+108.250 UCI-Halbzüge aller 20.000 Aufgaben aus den ursprünglichen FENs
+nach. Er meldete keine illegalen Züge und erkannte in 2.916
+Datensätzen am Ende ein Matt. Der Lauf dauerte 27,425 s
+und endete mit Exit 0. [chess.js](https://github.com/jhlywa/chess.js)
+
+### Stichprobe aus Realdaten
+
+Die Auswahl enthält 84 reproduzierbar ausgewählte Aufgaben, je zwölf
+pro Ratingband, und 22 gezielte Ergänzungen mit Matt-in-zwei- oder
+Matt-in-drei-Tags. Der Seed `IVB-real-audit-2026-11-30` sortiert
+die IDs pro Band nach SHA-256. Ausgewählt wurden zusätzlich bis zu
+zwei Aufgaben je Mattdistanz und Band. Damit umfasst die Stichprobe
+106 Aufgaben. Sie enthält bewusst überproportional viele Mattaufgaben.
+
+Alle 106 Datensätze stimmten nach der Normalisierung feldweise mit
+ihren Zeilen im offiziellen CSV überein und ließen sich im regulären
+PuzzleSession-Pfad lösen. Der zweite Regelkern bestätigte 614
+Halbzüge und die drei alternativen Schlussmattzüge, die auch der
+Katalogspieler als gelöst wertete. Der vollständige Pack-Audit fand
+null exakte und null spielgleiche Duplikatgruppen.
+
+Die Suche mit höchstens 20.000 Knoten pro Aufgabe bewies alle 14
+geprüften Matt-in-zwei-Lösungen und zwei der 13 Matt-in-drei-Lösungen.
+Alle 16 vollständigen Beweise bestätigten den gespeicherten Erstzug
+als einzigen gleich schnellen Erstzug. Bei elf Matt-in-drei-Aufgaben
+blieb das Ergebnis innerhalb der Prüflimits offen. Der Lauf dauerte
+583,475 s und endete mit Exit 0, ebenso der nachfolgende unabhängige
+Regelabgleich. Die Einzelergebnisse und die lokalen Reproduktionsskripte
+liegen neben dem Pack unter `AppData/Local/ChessAndChains/IV-B/2026-11-30`.
+Die Folgeprüfung ergab keinen bestätigten Produktfehler.
+
+### Plattform- und Runtime-Proben
+
+Verfügbar war Windows 11 Pro x64 Build 26300. Die 12 bestehenden
+Profilbackup- und Restore-Tests liefen mit
+`py -3.14 -W error::ResourceWarning -m unittest tests.test_storage.BackupBundleTests -q`
+in 10,477 s unter CPython 3.14.7 und SQLite 3.50.4 sowie
+mit `py -3.15` in 10,463 s unter CPython 3.15.1 und SQLite 3.53.4.
+Beide Durchläufe endeten mit Exit 0. WSL meldete fehlende Installation.
+Windows Sandbox und ein lokaler macOS-Host standen für diese Prüfung
+nicht zur Verfügung.
+
+Der native Windows-Produktlauf mit
+`scripts/verify_lichess_core_pack.py PACK PRÜFPROFIL` bestand in einem
+frischen Profil. Verifikation und lokale Installation dauerten 92,601 s,
+Index-Erzeugung 3,959 s, Warmstart des Index 127,311 ms. Der
+kombinierte Filter fand 4.920 Aufgaben. Der Index mit 15.495.168 Byte
+lieferte denselben SHA-256 wie der frühere IV-B-Lauf.
+Die Desktop-Probe bestand alle zwölf Prüfungen, darunter Fehler,
+Hinweise, erneute saubere Lösung, getrennte Pack-Historie und
+Wiederöffnung nach Restore. Backup 113,676 ms, Restore 255,181 ms.
+Ein CPython-Audit-Hook war während dieses Laufs aktiv und ließ keine
+Socket-Operationen des Python-Prozesses zu. Eine Isolation des
+Betriebssystems wurde in diesem Lauf nicht zertifiziert.
+
+Das vom Desktop erzeugte reale Prüfbackup ließ sich anschließend unter
+CPython 3.15.1 / SQLite 3.53.4 öffnen und neu sichern. Ein erneuter
+Restore des dabei erzeugten Backups unter 3.14.7 / SQLite 3.50.4
+erhielt alle drei Versuchsdaten einschließlich Lösung, Fehlern und
+Hinweisen. Beide Zielprofile meldeten das dort fehlende Pack und
+bestanden `PRAGMA quick_check`. Restore und Vergleich dauerten
+0,566 s bzw. 0,559 s.
+
+### Regressionen und Prüfumgebung
+
+| Befehl mit `py -3.14 scripts/ci_tests.py` | Ergebnis |
+| --- | --- |
+| `headless` | Exit 0, 394 Tests in 289,990 s |
+| `gui --group core` | Exit 0, 84 Tests in 74,043 s |
+| `gui --group integration` | Exit 0, 100 Tests in 171,749 s |
+| `pytest` | Exit 0, 11 Tests in 0,52 s |
+| `inventory` | Exit 0, 589 gesammelt |
+
+CPython 3.14.7, Tcl/Tk 9.0.4, pytest 9.2.0 aus einem
+temporären Verzeichnis. Beide Shell-Selbsttests meldeten 13/13.
+CLI-Versionsabfrage und Headless-Start bestanden.
