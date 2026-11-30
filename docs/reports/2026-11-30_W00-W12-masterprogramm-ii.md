@@ -267,3 +267,103 @@ den geprüften Workspace-Ablagen lag kein `lichess-core-20k` vor.
 Für D02 untersuche bei Bedarf professionelle Fremd-PGN und Abdeckungsbedarf
 jenseits der Exportgrenze. Für F06 folgen reale Plattform- und
 Stromausfallproben getrennt von der reproduzierbaren Fehlerinjektion.
+
+## Folgeprüfung mit externen PGN-Lesern, Restore und Puzzle-Audit
+
+Geprüfte Basis **3a283a79f331452e002b878bfa89029a30d78e55**.
+Windows, CPython 3.14.7 und Node.js 26.13.1. Alle zusätzlichen
+Abhängigkeiten und Profile lagen in lokalen temporären Verzeichnissen.
+KI-unterstützt entwickelt und dokumentiert.
+
+### D02 · Unabhängige PGN-Leser
+
+Die alte 200-Varianten-Probe erzeugte eine 2.594 Zeichen lange
+Zugtextzeile. Der neue Export begrenzt Zugtextzeilen auf 79 Zeichen
+und führt den Repertoirehinweis als optionalen Header
+`RepertoireNotice`. Der Meta-Hinweis war vorher ein Kommentar
+vor dem ersten Zug und ließ `@echecs/pgn` den gesamten Export
+übergehen. Ein minimaler Fremdtest reproduzierte diese
+Parsergrenze. Die neue Darstellung erhielt Titel, Start-FEN,
+SetUp, Hinweis, Resultat und Zugfolgen. [PGN-Spezifikation §8.2.1](https://github.com/mliebelt/pgn-spec-commented/blob/main/pgn-specification.md#821-movetext-line-justification)
+
+Die sieben Dateien decken leeres Repertoire, verschachtelte Varianten
+und einen Titel mit Anführungszeichen und Backslash, Transpositionen,
+schwarze Rochade aus Start-FEN, en passant, Umwandlung und die
+200-Varianten-Grenze ab. Beide externen Bäume reproduzierten
+alle 214 nichtleeren Varianten mit identischer Reihenfolge. chess.js
+spielte das SAN aller geparsten Pfade strikt nach. Sechs der sieben
+Dateien bestanden auch den direkten chess.js-Hauptlinienimport.
+Mit korrekt maskierten Anführungszeichen im Titel scheiterte dessen
+PGN-Parser bereits am Tag. Der Titel bleibt in beiden vollwertigen
+Variantenlesern erhalten. [mliebelt 1.4.20](https://github.com/mliebelt/pgn-parser) · [echecs 5.0.0](https://github.com/echecsjs/pgn) · [chess.js 1.4.0](https://github.com/jhlywa/chess.js/tree/v1.4.0)
+
+Reproduktion mit [Korpusgenerator](../../scripts/verify_repertoire_export.py),
+[Node-Vergleich](../../scripts/check_repertoire_readers.mjs) und
+[Prüfanleitung](../../scripts/README.md). Der erwartete Fehler im
+direkten chess.js-Titeltest ist auf Version 1.4.0 festgelegt.
+
+### F06 · Restore-Finalisierung und Prozessabbrüche
+
+Ein Löschfehler am COMMITTED-Journal meldete auf der Basis einen
+allgemeinen Restore-Fehler, obwohl Partie und Einstellungen bereits
+übernommen waren. Der Test erzwingt die korrekte Meldung und öffnet das
+Profil erneut. Ein zusätzlich injizierter JSON-Nestungsfehler bestätigt
+eine kontrollierte Fehlermeldung mit erhaltenem Journal, SQLite-Datei
+und Einstellungen.
+
+Eine separate Windows-Kindprozessprobe beendete je einen Restore
+unmittelbar nach dem Schreiben der Phasen BACKUP_DURABLE, APPLYING,
+DATABASE_APPLIED, SETTINGS_APPLIED und COMMITTED mit Exit 17.
+Nach den vier frühen Abbrüchen war das Altprofil verfügbar. Nach
+COMMITTED war das neue Profil verfügbar. Zwei Wiederöffnungen je
+Phase prüften Zug, Einstellungen und `PRAGMA quick_check`.
+Die gesamte Probe dauerte 7,306 s. Sie prüft Prozessabbrüche unter
+Windows. Dateisystem-Dauerhaftigkeit bei Stromausfall bleibt offen.
+Eine weitere Probe veränderte die Einstellungsbytes nach COMMITTED.
+Das Öffnen hielt den abweichenden Stand und das Journal fest.
+Nach Wiedereinsetzen der verifizierten Bytes ließ sich die neue
+Partie erneut öffnen. Das Journal wurde abgeschlossen.
+
+### C02 · Puzzle-Audit unter Last
+
+Der Audit vergleicht die vollständige FEN sowie zusätzlich die
+spielbare Positionsidentität und Lösung nach demselben Schlüssel wie
+der Produktpack-Builder. Dadurch erscheinen abweichende Zugzähler
+bei gleicher Stellung in der spielgleichen Gruppe. Unterschiedliche
+Matt-Distanztags werden auch dann gemeldet, wenn eine Distanz oberhalb
+der Suchgrenze liegt. Auf der Basis blieb der Konflikt zwischen
+`mateIn2` und `mateIn4` unerkannt.
+
+Die CLI validierte 20.000 synthetische Datensätze aus fünf
+Demo-Vorlagen mit jeweils 20 Zählervarianten. Sie fand
+100 exakte Gruppen und fünf spielgleiche Gruppen mit je 4.000 IDs.
+Aus zehn Schlusszugproben enthielt die Stichprobe zwei korrekt
+bewiesene Matt-in-zwei-Einträge. Exit 0 nach 49,180 s.
+Der zusätzliche optimierte Python-Lauf validierte fünf Demo-Aufgaben
+und bestätigte den Beweis für `ccSM02`.
+Der lokale Produktkatalog stand im Standardprofil nicht zur Verfügung.
+
+### Vollprüfung und Wiederaufnahme
+
+Die Änderungen sind in **a8b0e80** (Repertoire), **d905007** (Restore)
+und **184e7fa** (Puzzle-Audit) lokal gesichert. Auf dem kombinierten
+Quell- und Teststand wurden 589 Tests gesammelt und über die vier
+CI-Gruppen ausgeführt. `PYTHONPATH` enthielt den absoluten src-Pfad
+und für die pytest-Gruppe pytest 9.2.0 aus einem temporären Pfad.
+Die GUI-Gruppen liefen mit `CHESS_AND_CHAINS_REQUIRE_DISPLAY=1`,
+Tcl/Tk 9.0.4 und eigenem Profil.
+
+| Befehl mit `py -3.14 scripts/ci_tests.py` | Ergebnis |
+| --- | --- |
+| `headless` | Exit 0, 394 Tests in 281,804 s |
+| `gui --group core` | Exit 0, 84 Tests in 67,382 s |
+| `gui --group integration` | Exit 0, 100 Tests in 161,244 s |
+| `pytest` | Exit 0, 11 Tests in 0,57 s |
+| `inventory` | Exit 0, 589 gesammelt |
+
+Die separate Fachgruppe für Puzzles, Training, Repertoire, Studien-PGN
+und Backup bestand 94 Tests in 28,334 s. Starter, Links, Policy,
+`compileall`, Node-Syntax, CLI-Version und Headless-Start bestanden.
+Beide Shell-Selbsttests meldeten 13/13. Für weitere Prüfungen
+bleiben der freigegebene Realdatenkatalog, native Zielplattformen
+und Stromausfallproben offen. Auf dem Host war kein WSL-Gast verfügbar.

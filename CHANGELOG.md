@@ -2,6 +2,9 @@
 
 ## Unveröffentlicht – Masterprogramm II (2026-11-30)
 
+- Formatiere Repertoire-PGN mit kurzen Zugtextzeilen und standardnah platziertem Metadatenhinweis. Prüfe den vollständigen Variantenbaum mit zwei externen Lesern.
+- Melde eine fehlgeschlagene Journalbereinigung nach dem Restore als Finalisierungsfehler. Leite Fehler beim Lesen stark verschachtelter Journale an die Wiederherstellungsanzeige weiter.
+- Erfasse spielgleiche Puzzle-Duplikate bei unterschiedlichen FEN-Zählern sowie widersprüchliche Matt-Distanztags außerhalb des Suchbudgets.
 - Akzeptiere einen alternativen legalen Schlussmattzug in regelbewiesenen persönlichen Aufgaben. Prüfe markierte mehrzügige Mattaufgaben optional mit dem lokalen Qualitätsaudit.
 - Erhalte gemeinsame Repertoire-Fortsetzungen nach Transpositionen und bevorzuge priorisierte Varianten an der Exportgrenze.
 - Stelle nach einem Restore-Fehler die ursprüngliche Einstellungsdatei bytegenau wieder her und melde eine fehlgeschlagene Finalisierung nach dem Commitmarker zutreffend.

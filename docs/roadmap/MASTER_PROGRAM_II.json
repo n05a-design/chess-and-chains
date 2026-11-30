@@ -330,9 +330,9 @@
       "components": [
         "puzzles und Connected Learning"
       ],
-      "commit": "3afaa37eb52f12c3e9276492b20d89c3a1eed76e",
+      "commit": "184e7fad368d5418983cb3a18128ad1ffb4a8bfb",
       "next_action": "Freigegebenen Realdatenkatalog stichprobenartig auditieren und redaktionelle Befunde separat nachweisen.",
-      "scope": "Persönliche Regelaufgaben erkennen alternatives Schlussmatt. CLI-Nachweis für Matt in zwei und drei mit sechs und vier gleichwertigen Erstzügen im synthetischen Bestand.",
+      "scope": "Persönliche Regelaufgaben erkennen alternatives Schlussmatt. CLI-Nachweis für Matt in zwei und drei mit sechs und vier gleichwertigen Erstzügen im synthetischen Bestand. Audit trennt exakte und spielgleiche Dubletten und meldet widersprüchliche Matt-Distanztags. 20.000 synthetische Pack-Einträge geprüft.",
       "open_gate_items": [
         "Freigegebenen Realdatenkatalog stichprobenartig auditieren und redaktionelle Befunde separat nachweisen."
       ],
@@ -516,16 +516,17 @@
       "components": [
         "Studien/Repertoire/Endgame Lab"
       ],
-      "commit": "285799dadeae7ccd4accfa3c10f3c8c5f5704789",
-      "next_action": "Externe PGN-Leser und Abdeckungsbedarf jenseits der definierten Exportgrenze prüfen.",
-      "scope": "Fortsetzungen unter sechs transponierenden Zugfolgen, Zyklus und Priorität an der 200-Linien-Grenze geprüft. Lastprobe mit 9.322 Kanten und 3.500 Transpositionsstellungen.",
+      "commit": "a8b0e8060c5b77541cf718974a429c552b923b2f",
+      "next_action": "Abdeckungsbedarf jenseits der definierten Exportgrenze und gegebenenfalls weitere Zielprogramme prüfen.",
+      "scope": "Fortsetzungen unter sechs transponierenden Zugfolgen, Zyklus und Priorität an der 200-Linien-Grenze geprüft. Lastprobe mit 9.322 Kanten und 3.500 Transpositionsstellungen. Sieben Repertoire-PGNs mit 214 Varianten in zwei externen Lesern geprüft. chess.js bestätigt die SAN-Folgen; direkter Import eines korrekt maskierten Titels bleibt dort eingeschränkt.",
       "open_gate_items": [
-        "Externe PGN-Leser und Abdeckungsbedarf jenseits der definierten Exportgrenze prüfen."
+        "Abdeckungsbedarf jenseits der definierten Exportgrenze und gegebenenfalls weitere Zielprogramme prüfen."
       ],
       "status_evidence": [
         "../qa/PRODUCT_INTEGRITY_MATRIX.md",
         "../reports/2026-11-30_W00-W12-masterprogramm-ii.md",
-        "../../tests/test_openings.py"
+        "../../tests/test_openings.py",
+        "../../scripts/check_repertoire_readers.mjs"
       ],
       "blocked_by": []
     },
@@ -938,11 +939,11 @@
       "components": [
         "Quellbaum, Tests und CI"
       ],
-      "commit": "f44eb76ce08d37218d2754f1d463a0773cde610b",
-      "next_action": "Dateisystem-Dauerhaftigkeit und reale Plattform- sowie Langlaufprüfungen separat erfassen.",
-      "scope": "10.000 Archivpartien, 100.000 Lernereignisse, 20.000 synthetische Aufgaben und 9.323 Studienknoten mit 20 wiederhergestellten Herkunftsverweisen. Dazu 120 Partien mit 4.800 FEN-Rundläufen und 100 UCI-Mock-Zyklen. Folgeprüfung mit unterbrochenem Restore eines 9.323-Knoten-Baums und bytegenauer Rücksicherung der Einstellungen.",
+      "commit": "d905007ddb26f2ca8fc1e7f0e66b0f1c2742bb80",
+      "next_action": "Dateisystem-Dauerhaftigkeit bei Stromausfall sowie native Prüfungen auf weiteren Zielplattformen erfassen.",
+      "scope": "10.000 Archivpartien, 100.000 Lernereignisse, 20.000 synthetische Aufgaben und 9.323 Studienknoten mit 20 wiederhergestellten Herkunftsverweisen. Dazu 120 Partien mit 4.800 FEN-Rundläufen und 100 UCI-Mock-Zyklen. Folgeprüfung mit unterbrochenem Restore eines 9.323-Knoten-Baums und bytegenauer Rücksicherung der Einstellungen. Fünf unter Windows abrupt beendete Kindprozesse, COMMITTED-Prüfsummen, Journalbereinigung und Decoderfehler erneut geprüft.",
       "open_gate_items": [
-        "Dateisystem-Dauerhaftigkeit und reale Plattform- sowie Langlaufprüfungen separat erfassen."
+        "Dateisystem-Dauerhaftigkeit bei Stromausfall sowie native Prüfungen auf weiteren Zielplattformen erfassen."
       ],
       "status_evidence": [
         "../reports/2026-11-30_W00-W12-masterprogramm-ii.md",

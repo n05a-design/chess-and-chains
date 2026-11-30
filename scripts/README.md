@@ -26,7 +26,18 @@
   lässt Pack und Trainingshistorie unverändert.
   Mit `--prove-mates --node-budget 10000` kommen für dieselbe
   Stichprobe begrenzte Regelbeweise für markierte Matt-in-zwei- und
-  Matt-in-drei-Aufgaben hinzu.
+  Matt-in-drei-Aufgaben hinzu. Das Protokoll führt außerdem getrennte
+  Gruppen für exakte FEN-Duplikate und dieselbe spielbare Stellung.
+
+- PYTHONPATH=src python scripts/verify_repertoire_export.py erzeugt
+  einen NDJSON-Korpus mit sieben Repertoire-PGNs und erwarteten
+  UCI-Pfaden. Installiere `@mliebelt/pgn-parser@1.4.20`,
+  `@echecs/pgn@5.0.0` und `chess.js@1.4.0` mit
+  `npm install --ignore-scripts --no-audit --no-fund` in einem externen
+  Prüfverzeichnis. Kopiere `check_repertoire_readers.mjs` dorthin und
+  rufe das Skript mit Node und dem UTF-8-Korpuspfad als Argument auf.
+  Die Variantenleser vergleichen jeden Pfad. chess.js spielt die
+  geparsten SAN-Züge nach und prüft außerdem den direkten Hauptlinienimport.
 
 - PYTHONPATH=src python -W error::ResourceWarning scripts/benchmark_game_soak.py
   prüft standardmäßig 120 deterministische Partien mit bis zu 40
