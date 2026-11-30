@@ -8,6 +8,7 @@ from collections import defaultdict
 from dataclasses import dataclass, replace
 from enum import StrEnum
 from hashlib import sha256
+from textwrap import fill
 from uuid import uuid4
 
 from .game import ChessGame
@@ -15,7 +16,7 @@ from .model import ChessError, Color, GameState, Move
 from .notation import parse_fen, to_fen, to_san
 from .position_identity import PositionPath, opening_position_key
 from .rules import ChessRules
-from .studies import MAX_STUDY_NODES, AnnotationAnchor, StudyAnnotation, StudyGame, StudyNode
+from .studies import MAX_STUDY_NODES, StudyGame, StudyNode
 from .study_pgn import export_study_pgn
 
 DEFAULT_OPENING_MAX_PLIES = 24
@@ -486,10 +487,10 @@ class RepertoireGraph:
             ("White", "Owner" if self.metadata.color is Color.WHITE else "?"),
             ("Black", "Owner" if self.metadata.color is Color.BLACK else "?"),
             ("Result", "*"),
+            ("RepertoireNotice", "Repertoire export: internal roles and notes remain in profile backup."),
         )
 
-        note = StudyAnnotation(AnnotationAnchor.ROOT, "Repertoire export: internal roles and notes remain in profile backup.")
-        root = StudyNode(str(uuid4()), annotations=(note,))
+        root = StudyNode(str(uuid4()))
         nodes = [root]
         by_position: dict[str, list[RepertoireEdge]] = defaultdict(list)
         for edge in sorted(self.edges, key=lambda item: (item.priority, item.role, item.move_uci)):
@@ -521,7 +522,9 @@ class RepertoireGraph:
         root_key = opening_position_key(root_state, rules)
         expand(root_state, root, root_key, frozenset({root_key}), 0)
         game = StudyGame(str(uuid4()), self.metadata.root_fen, tags, "*", tuple(nodes))
-        return export_study_pgn((game,))
+        headers, _, movetext = export_study_pgn((game,)).partition("\n\n")
+        wrapped = fill(movetext.strip(), width=79, break_long_words=False, break_on_hyphens=False)
+        return f"{headers}\n\n{wrapped}\n\n"
 
     def view(self, current_state: GameState) -> RepertoireGraphView:
         key = opening_position_key(current_state)

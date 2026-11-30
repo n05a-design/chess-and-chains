@@ -126,7 +126,11 @@ class PersonalRepertoireTests(unittest.TestCase):
                         continuation = rules.legal_moves(next_state)[0]
                         repertoire, _ = repertoire.add_move(next_state, continuation)
 
-            preview = parse_study_pgn(repertoire.export_pgn())
+            pgn = repertoire.export_pgn()
+            _, _, movetext = pgn.partition("\n\n")
+            self.assertTrue(movetext)
+            self.assertLess(max(map(len, movetext.splitlines())), 80)
+            preview = parse_study_pgn(pgn)
             self.assertIsNone(preview.error)
             (study,) = preview.games
             children = study.children()
@@ -180,6 +184,7 @@ class PersonalRepertoireTests(unittest.TestCase):
             self.assertIsNone(preview.error)
             (study,) = preview.games
             self.assertEqual(dict(study.tags)["Event"], title)
+            self.assertIn("internal roles and notes", dict(study.tags)["RepertoireNotice"])
             children = study.children()
             main, alternate = children[study.root.node_id]
             self.assertEqual((main.move.to_uci(), alternate.move.to_uci()), ("e2e4", "d2d4"))

@@ -104,3 +104,8 @@ Grenze haben die höher priorisierten Pfade Vorrang. Eine Wiederholung
 derselben Position innerhalb eines einzelnen Pfads beendet dessen
 Fortsetzung. Der [Rundlauf](../../tests/test_openings.py) deckt sechs
 Zugfolgen zur selben Stellung, die Variantengrenze und einen Zyklus ab.
+
+Der Repertoirehinweis steht im ergänzenden PGN-Tag
+`RepertoireNotice`. Die Zeilen des Repertoire-Zugtexts haben höchstens
+79 Zeichen. Studien-PGN und der daraus berechnete Inhaltsschlüssel
+behalten ihre bisherige Darstellung.
