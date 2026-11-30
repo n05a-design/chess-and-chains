@@ -1,149 +1,32 @@
 {
-  "schema": 1,
-  "program": "MASTERPROGRAMM III",
+  "schema": 2,
+  "program": "MASTERPROGRAMM I–IV",
   "date": "2026-11-30",
   "branch": "antigravity/master-resource-ai-integration",
   "base_commit": "5454d35",
   "requirements": [
-    {
-      "id": "REQ-01",
-      "area": "Arbeitsumgebung & Git-Schutz",
-      "requirement": "Isolierter Worktree/Branch, Schutz von main und fremden Worktrees, keine GPL/Daten-Commits.",
-      "files": [".gitignore", "scripts/check_policy.py"],
-      "tests": ["scripts/check_policy.py"],
-      "status": "VERIFIED",
-      "priority": "P0",
-      "next_action": "Owner review before any merge to main."
-    },
-    {
-      "id": "REQ-02",
-      "area": "Zentrales Ressourcenmanagement",
-      "requirement": "Plattformübergreifende Pfadauflösung, Manifest, OneDrive-Platzhaltererkennung, optionale SHA-256-Prüfung.",
-      "files": ["src/chess_and_chains/resources/manager.py", "src/chess_and_chains/resources/__init__.py"],
-      "tests": ["tests/test_resources.py"],
-      "status": "VERIFIED",
-      "priority": "P1",
-      "next_action": "Wire diagnostics view into Glide/Bento settings card in Auftrag VIII."
-    },
-    {
-      "id": "REQ-03",
-      "area": "Stockfish-Integration (Windows x86-64)",
-      "requirement": "Reale UCI-Analyse, MultiPV, Spielmodus, Abbruch, Neustart, Analysebericht-Roundtrip.",
-      "files": ["src/chess_and_chains/engines/uci.py", "src/chess_and_chains/engines/registry.py", "src/chess_and_chains/engines/analysis.py", "src/chess_and_chains/engines/analysis_report.py"],
-      "tests": ["tests/test_uci_engine.py", "tests/test_engine_analysis.py", "scripts/verify_local_resources_integration.py"],
-      "status": "VERIFIED",
-      "priority": "P1",
-      "next_action": "macOS/Linux native verification + ADR-001/Q-001 distribution decision."
-    },
-    {
-      "id": "REQ-04",
-      "area": "Lichess-Puzzle-Integration (20k)",
-      "requirement": "Vollständige Validierung von 20.000 Aufgaben (>=1000 Rating, Setup-Zug, legale Lösung), SQLite-Katalog, Session, Fortschritt.",
-      "files": ["src/chess_and_chains/puzzles/catalog.py", "src/chess_and_chains/puzzles/session.py", "src/chess_and_chains/storage/database.py"],
-      "tests": ["tests/test_puzzles.py", "tests/test_training.py", "scripts/verify_local_resources_integration.py"],
-      "status": "VERIFIED",
-      "priority": "P1",
-      "next_action": "Owner Q-022 approval before any public pack distribution."
-    },
-    {
-      "id": "REQ-05",
-      "area": "LM Studio & Qwen 3.8 Adapter",
-      "requirement": "Providerunabhängige KI-Schicht, Loopback-Schutz, Timeout-Profile, Reasoning-Diagnose, Autoritätshierarchie.",
-      "files": ["src/chess_and_chains/ai/lm_studio.py", "src/chess_and_chains/ai/models.py", "src/chess_and_chains/ai/validator.py", "src/chess_and_chains/ai/coach.py"],
-      "tests": ["tests/test_ai_coach.py", "scripts/benchmark_ai_coach_v2.py"],
-      "status": "PARTIAL",
-      "priority": "P1",
-      "next_action": "Re-run live benchmark when LM Studio server is running (was unreachable in preflight after earlier 90s timeouts)."
-    },
-    {
-      "id": "REQ-06",
-      "area": "KI-Benchmark V2",
-      "requirement": "Reproduzierbarer mehrstufiger Runner (Preflight, Pilot, A/B/C/D, Dry-Run, Prompt-Injection).",
-      "files": ["scripts/benchmark_ai_coach_v2.py"],
-      "tests": ["scripts/benchmark_ai_coach_v2.py --dry-run"],
-      "status": "PARTIAL",
-      "priority": "P1",
-      "next_action": "Execute live A/B/C/D stage against running LM Studio instance."
-    },
-    {
-      "id": "REQ-07",
-      "area": "UI-Integration Analyse erklären",
-      "requirement": "Nicht-blockierende KI-Erklärung in AnalysisDialog ohne Netzwerkaufrufe beim App-Start.",
-      "files": ["src/chess_and_chains/ui/analysis_dialog.py", "src/chess_and_chains/ui/app.py", "src/chess_and_chains/i18n/catalog.py"],
-      "tests": ["tests/test_analysis_explain_ui.py", "tests/test_i18n.py"],
-      "status": "VERIFIED",
-      "priority": "P2",
-      "next_action": "Add additional coach entry points (puzzle hint, blunder explanation) in UI."
-    },
-    {
-      "id": "REQ-08",
-      "area": "Schachregelwerk & FIDE-Korrektheit",
-      "requirement": "Legale Züge, Matt, Patt, tote Stellungen, Wiederholung, 50/75-Züge, Rochade, En passant, Unterverwandlung.",
-      "files": ["src/chess_and_chains/chess/rules.py", "src/chess_and_chains/chess/game.py", "src/chess_and_chains/chess/dead_positions.py"],
-      "tests": ["tests/test_chess_core.py", "tests/test_chess_golden.py"],
-      "status": "VERIFIED",
-      "priority": "P2",
-      "next_action": "Maintain differential oracle checks on future rule changes."
-    },
-    {
-      "id": "REQ-09",
-      "area": "Deterministische Schachwissensbibliothek",
-      "requirement": "KI-unabhängige Wissensmodule (Grundlagen, Taktik, Strategie, Endspiele) mit verifizierten FENs und Lernpfaden.",
-      "files": ["src/chess_and_chains/chess/knowledge.py"],
-      "tests": ["tests/test_knowledge.py"],
-      "status": "VERIFIED",
-      "priority": "P3",
-      "next_action": "Connect KnowledgeTopic view to UI learning hub."
-    },
-    {
-      "id": "REQ-10",
-      "area": "Performance & Caching",
-      "requirement": "Messbare Latenzen für Zuggenerierung, Wissensbibliothek, Ressourcen-Diagnostik und 20k-Puzzle-Selektion.",
-      "files": ["scripts/benchmark_performance.py", "src/chess_and_chains/engines/analysis_cache.py"],
-      "tests": ["scripts/benchmark_performance.py"],
-      "status": "VERIFIED",
-      "priority": "P4",
-      "next_action": "Profile Tk board rendering under 150%/200% DPI scaling."
-    },
-    {
-      "id": "REQ-11",
-      "area": "Sicherheit & Offline-Policy",
-      "requirement": "AST-Prüfung für lm_studio.py, Verbot von Userinfo/Redirects/Non-Loopback, 0 Socket-Events im Offline-Workload.",
-      "files": ["scripts/check_policy.py", "scripts/verify_python_offline.py"],
-      "tests": ["scripts/check_policy.py", "scripts/verify_python_offline.py", "tests/test_ai_coach.py"],
-      "status": "VERIFIED",
-      "priority": "P0",
-      "next_action": "Keep AST policy gate in CI."
-    },
-    {
-      "id": "REQ-12",
-      "area": "Paketierung & Isolierte Installation",
-      "requirement": "Wheel-Build aus Worktree, isolierte venv-Installation, --headless-check und glide_shell.selftest.",
-      "files": ["pyproject.toml"],
-      "tests": ["pip wheel + venv --headless-check + glide_shell.selftest"],
-      "status": "VERIFIED",
-      "priority": "P6",
-      "next_action": "Code signing & platform installers after ADR-001/ADR-006."
-    },
-    {
-      "id": "REQ-13",
-      "area": "pytest-Umgebung lokal",
-      "requirement": "Ausführung von ci_tests.py pytest.",
-      "files": ["scripts/ci_tests.py"],
-      "tests": ["scripts/ci_tests.py pytest"],
-      "status": "BLOCKED",
-      "priority": "P6",
-      "next_action": "Install pytest in local test venv when authorized; CI runs pytest on GitHub Actions."
-    },
-    {
-      "id": "REQ-14",
-      "area": "Release-Gates & Distribution",
-      "requirement": "Owner-Entscheidungen zu ADR-001 (Stockfish GPLv3), Q-001, Q-022 (Lichess 20k) und Q-019 (Push/Merge).",
-      "files": ["docs/legal/LICENSE_STRATEGY.md", "docs/questions/OPEN_QUESTIONS.md"],
-      "tests": [],
-      "status": "HUMAN APPROVAL REQUIRED",
-      "priority": "P6",
-      "next_action": "Owner decision in OPEN_QUESTIONS.md and ADR-001."
-    }
+    {"id": "MP-I-01", "source": "Masterprogramm I §03", "area": "Git-Schutz & Worktree", "implementation_status": "implemented", "ui_status": "n/a", "test_status": "verified", "files": [".gitignore", "scripts/check_policy.py"], "evidence": "check_policy.py PASS; main 415c0d6 untouched"},
+    {"id": "MP-I-02", "source": "Masterprogramm I §05", "area": "Zentrales Ressourcenmanagement", "implementation_status": "implemented", "ui_status": "ui_integrated", "test_status": "verified", "files": ["src/chess_and_chains/resources/manager.py", "src/chess_and_chains/ui/resources_dialog.py"], "evidence": "test_resources (6/6) + ResourcesDialog UI test"},
+    {"id": "MP-I-03", "source": "Masterprogramm I §06", "area": "Stockfish 19 Windows x86-64", "implementation_status": "implemented", "ui_status": "ui_integrated", "test_status": "verified", "files": ["src/chess_and_chains/engines/uci.py", "src/chess_and_chains/engines/registry.py", "src/chess_and_chains/engines/analysis.py"], "evidence": "verify_local_resources_integration.py PASS (9 positions, 4-ply game, report roundtrip)"},
+    {"id": "MP-I-04", "source": "Masterprogramm I §07", "area": "Intelligente Partieanalyse & Cache", "implementation_status": "implemented", "ui_status": "ui_integrated", "test_status": "verified", "files": ["src/chess_and_chains/engines/analysis_cache.py", "src/chess_and_chains/engines/analysis_report.py", "src/chess_and_chains/ui/analysis_dialog.py"], "evidence": "test_engine_analysis OK"},
+    {"id": "MP-I-05", "source": "Masterprogramm I §08", "area": "Lichess 20k Validierung & Katalog", "implementation_status": "implemented", "ui_status": "ui_integrated", "test_status": "verified", "files": ["src/chess_and_chains/puzzles/catalog.py", "src/chess_and_chains/puzzles/session.py"], "evidence": "20,000 puzzles validated (0 invalid), PuzzleCatalog + PuzzleSession + Database roundtrip"},
+    {"id": "MP-I-06", "source": "Masterprogramm I §09", "area": "LM Studio & Qwen Adapter", "implementation_status": "implemented", "ui_status": "ui_integrated", "test_status": "partial", "files": ["src/chess_and_chains/ai/lm_studio.py", "src/chess_and_chains/ai/coach.py"], "evidence": "10/10 unit tests PASS; live server has qwen/qwen3.8-27b installed but unloaded (MODEL_NOT_LOADED)"},
+    {"id": "MP-I-07", "source": "Masterprogramm I §10", "area": "KI-Benchmark & Validierung", "implementation_status": "implemented", "ui_status": "n/a", "test_status": "partial", "files": ["scripts/benchmark_ai_coach_v2.py"], "evidence": "20/20 dry-run PASS; live A/B/C/D pending user loading model in LM Studio"},
+    {"id": "MP-I-08", "source": "Masterprogramm I §11", "area": "Schachregelwerk & FIDE-Regeln", "implementation_status": "implemented", "ui_status": "ui_integrated", "test_status": "verified", "files": ["src/chess_and_chains/chess/rules.py", "src/chess_and_chains/chess/game.py", "src/chess_and_chains/chess/dead_positions.py"], "evidence": "test_chess_core + test_chess_golden OK"},
+    {"id": "MP-I-09", "source": "Masterprogramm I §13", "area": "UI Analyse erklären", "implementation_status": "implemented", "ui_status": "ui_integrated", "test_status": "verified", "files": ["src/chess_and_chains/ui/analysis_dialog.py", "src/chess_and_chains/ui/app.py"], "evidence": "test_analysis_explain_ui OK"},
+    {"id": "MP-I-10", "source": "Masterprogramm I §14", "area": "Glide Shell 0.6.2 & Bento DTOs", "implementation_status": "implemented", "ui_status": "ui_integrated", "test_status": "verified", "files": ["src/glide_shell/SHELL_MANIFEST.json", "src/chess_and_chains/application/viewmodels.py"], "evidence": "glide_shell.selftest 13/13 PASS"},
+    {"id": "MP-III-01", "source": "Masterprogramm III §05", "area": "TimeoutProfile & Reasoning-Diagnose", "implementation_status": "implemented", "ui_status": "ui_integrated", "test_status": "verified", "files": ["src/chess_and_chains/ai/models.py", "src/chess_and_chains/ai/lm_studio.py"], "evidence": "test_ai_coach 10/10 PASS"},
+    {"id": "MP-III-02", "source": "Masterprogramm III §22", "area": "AST-Policy & Loopback-Härtung", "implementation_status": "implemented", "ui_status": "n/a", "test_status": "verified", "files": ["scripts/check_policy.py", "scripts/verify_python_offline.py"], "evidence": "check_policy.py PASS; verify_python_offline.py 0 socket events"},
+    {"id": "MP-III-03", "source": "Masterprogramm III §24", "area": "Isolierter Wheel-Build & Start", "implementation_status": "implemented", "ui_status": "n/a", "test_status": "verified", "files": ["pyproject.toml"], "evidence": "wheel 0.3.0 built & installed in isolated venv; --headless-check & selftest 13/13 PASS"},
+    {"id": "MP-III-04", "source": "Masterprogramm III §25", "area": "Lokales pytest", "implementation_status": "missing", "ui_status": "n/a", "test_status": "blocked", "files": ["scripts/ci_tests.py"], "evidence": "pytest not installed in local Python 3.14/3.15"},
+    {"id": "MP-IV-01", "source": "Masterprogramm IV §10", "area": "8-Kategorien Schachwissensbibliothek (32 Themen)", "implementation_status": "implemented", "ui_status": "ui_integrated", "test_status": "verified", "files": ["src/chess_and_chains/chess/knowledge.py", "src/chess_and_chains/ai/context.py"], "evidence": "test_knowledge (2/2) + test_ai_coach (10/10)"},
+    {"id": "MP-IV-02", "source": "Masterprogramm IV §11", "area": "Interaktive Wissensansicht (KnowledgeDialog)", "implementation_status": "implemented", "ui_status": "ui_integrated", "test_status": "verified", "files": ["src/chess_and_chains/ui/knowledge_dialog.py", "src/chess_and_chains/ui/app.py", "src/chess_and_chains/i18n/catalog.py"], "evidence": "test_master_iv_ui_acceptance + test_i18n OK"},
+    {"id": "MP-IV-03", "source": "Masterprogramm IV §04", "area": "Ressourcen-Diagnostik-Dialog (ResourcesDialog)", "implementation_status": "implemented", "ui_status": "ui_integrated", "test_status": "verified", "files": ["src/chess_and_chains/ui/resources_dialog.py", "src/chess_and_chains/ui/app.py"], "evidence": "test_master_iv_ui_acceptance OK"},
+    {"id": "MP-IV-04", "source": "Masterprogramm IV §13", "area": "Eröffnungsrepertoire & Studien", "implementation_status": "implemented", "ui_status": "ui_integrated", "test_status": "verified", "files": ["src/chess_and_chains/chess/openings.py", "src/chess_and_chains/ui/opening_dialog.py", "src/chess_and_chains/ui/study_dialog.py"], "evidence": "test_openings + test_study_pgn + test_study_position OK"},
+    {"id": "MP-IV-05", "source": "Masterprogramm IV §14", "area": "Endspieltraining (EndgameLabDialog)", "implementation_status": "implemented", "ui_status": "ui_integrated", "test_status": "verified", "files": ["src/chess_and_chains/chess/endgames.py", "src/chess_and_chains/ui/endgame_dialog.py"], "evidence": "test_endgames OK"},
+    {"id": "MP-IV-06", "source": "Masterprogramm IV §17", "area": "Persönliche Schachstatistik (Dashboard)", "implementation_status": "implemented", "ui_status": "ui_integrated", "test_status": "verified", "files": ["src/chess_and_chains/application/learning_analytics.py", "src/chess_and_chains/ui/dashboard_dialog.py"], "evidence": "test_application + test_training OK"},
+    {"id": "MP-IV-07", "source": "Masterprogramm IV §20", "area": "Performance-Benchmarks (Median/P95)", "implementation_status": "implemented", "ui_status": "n/a", "test_status": "verified", "files": ["scripts/benchmark_performance.py"], "evidence": "performance-benchmark.json recorded"},
+    {"id": "MP-IV-08", "source": "Masterprogramm IV §25", "area": "Plattform-Abnahme macOS & Linux", "implementation_status": "implemented", "ui_status": "ui_integrated", "test_status": "not_tested", "files": [], "evidence": "Windows-only host; macOS/Linux not tested"},
+    {"id": "MP-IV-09", "source": "Masterprogramm IV §25/§28", "area": "Release-Gates ADR-001, Q-001, Q-022, Q-019", "implementation_status": "partial", "ui_status": "n/a", "test_status": "human_approval_required", "files": ["docs/legal/LICENSE_STRATEGY.md", "docs/questions/OPEN_QUESTIONS.md"], "evidence": "Awaiting Owner decision"}
   ]
 }
