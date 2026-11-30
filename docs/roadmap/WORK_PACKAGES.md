@@ -54,6 +54,14 @@
 | W11 | Installations- und Offline-Abnahme | W12-Artefakte |
 | W12 | Installer bauen und prüfen | ADR-001, ADR-005, ADR-006 |
 
+## Masterprogramm II
+
+Das [maschinenlesbare Arbeitsregister](MASTER_PROGRAM_II.json) enthÃ¤lt die
+50 Paketkennungen des zweiten Nachtauftrags. Verifizierte Ergebnisse,
+relative Nachweise und die Reihenfolge der Wiederaufnahme stehen im
+[Abnahmebericht](../reports/2026-11-30_W00-W12-masterprogramm-ii.md).
+Die obenstehenden W-Pakete bleiben fÃ¼r die Produktabnahme maÃŸgeblich.
+
 ## Auftragsregeln
 
 Keine implizite Freigabe eines Arbeitspakets durch die Existenz der jeweiligen Promptdatei. Jede Umsetzung erzeugt einen Bericht in `docs/reports/` mit SHA, diffs, Umgebung, ausgeführten Befehlen und Exitcodes. Erst nach geprüfter Abnahme `status` in `project-manifest.json` und dieser Matrix aktualisieren. Nicht blockierende Aufgaben dürfen parallel bearbeitet werden; gemeinsame Dateien nur über koordinierten Branch/PR-Prozess.

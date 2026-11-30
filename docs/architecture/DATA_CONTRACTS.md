@@ -423,3 +423,15 @@ Entitätsidentitäten (`SavedPosition` inkl. Draft, Titel, Notiz und CAS-Revisio
 `study_id` und `repertoire_id`). `NavigationState` verwendet ausschließlich gültige
 `OpenIntent`-Werte (`OpenIntent.EDIT_COPY`), ruft beim Schließen modaler Dialoge
 `back()` auf und invalidiert gelöschte Entitäten via `invalidate_entity()`.
+
+## FIDE-Traceability · Auftrag II
+
+| Fachregel | Produktive Aufrufstelle | Nachweis und Grenze |
+| --- | --- | --- |
+| Art. 3.1–3.10 · Zug, Angriff, Rochade, en passant, Umwandlung, Königsschutz | ChessRules.legal_moves, apply, is_in_check, position_key | Kern- und Golden-Tests, Differentiallauf mit 3.480 Stellungen. PGN und FEN bleiben Standardnotation. |
+| Art. 5.1 · Schachmatt, Aufgabe | ChessGame.outcome/resign, prove_mate_possibility | Matt vor 75-Zug-Remis. Unmittelbares gegnerisches Matt wird bei begrenzter Suche bevorzugt geprüft. Suchgrenzen bleiben tri-state. |
+| Art. 5.2 · Patt, tote Stellung, Vereinbarung | ChessGame.outcome/agree_draw, closed_pawn_barrier, GameController | Patt und belegte tote Stellung, mindestens ein Zug je Farbe für neue Vereinbarung, historischer Restore. Allgemeine Erreichbarkeit weiterer toter Stellungen offen. |
+| Art. 6 · Uhr, Ablauf, Wertung | GameClock und GameController._check_timeout | Kontrollierte monotone Zeitquelle, Ablauf vor neuem Zug, Mattnachweis bestimmt Sieg/Remis. Bei unbekannter Mattmöglichkeit wartet der Ablauf auf lokale Entscheidung. Schiedsrichter-, Handschlag- und physische Uhrregeln betreffen Turnierbetrieb. |
+| Art. 9 · Identität, Anträge, automatische Beendigung | ChessGame.draw_claim_options/outcome, RulesPort.position_key | Dreifach/50 auf Antrag, fünfmal/75 automatisch. Legales en passant zählt für die Identität. Zugansage verändert weder Brett noch Uhr vor dem Anspruch. |
+
+Die kooperative Mattsuche unterscheidet POSSIBLE, IMPOSSIBLE und UNKNOWN. Sie prüft unmittelbar schachgebende Wurzelzüge auf Matt, bevor andere Zweige das Budget verbrauchen. Jede dort untersuchte Antwortmenge zählt als Expansion. Die Vorschau auf schachgebende Kandidaten ist auf die legalen Wurzelzüge begrenzt. Abgeschnittene Depth-, Positions- und automatische Remiszustände liefern UNKNOWN, sofern der Ast vorher kein belegtes Ende liefert. Diese Logik ist unabhängig von einer optimalen Gegenwehr oder dem Ergebnis einer Tablebase. Bei Zeitablauf bleibt UNKNOWN zur Entscheidung offen. Bei Aufgabe bleibt in diesem Fall die bisherige Niederlagenwertung erhalten. [FIDE Handbook](https://handbook.fide.com/chapter/E012023)

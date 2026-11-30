@@ -1,0 +1,1542 @@
+{
+  "schema": 1,
+  "baseline": "d80d7465306bfac6eab0c42ece8a57f30e4bc0b2",
+  "status_model": "../governance/STATUS_MODEL.md",
+  "packages": [
+    {
+      "id": "A01",
+      "title": "Vollständige FIDE-Regelkonformität",
+      "references": [
+        "W05",
+        "F03",
+        "ADR-001"
+      ],
+      "starting_point": "FIDE-Regeln 3/5/6/9 gegen Code und entscheidende Zeitgrenzen abgeglichen.",
+      "objective": "Vollständige FIDE-Regelkonformität",
+      "priority": "HIGH",
+      "dependencies": [],
+      "status": "TESTED",
+      "acceptance": "Vollständige FIDE-Regelkonformität: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "chess"
+      ],
+      "commit": "0da71e5b0aca3c691122eba88afd50883f054538",
+      "next_action": "Unbekannte Mattmöglichkeit und Turniergrenzen sind im Vertrag markiert.",
+      "scope": "FIDE-Regeln 3/5/6/9 gegen Code und entscheidende Zeitgrenzen abgeglichen.",
+      "open_gate_items": [
+        "Unbekannte Mattmöglichkeit und Turniergrenzen sind im Vertrag markiert."
+      ],
+      "status_evidence": [
+        "../architecture/DATA_CONTRACTS.md",
+        "../../tests/test_chess_core.py",
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md"
+      ],
+      "blocked_by": []
+    },
+    {
+      "id": "A02",
+      "title": "Tote Stellungen und Mattmöglichkeitsnachweis",
+      "references": [
+        "W05",
+        "F03",
+        "ADR-001"
+      ],
+      "starting_point": "Unmittelbares Matt ging im Tiefensuchbudget verloren. Wurzelprüfung ergänzt.",
+      "objective": "Tote Stellungen und Mattmöglichkeitsnachweis",
+      "priority": "HIGH",
+      "dependencies": [
+        "A01"
+      ],
+      "status": "TESTED",
+      "acceptance": "Tote Stellungen und Mattmöglichkeitsnachweis: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "chess"
+      ],
+      "commit": "0da71e5b0aca3c691122eba88afd50883f054538",
+      "next_action": "Weitere beweisbare blockierte Konstellationen und Suchstrategie gegenprüfen.",
+      "scope": "Unmittelbares Matt ging im Tiefensuchbudget verloren. Wurzelprüfung ergänzt.",
+      "open_gate_items": [
+        "Weitere beweisbare blockierte Konstellationen und Suchstrategie gegenprüfen."
+      ],
+      "status_evidence": [
+        "../../tests/test_game_clock.py",
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md"
+      ],
+      "blocked_by": []
+    },
+    {
+      "id": "A03",
+      "title": "Differential Testing und Schachreferenzkorpus",
+      "references": [
+        "W05",
+        "F03",
+        "ADR-001"
+      ],
+      "starting_point": "Unabhängiger Vergleich fehlte. 3.480 Stellungen mit mehreren Seeds, Legalität, SAN und Undo verglichen.",
+      "objective": "Differential Testing und Schachreferenzkorpus",
+      "priority": "NORMAL",
+      "dependencies": [
+        "A01"
+      ],
+      "status": "TESTED",
+      "acceptance": "Differential Testing und Schachreferenzkorpus: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "chess"
+      ],
+      "commit": "0da71e5b0aca3c691122eba88afd50883f054538",
+      "next_action": "Fünffachwiederholung und historische Ergebnisfälle als explizite Sequenzen zum Korpus ergänzen.",
+      "scope": "Unabhängiger Vergleich fehlte. 3.480 Stellungen mit mehreren Seeds, Legalität, SAN und Undo verglichen.",
+      "open_gate_items": [
+        "Fünffachwiederholung und historische Ergebnisfälle als explizite Sequenzen zum Korpus ergänzen."
+      ],
+      "status_evidence": [
+        "../../scripts/verify_chess_reference.py",
+        "../../tests/test_chess_golden.py",
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md"
+      ],
+      "blocked_by": []
+    },
+    {
+      "id": "A04",
+      "title": "Notation und Austauschformate",
+      "references": [
+        "W05",
+        "F03",
+        "ADR-001"
+      ],
+      "starting_point": "Hauptvariantenimport akzeptierte BOM und PGN-Escapezeilen nicht. Import korrigiert.",
+      "objective": "Notation und Austauschformate",
+      "priority": "NORMAL",
+      "dependencies": [],
+      "status": "TESTED",
+      "acceptance": "Notation und Austauschformate: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "chess"
+      ],
+      "commit": "0da71e5b0aca3c691122eba88afd50883f054538",
+      "next_action": "Reale Fremdexporte mit Nutzungsrechten ergänzen.",
+      "scope": "Hauptvariantenimport akzeptierte BOM und PGN-Escapezeilen nicht. Import korrigiert.",
+      "open_gate_items": [
+        "Reale Fremdexporte mit Nutzungsrechten ergänzen."
+      ],
+      "status_evidence": [
+        "../../tests/test_chess_golden.py",
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md"
+      ],
+      "blocked_by": []
+    },
+    {
+      "id": "B01",
+      "title": "Stockfish-19-Produktintegration",
+      "references": [
+        "W07",
+        "F04/F16/F18",
+        "ADR-001/ADR-007/Q-023"
+      ],
+      "starting_point": "Historischer Stockfish-19-Nachweis liegt für macOS vor. Lokaler Windows-Pfad nicht als freigegebenes Artefakt nachgewiesen.",
+      "objective": "Stockfish-19-Produktintegration",
+      "priority": "NORMAL",
+      "dependencies": [],
+      "status": "BLOCKED",
+      "acceptance": "Stockfish-19-Produktintegration: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "engines"
+      ],
+      "commit": null,
+      "next_action": "Freigegebene Engine, Registry und Architektur verifizieren.",
+      "scope": "Historischer Stockfish-19-Nachweis liegt für macOS vor. Lokaler Windows-Pfad nicht als freigegebenes Artefakt nachgewiesen.",
+      "open_gate_items": [
+        "Freigegebene Engine, Registry und Architektur verifizieren."
+      ],
+      "status_evidence": [
+        "../reports/2026-11-28_IV-A-stockfish-integration-compliance.md",
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md"
+      ],
+      "blocked_by": [
+        "Zielartefakt und Strict-Sandbox"
+      ]
+    },
+    {
+      "id": "B02",
+      "title": "Bot-Stärkekalibrierung",
+      "references": [
+        "W07",
+        "F04/F16/F18",
+        "ADR-001/ADR-007/Q-023"
+      ],
+      "starting_point": "Paarweiser Variantenplan ergänzt, Fixture-Pilot mit Farbwechsel lief.",
+      "objective": "Bot-Stärkekalibrierung",
+      "priority": "NORMAL",
+      "dependencies": [
+        "B01"
+      ],
+      "status": "IN_PROGRESS",
+      "acceptance": "Bot-Stärkekalibrierung: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "engines"
+      ],
+      "commit": null,
+      "next_action": "Fünf Nachbarpaare mit echter Engine prüfen.",
+      "scope": "Paarweiser Variantenplan ergänzt, Fixture-Pilot mit Farbwechsel lief.",
+      "open_gate_items": [
+        "Fünf Nachbarpaare mit echter Engine prüfen."
+      ],
+      "status_evidence": [
+        "../qa/BOT_CALIBRATION_PLAN.md",
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md"
+      ],
+      "blocked_by": [
+        "Reale Engine für Stärke"
+      ]
+    },
+    {
+      "id": "B03",
+      "title": "Engine-Prozessstabilität und Nebenläufigkeit",
+      "references": [
+        "W07",
+        "F04/F16/F18",
+        "ADR-001/ADR-007/Q-023"
+      ],
+      "starting_point": "isready-Timeout ließ alten Prozess laufen. Alte Leserqueue gebunden und Generation vor Neustart beendet.",
+      "objective": "Engine-Prozessstabilität und Nebenläufigkeit",
+      "priority": "HIGH",
+      "dependencies": [],
+      "status": "TESTED",
+      "acceptance": "Engine-Prozessstabilität und Nebenläufigkeit: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "engines"
+      ],
+      "commit": "0da71e5b0aca3c691122eba88afd50883f054538",
+      "next_action": "Kindprozessbaum und Standby mit echter Engine belegen.",
+      "scope": "isready-Timeout ließ alten Prozess laufen. Alte Leserqueue gebunden und Generation vor Neustart beendet.",
+      "open_gate_items": [
+        "Kindprozessbaum und Standby mit echter Engine belegen."
+      ],
+      "status_evidence": [
+        "../../tests/test_uci_engine.py",
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md"
+      ],
+      "blocked_by": []
+    },
+    {
+      "id": "B04",
+      "title": "Partienanalyse und fachlich richtige Bewertung",
+      "references": [
+        "W07",
+        "F04/F16/F18",
+        "ADR-001/ADR-007/Q-023"
+      ],
+      "starting_point": "MultiPV, Perspektive, Schlüssel und Rootvergleich am Analysedienst abgeglichen.",
+      "objective": "Partienanalyse und fachlich richtige Bewertung",
+      "priority": "NORMAL",
+      "dependencies": [
+        "B03"
+      ],
+      "status": "IN_PROGRESS",
+      "acceptance": "Partienanalyse und fachlich richtige Bewertung: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "engines"
+      ],
+      "commit": null,
+      "next_action": "Durchgehenden nativen Verlauf und Bewertungsgrenzen mit Stockfish prüfen.",
+      "scope": "MultiPV, Perspektive, Schlüssel und Rootvergleich am Analysedienst abgeglichen.",
+      "open_gate_items": [
+        "Durchgehenden nativen Verlauf und Bewertungsgrenzen mit Stockfish prüfen."
+      ],
+      "status_evidence": [
+        "../../src/chess_and_chains/engines/analysis.py",
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md"
+      ],
+      "blocked_by": []
+    },
+    {
+      "id": "B05",
+      "title": "Analysecache und Reproduzierbarkeit",
+      "references": [
+        "W07",
+        "F04/F16/F18",
+        "ADR-001/ADR-007/Q-023"
+      ],
+      "starting_point": "Sekundenauflösung verlor Trefferreihenfolge. Schreibkonkurrenz vernichtete einen gültigen Treffer im Aufrufer.",
+      "objective": "Analysecache und Reproduzierbarkeit",
+      "priority": "HIGH",
+      "dependencies": [
+        "B04"
+      ],
+      "status": "TESTED",
+      "acceptance": "Analysecache und Reproduzierbarkeit: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "engines"
+      ],
+      "commit": "0da71e5b0aca3c691122eba88afd50883f054538",
+      "next_action": "Cache-Limits und Belegung mit langen realen Partien messen.",
+      "scope": "Sekundenauflösung verlor Trefferreihenfolge. Schreibkonkurrenz vernichtete einen gültigen Treffer im Aufrufer.",
+      "open_gate_items": [
+        "Cache-Limits und Belegung mit langen realen Partien messen."
+      ],
+      "status_evidence": [
+        "../../tests/test_engine_analysis.py",
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md"
+      ],
+      "blocked_by": []
+    },
+    {
+      "id": "C01",
+      "title": "Realdaten- und Produktkatalogabnahme",
+      "references": [
+        "W08",
+        "F05/F19–F21",
+        "ADR-003/Q-022"
+      ],
+      "starting_point": "Paketherkunft und Vollvalidierungsverfahren dokumentiert. Lokales synthetisches 20k-Profil gemessen.",
+      "objective": "Realdaten- und Produktkatalogabnahme",
+      "priority": "NORMAL",
+      "dependencies": [],
+      "status": "BLOCKED",
+      "acceptance": "Realdaten- und Produktkatalogabnahme: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "puzzles und Connected Learning"
+      ],
+      "commit": null,
+      "next_action": "Freigegebenen Realdatenbestand mit Packhash und Index auf Zielplattform prüfen.",
+      "scope": "Paketherkunft und Vollvalidierungsverfahren dokumentiert. Lokales synthetisches 20k-Profil gemessen.",
+      "open_gate_items": [
+        "Freigegebenen Realdatenbestand mit Packhash und Index auf Zielplattform prüfen."
+      ],
+      "status_evidence": [
+        "../reports/2026-11-28_W08-IV-B-lichess-produktdaten.md",
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md"
+      ],
+      "blocked_by": [
+        "IV-B-20k-Produktartefakt"
+      ]
+    },
+    {
+      "id": "C02",
+      "title": "Puzzle-Qualitätsmanagement",
+      "references": [
+        "W08",
+        "F05/F19–F21",
+        "ADR-003/Q-022"
+      ],
+      "starting_point": "15 Fixture-Zeilen importiert: 6 valide, 9 abgewiesen. Qualitätskategorien und Umgang im Lernvertrag ergänzt.",
+      "objective": "Puzzle-Qualitätsmanagement",
+      "priority": "NORMAL",
+      "dependencies": [
+        "C01"
+      ],
+      "status": "IN_PROGRESS",
+      "acceptance": "Puzzle-Qualitätsmanagement: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "puzzles und Connected Learning"
+      ],
+      "commit": "5388a9661da7d249dd8b1a332f0edea1b985dbe7",
+      "next_action": "Freigegebenes Pack mit Stichprobe prüfen, mehrzügige Alternativen und redaktionelle Befunde separat nachweisen.",
+      "scope": "Lokales Inhaltsaudit meldete eine Dublettengruppe bei sechs Fixture-Aufgaben und erkannte eine alternative direkte Schlussmattlösung in einer separaten Positivkontrolle.",
+      "open_gate_items": [
+        "Freigegebenes Pack mit Stichprobe prüfen, mehrzügige Alternativen und redaktionelle Befunde separat nachweisen."
+      ],
+      "status_evidence": [
+        "../architecture/CONNECTED_LEARNING_CONTRACT.md",
+        "../../tests/test_puzzles.py",
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md",
+        "../../scripts/audit_puzzle_quality.py"
+      ],
+      "blocked_by": []
+    },
+    {
+      "id": "C03",
+      "title": "Adaptive Lernlogik",
+      "references": [
+        "W08",
+        "F05/F19–F21",
+        "ADR-003/Q-022"
+      ],
+      "starting_point": "Connected-Learning-Vertrag und adaptive Quoten abgeglichen. Statistiklast separat geprüft.",
+      "objective": "Adaptive Lernlogik",
+      "priority": "NORMAL",
+      "dependencies": [
+        "C02"
+      ],
+      "status": "IN_PROGRESS",
+      "acceptance": "Adaptive Lernlogik: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "puzzles und Connected Learning"
+      ],
+      "commit": null,
+      "next_action": "Lernpriorität über Teilprofile und tatsächliche Nutzerwege gegentesten.",
+      "scope": "Connected-Learning-Vertrag und adaptive Quoten abgeglichen. Statistiklast separat geprüft.",
+      "open_gate_items": [
+        "Lernpriorität über Teilprofile und tatsächliche Nutzerwege gegentesten."
+      ],
+      "status_evidence": [
+        "../architecture/CONNECTED_LEARNING_CONTRACT.md",
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md"
+      ],
+      "blocked_by": []
+    },
+    {
+      "id": "C04",
+      "title": "Trainingsketten und pädagogische Struktur",
+      "references": [
+        "W08",
+        "F05/F19–F21",
+        "ADR-003/Q-022"
+      ],
+      "starting_point": "Ketten, Revisionsidentität, DAG und Versuchslogik inventarisiert.",
+      "objective": "Trainingsketten und pädagogische Struktur",
+      "priority": "NORMAL",
+      "dependencies": [
+        "C03"
+      ],
+      "status": "IN_PROGRESS",
+      "acceptance": "Trainingsketten und pädagogische Struktur: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "puzzles und Connected Learning"
+      ],
+      "commit": null,
+      "next_action": "Gemischte Wiederaufnahme und Quellenwechsel im Strict-E2E belegen.",
+      "scope": "Ketten, Revisionsidentität, DAG und Versuchslogik inventarisiert.",
+      "open_gate_items": [
+        "Gemischte Wiederaufnahme und Quellenwechsel im Strict-E2E belegen."
+      ],
+      "status_evidence": [
+        "../architecture/CONNECTED_LEARNING_CONTRACT.md",
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md"
+      ],
+      "blocked_by": []
+    },
+    {
+      "id": "C05",
+      "title": "Persönliches Puzzle-Studio",
+      "references": [
+        "W08",
+        "F05/F19–F21",
+        "ADR-003/Q-022"
+      ],
+      "starting_point": "Bestätigungslogik, Lösungsnachweis und Engine-Bewertung im Personal-Modell inventarisiert.",
+      "objective": "Persönliches Puzzle-Studio",
+      "priority": "NORMAL",
+      "dependencies": [],
+      "status": "IN_PROGRESS",
+      "acceptance": "Persönliches Puzzle-Studio: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "puzzles und Connected Learning"
+      ],
+      "commit": null,
+      "next_action": "Mehrdeutigkeit und Freigabe über mehrere native Einstiegspunkte belegen.",
+      "scope": "Bestätigungslogik, Lösungsnachweis und Engine-Bewertung im Personal-Modell inventarisiert.",
+      "open_gate_items": [
+        "Mehrdeutigkeit und Freigabe über mehrere native Einstiegspunkte belegen."
+      ],
+      "status_evidence": [
+        "../../src/chess_and_chains/puzzles/personal.py",
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md"
+      ],
+      "blocked_by": []
+    },
+    {
+      "id": "C06",
+      "title": "Lernstatistiken und Datenqualität",
+      "references": [
+        "W08",
+        "F05/F19–F21",
+        "ADR-003/Q-022"
+      ],
+      "starting_point": "100.000 synthetische Versuche eingelesen und aggregiert.",
+      "objective": "Lernstatistiken und Datenqualität",
+      "priority": "NORMAL",
+      "dependencies": [
+        "C03"
+      ],
+      "status": "TESTED",
+      "acceptance": "Lernstatistiken und Datenqualität: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "puzzles und Connected Learning"
+      ],
+      "commit": null,
+      "next_action": "Selektivität, Zeitfenster und Indexplan im Arbeitsprofil messen.",
+      "scope": "100.000 synthetische Versuche eingelesen und aggregiert.",
+      "open_gate_items": [
+        "Selektivität, Zeitfenster und Indexplan im Arbeitsprofil messen."
+      ],
+      "status_evidence": [
+        "../../src/chess_and_chains/application/learning_analytics.py",
+        "../../tests/test_application.py",
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md"
+      ],
+      "blocked_by": []
+    },
+    {
+      "id": "D01",
+      "title": "Eröffnungswissensmodell",
+      "references": [
+        "W05/W09",
+        "F22–F24",
+        "ADR-004"
+      ],
+      "starting_point": "Eröffnungspositionen und Study-Fachport erfasst.",
+      "objective": "Eröffnungswissensmodell",
+      "priority": "NORMAL",
+      "dependencies": [],
+      "status": "IN_PROGRESS",
+      "acceptance": "Eröffnungswissensmodell: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "Studien/Repertoire/Endgame Lab"
+      ],
+      "commit": null,
+      "next_action": "Eröffnungswissen, Herkunft und Trainingsbelege real abgleichen.",
+      "scope": "Eröffnungspositionen und Study-Fachport erfasst.",
+      "open_gate_items": [
+        "Eröffnungswissen, Herkunft und Trainingsbelege real abgleichen."
+      ],
+      "status_evidence": [
+        "../architecture/STUDY_POSITION_CONTRACT.md",
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md"
+      ],
+      "blocked_by": []
+    },
+    {
+      "id": "D02",
+      "title": "Repertoireverwaltung und Repertoiretraining",
+      "references": [
+        "W05/W09",
+        "F22–F24",
+        "ADR-004"
+      ],
+      "starting_point": "SQLite-Repertoire und VII+-Status als Basis geprüft.",
+      "objective": "Repertoireverwaltung und Repertoiretraining",
+      "priority": "NORMAL",
+      "dependencies": [
+        "D01"
+      ],
+      "status": "TESTED",
+      "acceptance": "Repertoireverwaltung und Repertoiretraining: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "Studien/Repertoire/Endgame Lab"
+      ],
+      "commit": "a2820039fac92858cc350416fd696bc9585699ec",
+      "next_action": "Quellverweise und Baumprojektion bei größeren Transpositionsgraphen und am Exportlimit prüfen.",
+      "scope": "Spielbare PGN-Varianten mit Sonderzeichen, Zugpriorität bei ungleich langen Linien und einem Transpositionsgraphen. 20 Quellverweise im Profilbackup erhalten.",
+      "open_gate_items": [
+        "Quellverweise und Baumprojektion bei größeren Transpositionsgraphen und am Exportlimit prüfen."
+      ],
+      "status_evidence": [
+        "../qa/PRODUCT_INTEGRITY_MATRIX.md",
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md",
+        "../../tests/test_openings.py"
+      ],
+      "blocked_by": []
+    },
+    {
+      "id": "D03",
+      "title": "Studien und Variantenbäume",
+      "references": [
+        "W05/W09",
+        "F22–F24",
+        "ADR-004"
+      ],
+      "starting_point": "Studienparser für BOM, CRLF, token- und größenbegrenzte Bäume geprüft.",
+      "objective": "Studien und Variantenbäume",
+      "priority": "NORMAL",
+      "dependencies": [],
+      "status": "TESTED",
+      "acceptance": "Studien und Variantenbäume: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "Studien/Repertoire/Endgame Lab"
+      ],
+      "commit": null,
+      "next_action": "Tiefere annotierte Fremd-PGN-Bäume und Fault-Injection ergänzen.",
+      "scope": "9.323 Knoten in PGN und SQLite; annotierter Baum einschließlich Quelle und Repertoire nach Restore geprüft.",
+      "open_gate_items": [
+        "Tiefere annotierte Fremd-PGN-Bäume und Fault-Injection ergänzen."
+      ],
+      "status_evidence": [
+        "../../src/chess_and_chains/chess/study_pgn.py",
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md",
+        "../../tests/test_study_pgn.py",
+        "../../scripts/benchmark_study_restore.py"
+      ],
+      "blocked_by": []
+    },
+    {
+      "id": "D04",
+      "title": "Endspielwissen und Endgame Lab",
+      "references": [
+        "W05/W09",
+        "F22–F24",
+        "ADR-004"
+      ],
+      "starting_point": "Fachliche Endgame-Klassen und separation Beweis/Schätzung geprüft.",
+      "objective": "Endspielwissen und Endgame Lab",
+      "priority": "NORMAL",
+      "dependencies": [],
+      "status": "IN_PROGRESS",
+      "acceptance": "Endspielwissen und Endgame Lab: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "Studien/Repertoire/Endgame Lab"
+      ],
+      "commit": null,
+      "next_action": "Mehr Endspielbeispiele mit belegter Zielmetrik hinzufügen.",
+      "scope": "Fachliche Endgame-Klassen und separation Beweis/Schätzung geprüft.",
+      "open_gate_items": [
+        "Mehr Endspielbeispiele mit belegter Zielmetrik hinzufügen."
+      ],
+      "status_evidence": [
+        "../../src/chess_and_chains/chess/endgames.py",
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md"
+      ],
+      "blocked_by": []
+    },
+    {
+      "id": "D05",
+      "title": "Tablebase- und Wissensbibliothek-Vorbereitung",
+      "references": [
+        "W05/W09",
+        "F22–F24",
+        "ADR-004"
+      ],
+      "starting_point": "Tablebase-Remis als Evidenzgrenze aufgenommen.",
+      "objective": "Tablebase- und Wissensbibliothek-Vorbereitung",
+      "priority": "NORMAL",
+      "dependencies": [
+        "D04"
+      ],
+      "status": "IN_PROGRESS",
+      "acceptance": "Tablebase- und Wissensbibliothek-Vorbereitung: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "Studien/Repertoire/Endgame Lab"
+      ],
+      "commit": null,
+      "next_action": "Nur bei freigegebenem Kandidaten Schnittstelle und Lizenz für lokale Wissensdaten prüfen.",
+      "scope": "Tablebase-Remis als Evidenzgrenze aufgenommen.",
+      "open_gate_items": [
+        "Nur bei freigegebenem Kandidaten Schnittstelle und Lizenz für lokale Wissensdaten prüfen."
+      ],
+      "status_evidence": [
+        "../architecture/DATA_CONTRACTS.md",
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md"
+      ],
+      "blocked_by": []
+    },
+    {
+      "id": "E01",
+      "title": "Partiebibliothek als produktive Datenverwaltung",
+      "references": [
+        "W09",
+        "F02/F07/F15/F17",
+        "ADR-004/Q-012"
+      ],
+      "starting_point": "Zeitgefilterte Seiten lasen alle Treffer. Begrenzte Seite bricht früh ab.",
+      "objective": "Partiebibliothek als produktive Datenverwaltung",
+      "priority": "NORMAL",
+      "dependencies": [],
+      "status": "TESTED",
+      "acceptance": "Partiebibliothek als produktive Datenverwaltung: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "storage und game"
+      ],
+      "commit": "e1ed393c03176589d9a53adae0a41bcaddb610f8",
+      "next_action": "Lastprofil um lange Partien, weitere Filter und Fault-Injection beim Restore ergänzen.",
+      "scope": "Zeitgefilterte Seiten lasen alle Treffer. Begrenzte Seite bricht früh ab.",
+      "open_gate_items": [
+        "Lastprofil um lange Partien, weitere Filter und Fault-Injection beim Restore ergänzen."
+      ],
+      "status_evidence": [
+        "../../scripts/benchmark_archive.py",
+        "../../tests/test_storage.py",
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md"
+      ],
+      "blocked_by": []
+    },
+    {
+      "id": "E02",
+      "title": "Produktübergreifende Lern- und Arbeitsabläufe",
+      "references": [
+        "W09",
+        "F02/F07/F15/F17",
+        "ADR-004/Q-012"
+      ],
+      "starting_point": "Kombinierte Workflows aus VII+ abgeglichen. Python-Smoke fährt lokales PGN und fünf Demos.",
+      "objective": "Produktübergreifende Lern- und Arbeitsabläufe",
+      "priority": "NORMAL",
+      "dependencies": [
+        "E01",
+        "C04",
+        "D03"
+      ],
+      "status": "IN_PROGRESS",
+      "acceptance": "Produktübergreifende Lern- und Arbeitsabläufe: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "storage und game"
+      ],
+      "commit": null,
+      "next_action": "Eigene Partie bis persönlicher Übung unter echtem IV-A/IV-B und Offline-Gate durchspielen.",
+      "scope": "Kombinierte Workflows aus VII+ abgeglichen. Python-Smoke fährt lokales PGN und fünf Demos.",
+      "open_gate_items": [
+        "Eigene Partie bis persönlicher Übung unter echtem IV-A/IV-B und Offline-Gate durchspielen."
+      ],
+      "status_evidence": [
+        "../qa/PRODUCT_WORKFLOW_ACCEPTANCE.md",
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md"
+      ],
+      "blocked_by": []
+    },
+    {
+      "id": "E03",
+      "title": "Datenbank, Migrationen und Wiederherstellung",
+      "references": [
+        "W09",
+        "F02/F07/F15/F17",
+        "ADR-004/Q-012"
+      ],
+      "starting_point": "SQLite-Schema V15, Profil-CAS und Migrationen im aktuellen Testbestand geprüft.",
+      "objective": "Datenbank, Migrationen und Wiederherstellung",
+      "priority": "HIGH",
+      "dependencies": [],
+      "status": "IN_PROGRESS",
+      "acceptance": "Datenbank, Migrationen und Wiederherstellung: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "storage und game"
+      ],
+      "commit": null,
+      "next_action": "Größere Restore-Zeiten und medienbedingte Fault-Injection ergänzen.",
+      "scope": "SQLite-Schema V15, Profil-CAS und Migrationen im aktuellen Testbestand geprüft.",
+      "open_gate_items": [
+        "Größere Restore-Zeiten und medienbedingte Fault-Injection ergänzen."
+      ],
+      "status_evidence": [
+        "../../tests/test_storage.py",
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md"
+      ],
+      "blocked_by": []
+    },
+    {
+      "id": "E04",
+      "title": "Backup, Import, Export und Datensouveränität",
+      "references": [
+        "W09",
+        "F02/F07/F15/F17",
+        "ADR-004/Q-012"
+      ],
+      "starting_point": "Datenhoheit, Backup und Profile dokumentiert. Archivpfad nutzt neue PGN-Kompatibilität.",
+      "objective": "Backup, Import, Export und Datensouveränität",
+      "priority": "NORMAL",
+      "dependencies": [
+        "E03"
+      ],
+      "status": "IN_PROGRESS",
+      "acceptance": "Backup, Import, Export und Datensouveränität: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "storage und game"
+      ],
+      "commit": null,
+      "next_action": "Abgestuften Restore, Speicherbedarf und echte Benutzerrückmeldung nochmals tief prüfen.",
+      "scope": "Datenhoheit, Backup und Profile dokumentiert. Archivpfad nutzt neue PGN-Kompatibilität.",
+      "open_gate_items": [
+        "Abgestuften Restore, Speicherbedarf und echte Benutzerrückmeldung nochmals tief prüfen."
+      ],
+      "status_evidence": [
+        "../architecture/DATA_CONTRACTS.md",
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md"
+      ],
+      "blocked_by": []
+    },
+    {
+      "id": "E05",
+      "title": "Spielzustand und Sitzungsrobustheit",
+      "references": [
+        "W09",
+        "F02/F07/F15/F17",
+        "ADR-004/Q-012"
+      ],
+      "starting_point": "Uhr- und Partiepfad gegen FIDE-Grenzen und neuen Mattnachweis geprüft.",
+      "objective": "Spielzustand und Sitzungsrobustheit",
+      "priority": "NORMAL",
+      "dependencies": [
+        "A01",
+        "E03"
+      ],
+      "status": "TESTED",
+      "acceptance": "Spielzustand und Sitzungsrobustheit: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "storage und game"
+      ],
+      "commit": "faadd93a8fd0b837940635aa2fd23491597f6dcb",
+      "next_action": "Produktive Windows-Engine-Wiederaufnahme, Spannungs-/Standbyfall.",
+      "scope": "Uhr- und Partiepfad gegen FIDE-Grenzen und neuen Mattnachweis geprüft.",
+      "open_gate_items": [
+        "Produktive Windows-Engine-Wiederaufnahme, Spannungs-/Standbyfall."
+      ],
+      "status_evidence": [
+        "../../tests/test_game_session.py",
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md",
+        "../../tests/test_app_integration.py"
+      ],
+      "blocked_by": []
+    },
+    {
+      "id": "F01",
+      "title": "Vollständige Codebasis- und Architekturprüfung",
+      "references": [
+        "W03/W11",
+        "F25/F26",
+        "ADR-002/Q-006"
+      ],
+      "starting_point": "Domäne, Anwendung, Shell-Pfade, Rendering und Registry abgeglichen.",
+      "objective": "Vollständige Codebasis- und Architekturprüfung",
+      "priority": "NORMAL",
+      "dependencies": [],
+      "status": "IN_PROGRESS",
+      "acceptance": "Vollständige Codebasis- und Architekturprüfung: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "Quellbaum, Tests und CI"
+      ],
+      "commit": null,
+      "next_action": "Vollständigen API-/Abhängigkeitsgraphen mit Adaptergrenzen aufbauen.",
+      "scope": "Domäne, Anwendung, Shell-Pfade, Rendering und Registry abgeglichen.",
+      "open_gate_items": [
+        "Vollständigen API-/Abhängigkeitsgraphen mit Adaptergrenzen aufbauen."
+      ],
+      "status_evidence": [
+        "../architecture/ARCHITECTURE.md",
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md"
+      ],
+      "blocked_by": []
+    },
+    {
+      "id": "F02",
+      "title": "Command Bus, Navigation und Integrationsverträge",
+      "references": [
+        "W03/W11",
+        "F25/F26",
+        "ADR-002/Q-006"
+      ],
+      "starting_point": "Command- und Navigation-Traceability als verbindliche Übergabe genutzt.",
+      "objective": "Command Bus, Navigation und Integrationsverträge",
+      "priority": "NORMAL",
+      "dependencies": [],
+      "status": "IN_PROGRESS",
+      "acceptance": "Command Bus, Navigation und Integrationsverträge: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "Quellbaum, Tests und CI"
+      ],
+      "commit": "faadd93a8fd0b837940635aa2fd23491597f6dcb",
+      "next_action": "Produktive Mehrfach-Einstiege pro verbleibendem Command belegen.",
+      "scope": "Command- und Navigation-Traceability als verbindliche Übergabe genutzt.",
+      "open_gate_items": [
+        "Produktive Mehrfach-Einstiege pro verbleibendem Command belegen."
+      ],
+      "status_evidence": [
+        "../qa/PRODUCT_INTEGRITY_MATRIX.md",
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md",
+        "../../tests/test_app_integration.py"
+      ],
+      "blocked_by": []
+    },
+    {
+      "id": "F03",
+      "title": "Umfassendes Performance Engineering",
+      "references": [
+        "W03/W11",
+        "F25/F26",
+        "ADR-002/Q-006"
+      ],
+      "starting_point": "Puzzleindex und 100k-Lernlast gemessen. Cache-Auswahl korrigiert.",
+      "objective": "Umfassendes Performance Engineering",
+      "priority": "NORMAL",
+      "dependencies": [],
+      "status": "IN_PROGRESS",
+      "acceptance": "Umfassendes Performance Engineering: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "Quellbaum, Tests und CI"
+      ],
+      "commit": "e1ed393c03176589d9a53adae0a41bcaddb610f8",
+      "next_action": "Messprofil für Analyse, UI-Anlauf, DB-Restore und unabhängige Hardware wiederholen.",
+      "scope": "Puzzleindex und 100k-Lernlast gemessen. Cache-Auswahl korrigiert.",
+      "open_gate_items": [
+        "Messprofil für Analyse, UI-Anlauf, DB-Restore und unabhängige Hardware wiederholen."
+      ],
+      "status_evidence": [
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md"
+      ],
+      "blocked_by": []
+    },
+    {
+      "id": "F04",
+      "title": "Rendering, Caching und Ressourcenverwaltung",
+      "references": [
+        "W03/W11",
+        "F25/F26",
+        "ADR-002/Q-006"
+      ],
+      "starting_point": "Logo-Derivate verifiziert. SVG-Vergleich auf Host ohne CairoSVG.",
+      "objective": "Rendering, Caching und Ressourcenverwaltung",
+      "priority": "NORMAL",
+      "dependencies": [],
+      "status": "IN_PROGRESS",
+      "acceptance": "Rendering, Caching und Ressourcenverwaltung: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "Quellbaum, Tests und CI"
+      ],
+      "commit": null,
+      "next_action": "Rendering-Varianten mit genehmigter Entwicklungsumgebung messen.",
+      "scope": "Logo-Derivate verifiziert. SVG-Vergleich auf Host ohne CairoSVG.",
+      "open_gate_items": [
+        "Rendering-Varianten mit genehmigter Entwicklungsumgebung messen."
+      ],
+      "status_evidence": [
+        "../../scripts/benchmark_svg_backends.py",
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md"
+      ],
+      "blocked_by": []
+    },
+    {
+      "id": "F05",
+      "title": "Testsystem und Mutationsprüfung",
+      "references": [
+        "W03/W11",
+        "F25/F26",
+        "ADR-002/Q-006"
+      ],
+      "starting_point": "Fünf Regressionen gegen eingefrorenen Altcode gegengeprüft.",
+      "objective": "Testsystem und Mutationsprüfung",
+      "priority": "NORMAL",
+      "dependencies": [],
+      "status": "TESTED",
+      "acceptance": "Testsystem und Mutationsprüfung: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "Quellbaum, Tests und CI"
+      ],
+      "commit": "0da71e5b0aca3c691122eba88afd50883f054538",
+      "next_action": "Weitere gezielte Mutationen zu Wiederholung, Restore und Kettenstatus.",
+      "scope": "Fünf Regressionen gegen eingefrorenen Altcode gegengeprüft.",
+      "open_gate_items": [
+        "Weitere gezielte Mutationen zu Wiederholung, Restore und Kettenstatus."
+      ],
+      "status_evidence": [
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md",
+        "../../tests/test_chess_golden.py"
+      ],
+      "blocked_by": []
+    },
+    {
+      "id": "F06",
+      "title": "Langzeitstabilität und realistische Last",
+      "references": [
+        "W03/W11",
+        "F25/F26",
+        "ADR-002/Q-006"
+      ],
+      "starting_point": "100.000 Lernereignisse sowie 20.000 synthetische Puzzle ausgeführt.",
+      "objective": "Langzeitstabilität und realistische Last",
+      "priority": "NORMAL",
+      "dependencies": [],
+      "status": "IN_PROGRESS",
+      "acceptance": "Langzeitstabilität und realistische Last: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "Quellbaum, Tests und CI"
+      ],
+      "commit": "e1ed393c03176589d9a53adae0a41bcaddb610f8",
+      "next_action": "Langlauf und Ressourcenkurven über größere reale Produktpfade.",
+      "scope": "10.000 Archivpartien, 100.000 Lernereignisse, 20.000 synthetische Aufgaben und 9.323 Studienknoten mit 20 wiederhergestellten Herkunftsverweisen. Dazu 120 Partien mit 4.800 FEN-Rundläufen und 100 UCI-Mock-Zyklen.",
+      "open_gate_items": [
+        "Langlauf und Ressourcenkurven über größere reale Produktpfade."
+      ],
+      "status_evidence": [
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md",
+        "../../scripts/benchmark_study_restore.py",
+        "../../scripts/benchmark_game_soak.py"
+      ],
+      "blocked_by": []
+    },
+    {
+      "id": "F07",
+      "title": "Sicherheit, Datenschutz und Offline-Nachweis",
+      "references": [
+        "W03/W11",
+        "F25/F26",
+        "ADR-002/Q-006"
+      ],
+      "starting_point": "Python-Audit mit Positivkontrolle ausgeführt, Strict-Windows-Vorbedingung dokumentiert.",
+      "objective": "Sicherheit, Datenschutz und Offline-Nachweis",
+      "priority": "HIGH",
+      "dependencies": [],
+      "status": "TESTED",
+      "acceptance": "Sicherheit, Datenschutz und Offline-Nachweis: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "Quellbaum, Tests und CI"
+      ],
+      "commit": "0da71e5b0aca3c691122eba88afd50883f054538",
+      "next_action": "Windows-Gastisolierung einschließlich Kindprozessen technisch verifizieren.",
+      "scope": "Python-Audit mit Positivkontrolle ausgeführt, Strict-Windows-Vorbedingung dokumentiert.",
+      "open_gate_items": [
+        "Windows-Gastisolierung einschließlich Kindprozessen technisch verifizieren."
+      ],
+      "status_evidence": [
+        "../../scripts/verify_python_offline.py",
+        "../../tests/test_application.py",
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md"
+      ],
+      "blocked_by": []
+    },
+    {
+      "id": "G01",
+      "title": "Erweiterte Wettbewerbsanalyse",
+      "references": [
+        "W01/W04",
+        "P-01–P-10",
+        "ADR-000"
+      ],
+      "starting_point": "15 Produkte anhand offizieller Quellen abgeglichen.",
+      "objective": "Erweiterte Wettbewerbsanalyse",
+      "priority": "NORMAL",
+      "dependencies": [],
+      "status": "IN_PROGRESS",
+      "acceptance": "Erweiterte Wettbewerbsanalyse: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "Produktbrief und Wettbewerbsanalyse"
+      ],
+      "commit": null,
+      "next_action": "Versions-, Lizenz-, Update- und Accessibility-Matrix durch Installationsproben vertiefen.",
+      "scope": "15 Produkte anhand offizieller Quellen abgeglichen.",
+      "open_gate_items": [
+        "Versions-, Lizenz-, Update- und Accessibility-Matrix durch Installationsproben vertiefen."
+      ],
+      "status_evidence": [
+        "../research/COMPETITOR_ANALYSIS.md",
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md"
+      ],
+      "blocked_by": []
+    },
+    {
+      "id": "G02",
+      "title": "Feature-Gap-Analyse",
+      "references": [
+        "W01/W04",
+        "P-01–P-10",
+        "ADR-000"
+      ],
+      "starting_point": "Priorisierte Feature-Lücken mit konkreten Folgeprüfungen erfasst.",
+      "objective": "Feature-Gap-Analyse",
+      "priority": "NORMAL",
+      "dependencies": [
+        "G01"
+      ],
+      "status": "IN_PROGRESS",
+      "acceptance": "Feature-Gap-Analyse: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "Produktbrief und Wettbewerbsanalyse"
+      ],
+      "commit": null,
+      "next_action": "User-Workflows über mehrere Angebote mit derselben Messmethode vergleichen.",
+      "scope": "Priorisierte Feature-Lücken mit konkreten Folgeprüfungen erfasst.",
+      "open_gate_items": [
+        "User-Workflows über mehrere Angebote mit derselben Messmethode vergleichen."
+      ],
+      "status_evidence": [
+        "../research/COMPETITOR_ANALYSIS.md",
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md"
+      ],
+      "blocked_by": []
+    },
+    {
+      "id": "G03",
+      "title": "Zielgruppen, Nutzerbedürfnisse und Produktpositionierung",
+      "references": [
+        "W01/W04",
+        "P-01–P-10",
+        "ADR-000"
+      ],
+      "starting_point": "Zielgruppen und erreichbarer nächster Lernschritt als Hypothese formuliert.",
+      "objective": "Zielgruppen, Nutzerbedürfnisse und Produktpositionierung",
+      "priority": "NORMAL",
+      "dependencies": [
+        "G02"
+      ],
+      "status": "IN_PROGRESS",
+      "acceptance": "Zielgruppen, Nutzerbedürfnisse und Produktpositionierung: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "Produktbrief und Wettbewerbsanalyse"
+      ],
+      "commit": null,
+      "next_action": "Nutzerprobe mit festen Aufgaben und Verständniskriterien.",
+      "scope": "Zielgruppen und erreichbarer nächster Lernschritt als Hypothese formuliert.",
+      "open_gate_items": [
+        "Nutzerprobe mit festen Aufgaben und Verständniskriterien."
+      ],
+      "status_evidence": [
+        "../research/COMPETITOR_ANALYSIS.md",
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md"
+      ],
+      "blocked_by": []
+    },
+    {
+      "id": "G04",
+      "title": "Produktroadmap und langfristige Entwicklung",
+      "references": [
+        "W01/W04",
+        "P-01–P-10",
+        "ADR-000"
+      ],
+      "starting_point": "W-, F- und Produkt-Gates mit dynamischem Arbeitsregister verbunden.",
+      "objective": "Produktroadmap und langfristige Entwicklung",
+      "priority": "NORMAL",
+      "dependencies": [
+        "G03"
+      ],
+      "status": "IN_PROGRESS",
+      "acceptance": "Produktroadmap und langfristige Entwicklung: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "Produktbrief und Wettbewerbsanalyse"
+      ],
+      "commit": null,
+      "next_action": "Priorisierte Restarbeit nach Zielgerät- und Lizenzfreigaben weiterführen.",
+      "scope": "W-, F- und Produkt-Gates mit dynamischem Arbeitsregister verbunden.",
+      "open_gate_items": [
+        "Priorisierte Restarbeit nach Zielgerät- und Lizenzfreigaben weiterführen."
+      ],
+      "status_evidence": [
+        "WORK_PACKAGES.md",
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md"
+      ],
+      "blocked_by": []
+    },
+    {
+      "id": "H01",
+      "title": "Produktkommunikation und Messaging",
+      "references": [
+        "W04/W12",
+        "P-10",
+        "ADR-005/ADR-006/Q-020"
+      ],
+      "starting_point": "DE/EN-Entwicklungszusammenfassung und SEO-Entwurf vorbereitet.",
+      "objective": "Produktkommunikation und Messaging",
+      "priority": "NORMAL",
+      "dependencies": [],
+      "status": "IMPLEMENTED",
+      "acceptance": "Produktkommunikation und Messaging: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "Marketing und Produktkatalog"
+      ],
+      "commit": null,
+      "next_action": "Produktclaims nach Abnahme und Publikationsfreigabe prüfen.",
+      "scope": "DE/EN-Entwicklungszusammenfassung und SEO-Entwurf vorbereitet.",
+      "open_gate_items": [
+        "Produktclaims nach Abnahme und Publikationsfreigabe prüfen."
+      ],
+      "status_evidence": [
+        "../marketing/LAUNCH_COPY.md",
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md"
+      ],
+      "blocked_by": []
+    },
+    {
+      "id": "H02",
+      "title": "Marketing-Asset-Inventar und Markenintegrität",
+      "references": [
+        "W04/W12",
+        "P-10",
+        "ADR-005/ADR-006/Q-020"
+      ],
+      "starting_point": "Drei Master und 41 abgeleitete Outputs über Markenprüfung bestätigt.",
+      "objective": "Marketing-Asset-Inventar und Markenintegrität",
+      "priority": "NORMAL",
+      "dependencies": [],
+      "status": "TESTED",
+      "acceptance": "Marketing-Asset-Inventar und Markenintegrität: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "Marketing und Produktkatalog"
+      ],
+      "commit": null,
+      "next_action": "Zielgeräte-Screenshots und visuelle Owner-Abnahme ergänzen.",
+      "scope": "Drei Master und 41 abgeleitete Outputs über Markenprüfung bestätigt.",
+      "open_gate_items": [
+        "Zielgeräte-Screenshots und visuelle Owner-Abnahme ergänzen."
+      ],
+      "status_evidence": [
+        "../../scripts/build_brand_assets.py",
+        "../../tests/test_brand_assets.py",
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md"
+      ],
+      "blocked_by": []
+    },
+    {
+      "id": "H03",
+      "title": "Softwarekatalog und Produktwebsite",
+      "references": [
+        "W04/W12",
+        "P-10",
+        "ADR-005/ADR-006/Q-020"
+      ],
+      "starting_point": "Neutraler lokaler Katalogdatensatz mit Artefaktstatus und Quelllinks vorhanden.",
+      "objective": "Softwarekatalog und Produktwebsite",
+      "priority": "NORMAL",
+      "dependencies": [
+        "H01",
+        "J03"
+      ],
+      "status": "IMPLEMENTED",
+      "acceptance": "Softwarekatalog und Produktwebsite: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "Marketing und Produktkatalog"
+      ],
+      "commit": null,
+      "next_action": "Nach Freigabe auf konkretes Glide-Katalogformat mappen.",
+      "scope": "Neutraler lokaler Katalogdatensatz mit Artefaktstatus und Quelllinks vorhanden.",
+      "open_gate_items": [
+        "Nach Freigabe auf konkretes Glide-Katalogformat mappen."
+      ],
+      "status_evidence": [
+        "../marketing/CATALOG_DRAFT.json",
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md"
+      ],
+      "blocked_by": []
+    },
+    {
+      "id": "H04",
+      "title": "Launch- und Kommunikationspaket",
+      "references": [
+        "W04/W12",
+        "P-10",
+        "ADR-005/ADR-006/Q-020"
+      ],
+      "starting_point": "Launch-Anforderungen, FAQ und Supportvorlage vorbereitend erfasst.",
+      "objective": "Launch- und Kommunikationspaket",
+      "priority": "NORMAL",
+      "dependencies": [
+        "H01",
+        "H02",
+        "H03"
+      ],
+      "status": "IMPLEMENTED",
+      "acceptance": "Launch- und Kommunikationspaket: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "Marketing und Produktkatalog"
+      ],
+      "commit": null,
+      "next_action": "Freigegebene Zieltexte und eigene aktuelle Screenshots abnehmen.",
+      "scope": "Launch-Anforderungen, FAQ und Supportvorlage vorbereitend erfasst.",
+      "open_gate_items": [
+        "Freigegebene Zieltexte und eigene aktuelle Screenshots abnehmen."
+      ],
+      "status_evidence": [
+        "../marketing/LAUNCH_COPY.md",
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md"
+      ],
+      "blocked_by": []
+    },
+    {
+      "id": "I01",
+      "title": "Python-Paketierung und Build-Reproduzierbarkeit",
+      "references": [
+        "W02/W12",
+        "P-10",
+        "ADR-001/ADR-006/Q-001/Q-007"
+      ],
+      "starting_point": "Notices fehlten in sdist/Wheel. Lizenzmetadaten gesetzt und Wheel zweimal aus sdist reproduziert.",
+      "objective": "Python-Paketierung und Build-Reproduzierbarkeit",
+      "priority": "HIGH",
+      "dependencies": [],
+      "status": "TESTED",
+      "acceptance": "Python-Paketierung und Build-Reproduzierbarkeit: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "Paketierung, Lizenz und Release"
+      ],
+      "commit": "0da71e5b0aca3c691122eba88afd50883f054538",
+      "next_action": "Cross-Builds mit Python 3.11/3.12/3.13 und Reproduzierbarkeit separater sdists prüfen.",
+      "scope": "Notices fehlten in sdist/Wheel. Lizenzmetadaten gesetzt und Wheel zweimal aus sdist reproduziert.",
+      "open_gate_items": [
+        "Cross-Builds mit Python 3.11/3.12/3.13 und Reproduzierbarkeit separater sdists prüfen."
+      ],
+      "status_evidence": [
+        "../../pyproject.toml",
+        "../../tests/test_glide_shell_integration.py",
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md"
+      ],
+      "blocked_by": []
+    },
+    {
+      "id": "I02",
+      "title": "Windows-Paketierung",
+      "references": [
+        "W02/W12",
+        "P-10",
+        "ADR-001/ADR-006/Q-001/Q-007"
+      ],
+      "starting_point": "Plan und bestehende Windows-Packaging-Ablage geprüft, Wheel als Entwicklerartefakt getestet.",
+      "objective": "Windows-Paketierung",
+      "priority": "NORMAL",
+      "dependencies": [
+        "I01"
+      ],
+      "status": "IN_PROGRESS",
+      "acceptance": "Windows-Paketierung: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "Paketierung, Lizenz und Release"
+      ],
+      "commit": null,
+      "next_action": "Portablen Test auf zugelassenem Builder erzeugen und Hostisolation prüfen.",
+      "scope": "Plan und bestehende Windows-Packaging-Ablage geprüft, Wheel als Entwicklerartefakt getestet.",
+      "open_gate_items": [
+        "Portablen Test auf zugelassenem Builder erzeugen und Hostisolation prüfen."
+      ],
+      "status_evidence": [
+        "../../packaging/windows/README.md",
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md"
+      ],
+      "blocked_by": []
+    },
+    {
+      "id": "I03",
+      "title": "macOS-Paketierung",
+      "references": [
+        "W02/W12",
+        "P-10",
+        "ADR-001/ADR-006/Q-001/Q-007"
+      ],
+      "starting_point": "macOS-Buildskript vorhanden. Diese Prüfung lief auf Windows.",
+      "objective": "macOS-Paketierung",
+      "priority": "NORMAL",
+      "dependencies": [
+        "I01"
+      ],
+      "status": "BLOCKED",
+      "acceptance": "macOS-Paketierung: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "Paketierung, Lizenz und Release"
+      ],
+      "commit": null,
+      "next_action": "Separaten ARM64-/Intel-Gast und Buildwerkzeuge vorbereiten.",
+      "scope": "macOS-Buildskript vorhanden. Diese Prüfung lief auf Windows.",
+      "open_gate_items": [
+        "Separaten ARM64-/Intel-Gast und Buildwerkzeuge vorbereiten."
+      ],
+      "status_evidence": [
+        "../../packaging/macos/README.md",
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md"
+      ],
+      "blocked_by": [
+        "Zielplattform und Signieridentität"
+      ]
+    },
+    {
+      "id": "I04",
+      "title": "Linux- und plattformübergreifende Distribution",
+      "references": [
+        "W02/W12",
+        "P-10",
+        "ADR-001/ADR-006/Q-001/Q-007"
+      ],
+      "starting_point": "Linux-Desktopdatei und Paketplan vorhanden.",
+      "objective": "Linux- und plattformübergreifende Distribution",
+      "priority": "NORMAL",
+      "dependencies": [
+        "I01"
+      ],
+      "status": "BLOCKED",
+      "acceptance": "Linux- und plattformübergreifende Distribution: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "Paketierung, Lizenz und Release"
+      ],
+      "commit": null,
+      "next_action": "Linux-Gast mit Tk und Profilpfad für Paketierungsprobe verwenden.",
+      "scope": "Linux-Desktopdatei und Paketplan vorhanden.",
+      "open_gate_items": [
+        "Linux-Gast mit Tk und Profilpfad für Paketierungsprobe verwenden."
+      ],
+      "status_evidence": [
+        "../../packaging/linux/README.md",
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md"
+      ],
+      "blocked_by": [
+        "Linux-Laufzeit fehlt"
+      ]
+    },
+    {
+      "id": "I05",
+      "title": "Signierung, Supply Chain und Vertrauenswürdigkeit",
+      "references": [
+        "W02/W12",
+        "P-10",
+        "ADR-001/ADR-006/Q-001/Q-007"
+      ],
+      "starting_point": "Offizielle Signatur- und Kostenvarianten mit Artefaktprüfungen abgeglichen.",
+      "objective": "Signierung, Supply Chain und Vertrauenswürdigkeit",
+      "priority": "NORMAL",
+      "dependencies": [
+        "I02",
+        "I03"
+      ],
+      "status": "IN_PROGRESS",
+      "acceptance": "Signierung, Supply Chain und Vertrauenswürdigkeit: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "Paketierung, Lizenz und Release"
+      ],
+      "commit": null,
+      "next_action": "Identitäts-, Zielkanal-, Berechtigungs- und Zertifikatswahl beim Owner.",
+      "scope": "Offizielle Signatur- und Kostenvarianten mit Artefaktprüfungen abgeglichen.",
+      "open_gate_items": [
+        "Identitäts-, Zielkanal-, Berechtigungs- und Zertifikatswahl beim Owner."
+      ],
+      "status_evidence": [
+        "../release/RELEASE_STRATEGY.md",
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md"
+      ],
+      "blocked_by": []
+    },
+    {
+      "id": "I06",
+      "title": "Lizenz- und Release-Compliance",
+      "references": [
+        "W02/W12",
+        "P-10",
+        "ADR-001/ADR-006/Q-001/Q-007"
+      ],
+      "starting_point": "Vertriebsvarianten A/B/C und ihre Beziehung zu Q-002 dokumentiert.",
+      "objective": "Lizenz- und Release-Compliance",
+      "priority": "NORMAL",
+      "dependencies": [
+        "I05"
+      ],
+      "status": "IN_PROGRESS",
+      "acceptance": "Lizenz- und Release-Compliance: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "Paketierung, Lizenz und Release"
+      ],
+      "commit": null,
+      "next_action": "Konkrete Lieferkette am Installer rechtlich und technisch prüfen.",
+      "scope": "Vertriebsvarianten A/B/C und ihre Beziehung zu Q-002 dokumentiert.",
+      "open_gate_items": [
+        "Konkrete Lieferkette am Installer rechtlich und technisch prüfen."
+      ],
+      "status_evidence": [
+        "../legal/LICENSE_STRATEGY.md",
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md"
+      ],
+      "blocked_by": [
+        "ADR-001 und Produktfreigabe"
+      ]
+    },
+    {
+      "id": "J01",
+      "title": "GitHub-Repository als professioneller Entwicklungsstandort",
+      "references": [
+        "W00/W03/W11",
+        "F25/F26",
+        "ADR-002/Q-006/Q-019"
+      ],
+      "starting_point": "GitHub lesend abgeglichen. Actions auf SHAs, Jobs auf Laufzeitgrenzen und CPython-Smoke ergänzt.",
+      "objective": "GitHub-Repository als professioneller Entwicklungsstandort",
+      "priority": "NORMAL",
+      "dependencies": [],
+      "status": "IN_PROGRESS",
+      "acceptance": "GitHub-Repository als professioneller Entwicklungsstandort: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "Governance, GitHub und Integrationsübergabe"
+      ],
+      "commit": "0da71e5b0aca3c691122eba88afd50883f054538",
+      "next_action": "Lokale Branch-CI und aktuelle Rulesets auf freigegebenem Remote prüfen.",
+      "scope": "GitHub lesend abgeglichen. Actions auf SHAs, Jobs auf Laufzeitgrenzen und CPython-Smoke ergänzt.",
+      "open_gate_items": [
+        "Lokale Branch-CI und aktuelle Rulesets auf freigegebenem Remote prüfen."
+      ],
+      "status_evidence": [
+        "../../.github/workflows/checks.yml",
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md"
+      ],
+      "blocked_by": []
+    },
+    {
+      "id": "J02",
+      "title": "Versionierung und vollständige Dokumentationskonsolidierung",
+      "references": [
+        "W00/W03/W11",
+        "F25/F26",
+        "ADR-002/Q-006/Q-019"
+      ],
+      "starting_point": "Laufzeit und Paket 0.3.0, SQLite V15 und Runtime-Shell getrennt eingeordnet.",
+      "objective": "Versionierung und vollständige Dokumentationskonsolidierung",
+      "priority": "NORMAL",
+      "dependencies": [],
+      "status": "IN_PROGRESS",
+      "acceptance": "Versionierung und vollständige Dokumentationskonsolidierung: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "Governance, GitHub und Integrationsübergabe"
+      ],
+      "commit": null,
+      "next_action": "Weitere historische Texte und Cross-Links bei jeder Abnahme gegenprüfen.",
+      "scope": "Laufzeit und Paket 0.3.0, SQLite V15 und Runtime-Shell getrennt eingeordnet.",
+      "open_gate_items": [
+        "Weitere historische Texte und Cross-Links bei jeder Abnahme gegenprüfen."
+      ],
+      "status_evidence": [
+        "../governance/DOC_INDEX.md",
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md"
+      ],
+      "blocked_by": []
+    },
+    {
+      "id": "J03",
+      "title": "Vorbereitung auf Glide Shell und Bento",
+      "references": [
+        "W00/W03/W11",
+        "F25/F26",
+        "ADR-002/Q-006/Q-019"
+      ],
+      "starting_point": "Glide-main abgeglichen und AppHost, Pfade, Geometrie, Data- und Katalog-APIs gegenübergestellt.",
+      "objective": "Vorbereitung auf Glide Shell und Bento",
+      "priority": "NORMAL",
+      "dependencies": [
+        "F02"
+      ],
+      "status": "IN_PROGRESS",
+      "acceptance": "Vorbereitung auf Glide Shell und Bento: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "Governance, GitHub und Integrationsübergabe"
+      ],
+      "commit": null,
+      "next_action": "Vollständige Symbol-/Verhaltensmatrix auf ausdrücklich freigegebener Version ausführen.",
+      "scope": "Glide-main abgeglichen und AppHost, Pfade, Geometrie, Data- und Katalog-APIs gegenübergestellt.",
+      "open_gate_items": [
+        "Vollständige Symbol-/Verhaltensmatrix auf ausdrücklich freigegebener Version ausführen."
+      ],
+      "status_evidence": [
+        "../architecture/GLIDE_ECOSYSTEM_HANDOVER.md",
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md"
+      ],
+      "blocked_by": []
+    },
+    {
+      "id": "J04",
+      "title": "Vollständige Agentenübergabe und Wissenssicherung",
+      "references": [
+        "W00/W03/W11",
+        "F25/F26",
+        "ADR-002/Q-006/Q-019"
+      ],
+      "starting_point": "Commit- und Belegstand mit priorisierter Wiederaufnahme verbunden.",
+      "objective": "Vollständige Agentenübergabe und Wissenssicherung",
+      "priority": "HIGH",
+      "dependencies": [
+        "J02",
+        "J03"
+      ],
+      "status": "IMPLEMENTED",
+      "acceptance": "Vollständige Agentenübergabe und Wissenssicherung: Bestand und produktive Pfade prüfen, bestätigte Lücken reproduzieren und Ergebnis belegen.",
+      "components": [
+        "Governance, GitHub und Integrationsübergabe"
+      ],
+      "commit": null,
+      "next_action": "Aktive Restpakete in der nächsten Runde mit Nachweisen fortschreiben.",
+      "scope": "Commit- und Belegstand mit priorisierter Wiederaufnahme verbunden.",
+      "open_gate_items": [
+        "Aktive Restpakete in der nächsten Runde mit Nachweisen fortschreiben."
+      ],
+      "status_evidence": [
+        "../reports/2026-11-30_W00-W12-masterprogramm-ii.md"
+      ],
+      "blocked_by": []
+    }
+  ]
+}

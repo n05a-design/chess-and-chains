@@ -186,3 +186,13 @@ lokale Nutzung. Die Projektlizenz bleibt MPL-2.0.
 [GPLv3-Lizenztext des Releases](https://github.com/official-stockfish/Stockfish/blob/sf_19/Copying.txt) ·
 [Mozilla-Leitfaden zu MPL und GPL](https://www.mozilla.org/en-US/MPL/2.0/combining-mpl-and-gpl/) ·
 [Abnahme und Prüfsummen](../reports/2026-11-28_IV-A-stockfish-integration-compliance.md)
+
+## Vertriebsvarianten für die Owner-Entscheidung · Auftrag II
+
+| Variante | Sofort offline nach vollständiger Installation | Vorzulegende Freigabeunterlagen |
+| --- | --- | --- |
+| A · gemeinsam ausgelieferter App-/Engine-Installer | Technisch direkt möglich, wenn Engine, Architektur, NNUE und Konfiguration zusammen zum getesteten Installer passen | Rechte und genaue Abgrenzung der Komponenten am konkreten Artefakt, Stockfish-Release und Quellcommit, Corresponding Source, Netz-/Build-Provenienz, Notizen, Installationsinformationen wo anwendbar |
+| B · bestätigte zweiteilige Offline-Installationsstrecke | Erfüllbar, wenn beide vorab vorliegenden Teile zur definierten vollständigen Installation gehören und am isolierten Erststart erfolgreich zusammenspielen | Keine technische Annahme einer rechtlichen Trennung aus UCI oder Prozessgrenzen. Je Artefakt Herkunft, Downloadweg, Quellzugang, Installationsreihenfolge, Identitätsprüfung und verständlichen Ausfallpfad belegen |
+| C · benutzerbereitgestellte lokale Engine | Für schon vorbereitete Entwickler-/Fortgeschrittenenprofile nutzbar. Q-002 bleibt bei einem frischen Standardprofil unerfüllt | App-Lizenz und Notices, Rekonfigurationsweg, Prüfung des vom Nutzer ausgewählten Binaries. Als Entwicklungsweg verwendbar. |
+
+Die Entscheidung betrifft zusätzlich die Auswahl der Zielarchitekturen (Q-007), die Stockfish-Dateien und Netze, Rechte und Anzeige für eingebundene Ressourcen, Python/Tk-Bestandteile des tatsächlich gewählten Installers sowie die Freigabe des konkreten Lichess-Packs (Q-022). Für den Lichess-Bestand gelten Herkunft und CC0-Zuordnung ausschließlich für die dokumentierte Exportquelle. Eigenes Branding hat eigene Rechte. PEP-639-Metadaten sichern die Auslieferung vorhandener Hinweise im Entwickler-Wheel. Die spätere native Stückliste ist je Plattform zu ergänzen. [MPL/GPL-Leitfaden](https://www.mozilla.org/en-US/MPL/2.0/combining-mpl-and-gpl/) · [Stockfish 19 und Quellangebot](https://github.com/official-stockfish/Stockfish/releases/tag/sf_19) · [Lichess Open Database](https://database.lichess.org/)

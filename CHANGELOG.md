@@ -1,5 +1,13 @@
 # Changelog
 
+## Unveröffentlicht – Masterprogramm II (2026-11-30)
+
+- Suche direkte Mattzeugen vor tieferen Suchzweigen. Akzeptiere führende UTF-8-BOMs und PGN-Escapezeilen auch beim Import von Hauptvarianten.
+- Beende UCI-Prozesse nach Bereitschaftsfehlern und halte gültige Analysecache-Treffer auch bei konkurrierenden Schreibern verfügbar.
+- Beende zeitgefilterte Archivseiten nach dem letzten angeforderten Treffer. Der lokale 10.000-Partien-Test prüft Seiteninhalt sowie Backup und Restore.
+- Exportiere Repertoire-Nebenlinien als spielbare PGN-Varianten in der Reihenfolge ihrer Zugprioritäten, auch bei Anführungszeichen im Titel. Verwirf Umwandlungsauswahlen nach Wechsel der Partie oder Aufgabe.
+- Liefere Lizenzhinweise in sdist und Wheel aus. Ergänze unabhängigen Regelvergleich, Socket-Smoke und Entwicklungsnachweise im [Masterbericht](docs/reports/2026-11-30_W00-W12-masterprogramm-ii.md).
+
 ## Unveröffentlicht – Regelkern und Integrationsvorbereitung (2026-11-30)
 
 - Remisvereinbarungen erst nach einem gespielten Zug je Farbe. Aufgaben enden remis, wenn der Regelkern gegnerisches Matt ausschließt. Historische SQLite-Ergebnisse und rückgängig gemachte Endaktionen bleiben wiederherstellbar.

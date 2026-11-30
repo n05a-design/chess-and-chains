@@ -22,3 +22,7 @@ Für eine ausdrücklich freigegebene Messung werden eine vorhandene
 Preset-IDs gewählt. `--output ergebnis.json` schreibt den Messdatensatz
 und eine PGN-Datei. Halbzuggrenzen gehen als ungewertet in das Ergebnis ein.
 Der Smoke-Lauf trifft keine Aussage zur Spielstärke.
+
+## Pilotumfang vor einer Stärkeaussage · Auftrag II
+
+Der Prüflauf wählt ausschließlich vorhandene Registry-Artefakte mit dokumentiertem Binary-Hash, Dateiquelle und zugehörigem Quellstand. Zuerst Optionshandshake und deterministische Bedenkzeit bzw. Knotenlimit prüfen. Dann gepaarte Partien mit gespiegelter Farbzuordnung für alle fünf benachbarten Stufen und ein vorher fixiertes Set eigener Eröffnungsstellungen ansetzen. Einstellungen und tatsächlich angenommene UCI-Optionen, Budgetüberschreitungen und Vormarschabbrüche separat ausweisen. Der Pilot erfasst Sieg/Remis/Verlust, Zeitmedian und P95 sowie neutrale Taktik-/Endspieltests und dokumentiert Hardware und Threads. Für Unsicherheitsintervalle Eröffnungs-/Farbpaare gemeinsam resamplen. Aus Zeit- und Knotenläufen eigene Befunde bilden. Lokale Fixture-Matches decken ausschließlich den Runner und das Abbruchverhalten ab. Für echte Kalibrierung fehlt auf diesem Host die freigegebene registrierte Windows-Engine. [IV-A](../reports/2026-11-28_IV-A-stockfish-integration-compliance.md)

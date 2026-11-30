@@ -1,0 +1,25 @@
+{
+  "product_id": "chess-and-chains",
+  "name": "Chess & Chains",
+  "category": "desktop chess and tactical training",
+  "status": "development",
+  "development_version": "0.3.0",
+  "license": "MPL-2.0",
+  "description": {
+    "de": "Lokales Schach, Analyse und verbundenes Taktiktraining am Desktop.",
+    "en": "Local chess, analysis and connected tactical practice on desktop."
+  },
+  "target_platforms": ["windows", "macos", "linux"],
+  "installation_acceptance": [],
+  "development_requirements": ["Python >=3.11", "Tk for desktop use"],
+  "features": ["local two-player chess", "PGN and FEN", "studies", "local learning chains"],
+  "icon_reference": "../../assets/branding/icons/chess-and-chains.svg",
+  "release_screenshots": [],
+  "privacy": "Local profile storage; no account required for standard local workflows.",
+  "documentation": "../../README.de.md",
+  "repository": "https://github.com/n05a-design/chess-and-chains",
+  "support": "https://github.com/n05a-design/chess-and-chains/issues",
+  "release": null,
+  "download": null,
+  "checksums": []
+}

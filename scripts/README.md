@@ -3,3 +3,29 @@
 `verify_starter.py` prüft nur Repository-/Prompt-/Manifest-Vollständigkeit. Es testet weder Schachregeln noch GUI, Engines, Lizenzen, Installer oder Plattformkompatibilität. Ziel: Foundation F0 sauber halten. Erweiterungen erst mit neuen getrennten QA-Tools und tatsächlichen Nachweisen.
 
 `python scripts/build_piece_fallback.py` erstellt mit Tk 9 und einem Display die lokale PNG-Grafiktafel aus den zwölf [editierbaren Figuren-SVGs](../src/chess_and_chains/ui/piece_assets/PROVENANCE.md). Diesen Befehl nach Änderungen an den Einzelgrafiken ausführen.
+
+## Reproduzierbare Zusatzprüfungen aus Auftrag II
+
+- Mit PYTHONPATH=src erzeugt python scripts/verify_chess_reference.py einen NDJSON-Korpus. node scripts/check_chess_reference.cjs PFAD_ZU_CHESS_JS KORPUS prüft ihn gegen separat installiertes chess.js 1.4.0 (BSD-2-Clause). Das Werkzeug installiert keine Abhängigkeiten. Fehler geben FEN, Seed und kürzesten reproduzierten Halbzugpräfix der verglichenen Partie aus. FEN-Vergleich normalisiert das en-passant-Feld auf legal nutzbare Schläge. [Referenzbibliothek](https://github.com/jhlywa/chess.js)
+- python scripts/verify_python_offline.py verwendet einen CPython-Socket-Audit-Hook mit Positivkontrolle. Seine Reichweite und die Voraussetzungen des Betriebssystemnachweises stehen im [Testplan](../docs/qa/TEST_PLAN.md).
+
+- PYTHONPATH=src python scripts/benchmark_archive.py --games 1000 (maximal 10.000)
+  vergleicht den vollständigen Zeitfilter-Scan mit der begrenzten Seite
+  und prüft Backup und Restore in einem separaten temporären Profil.
+
+- PYTHONPATH=src python scripts/benchmark_study_restore.py --depth 3
+  erzeugt aus der Startstellung einen einzelnen 9.323-Knoten-Baum und
+  vergleicht Inhaltsschlüssel, Repertoire-PGN und Herkunftsverweise nach
+  dem Restore in ein zweites Profil. Tiefe 1 eignet sich als kurzer Smoke.
+
+- PYTHONPATH=src python scripts/audit_puzzle_quality.py PACK --sample-size 50
+  validiert ein lokales Pack, meldet exakte Inhaltsduplikate trotz
+  verschiedener IDs und prüft für die ersten 50 nach ID sortierten
+  Aufgaben alle direkten Mattzüge am Ende der gespeicherten Zugfolge.
+  Das JSON-Protokoll ist ein Befund für die Redaktion. Die Prüfung
+  lässt Pack und Trainingshistorie unverändert.
+
+- PYTHONPATH=src python -W error::ResourceWarning scripts/benchmark_game_soak.py
+  prüft standardmäßig 120 deterministische Partien mit bis zu 40
+  Halbzügen, FEN und PGN samt Undo/Redo sowie 100 aufeinanderfolgende
+  Start-, Such- und Stoppzyklen des lokalen UCI-Mocks.

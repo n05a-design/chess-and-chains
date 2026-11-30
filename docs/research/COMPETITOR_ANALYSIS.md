@@ -74,3 +74,37 @@ nachgewiesen.
 keinen ausreichenden Primärquellenbeleg gab; es ist keine Aussage, dass das
 Produkt die Funktion nicht besitzt. Kein Export-, Bot-Elo-, Offline- oder
 Accessibility-Vergleich wurde praktisch ausgeführt.
+
+## Wettbewerbsvergleich zum 30.11.2026
+
+Die Desk-Recherche vergleicht dokumentierte Funktionen, Geschäftsmodell und für Chess & Chains relevante Abläufe. Quellenbeschriebene Funktionen sind als solche erfasst. Installations-, Datenschutz-, Offline- und Accessibility-Eigenschaften setzen eigene Prüfungen voraus, sofern die Zeile keinen konkreten Herstellerbeleg nennt.
+
+| Angebot | Kategorie und Zugang | Belegte Überschneidung | Prüfbare Produktfrage für Chess & Chains |
+| --- | --- | --- | --- |
+| Chess.com | Web-/Mobile-Plattform mit Premium | Spielanalyse, Puzzle und interaktives Feedback | Findet ein Gast Analyse und nächste Übung lokal ohne Anmeldehürde? [Premium](https://www.chess.com/membership) |
+| Lichess | Kostenfreie Online-Plattform | Aufgaben nach Themen, Studien, Analyse, Endspieldaten | Sind Quelle, Rating und Fortschritt im lokalen Lernweg verständlich? [Funktionen](https://lichess.org/features) |
+| Lucas Chess | Desktop-Training | Engine-Gegner, Trainingsstellungen und gestufte Lernangebote | Ist der erste sinnvolle Lernschritt auch mit wenig Schachsoftware-Erfahrung auffindbar? [Lucas Chess](https://lucaschess.pythonanywhere.com/) |
+| En Croissant | Open-Source-Desktop-GUI | Partieanalyse mit Bewertungsverlauf, persönliche Datenbank, Engine-/Daten-Downloadmanager | Lässt sich eine kritische Stellung mit ihrer Analyse schnell wiederfinden? [En Croissant](https://encroissant.org/) |
+| ChessX | Kostenfreie Desktop-Datenbank für Windows, macOS und Linux | PGN-Datenbank und Analyse | Bleiben Fremd-Tags und Varianten im Studienexport erhalten? [ChessX](https://chessx.sourceforge.io/) |
+| Scid vs. PC | Desktop-Datenbank und Engine-Toolkit | Große Partiebestände, Engine und Recherche | Wie viele Metadatensätze lassen sich ohne Laden der Bäume durchsuchen? [Scid vs. PC](https://scidvspc.sourceforge.net/) |
+| PyChess | Open-Source-Desktop-Client für Linux, Windows und macOS | Spieloberfläche und lokale Plattformziele | Bleiben Eingabepfade und Fokus über Plattformen konsistent? [Repository](https://github.com/pychess/pychess) |
+| ChessBase 27 | Professionelle Datenbank und Eröffnungsvorbereitung für Windows | Pläne, Eröffnungstraining, lokale Standardanalyse, einige Dienste mit Premium | Bleibt die Herkunft einer eigenen Repertoirevariante nachvollziehbar? [Produktseite](https://cb27.chessbase.com/?lang=en) |
+| Fritz 20 | Kommerzielles Engine-/Trainingsangebot | Computergegner und unterstütztes Spielen | Sind Botstufen durch beobachtete Aufgabenmerkmale erklärbar? [Produktseite](https://shop.chessbase.com/en/products/fritz_20) |
+| HIARCS Chess Explorer Pro | Kommerzielle Engine und Datenbank für Mac und Windows | Spielen, Analyse und Datenbank | Ist eine gespeicherte lokale Partie vollständig und ohne fremde Kontodaten wiederherstellbar? [Produktseite](https://www.hiarcs.com/chess-explorer-pro.html) |
+| Shredder | Engine-Gegner und Tutor, mehrere Desktop-Plattformen | Engine-Spiel, separater Tutor | Erkennt der Nutzer den Übergang vom Spiel zum Training? [Produktübersicht](https://www.shredderchess.com/) |
+| Arena Chess GUI | Kostenfreie Engine-GUI für Windows und Linux | UCI/WinBoard, Engine-Vergleich, PGN/EPD und Tablebases | Ist ein UCI-Fehler verständlich, und lässt sich danach dieselbe Partie ohne Engineverlust fortsetzen? [Arena](https://www.playwitharena.de/) |
+| Chessable | Kursplattform mit PRO-Funktionen | Wiederholung, persönliche Aufgaben und Offline-Kurse nach mobilem Download | Sind Fälligkeit und Grund der Wiederholung im lokalen Lernverlauf erkennbar? [Chessable-Anleitung](https://www.chess.com/blog/Chessable/turn-your-phone-into-an-on-demand-offline-ready-chess-gym-in-4-steps-with-the-chessable-app) |
+| ChessTempo | Online-Lernplattform | Thematische Taktik, Eröffnungstraining, Endspiele und Ziele | Ergibt sich aus einem Themenbefund eine nachvollziehbare nächste Übung? [ChessTempo](https://chesstempo.com/) |
+| Chess King | Online-Lernplattform mit Kursangeboten | Übungen, Trainer, Statistiken | Ist nach Neustart erkennbar, welche Aufgabe als Nächstes folgt und warum? [Chess King Learn](https://learn.chessking.com/) |
+
+### Feature-Gaps und Positionierung
+
+| Fähigkeit | Aktueller Projektstand | Nächster belastbarer Nachweis | Bezug |
+| --- | --- | --- | --- |
+| Erste Offline-Botpartie nach vollständiger Installation | UCI, sechs Presets und lokale IV-A-Erfahrung vorhanden | Reines Zielgerät, freigegebene Lieferkette, erfolgreicher Offline-Erststart | P-03/P-04, W07, ADR-001, Q-002 |
+| Eigene Partien in Trainingsaufgaben überführen | Analyse, Kandidaten, Ketten und Revisionen vorhanden | Zeit und Fehlerrate des gesamten Desktop-Pfads mit eigenen Testpartien | F19–F21, B-01/B-03 |
+| Studien mit externen Anwendungen austauschen | Hauptvarianten- und Studien-PGN, FEN vorhanden | Fremd-Exporter-Fixtures und semantischer Reimport | P-08, F23, B-05 |
+| Lernfenster ohne Pflichtkonto und nachvollziehbare Datenhaltung | Lokale Profile und Backup vorhanden | Zielgruppenprobe für Wiederfinden, Restore und nächsten Lernschritt | P-06, F17–F21 |
+| Zugängliche Desktop-Bedienung | Textbrett und native Tk-Tests vorhanden | Menschlicher DPI-/Screenreader-Test auf Zielgeräten | P-09, W10/W11 |
+
+Priorität für die nächste Zielgruppenprobe haben lokale Taktiklernende, Wiedereinsteigende und Menschen mit privaten Partiebibliotheken. Der Testauftrag lautet, offline eine Partie zu öffnen, eine kritische Stellung zu finden und eine Wiederholung abzuschließen. Zeit bis zur ersten passenden Aktion, Fehlversuche und Wiederauffindbarkeit nach Neustart werden getrennt erfasst. Die Verbindung dieser Schritte ist eine Positionierungshypothese. Das Produktportfolio und die Freigabe neuer Funktionen bleiben im [Backlog](../product/FEATURE_BACKLOG.md) und in der [Roadmap](../roadmap/ROADMAP.md) verankert.

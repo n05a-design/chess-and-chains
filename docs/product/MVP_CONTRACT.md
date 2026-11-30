@@ -19,7 +19,12 @@ Die Spalte „Nachweis“ nennt Abnahmeanforderungen. Den tatsächlichen Stand z
 Akzeptanzkriterien sind vorgeschlagen und können ohne Issue/Owner-ADR nicht
 still erweitert werden.
 
-## Erfüllungsstand V.0.0.1 (21.11.2026)
+## Historischer Erfüllungsstand V.0.0.1 (21.11.2026)
+
+Die folgenden Zeilen dokumentieren den ausdrücklich datierten Ausgangsstand.
+Seitdem hinzugekommene lokale Prüfungen und offene Abnahmegrenzen stehen
+im [Funktionsinventar](../roadmap/FUNCTIONAL_CORE.md) und im
+[Masterprogramm-II-Bericht](../reports/2026-11-30_W00-W12-masterprogramm-ii.md).
 
 Abgleich der vorgeschlagenen Kriterien mit dem Code auf `main` (`1acd9bd`). „Automatisiert geprüft“ heißt: Tests bestehen in der 14-Job-Matrix. Es ersetzt weder native Abnahme noch Owner-Bestätigung.
 

@@ -4,9 +4,11 @@
 
 Auf GitHub wird entwickelt und erklärt, wie die fertige App funktionieren soll. [Englische README](../../README.md) und [deutsche README](../../README.de.md) zeigen Zielbild und aktuellen Entwicklungsstand. Nach Fertigstellung und Freigabe erscheint die App auf GitHub sowie im hauseigenen Software-Katalog kostenlos neben den anderen Programmen. Launch-Materialien werden erst zu einem späteren Zeitpunkt beauftragt. [Vertriebsentscheidung](../decisions/ADR-006_DISTRIBUTION.md)
 
-Für den aktuellen Stand V.0.3.0 gilt der Inhalt der beiden READMEs. Der Prototyp
-enthält lokales Spiel, Demo-Rätsel und V.02-SVG-Figuren. Die folgenden Texte und
-Claims sind historische Entwürfe aus W04.
+Für den Entwicklungsstand V.0.3.0 gelten die beiden READMEs und der
+[Entwurf aus Auftrag II](#entwicklungskommunikation--entwurf-vom-30112026).
+Der Prototyp enthält lokales Spiel, Analyse, Studien, Demo-Rätsel, Lernketten
+und drei Figurensätze. Die unmittelbar folgenden Texte und Claims
+dokumentieren frühere Entwürfe aus W04.
 
 ## GitHub About (EN) – ursprünglicher Vorschlag, für öffentliche Nutzung zu konkret
 
@@ -66,3 +68,27 @@ ein Planungs-Grundgerüst, noch keine spielbare App und keinen Download.
 Diese Formulierungen behaupten weder bereits verfügbare Offline-Funktionen noch
 Engine-/Ratingqualität oder Markenfreigabe. Erst nach realen Tests und
 Owner-Freigabe an den Implementierungsstand anpassen.
+
+## Entwicklungskommunikation · Entwurf vom 30.11.2026
+
+**DE · Kurztext:** Chess & Chains ist ein Desktop-Projekt für lokales Schach und Taktiktraining. Spiele zu zweit am selben Rechner, untersuche Stellungen und setze deine Lernkette nach einer Pause fort. Partien und Lernfortschritt werden lokal gespeichert. Der aktuelle Stand dient der Entwicklung und Prüfung.
+
+**EN · Short copy:** Chess & Chains is a desktop project for local chess and tactical practice. Play together on one computer, explore positions and pick up a training chain after a break. Games and progress are stored locally. The current build is for development and testing.
+
+**Web-Metadaten:** Titel „Chess & Chains – Schach und Training am Desktop“ / “Chess & Chains – Desktop chess and tactical practice”. Die jeweiligen Kurztexte dienen als Entwurf für die Description. Verweise führen zum [Quellprojekt](https://github.com/n05a-design/chess-and-chains) und seiner Dokumentation.
+
+### Website und FAQ
+
+- **Wo liegen meine Partien?** Die Anwendung speichert Partien und Fortschritt in einem lokalen Profil. Hauptvarianten lassen sich über PGN austauschen, kommentierte Varianten über die Studienbibliothek.
+- **Kann ich gegen einen Computer spielen?** Der Entwicklungsstand unterstützt eine lokal zugelassene UCI-Engine. Ein sofort spielbereiter Offline-Gegner nach vollständiger Installation ist ein Release-Ziel mit separatem Engine-Vertriebsgate.
+- **Welche Systeme sind vorgesehen?** Windows und macOS sind Zielplattformen. Linux wird im Entwicklungsprozess geprüft. Installations- und Freigabestatus je Plattform folgen den veröffentlichten Release-Nachweisen.
+- **Wie melde ich einen Fehler?** Im Quellprojekt den reproduzierbaren Ablauf, Betriebssystem und Versionsnummer angeben. Nur selbst erstellte oder bereinigte PGNs anhängen.
+
+### Entwurf für spätere Kommunikation
+
+| Material | Inhalt | Freigabegrundlage |
+| --- | --- | --- |
+| Changelog-/Release-Kopie | Bereitgestellte Funktionen, geprüfte Plattformen, Migration, bekannte Grenzen | Exakte getestete Version und öffentliche Release-Freigabe |
+| Katalogseite | Kurztexte, Datenhaltung, Dokumentation und Hilfe | [Neutraler Katalogdatensatz](CATALOG_DRAFT.json), Zielvertrag, Asset- und Produktfreigabe |
+| Screenshots | Eigenes Brett im Licht-/Dunkeltheme, eigene Analyse und reale Lernkette | Laufender freigegebener Build, Version, Plattform, UI-Skalierung und Rechte im Assetregister |
+| Support-Vorlage | Fehlerpfad, erwartetes Ergebnis, Dateiformat, keine privaten Profildaten | Bestehende GitHub-Issue-Vorlage |

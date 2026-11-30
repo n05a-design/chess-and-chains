@@ -49,3 +49,18 @@ Aufwand ist eine grobe Planungsschätzung. K bedeutet höchstens ein Arbeitstag,
 | 17. Release vorbereiten | 14–16 und ADR-001/005/006 | Installer, Signatur, Lizenzen, Quellen und Wiederherstellung | unzulässige Engine-Distribution oder unbrauchbares Update, L | Install-/Update-/Uninstall-/Offline-Beleg, Lizenzprüfung und Inhaberfreigabe |
 
 Die Schritte 1–11 hängen von der freigegebenen Shell-/Bento-Kombination ab. Unabhängig davon weiter bearbeitbar sind Regelreferenzen, Klassifikation toter Stellungen und Mattmöglichkeiten, produktive Command-Einzelnachweise, native IV-A/IV-B-Abnahme mit freigegebenen Artefakten und gespeicherte Profilmigrationen. Brettmotiv und Distribution benötigen ihre jeweiligen Inhaberentscheidungen. Die Roadmap plant diese Freigaben als Voraussetzungen.
+
+## Konkrete API-Aufrufstellen · Quellabgleich Auftrag II
+
+Der Abgleich bezieht sich auf den oben genannten Glide-main-Commit 93bd1124. Er beruht auf den Quellsignaturen, ohne Laden der Kandidaten zur Laufzeit.
+
+| Aufrufstelle | Gepinnte Nutzung | Kandidat / erforderliche Prüfung |
+| --- | --- | --- |
+| Start und AppHost in der Tk-Anwendung | AppHost konfiguriert Preflight, Ready- und Fehlerpfade | Kandidat ergänzt den optionalen Parameter on_callback_error. Auf einem freigegebenen Stand Fehlerpfad, Single-Root und Shutdown separat nativ prüfen. |
+| storage/paths.py | runtime_paths.platform_data_dir und Auflösung der Profilpfade | Öffentliche Signaturen in runtime_paths gleichen sich. Angelegte Profile, Unicode und Pfadzeiger auf jeder Zielplattform vergleichen. |
+| storage/settings.py und ui/app.py | window_geometry.parse, clamp und format_geometry | Gleich benannte öffentliche Signaturen. Negative Koordinaten, zweite Arbeitsfläche und Reset nach Monitorwechsel prüfen. |
+| ui/analysis_dialog.py und modale Editorpfade | modal_session.create_dialog und Tk-Owner | Native Fokus- und Modalitätsnachweise bei geschlossenem Elternfenster und Cancel. Ein Signaturvergleich dieser Dialogpfade steht separat aus. |
+| application/study_tools.py und application/viewmodels.py | Neutrale DTOs für Messreihen, Zugvarianten und Status | Bento data.py zeigt Point, Series, Node, Edge und Span. Fehlende Messwerte und Reihenfolge vor Adapterbindung mit dokumentierten Kontrakttests absichern. |
+| docs/marketing/CATALOG_DRAFT.json | Neutraler Produktdatensatz | Kandidat definiert glide-software-catalog Format 1, Product/Catalog und validierte Assets/URLs. Mapping und Upload erst nach Freigabe des Zielkatalogvertrags. |
+
+Die Kompatibilitätsprüfung setzt einen vollständigen Symbol- und Verhaltenstest für Dialoge, Themes, Token, Icon-Ressourcen, Rendering und Cache voraus. Die Tabelle benennt die bereits eingesehenen APIs und lässt diese Befunde separat offen. [Upstream-Quellen](https://github.com/n05a-design/glide-to-do/tree/93bd1124a8d5e275edbe3d09365154b9ce327049/01_Repository/Glide/src/glide)

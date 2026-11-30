@@ -128,3 +128,12 @@ Die ergänzende Prüfung im [Final Integration Gate](../reports/2026-11-29_V-fin
 prüft Titel- und Notizbearbeitung im nativen Dialog, leere
 Zeitraumvergleiche, Wiederaufnahme nach Rückkehr eines Fixture-Packs
 und die Ablehnung illegaler persönlicher Checkpoints beim Restore.
+
+## Lokaler Offline-Nachweis und Windows-Sandbox · Auftrag II
+
+Eine Ablehnung an 127.0.0.1:9 mit Windows-Fehler 10061 meldet, dass der angesprochene Dienst keine Verbindung annahm. Der Strict-Runner erwartet ein durchsetzendes Zugriffshindernis. Ein geschlossener Port belegt weder dieses Hindernis noch die Isolation externer Kindprozesse.
+
+- **Python-Smoke ohne externe Prozesse:** scripts/verify_python_offline.py installiert einen CPython-Audit-Hook im Testprozess. Die Positivkontrolle führt einen blockierten Socket-Aufruf aus. Anschließend prüft der Lauf PGN/SQLite und fünf projekteigene Demo-Aufgaben. Der Bericht gilt für auditierte Socket-Operationen dieses Prozesses.
+- **Windows-Systemtest als separater Schritt:** Eine isolierte Test-VM oder bereits eingerichtete Windows Sandbox mit Networking Disabled verwenden. Freigegebene lokale Artefakte schreibgeschützt bereitstellen und das Gastprofil separat anlegen. In der Umgebung Netzwerkadapter/-routen, unter der Test-Policy erwartete Verbindungsergebnisse und Child-Prozess-Abdeckung belegen. Der vorhandene Loopback-Test benötigt für Windows eine an diese Umgebung gebundene Gegenprobe, weil abgeschalteter externer Netzwerkzugang Loopback nicht notwendigerweise sperrt. Verschlechterungen am produktiven Hostprofil oder der Host-Firewall sind dafür entbehrlich. [Microsoft Sandbox-Konfiguration](https://learn.microsoft.com/windows/security/application-security/application-isolation/windows-sandbox/windows-sandbox-configure-using-wsb-file)
+
+Die vorhandene macOS-Sandbox-Regel und ihr Strict-Runner bleiben das Verfahren für den historischen IV-A-/IV-B-Stand. Windows-Gastsystem, Kandidat des Netztests und Freigabe der tatsächlichen Engine-/Pack-Artefakte bleiben Voraussetzungen für das gleichwertige Zielgerät-Gate.

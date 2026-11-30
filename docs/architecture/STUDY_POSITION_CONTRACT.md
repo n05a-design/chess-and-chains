@@ -88,3 +88,16 @@ Zugnummern und Leerraum. Enthält ein Zeilenkommentar eine schließende
 Klammer in geschweifter Form, bleibt er ein Zeilenkommentar. Bei
 mehrzeiligen Kommentaren mit demselben Zeichen verlangt der Export
 eine Änderung, damit kein Text verloren geht.
+
+## Repertoire-Export und Profilbackup · Auftrag II
+
+Der Repertoire-Export schreibt bis zu 200 begrenzte, zyklensichere Linien
+als tatsächliche PGN-Varianten. Der Studien-Parser liest sie mit Titel
+und legalen Halbzügen wieder ein. Gemeinsame Präfixe bilden
+gemeinsame Baumknoten. Die PGN-Tags verwenden dieselbe
+Sonderzeichenbehandlung wie der Studienexport. Das Profilbackup erhält
+die graphbasierte Herkunft, Rollen und Notizen. Der Export ist eine
+begrenzte Baumprojektion, insbesondere an Transpositionen. Der
+[Rundlauf](../../tests/test_openings.py) belegt Anführungszeichen und
+Backslash im Titel sowie die Repertoirepriorität bei ungleich langen
+Linien und bei zwei Zugfolgen zur selben Stellung.
