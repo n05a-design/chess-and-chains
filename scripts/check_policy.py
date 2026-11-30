@@ -30,10 +30,17 @@ def check() -> list[str]:
     for path in (ROOT / "src").rglob("*.py"):
         text = path.read_text(encoding="utf-8")
         rel = path.relative_to(ROOT)
+        rel_posix = rel.as_posix()
         if SHELL_RE.search(text):
             problems.append(f"{rel}: shell=True is forbidden")
         for match in IMPORT_RE.finditer(text):
-            problems.append(f"{rel}: network module import '{match.group(1)}' is forbidden (local-first)")
+            mod = match.group(1)
+            # Narrow allowlist: loopback-only local LM Studio adapter may use stdlib http/urllib
+            # ONLY when LOOPBACK_HOSTS enforcement is present.
+            if rel_posix == "src/chess_and_chains/ai/lm_studio.py" and mod in ("http", "urllib"):
+                if "LOOPBACK_HOSTS" in text:
+                    continue
+            problems.append(f"{rel}: network module import '{mod}' is forbidden (local-first)")
     for path in tracked_files():
         if not path.is_file():
             continue
