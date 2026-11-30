@@ -357,6 +357,9 @@ Rollback damit auch unbekannte JSON-Felder wiederherstellen. Fehlt eine
 unveränderte Sicherheitskopie, bleibt das Journal bis zur Wiederherstellung
 der Kopie erhalten. Ist der Commitmarker bereits geschrieben, prüft die
 Wiederaufnahme die installierten Profilprüfsummen und schließt das Journal.
+Das gilt auch bei einem Löschfehler am bereits geschriebenen Journal.
+Ein Fehler beim Lesen eines zu tief verschachtelten Journals führt zu
+einer kontrollierten Profilsperre mit Erhalt der Prüfdateien.
 
 SQLite v8 ergänzt `analysis_training_candidates` mit formatversionierten,
 regelvalidierten Datensätzen. Die optionalen Fremdschlüssel auf Partie und

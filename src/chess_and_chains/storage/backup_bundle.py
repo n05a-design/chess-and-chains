@@ -239,7 +239,10 @@ def _read_journal(journal: Path) -> dict:
         data = handle.read(16385)
     if len(data) > 16384:
         raise StorageError("Restore journal exceeds its size limit.")
-    record = json.loads(data)
+    try:
+        record = json.loads(data)
+    except RecursionError as error:
+        raise StorageError("Restore journal exceeds its nesting limit.") from error
     if (not isinstance(record, dict) or type(record.get("schema")) is not int
             or record["schema"] != RESTORE_SCHEMA or record.get("phase") not in _RESTORE_PHASES
             or not isinstance(record.get("id"), str) or not _TRANSACTION_ID.fullmatch(record["id"])):
@@ -358,6 +361,7 @@ def _restore_locked(layout: DataLayout, source: Path) -> BackupRestoration:
         record = {"schema": RESTORE_SCHEMA, "id": transaction_id, "incoming": _file_hash(source),
                   "recovery_sha256": _file_hash(recovery), "before": _profile_hashes(layout), "after": None}
         _record_phase(journal, record, "BACKUP_DURABLE", decision="apply")
+        committed = False
         try:
             _record_phase(journal, record, "APPLYING", decision="apply")
             with Database.open(layout.database) as db:
@@ -368,14 +372,15 @@ def _restore_locked(layout: DataLayout, source: Path) -> BackupRestoration:
             _record_phase(journal, record, "SETTINGS_APPLIED", decision="apply")
             record["after"] = _profile_hashes(layout)
             _record_phase(journal, record, "COMMITTED", decision="incoming-profile-installed")
+            committed = True
+            journal.unlink()
+            _sync_directory(layout.root)
         except (OSError, ValueError, StorageError) as error:
-            if _read_journal(journal)["phase"] == "COMMITTED":
+            if committed or _read_journal(journal)["phase"] == "COMMITTED":
                 raise StorageError(
                     f"Restore was applied, but finalization failed. Reopen the profile to verify it. "
                     f"Recovery bundle: {recovery}. {error}"
                 ) from error
             _recover_pending_locked(layout)
             raise StorageError(f"Restore failed; database rolled back. Recovery bundle: {recovery}. {error}") from error
-        journal.unlink()
-        _sync_directory(layout.root)
         return BackupRestoration(recovery, missing, missing_engines)

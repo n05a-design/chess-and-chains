@@ -649,6 +649,52 @@ class DatabaseTests(TempDirTestCase):
 
 
 class BackupBundleTests(TempDirTestCase):
+    def test_failure_removing_committed_journal_reports_applied_profile(self):
+        incoming = DataLayout(self.tmp / "source")
+        target = DataLayout(self.tmp / "target")
+        save_settings(incoming.settings, Settings(locale="de"))
+        save_settings(target.settings, Settings(locale="en"))
+        with Database.open(incoming.database) as db:
+            db.import_pgn("1. e4 *")
+        with Database.open(target.database) as db:
+            db.import_pgn("1. d4 *")
+        archive = write_backup(incoming, self.tmp / "profile.zip")
+        journal = target.root / RESTORE_JOURNAL
+        unlink = Path.unlink
+
+        def deny_journal_cleanup(path, *args, **kwargs):
+            if path == journal:
+                raise PermissionError("injected journal cleanup failure")
+            return unlink(path, *args, **kwargs)
+
+        with patch.object(Path, "unlink", autospec=True, side_effect=deny_journal_cleanup):
+            with self.assertRaisesRegex(StorageError, "was applied, but finalization failed"):
+                restore_backup(target, archive)
+        self.assertTrue(journal.is_file())
+        lock = open_profile(target)
+        self.addCleanup(lock.close)
+        self.assertFalse(journal.exists())
+        self.assertEqual(load_settings(target.settings)[0].locale, "de")
+        with Database.open(target.database) as db:
+            self.assertEqual(db.load_game(1).moves, (Move.from_uci("e2e4"),))
+
+    def test_recovery_reports_deeply_nested_journal_without_touching_profile(self):
+        target = DataLayout(self.tmp / "target")
+        save_settings(target.settings, Settings(locale="en"))
+        with Database.open(target.database) as db:
+            db.import_pgn("1. d4 *")
+        before = (target.database.read_bytes(), target.settings.read_bytes())
+        journal = target.root / RESTORE_JOURNAL
+        malformed = b"[" * 2_000 + b"]" * 2_000
+        journal.write_bytes(malformed)
+
+        with patch("chess_and_chains.storage.backup_bundle.json.loads",
+                   side_effect=RecursionError("injected decoder nesting limit")):
+            with self.assertRaisesRegex(StorageError, "Profile recovery stopped"):
+                open_profile(target)
+        self.assertEqual(journal.read_bytes(), malformed)
+        self.assertEqual((target.database.read_bytes(), target.settings.read_bytes()), before)
+
     def test_failure_after_settings_swap_restores_original_settings_bytes(self):
         from chess_and_chains.storage import backup_bundle
 
