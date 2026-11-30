@@ -42,14 +42,14 @@ def _pv_to_san(game: ChessGame, moves: tuple) -> tuple[str, ...]:
     if not moves:
         return ()
     san_moves: list[str] = []
-    with game.replay_record():
-        for mv in moves[:8]:
-            try:
-                san = to_san(game.state, mv)
-                game.play(mv)
-                san_moves.append(san)
-            except Exception:
-                break
+    probe = ChessGame(game.state)
+    for mv in moves[:8]:
+        try:
+            san = to_san(probe.state, mv)
+            probe.play(mv)
+            san_moves.append(san)
+        except Exception:
+            break
     return tuple(san_moves)
 
 
