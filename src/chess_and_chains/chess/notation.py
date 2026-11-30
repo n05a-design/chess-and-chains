@@ -316,7 +316,12 @@ def _split_pgn_headers(lines: Iterator[str]) -> tuple[dict[str, str], str]:
 
 def read_pgn_headers(text: str) -> dict[str, str]:
     """Read display metadata without parsing or replaying moves."""
-    return _split_pgn_headers(iter(text.splitlines()))[0]
+    return _split_pgn_headers(_pgn_lines(text))[0]
+
+
+def _pgn_lines(text: str) -> Iterator[str]:
+    # PGN treats a percent sign in column one as a line escape.
+    return (line for line in text.removeprefix("\ufeff").splitlines() if not line.startswith("%"))
 
 
 _CLOCK_COMMENT = re.compile(r"\[%clk\s+([0-9]{1,6}):([0-5][0-9]):([0-5][0-9])(?:\.([0-9]{1,3}))?\s*\]")
@@ -351,7 +356,7 @@ def parse_pgn(
     if "\0" in text:
         raise PGNError("PGN must not contain NUL characters.")
     chess_rules = rules or ChessRules()
-    lines = iter(text.splitlines())
+    lines = _pgn_lines(text)
     tag_map, first_move_line = _split_pgn_headers(lines)
     initial = _pgn_initial_state(tag_map, historical_headers=historical_headers)
 

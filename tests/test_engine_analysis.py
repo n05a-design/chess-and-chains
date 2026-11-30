@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 import time
 import unittest
 
@@ -25,6 +26,7 @@ from chess_and_chains.engines.analysis import (
     critical_moments,
     parse_info,
 )
+from chess_and_chains.engines.analysis_cache import PersistentAnalysisCache
 from chess_and_chains.engines.bot import EngineConfig
 from chess_and_chains.engines.registry import EngineRegistry
 from chess_and_chains.storage import Database, StorageError
@@ -165,6 +167,32 @@ class AnalysisServiceTests(unittest.TestCase):
             connection.execute("UPDATE results SET payload = '{}'")
         self.assertFalse(run(100).cached)
         self.assertEqual(self.commands().count("go movetime 100"), 2)
+
+    def test_persistent_cache_hit_refreshes_eviction_order(self):
+        game = ChessGame()
+        result = self.run_job(self.service(), AnalysisRequest("lru", movetime_ms=100)).results[0]
+        cache = PersistentAnalysisCache(self.log.with_suffix(".cache"))
+        with patch("chess_and_chains.engines.analysis_cache.MAX_ROWS", 2):
+            # Seed equal touch markers of the kind written by cache schema 1.
+            cache.store("first", result)
+            cache.store("second", result)
+            with closing(sqlite3.connect(cache.path)) as conn, conn:
+                conn.execute("UPDATE results SET touched = CAST(strftime('%s','now') AS INTEGER)")
+                rows = conn.execute("SELECT DISTINCT touched FROM results").fetchall()
+            self.assertEqual(len(rows), 1)
+            self.assertIsNotNone(cache.load("first", game, result.configuration))
+            cache.store("third", result)
+            self.assertIsNone(cache.load("second", game, result.configuration))
+            self.assertIsNotNone(cache.load("first", game, result.configuration))
+
+    def test_persistent_cache_hit_survives_a_contending_writer(self):
+        game = ChessGame()
+        result = self.run_job(self.service(), AnalysisRequest("contended", movetime_ms=100)).results[0]
+        cache = PersistentAnalysisCache(self.log.with_suffix(".cache"))
+        cache.store("position", result)
+        with closing(sqlite3.connect(cache.path)) as conn, conn:
+            conn.execute("BEGIN IMMEDIATE")
+            self.assertIsNotNone(cache.load("position", game, result.configuration))
 
     def test_analysis_cli_uses_disk_cache_across_processes(self):
         fixture = self.log.with_suffix(".py")

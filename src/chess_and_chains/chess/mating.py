@@ -52,6 +52,18 @@ def prove_mate_possibility(
         if depth <= 0 or repeat_count >= 5 or position.halfmove_clock >= 150:
             return MatePossibility.UNKNOWN
 
+        # Check immediate witnesses at the root before other branches can consume
+        # the expansion budget. Only checking children need a reply search.
+        if depth == max_plies and position.turn is side:
+            for move in legal:
+                child = advance(position, move)
+                if rules.is_in_check(child):
+                    if remaining <= 0:
+                        return MatePossibility.UNKNOWN
+                    remaining -= 1
+                    if not rules.legal_moves(child):
+                        return MatePossibility.POSSIBLE
+
         result = MatePossibility.IMPOSSIBLE
         for move in legal:
             if remaining <= 0:

@@ -33,7 +33,8 @@ for raw in sys.stdin:
         print("option name Style type combo default Normal var Normal var Risky", flush=True)
         print("uciok", flush=True)
     elif command == "isready":
-        print("readyok", flush=True)
+        if mode != "stall-ready":
+            print("readyok", flush=True)
     elif command.startswith("go "):
         if mode == "clock":
             if command != "go wtime 1980 btime 2000 winc 100 binc 100":
@@ -88,6 +89,19 @@ class UCIEngineTests(unittest.TestCase):
     def test_probe_rejects_an_engine_that_exits_after_uciok(self):
         with self.assertRaises(EngineProtocolError):
             probe_engine(EngineConfig.mock("crash-on-ready"))
+
+    def test_readiness_timeout_terminates_generation_before_restart(self):
+        engine = create_engine("stall-ready")
+        self.addCleanup(engine.close)
+        engine.start()
+        first = engine._process
+        with self.assertRaises(EngineTimeoutError):
+            engine.is_ready(timeout=0.05)
+        self.assertIsNotNone(first.poll())
+        self.assertFalse(engine.running)
+        engine.start()
+        self.assertIsNot(engine._process, first)
+        self.assertTrue(engine.running)
 
     def test_handshake_options_position_and_legal_bestmove(self):
         engine = create_engine()

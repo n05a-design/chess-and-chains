@@ -172,6 +172,12 @@ class NotationGoldenTests(unittest.TestCase):
             with self.subTest(case=name), self.assertRaises(PGNError):
                 parse_pgn(text)
 
+    def test_mainline_pgn_handles_bom_crlf_and_escape_lines(self):
+        source = '\ufeff% exporter\r\n[Event "ÃœberprÃ¼fung"]\r\n\r\n1. e4\r\n% not movetext\r\n e5 *'
+        document = parse_pgn(source)
+        self.assertEqual(dict(document.tags)["Event"], "ÃœberprÃ¼fung")
+        self.assertEqual([move.to_uci() for move in document.moves], ["e2e4", "e7e5"])
+
     def test_mainline_pgn_validates_variant_and_start_tags(self):
         self.assertEqual(parse_pgn('[SetUp "0"]\n\n1. e4 *').initial_state, RULES.initial_state())
         fen = "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1"

@@ -155,7 +155,7 @@ class UCIEngine:
             self._process = process
             reader = threading.Thread(
                 target=self._read_output,
-                args=(process,),
+                args=(process, self._output),
                 name="uci-engine-output",
                 daemon=True,
             )
@@ -172,8 +172,12 @@ class UCIEngine:
         with self._transaction_lock:
             response_timeout = self._effective_timeout(timeout)
             self._ensure_running()
-            self._send("isready")
-            self._read_until("readyok", response_timeout)
+            try:
+                self._send("isready")
+                self._read_until("readyok", response_timeout)
+            except UCIEngineError:
+                self._terminate()
+                raise
 
     def new_game(self, timeout: float | None = None) -> None:
         with self._transaction_lock:
@@ -381,9 +385,8 @@ class UCIEngine:
     def __exit__(self, _exc_type, _exc, _traceback) -> None:
         self.close()
 
-    def _read_output(self, process: subprocess.Popen[str]) -> None:
+    def _read_output(self, process: subprocess.Popen[str], output: queue.Queue[str | object]) -> None:
         terminal = _EOF
-        output = self._output
         try:
             assert process.stdout is not None
             while line := process.stdout.readline(_MAX_LINE + 1):

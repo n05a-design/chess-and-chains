@@ -20,6 +20,7 @@ if TYPE_CHECKING:
 CACHE_SCHEMA = 1
 MAX_ROWS = 256
 MAX_BYTES = 128 * 1024
+_NEXT_TOUCH = "(SELECT COALESCE(MAX(touched), 0) + 1 FROM results)"
 
 
 class PersistentAnalysisCache:
@@ -75,9 +76,15 @@ class PersistentAnalysisCache:
                     if result.configuration != configuration or not result.lines or result.best_move is None:
                         raise ValueError("Incomplete or incompatible cached analysis.")
                 except (ValueError, TypeError, AttributeError, KeyError, RecursionError):
-                    connection.execute("DELETE FROM results WHERE key = ?", (key,))
+                    connection.execute("DELETE FROM results WHERE key = ? AND payload = ? AND sha256 = ?",
+                                       (key, payload, digest))
                     return None
-                connection.execute("UPDATE results SET touched = CAST(strftime('%s','now') AS INTEGER) WHERE key = ?", (key,))
+                try:
+                    connection.execute(f"UPDATE results SET touched = {_NEXT_TOUCH} WHERE key = ? AND sha256 = ?",
+                                       (key, digest))
+                except sqlite3.Error:
+                    # A cache hit remains useful when another process is writing.
+                    pass
                 return result
         except (sqlite3.Error, ValueError):
             return None
@@ -92,7 +99,7 @@ class PersistentAnalysisCache:
         try:
             with closing(self._open()) as connection, connection:
                 connection.execute(
-                    "INSERT OR REPLACE INTO results(key, payload, sha256, touched) VALUES (?, ?, ?, CAST(strftime('%s','now') AS INTEGER))",
+                    f"INSERT OR REPLACE INTO results(key, payload, sha256, touched) VALUES (?, ?, ?, {_NEXT_TOUCH})",
                     (key, payload, hashlib.sha256(data).hexdigest()),
                 )
                 connection.execute(

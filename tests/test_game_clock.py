@@ -122,6 +122,14 @@ class TimedGameControllerTests(unittest.TestCase):
         self.assertIs(prove_mate_possibility(game.state, Color.WHITE, game.rules, seen), MatePossibility.UNKNOWN)
         self.assertEqual(seen[game.rules.position_key(child)], 4)
 
+    def test_mate_in_one_is_found_before_other_branches_exhaust_the_budget(self):
+        game = ChessGame(parse_fen("7k/8/6K1/8/8/8/8/R7 w - - 0 1"))
+        self.assertIs(prove_mate_possibility(game.state, Color.WHITE, game.rules, {}, max_positions=4),
+                      MatePossibility.POSSIBLE)
+        self.assertIs(prove_mate_possibility(game.state, Color.WHITE, game.rules, {}, max_plies=0),
+                      MatePossibility.UNKNOWN)
+        self.assertEqual(game.moves, [])
+
     def test_proof_leaves_history_intact_and_recognizes_two_knights(self):
         game = ChessGame(parse_fen("k7/2K5/2N5/3N4/8/8/8/8 w - - 0 1"))
         game.play_uci("d5b6")

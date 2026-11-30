@@ -9,6 +9,7 @@ description = "Chess & Chains – offline-first desktop chess and puzzle prototy
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MPL-2.0"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
 authors = [{name = "n05a-design"}]
 keywords = ["chess", "offline", "desktop", "puzzles", "uci"]
 classifiers = [

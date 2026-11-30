@@ -17,11 +17,12 @@ env:
 
 jobs:
   foundation-docs:
+    timeout-minutes: 15
     name: Foundation, status model and documentation
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.11"
       - name: Status model and structure
@@ -38,19 +39,23 @@ jobs:
         run: python -B scripts/build_brand_assets.py --check
 
   static-security:
+    timeout-minutes: 10
     name: Static checks and security policy
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.11"
       - name: Compile all sources
         run: python -m compileall -q src app scripts tests
       - name: Policy scan (no shell=True, no network clients, no bundled engines)
         run: python scripts/check_policy.py
+      - name: Python socket-audit smoke
+        run: python scripts/verify_python_offline.py
 
   headless:
+    timeout-minutes: 20
     name: Core / UCI / Puzzle / Storage (${{ matrix.os }}, py${{ matrix.python }})
     runs-on: ${{ matrix.os }}
     strategy:
@@ -59,8 +64,8 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-latest]
         python: ["3.11", "3.14"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: ${{ matrix.python }}
           allow-prereleases: true
@@ -68,6 +73,7 @@ jobs:
         run: python scripts/ci_tests.py headless
 
   gui-linux:
+    timeout-minutes: 20
     name: Tk GUI tests under Xvfb (py${{ matrix.python }}, ${{ matrix.group }})
     runs-on: ubuntu-latest
     strategy:
@@ -79,8 +85,8 @@ jobs:
       CHESS_AND_CHAINS_REQUIRE_DISPLAY: "1"
       PYTHONFAULTHANDLER: "1"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: ${{ matrix.python }}
           allow-prereleases: true
@@ -93,6 +99,7 @@ jobs:
         run: xvfb-run -a python -m glide_shell.selftest
 
   gui-native:
+    timeout-minutes: 20
     name: Tk GUI tests native (${{ matrix.os }}, py${{ matrix.python }}, ${{ matrix.group }})
     runs-on: ${{ matrix.os }}
     strategy:
@@ -105,8 +112,8 @@ jobs:
       CHESS_AND_CHAINS_REQUIRE_DISPLAY: "1"
       PYTHONFAULTHANDLER: "1"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: ${{ matrix.python }}
       - name: Serial GUI tests (${{ matrix.group }})
