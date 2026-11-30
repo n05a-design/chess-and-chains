@@ -2,6 +2,9 @@
 
 ## Unveröffentlicht – Masterprogramm II (2026-11-30)
 
+- Akzeptiere einen alternativen legalen Schlussmattzug in regelbewiesenen persönlichen Aufgaben. Prüfe markierte mehrzügige Mattaufgaben optional mit dem lokalen Qualitätsaudit.
+- Erhalte gemeinsame Repertoire-Fortsetzungen nach Transpositionen und bevorzuge priorisierte Varianten an der Exportgrenze.
+- Stelle nach einem Restore-Fehler die ursprüngliche Einstellungsdatei bytegenau wieder her und melde eine fehlgeschlagene Finalisierung nach dem Commitmarker zutreffend.
 - Suche direkte Mattzeugen vor tieferen Suchzweigen. Akzeptiere führende UTF-8-BOMs und PGN-Escapezeilen auch beim Import von Hauptvarianten.
 - Beende UCI-Prozesse nach Bereitschaftsfehlern und halte gültige Analysecache-Treffer auch bei konkurrierenden Schreibern verfügbar.
 - Beende zeitgefilterte Archivseiten nach dem letzten angeforderten Treffer. Der lokale 10.000-Partien-Test prüft Seiteninhalt sowie Backup und Restore.

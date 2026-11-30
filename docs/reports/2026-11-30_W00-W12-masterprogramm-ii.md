@@ -172,3 +172,98 @@ Priorisierte Issue-Entwürfe für einen späteren externen Auftrag:
 1. Windows-Strict mit nachgewiesener Gastisolation und freigegebenen IV-A-/IV-B-Artefakten. Abnahme pro Child-Prozess und pro produktivem Workflow.
 2. FIDE-Mattmöglichkeit bei langen oder zyklischen legalen Fortsetzungen. Abnahme mit beweisbaren Gegenbeispielen und expliziter Behandlung unbekannter Fälle.
 3. Nativer Vorab-Installer und vollständige Lizenzstückliste. Abnahme mit echtem Offline-Erststart, Upgrade, Rollback, Signaturprüfung und getrennten Downloadhashes.
+
+## Folgeprüfung C02, D02 und F06
+
+Basis war der saubere lokale Entwicklerstand **867ba407ceeb5c41ba2162f0d2ef30c2e8b69892**. Geprüft wurde auf Windows mit CPython 3.14.7 und isolierten Profilen. Die folgenden Befunde betreffen den Schachkern und die Datenspeicherung. KI-unterstützt entwickelt und dokumentiert.
+
+### C02 · Regelbewiesene Mattalternativen
+
+Ein persönliches Matt in zwei mit der Startstellung
+`k7/3Q4/8/K7/8/8/8/8 w - - 0 1` lehnte nach `a5a6 a8b8`
+das legale Matt `d7d8` ab, weil als Beispiel `d7b7` gespeichert
+war. Die neue Lösung prüft alternative Schlusszüge direkt auf Matt
+und verbindet das Ergebnis mit der bereits gespeicherten Auswahl
+bewiesener Erstzüge. Der Regressionstest prüft die kodierte und
+erneut geladene persönliche Aufgabe. Er meldete auf der Basis
+`WRONG` und nach der Korrektur `SOLVED`. Die Gruppe
+`py -3.14 -m unittest tests.test_puzzles tests.test_training tests.test_study_position -q`
+bestand 71 Tests in 5,858 s, Exit 0.
+
+Die opt-in CLI `py -3.14 scripts/audit_puzzle_quality.py PACK --prove-mates`
+prüfte ein projekteigenes Matt-in-zwei mit sechs gleich schnellen
+Erstzügen und 779 geprüften Positionen. Eine Gegenprobe mit einem
+Knotenbudget von eins ergab `unresolved_within_limits`. Ein synthetisches
+Matt-in-drei ergab vier gleich schnelle Erstzüge und 22.769 geprüfte
+Positionen bei einem Budget von 50.000. Die mitgelieferte Demoaufgabe
+`ccSM02` bestätigte ihren Erstzug in 1.903 geprüften Positionen.
+Die fachliche Sichtung des Realdatenkatalogs bleibt offen.
+Der Katalogspieler verwendet für frühe Züge weiterhin die mitgelieferte
+Lösung. Das Werkzeug dokumentiert alternative Erstzüge für die Redaktion.
+
+### D02 · Größere Transpositionsgraphen
+
+Der alte Export hatte eine globale Menge bereits besuchter Züge.
+Dadurch fehlten gemeinsame Fortsetzungen in späteren Zugfolgen.
+Außerdem konnte die Begrenzung auf 200 Blattvarianten eine lange
+Hauptlinie vorzeitig verdrängen. Der neue Export läuft in Prioritätsreihenfolge
+und sperrt wiederholte Stellungen je Pfad. Eine Adjazenzliste vermeidet
+die erneute Suche im gesamten Graph je Stellung.
+
+Der Gegentest mit den sechs Permutationen von d4, e4 und f4 gegen
+a6, b6 und c6 zeigte den fehlenden Zug auf der Basis. Die größere
+221-Blatt-Probe zeigte die abgeschnittene Hauptlinie. Ergänzt wurde
+die Prüfung einer Springer-Zugschleife bei drei Tiefengrenzen.
+Ein synthetischer Graph aus den ersten drei legalen Halbzügen der
+Startstellung ergab 9.322 Kanten und 3.500 Stellungen mit mehreren
+eingehenden Kanten. Der Export erzeugte in 0,561 s einen PGN-Baum
+mit 212 Knoten und exakt 200 Blättern. Der Reimport bestätigte
+für jeden exportierten Zug eine zugehörige Kante des Quellgraphen.
+
+### F06 · Unterbrochener Profil-Restore
+
+Nach einem simulierten Fehler zwischen Einstellungswechsel und
+Phasenmarker lieferte die Basis eine neu serialisierte Datei mit
+verlorenem JSON-Feld. Die Sicherheitskopie übernimmt nun die
+tatsächlichen Eingabebytes. Der Test verlangt identische Bytes und
+den vorherigen Partiedatensatz. Ein Fehler unmittelbar nach dem
+geschriebenen Commitmarker hatte irrtümlich Rollback gemeldet.
+Der neue Fehlertext nennt die bereits erfolgte Anwendung. Beim
+erneuten Öffnen werden Profil und Einstellungen überprüft und das
+Journal abgeschlossen. Ein weiterer Test beschädigt die Sicherheitskopie,
+bestätigt den Stopp der Wiederaufnahme und weist nach Austausch
+gegen ihre ursprünglichen Bytes die Wiederherstellung nach.
+Der aggregierte Testlauf für Repertoire, Studien-PGN und Profilbackup
+bestand 26 Tests in 19,829 s, Exit 0. Bei einer großformatigen
+Fehlerprobe nach dem Einstellungswechsel wurde ein kommentierter
+Baum mit 9.323 Knoten aus der Sicherheitskopie geladen. Sein
+Inhaltsschlüssel und die 50 ursprünglichen Einstellungsbytes waren
+identisch. Aufbau, Fehlerprobe, Rollback und Vergleich dauerten
+95,398 s. Der Markerfehler ist injiziert. Reale Stromausfälle
+und die Dateisystem-Dauerhaftigkeit auf anderen Plattformen bleiben offen.
+
+### Vollprüfung und Wiederaufnahme
+
+Die produktiven Änderungen liegen in **3afaa37** (Puzzle), **285799d**
+(Repertoire) und **f44eb76** (Restore). Auf diesem kombinierten
+Quell- und Teststand sind alle 585 gesammelten Tests belegt.
+`PYTHONPATH` enthielt den absoluten src-Pfad und für die pytest-Gruppe
+pytest 9.2.0 aus einem temporären Pfad. Die GUI-Gruppen liefen mit
+`CHESS_AND_CHAINS_REQUIRE_DISPLAY=1`, Tcl/Tk 9.0.4 und eigenem Profil.
+
+| Befehl mit `py -3.14 scripts/ci_tests.py` | Ergebnis |
+| --- | --- |
+| `headless` | Exit 0, 390 Tests in 295,613 s |
+| `gui --group core` | Exit 0, 84 Tests in 69,646 s |
+| `gui --group integration` | Exit 0, 100 Tests in 160,146 s |
+| `pytest` | Exit 0, 11 Tests in 0,52 s |
+| `inventory` | Exit 0, 585 gesammelt |
+
+Starter-, Link- und Policy-Prüfung, `compileall`, CLI-Version und
+Headless-Start lieferten jeweils Exit 0. Beide Shell-Selbsttests
+meldeten 13/13. Künftige C02-Realdatenprüfungen beginnen mit einem
+verfügbaren freigegebenen Pack. Im normalen lokalen Profil und in
+den geprüften Workspace-Ablagen lag kein `lichess-core-20k` vor.
+Für D02 untersuche bei Bedarf professionelle Fremd-PGN und Abdeckungsbedarf
+jenseits der Exportgrenze. Für F06 folgen reale Plattform- und
+Stromausfallproben getrennt von der reproduzierbaren Fehlerinjektion.
