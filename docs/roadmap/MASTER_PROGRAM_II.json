@@ -330,11 +330,9 @@
         "puzzles und Connected Learning"
       ],
       "commit": "184e7fad368d5418983cb3a18128ad1ffb4a8bfb",
-      "next_action": "Elf beim lokalen Suchlimit offene Matt-in-drei-Aufgaben bei Bedarf mit erweitertem Nachweis redaktionell prüfen.",
-      "scope": "Persönliche Regelaufgaben erkennen alternatives Schlussmatt. CLI-Nachweis für Matt in zwei und drei mit sechs und vier gleichwertigen Erstzügen im synthetischen Bestand. Audit trennt exakte und spielgleiche Dubletten und meldet widersprüchliche Matt-Distanztags. 20.000 synthetische Pack-Einträge geprüft. Realdaten: 106 Aufgaben aus allen sieben Bändern, 614 Halbzüge im Referenzkern, drei gültige alternative Schlussmattzüge und 16 vollständige mehrzügige Beweise.",
-      "open_gate_items": [
-        "Elf beim lokalen Suchlimit offene Matt-in-drei-Aufgaben bei Bedarf mit erweitertem Nachweis redaktionell prüfen."
-      ],
+      "next_action": "Die Qualitätsstichprobe bei einer neuen freigegebenen Katalogrevision wiederholen.",
+      "scope": "Persönliche Regelaufgaben erkennen alternatives Schlussmatt. CLI-Nachweis für Matt in zwei und drei mit sechs und vier gleichwertigen Erstzügen im synthetischen Bestand. Audit trennt exakte und spielgleiche Dubletten und meldet widersprüchliche Matt-Distanztags. 20.000 synthetische Pack-Einträge geprüft. Realdaten: 106 Aufgaben aus allen sieben Bändern, 614 Halbzüge im Referenzkern, drei gültige alternative Schlussmattzüge und 16 vollständige mehrzügige Beweise. Alle zuvor offenen elf Matt-in-drei-Aufgaben mit Projektregeln und chess.js bestätigt. Jeweils ein eindeutiger schnellster Katalogerstzug.",
+      "open_gate_items": [],
       "status_evidence": [
         "../architecture/CONNECTED_LEARNING_CONTRACT.md",
         "../../tests/test_puzzles.py",

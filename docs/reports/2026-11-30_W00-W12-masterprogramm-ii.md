@@ -475,3 +475,68 @@ bestanden `PRAGMA quick_check`. Restore und Vergleich dauerten
 CPython 3.14.7, Tcl/Tk 9.0.4, pytest 9.2.0 aus einem
 temporären Verzeichnis. Beide Shell-Selbsttests meldeten 13/13.
 CLI-Versionsabfrage und Headless-Start bestanden.
+
+## Elf zuvor offene Matt-in-drei-Aufgaben
+
+Basis **5c1aced29cd85f697d61536c58143e3754ef7879**. Aus dem lokalen
+IV-B-Audit wurden die elf Einträge mit offenem Matt-in-drei-Befund
+übernommen. FEN, Rating und UCI-Züge stimmten mit den Datensätzen
+des installierten Pakets überein. Der Pack-Hash blieb
+`2ebc99d811d159e42a39ae33acb280c2e6a410826d9c67f24386924343b338a6`.
+Alle elf mitgelieferten Linien wurden in `PuzzleSession` ohne Hilfe
+oder Fehlzug gelöst.
+
+Ein separater Tiefensuchlauf mit den legalen Zuglisten und Mattzuständen
+von chess.js 1.4.0 prüfte nach dem Gegner-Setupzug nacheinander Matt
+in eins, zwei und drei. Auf Verteidigerzügen muss jede legale Antwort
+zum Matt führen. Geprüft wurden alle legalen Erstzüge sowie alle drei
+Angreiferzüge der gespeicherten Lösung. Vergleichsproben deckten ein
+Matt in eins, ein Matt in zwei mit sechs Erstzügen und ein Patt ab.
+Die Suchhorizonte der elf geprüften Stellungen konnten ab ihrem
+Setupzug aufgrund der Halbzugzähler (0 bis 14) und der kurzen
+erfassten Zuggeschichte weder die 50-Züge- noch die dreifache
+Wiederholungsregel erreichen. Damit durfte der Referenzlauf
+Stellungsergebnisse innerhalb dieses Horizonts wiederverwenden.
+[chess.js](https://github.com/jhlywa/chess.js) · [Lichess-Puzzleformat](https://database.lichess.org/#puzzles)
+
+Der Referenzlauf prüfte insgesamt 543.735 Knoten und bestätigte
+für alle elf Stellungen Matt in genau drei mit genau einem
+schnellsten Erstzug. Dieser stimmt jeweils mit der Kataloglösung
+überein. Auch alle 33 Angreiferzüge der elf aufgezeichneten Linien
+halten das jeweilige Matt innerhalb der verbleibenden Züge.
+Die Referenzsuche lief in Node.js 26.13.1 in 12,033 s über alle
+elf Fälle mit einem Limit von fünf Millionen Knoten je Fall.
+
+Der reguläre Projektbeweis `prove_forced_mate` lief unter
+CPython 3.14.7 mit `max_moves=3` und 300.000 statt 20.000 Knoten
+je Fall. Zehn Beweise waren vollständig. Sie benötigten je
+27.805 bis 108.713 Knoten und bestätigten denselben Erstzug und
+dieselbe Distanz wie die Referenz. chess.js konnte die zehn
+ausgegebenen Beispiellinien separat bis zum Matt nachspielen.
+Der elfte Fall blieb im regulären Lauf nach 658,222 s innerhalb
+dieses Budgets offen.
+
+Für den letzten Fall bestätigte eine separate Tiefensuche direkt
+mit `ChessRules` nach 470.189 ausgewerteten Stellungen bei
+einem Limit von 1.500.000 dasselbe Ergebnis. Die Suche verwendete
+einen Cache und denselben begrenzten, remisanspruchsfreien Horizont.
+Sie lief in 159,639 s mit Exit 0.
+
+Der maschinelle Vergleich bestätigte **11 von 11** Übereinstimmungen
+bei Mattdistanz und eindeutigem Katalogerstzug. Die elf fachlichen
+Prüffälle sind damit geklärt. Die Projektprüfung ergab keinen
+bestätigten Produktfehler. Die lokalen Eingaben, Suchskripte und
+`comparison.json` liegen unter
+`AppData/Local/ChessAndChains/IV-B/2026-11-30/mate-in-three-followup`.
+Die Änderungen am Repository beschränken sich auf die Prüfnachweise.
+
+### Regressionen
+
+Unter Windows 11 mit CPython 3.14.7 und Tcl/Tk 9.0.4 liefen erneut
+die vier lokalen CI-Testgruppen. Die Headless-Gruppe bestand
+394 Tests in 289,903 s, die beiden nativen Gruppen 84 Tests in
+61,586 s und 100 Tests in 171,004 s. Die Figurensatzgruppe
+bestand elf Tests in 0,59 s. Alle vier Aufrufe von
+`py -3.14 scripts/ci_tests.py` endeten mit Exit 0. Das Inventar
+bestätigte 589 Tests. Beide Shell-Selbsttests meldeten 13/13.
+CLI-Version und Headless-Start liefen mit Exit 0.
