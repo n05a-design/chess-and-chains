@@ -960,7 +960,9 @@ class Database:
                 game_id, created, game_result, tags.get("White", ""), tags.get("Black", ""), tags.get("Event", ""),
                 bool(is_favorite),
             ))
-        return summaries[:limit] if limit is not None else summaries
+            if len(summaries) == limit:
+                break
+        return summaries
 
     def archive_tags(self) -> tuple[str, ...]:
         return tuple(row[0] for row in self._conn.execute("SELECT DISTINCT tag FROM game_tags ORDER BY tag"))

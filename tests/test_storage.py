@@ -69,6 +69,19 @@ class PathTests(TempDirTestCase):
 
 
 class DatabaseTests(TempDirTestCase):
+    def test_archive_time_control_page_stops_after_matching_limit(self):
+        from chess_and_chains.chess.notation import read_pgn_headers
+
+        db = self.open_db()
+        identifiers = []
+        for index in range(10):
+            control = "90+3" if index == 9 else "60+2"
+            identifiers.append(db.import_pgn(f'[TimeControl "{control}"]\n\n1. e4 *'))
+        with patch("chess_and_chains.storage.database.read_pgn_headers", wraps=read_pgn_headers) as headers:
+            page = db.game_summaries(time_control=TimeControl(60_000, 2_000), limit=2)
+        self.assertEqual([row.id for row in page], [identifiers[8], identifiers[7]])
+        self.assertEqual(headers.call_count, 3)
+
     def test_fresh_database_has_latest_schema(self):
         db = self.open_db()
         self.assertEqual(db.schema_version, SCHEMA_VERSION)
