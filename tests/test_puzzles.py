@@ -68,6 +68,24 @@ class ProductPackSelectionTests(unittest.TestCase):
         self.assertEqual(stats["bands"][LABELS[0]]["rejected"],
                          {"duplicate_playable_position_and_solution": 1, "illegal_move": 1})
 
+    def test_quality_audit_distinguishes_exact_and_playable_duplicates(self):
+        from scripts.audit_puzzle_quality import content_duplicate_groups
+
+        sample = load_demo_pack().puzzles[0]
+        same = replace(sample, puzzle_id="same")
+        counters = replace(sample, puzzle_id="counters",
+                           fen=" ".join((*sample.fen.split()[:4], "1", "20")))
+        exact, playable = content_duplicate_groups([sample, same, counters])
+        self.assertEqual(exact, [[sample.puzzle_id, "same"]])
+        self.assertEqual(playable, [[sample.puzzle_id, "same", "counters"]])
+
+    def test_quality_audit_flags_conflicting_mate_distances_beyond_proof_limit(self):
+        from scripts.audit_puzzle_quality import forced_mate_evidence
+
+        sample = next(puzzle for puzzle in load_demo_pack().puzzles if "mateIn2" in puzzle.themes)
+        conflict = replace(sample, themes=(*sample.themes, "mateIn4"))
+        self.assertEqual(forced_mate_evidence(conflict, 1)["status"], "conflicting_mate_tags")
+
 
 class ImporterTests(unittest.TestCase):
     def test_fixture_import_accepts_valid_and_reports_each_rejection(self):

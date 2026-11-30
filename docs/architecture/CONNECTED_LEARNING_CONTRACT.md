@@ -101,10 +101,15 @@ Realdatenkatalog 20k bleibt ein gesonderter Abnahmeumfang.
 
 Das lokale [Auditwerkzeug](../../scripts/audit_puzzle_quality.py) meldet
 exakte Duplikatgruppen anhand der vollständigen FEN nach dem
-Gegner-Setupzug und der gespeicherten Lösung. Die Stichprobe erfasst
+Gegner-Setupzug und der gespeicherten Lösung. Zusätzlich gibt es
+Gruppen für dieselbe spielbare Stellung und Lösung. Deren Schlüssel
+verwendet dieselbe Positionsidentität wie der Produktpack-Builder.
+Die Zähler der FEN werden dort ausgeblendet. Die Stichprobe erfasst
 weitere legale Mattzüge am letzten Spielerzug. Mit `--prove-mates`
 prüft dasselbe Werkzeug markierte Matt-in-zwei- und Matt-in-drei-Aufgaben
 offline gegen alle legalen Verteidigungen und mögliche Remisansprüche.
 Es protokolliert je gleich schnellem Erstzug eine repräsentative
 längste Verteidigung. Ohne abgeschlossenen Beweis bleibt der Befund offen.
+Einander widersprechende Matt-Distanztags erhalten einen eigenen
+Befund, auch wenn eines außerhalb der Suchgrenze liegt.
 Der Lauf ändert weder die Kataloglösung noch die Lernhistorie.

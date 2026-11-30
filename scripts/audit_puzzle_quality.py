@@ -6,8 +6,10 @@ from __future__ import annotations
 
 import argparse
 from collections import defaultdict
+from collections.abc import Iterable
 import json
 from pathlib import Path
+import re
 
 from chess_and_chains.chess import ChessRules, to_fen
 from chess_and_chains.puzzles import Puzzle, PuzzleSession, read_pack
@@ -15,6 +17,21 @@ from chess_and_chains.puzzles.mate_proof import prove_forced_mate
 
 
 MATE_TAGS = {f"mateIn{distance}": distance for distance in (2, 3)}
+MATE_DISTANCE = re.compile(r"mateIn[1-9][0-9]*")
+
+
+def content_duplicate_groups(puzzles: Iterable[Puzzle]) -> tuple[list[list[str]], list[list[str]]]:
+    rules = ChessRules()
+    exact = defaultdict(list)
+    playable = defaultdict(list)
+    for puzzle in puzzles:
+        state = puzzle.start_state(rules)
+        exact[to_fen(state), puzzle.solution].append(puzzle.puzzle_id)
+        playable[rules.position_key(state), puzzle.solution].append(puzzle.puzzle_id)
+    return (
+        [ids for ids in exact.values() if len(ids) > 1],
+        [ids for ids in playable.values() if len(ids) > 1],
+    )
 
 
 def final_mates(puzzle: Puzzle) -> list[str]:
@@ -33,12 +50,12 @@ def final_mates(puzzle: Puzzle) -> list[str]:
 
 def forced_mate_evidence(puzzle: Puzzle, node_budget: int) -> dict | None:
     """Check tagged multi-move mates against all legal defenses."""
-    distances = {MATE_TAGS[theme] for theme in puzzle.themes if theme in MATE_TAGS}
-    if not distances:
-        return None
-    if len(distances) != 1 or "mateIn1" in puzzle.themes:
+    tags = {theme for theme in puzzle.themes if MATE_DISTANCE.fullmatch(theme)}
+    if len(tags) > 1:
         return {"id": puzzle.puzzle_id, "status": "conflicting_mate_tags"}
-    (claimed,) = distances
+    claimed = MATE_TAGS.get(next(iter(tags), ""))
+    if claimed is None:
+        return None
     proof = prove_forced_mate(
         puzzle.initial_state(), (puzzle.setup_move,), max_moves=claimed, node_budget=node_budget,
     )
@@ -72,11 +89,7 @@ def main() -> int:
 
     pack = read_pack(args.pack)
     puzzles = sorted(pack.puzzles, key=lambda puzzle: puzzle.puzzle_id)
-    rules = ChessRules()
-    by_content = defaultdict(list)
-    for puzzle in puzzles:
-        identity = to_fen(puzzle.start_state(rules)), puzzle.solution
-        by_content[identity].append(puzzle.puzzle_id)
+    exact_groups, playable_groups = content_duplicate_groups(puzzles)
 
     mate_sample = []
     proof_sample = []
@@ -95,7 +108,8 @@ def main() -> int:
     print(json.dumps({
         "manifest": pack.manifest.to_dict(),
         "verified_puzzles": len(puzzles),
-        "exact_content_duplicate_groups": [ids for ids in by_content.values() if len(ids) > 1],
+        "exact_content_duplicate_groups": exact_groups,
+        "playable_content_duplicate_groups": playable_groups,
         "final_ply_mate_sample": mate_sample,
         "forced_mate_sample": proof_sample,
     }, indent=2))
