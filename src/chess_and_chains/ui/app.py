@@ -102,7 +102,9 @@ from .dialogs import (
     PositionDialog, ask_archive_tag, ask_exercise_details, ask_time_control, bind_button_enter as _bind_button_enter,
 )
 from .endgame_dialog import EndgameLabDialog
+from .knowledge_dialog import KnowledgeDialog
 from .library_dialog import UnifiedLibraryDialog
+from .resources_dialog import ResourcesDialog
 from .marble_board import MarbleBoardCanvas
 from .opening_dialog import OpeningLabDialog
 from .pieces import OwnerSvgPieces, PieceRenderer, get_piece_set
@@ -724,12 +726,14 @@ class ChessApp:
                 (t("opening.menu"), lambda: self._open_opening_lab(focus_repertoire=False), "", "opening_lab"),
                 (t("opening.repertoire_menu"), lambda: self._open_opening_lab(focus_repertoire=True), "", "personal_repertoire"),
                 (t("endgame.menu"), lambda: self._open_endgame_lab(), "", "endgame_lab"),
+                (t("knowledge.menu"), self._open_knowledge_library, "", "knowledge_library"),
                 (t("dashboard.title"), self._open_dashboard, "", "dashboard"),
                 (t("library.unified_menu"), self._open_unified_library, "", "unified_library"),
                 (t("analysis.position"), self._analyse_position, "", "analyse_position"),
                 (t("analysis.archive"), self._open_analysis_reports, "", "analysis_reports"),
                 None,
                 (t("button.engine"), self._open_engine_dialog, "", "engine_settings"),
+                (t("resources.menu"), self._open_resources_dialog, "", "local_resources"),
                 None,
                 (t("about.title"), self.show_about_dialog, "", "about"),
             ]),
@@ -3883,6 +3887,50 @@ class ChessApp:
             self.interaction_text.set(self.t("save.unavailable"))
             return
         dialog = DashboardDialog(self)
+        modal_session.wait_modal(self.root, dialog.window)
+
+    def _open_knowledge_library(self) -> None:
+        def load_fen(fen: str) -> None:
+            self._game_headers.clear()
+            self.mode_var.set("human-vs-human")
+            self.controller.load_game(ChessGame(parse_fen(fen)))
+            self.interaction_text.set(self.t("knowledge.loaded_status"))
+
+        def practice_themes(themes: tuple[str, ...]) -> None:
+            if hasattr(self, "theme_var") and themes:
+                self.theme_var.set(themes[0])
+            if hasattr(self, "_start_puzzle"):
+                self._start_puzzle(0)
+
+        def explain_topic(topic):
+            from ..ai import AIConfig, AIStatus, LMStudioProvider, LMStudioSecurityError, LocalChessCoach, PromptTemplateId, ValidatedExplanation
+            from ..resources import ResourceManager
+            desc = ResourceManager().resolve_ai_provider()
+            if not desc.endpoint:
+                return ValidatedExplanation(ok=False, status=AIStatus.UNREACHABLE, error="LM Studio not configured.")
+            cfg = AIConfig(base_url=desc.endpoint, model=desc.model or "qwen/qwen3.8-27b")
+            try:
+                provider = LMStudioProvider(cfg)
+            except LMStudioSecurityError as exc:
+                return ValidatedExplanation(ok=False, status=AIStatus.ERROR, error=str(exc))
+            lang = getattr(self.t, "locale", None) or "en"
+            return LocalChessCoach(provider, cfg).explain(
+                ChessGame(parse_fen(topic.example_fen)),
+                template_id=PromptTemplateId.POSITION_ANALYSIS,
+                puzzle_themes=topic.puzzle_themes,
+                language=lang,
+            )
+
+        dialog = KnowledgeDialog(
+            self,
+            on_load_fen=load_fen,
+            on_practice_themes=practice_themes,
+            on_explain_topic=explain_topic,
+        )
+        modal_session.wait_modal(self.root, dialog.window)
+
+    def _open_resources_dialog(self) -> None:
+        dialog = ResourcesDialog(self)
         modal_session.wait_modal(self.root, dialog.window)
 
     def _open_unified_library(self) -> bool:
