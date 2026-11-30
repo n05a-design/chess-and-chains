@@ -5,11 +5,12 @@ SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
 from contextlib import closing
+from itertools import permutations
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from chess_and_chains.chess import ChessGame, Color, GameState, Move, parse_fen, to_fen
+from chess_and_chains.chess import ChessGame, ChessRules, Color, GameState, Move, parse_fen, to_fen
 from chess_and_chains.chess.openings import (
     OpeningObservation,
     OpeningSourceKind,
@@ -92,6 +93,79 @@ class OpeningExplorerTests(unittest.TestCase):
 
 
 class PersonalRepertoireTests(unittest.TestCase):
+    def test_repertoire_export_cuts_cycles_and_honors_the_ply_limit(self):
+        with TemporaryDirectory() as folder, closing(Database.open(Path(folder) / "db.sqlite")) as db:
+            repertoire = db.repertoires.create("Cyclic", Color.WHITE)
+            rules = ChessRules()
+            state = rules.initial_state()
+            for text in ("g1f3", "g8f6", "f3g1", "f6g8"):
+                move = Move.from_uci(text)
+                repertoire, _ = repertoire.add_move(state, move)
+                state = rules.apply(state, move)
+            self.assertEqual(opening_position_key(state), repertoire.root_key)
+            for max_plies, expected_nodes in ((0, 1), (2, 3), (40, 4)):
+                with self.subTest(max_plies=max_plies):
+                    preview = parse_study_pgn(repertoire.export_pgn(max_plies=max_plies))
+                    self.assertIsNone(preview.error)
+                    (study,) = preview.games
+                    self.assertEqual(len(study.nodes), expected_nodes)
+
+    def test_repertoire_export_keeps_deeper_main_line_at_leaf_limit(self):
+        with TemporaryDirectory() as folder, closing(Database.open(Path(folder) / "db.sqlite")) as db:
+            repertoire = db.repertoires.create("Limited export", Color.WHITE)
+            rules = ChessRules()
+            initial = rules.initial_state()
+            first_move = rules.legal_moves(initial)[0]
+            for priority, move in enumerate(rules.legal_moves(initial)):
+                repertoire, _ = repertoire.add_move(initial, move, priority=priority)
+                state = rules.apply(initial, move)
+                for reply_priority, reply in enumerate(rules.legal_moves(state)[:11]):
+                    repertoire, _ = repertoire.add_move(state, reply, priority=reply_priority)
+                    if move == first_move and reply_priority == 0:
+                        next_state = rules.apply(state, reply)
+                        continuation = rules.legal_moves(next_state)[0]
+                        repertoire, _ = repertoire.add_move(next_state, continuation)
+
+            preview = parse_study_pgn(repertoire.export_pgn())
+            self.assertIsNone(preview.error)
+            (study,) = preview.games
+            children = study.children()
+            first = children[study.root.node_id][0]
+            reply = children[first.node_id][0]
+            self.assertEqual(first.move, first_move)
+            self.assertEqual(children[reply.node_id][0].move, continuation)
+            self.assertEqual(sum(node.node_id not in children for node in study.nodes), 200)
+
+    def test_repertoire_export_retains_shared_continuations_for_six_move_orders(self):
+        with TemporaryDirectory() as folder, closing(Database.open(Path(folder) / "db.sqlite")) as db:
+            repertoire = db.repertoires.create("Six transpositions", Color.WHITE)
+            rules = ChessRules()
+            paths = [
+                tuple(Move.from_uci(move) for pair in zip(order, ("a7a6", "b7b6", "c7c6")) for move in pair)
+                for order in permutations(("d2d4", "e2e4", "f2f4"))
+            ]
+            for path in paths:
+                state = rules.initial_state()
+                for move in path:
+                    repertoire, _ = repertoire.add_move(state, move)
+                    state = rules.apply(state, move)
+            for priority, move in enumerate(("g1f3", "b1c3")):
+                repertoire, _ = repertoire.add_move(state, Move.from_uci(move), priority=priority)
+            preview = parse_study_pgn(repertoire.export_pgn())
+            self.assertIsNone(preview.error)
+            (study,) = preview.games
+            children = study.children()
+            for path in paths:
+                parent = study.root
+                for move in path:
+                    node = next((node for node in children.get(parent.node_id, ()) if node.move == move), None)
+                    self.assertIsNotNone(node, f"Missing {move.to_uci()} in {path}")
+                    parent = node
+                self.assertEqual(
+                    [node.move.to_uci() for node in children.get(parent.node_id, ())],
+                    ["g1f3", "b1c3"],
+                )
+
     def test_repertoire_pgn_roundtrips_quoted_title_and_playable_variations(self):
         with TemporaryDirectory() as folder, closing(Database.open(Path(folder) / "db.sqlite")) as db:
             title = 'Club "Sicilian" \\ Rapid'

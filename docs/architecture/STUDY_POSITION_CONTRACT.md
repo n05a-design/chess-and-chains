@@ -96,8 +96,11 @@ als tatsächliche PGN-Varianten. Der Studien-Parser liest sie mit Titel
 und legalen Halbzügen wieder ein. Gemeinsame Präfixe bilden
 gemeinsame Baumknoten. Die PGN-Tags verwenden dieselbe
 Sonderzeichenbehandlung wie der Studienexport. Das Profilbackup erhält
-die graphbasierte Herkunft, Rollen und Notizen. Der Export ist eine
-begrenzte Baumprojektion, insbesondere an Transpositionen. Der
-[Rundlauf](../../tests/test_openings.py) belegt Anführungszeichen und
-Backslash im Titel sowie die Repertoirepriorität bei ungleich langen
-Linien und bei zwei Zugfolgen zur selben Stellung.
+die graphbasierte Herkunft, Rollen und Notizen. Im PGN kann dieselbe
+Stellung unter mehreren Zugfolgen erscheinen. Jeder exportierte Pfad
+behält seine lokal erreichbaren Fortsetzungen innerhalb der gemeinsamen
+Grenzen von 200 Linien und 20.000 Studienknoten. Bei Erreichen einer
+Grenze haben die höher priorisierten Pfade Vorrang. Eine Wiederholung
+derselben Position innerhalb eines einzelnen Pfads beendet dessen
+Fortsetzung. Der [Rundlauf](../../tests/test_openings.py) deckt sechs
+Zugfolgen zur selben Stellung, die Variantengrenze und einen Zyklus ab.

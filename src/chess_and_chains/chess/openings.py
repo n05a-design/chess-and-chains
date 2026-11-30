@@ -4,7 +4,7 @@ SPDX-License-Identifier: MPL-2.0
 """
 from __future__ import annotations
 
-from collections import defaultdict, deque
+from collections import defaultdict
 from dataclasses import dataclass, replace
 from enum import StrEnum
 from hashlib import sha256
@@ -15,7 +15,7 @@ from .model import ChessError, Color, GameState, Move
 from .notation import parse_fen, to_fen, to_san
 from .position_identity import PositionPath, opening_position_key
 from .rules import ChessRules
-from .studies import AnnotationAnchor, StudyAnnotation, StudyGame, StudyNode
+from .studies import MAX_STUDY_NODES, AnnotationAnchor, StudyAnnotation, StudyGame, StudyNode
 from .study_pgn import export_study_pgn
 
 DEFAULT_OPENING_MAX_PLIES = 24
@@ -474,6 +474,8 @@ class RepertoireGraph:
 
     def export_pgn(self, *, max_plies: int = DEFAULT_REPERTOIRE_MAX_PLIES) -> str:
         """Export bounded, cycle-safe lines as standard PGN with metadata notice."""
+        if type(max_plies) is not int or not 0 <= max_plies <= MAX_OPENING_MAX_PLIES:
+            raise ValueError("Invalid repertoire export ply limit.")
         rules = ChessRules()
         root_state = parse_fen(self.metadata.root_fen)
         tags = (
@@ -486,48 +488,38 @@ class RepertoireGraph:
             ("Result", "*"),
         )
 
-        visited_global: set[tuple[str, str]] = set()
-        queue: deque[tuple[GameState, tuple[Move, ...], frozenset[str], tuple[int, ...]]] = deque(
-            [(root_state, (), frozenset({self.root_key}), ())]
-        )
-        exported_lines: list[tuple[tuple[int, ...], tuple[Move, ...]]] = []
-        while queue and len(exported_lines) < 200:
-            state, path_moves, seen_keys, branch_order = queue.popleft()
-            pos_key = opening_position_key(state, rules)
-            outgoing = self.edges_from(pos_key)
-            if not outgoing or len(path_moves) >= max_plies:
-                if path_moves:
-                    exported_lines.append((branch_order, path_moves))
-                continue
-            progressed = False
-            for rank, edge in enumerate(outgoing):
-                if (pos_key, edge.move_uci) in visited_global or edge.to_key in seen_keys:
-                    continue
-                move = Move.from_uci(edge.move_uci)
-                if move not in rules.legal_moves(state):
-                    continue
-                visited_global.add((pos_key, edge.move_uci))
-                next_state = rules.apply(state, move)
-                queue.append((next_state, (*path_moves, move), seen_keys | {edge.to_key}, (*branch_order, rank)))
-                progressed = True
-            if not progressed and path_moves:
-                exported_lines.append((branch_order, path_moves))
-
         note = StudyAnnotation(AnnotationAnchor.ROOT, "Repertoire export: internal roles and notes remain in profile backup.")
         root = StudyNode(str(uuid4()), annotations=(note,))
         nodes = [root]
-        branches: dict[tuple[str, Move], StudyNode] = {}
-        # The bounded breadth-first traversal can discover shorter sidelines first.
-        for _, line in sorted(exported_lines, key=lambda entry: entry[0]):
-            parent = root
-            for move in line:
-                key = parent.node_id, move
-                child = branches.get(key)
-                if child is None:
-                    child = StudyNode(str(uuid4()), parent.node_id, move)
-                    branches[key] = child
-                    nodes.append(child)
-                parent = child
+        by_position: dict[str, list[RepertoireEdge]] = defaultdict(list)
+        for edge in sorted(self.edges, key=lambda item: (item.priority, item.role, item.move_uci)):
+            by_position[edge.from_key].append(edge)
+        leaves = 0
+
+        def expand(state: GameState, parent: StudyNode, key: str, seen: frozenset[str], depth: int) -> None:
+            nonlocal leaves
+            outgoing = by_position.get(key, ()) if depth < max_plies else ()
+            legal = set(rules.legal_moves(state)) if outgoing else ()
+            added = False
+            for edge in outgoing:
+                if leaves >= 200 or len(nodes) >= MAX_STUDY_NODES:
+                    break
+                move = Move.from_uci(edge.move_uci)
+                if move not in legal:
+                    continue
+                next_state = rules.apply(state, move)
+                next_key = opening_position_key(next_state, rules)
+                if next_key in seen:
+                    continue
+                child = StudyNode(str(uuid4()), parent.node_id, move)
+                nodes.append(child)
+                added = True
+                expand(next_state, child, next_key, seen | {next_key}, depth + 1)
+            if not added:
+                leaves += 1
+
+        root_key = opening_position_key(root_state, rules)
+        expand(root_state, root, root_key, frozenset({root_key}), 0)
         game = StudyGame(str(uuid4()), self.metadata.root_fen, tags, "*", tuple(nodes))
         return export_study_pgn((game,))
 
