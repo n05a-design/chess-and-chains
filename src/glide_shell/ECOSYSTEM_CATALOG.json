@@ -1,0 +1,175 @@
+{
+  "format": "glide-software-catalog",
+  "version": 1,
+  "catalog_version": "2026.11.29",
+  "_note": "Verified offline snapshot of the three official GitHub repositories fetched on 2026-11-29. Original brand logos live under brand_assets/ (sanitized SVG + 256px transparent PNG fallback). Missing fields remain unknown. No network access at runtime.",
+  "products": [
+    {
+      "id": "glide",
+      "name": "Glide",
+      "summary": {
+        "de": "Desktop-Planer für Projekte, Aufgaben, Tagesplanung, Pinnwände und Pixel-Zeichnungen",
+        "en": "Desktop planner for projects, tasks, daily planning, pinboards and pixel drawings"
+      },
+      "description": {
+        "en": "Desktop planner for projects, tasks, day planning, pinboards and pixel drawings. Connect tasks with pages and notes and shape your ideas.",
+        "de": "Desktop-Planer für Projekte, Aufgaben, Tagesplanung, Pinnwände und Pixel-Zeichnungen. Verbinde Aufgaben mit Seiten und Notizen und gestalte deine Ideen."
+      },
+      "category": {
+        "de": "Produktivität",
+        "en": "Productivity"
+      },
+      "features": [
+        {
+          "de": "Aufgaben, Listen und Projekte",
+          "en": "Tasks, lists and projects"
+        },
+        {
+          "de": "Seiten, Kapitel und Notizen",
+          "en": "Pages, chapters and notes"
+        },
+        {
+          "de": "Tagesplanung „Heute“ und Projektübersicht",
+          "en": "Daily planning \"Today\" and project overview"
+        },
+        {
+          "de": "Pinnwände und Pixel-Zeichnungen",
+          "en": "Pinboards and pixel drawings"
+        },
+        {
+          "de": "Lokaler KI-Arbeitsbereich ohne Anbieterbindung",
+          "en": "Local AI workspace without provider lock-in"
+        }
+      ],
+      "brand_color": "#9E4AC8",
+      "logo": "brand_assets/glide.svg",
+      "links": {
+        "repository": "https://github.com/n05a-design/glide-to-do",
+        "download": "https://github.com/n05a-design/glide-to-do/releases"
+      },
+      "license": "MPL-2.0",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "version": "1.0.3",
+      "status": "prerelease",
+      "languages": [
+        "de",
+        "en"
+      ],
+      "_sources": "GitHub repository n05a-design/glide-to-do fetched 2026-11-29 (description, MPL-2.0 licence, releases); local VERSION 1.0.3",
+      "_logo_provenance": {
+        "master": "Logo_Glide-03.svg",
+        "master_sha256": "3a9079b352a3596bafa09d527e336f79d8489e24d13a3db255c7a544eb338e4e",
+        "svg_derived": "byte-identical to master",
+        "png_fallback": "brand_assets/glide.png"
+      }
+    },
+    {
+      "id": "steps",
+      "name": "STEPS",
+      "summary": {
+        "de": "Akkord- und Schlagzeugfolgen erstellen, Harmonik erkunden, MIDI exportieren",
+        "en": "Create chord and drum progressions, explore harmony and export MIDI"
+      },
+      "description": {
+        "en": "Steps – An independent, open-source app for creating chord and drum progressions, exploring harmony, exporting MIDI files, and learning music theory.",
+        "de": "Steps – Eine unabhängige Open-Source-Anwendung zum Erstellen von Akkord- und Schlagzeugfolgen, Erkunden von Harmonik, Exportieren von MIDI-Dateien und Lernen von Musiktheorie."
+      },
+      "category": {
+        "de": "Musik",
+        "en": "Music"
+      },
+      "features": [
+        {
+          "de": "Akkord- und Schlagzeugfolgen",
+          "en": "Chord and drum progressions"
+        },
+        {
+          "de": "Harmonische Analyse und Musiktheorie",
+          "en": "Harmonic analysis and music theory"
+        },
+        {
+          "de": "MIDI-Export",
+          "en": "MIDI export"
+        }
+      ],
+      "brand_color": "#209F95",
+      "logo": "brand_assets/steps.svg",
+      "links": {
+        "repository": "https://github.com/n05a-design/steps",
+        "download": "https://github.com/n05a-design/steps/releases"
+      },
+      "license": "MPL-2.0",
+      "version": "0.1.0",
+      "status": "development",
+      "languages": [
+        "de",
+        "en"
+      ],
+      "_sources": "GitHub repository n05a-design/steps fetched 2026-11-29 (description, MPL-2.0 licence, latest release v0.1.0 on 2026-11-17)",
+      "_logo_provenance": {
+        "master": "Logo_Steps-03.svg",
+        "master_sha256": "3ef4e5b10dda816add78bfc404a6fb9e95651136c5dea0522a192cacc039efa9",
+        "svg_derived": "byte-identical to master",
+        "png_fallback": "brand_assets/steps.png"
+      }
+    },
+    {
+      "id": "chess-and-chains",
+      "name": "Chess & Chains",
+      "summary": {
+        "de": "Offline-fähige Desktop-Schach-Anwendung mit eigenen SVG-Figuren",
+        "en": "Offline-first desktop chess app with local games, puzzles and original SVG pieces"
+      },
+      "description": {
+        "en": "Offline-first desktop chess project with local two-player games, demo puzzles and original SVG pieces. Development prototype.",
+        "de": "Offline-fähiges Desktop-Schachprojekt mit lokalen Zweispielerpartien, Demo-Rätseln und eigenen SVG-Figuren. Entwicklungsprototyp."
+      },
+      "category": {
+        "de": "Spiele und Lernen",
+        "en": "Games and learning"
+      },
+      "features": [
+        {
+          "de": "Lokale Zweispielerpartien",
+          "en": "Local two-player games"
+        },
+        {
+          "de": "Demo-Rätsel und Puzzle Lab",
+          "en": "Demo puzzles and Puzzle Lab"
+        },
+        {
+          "de": "Eigene SVG-Figuren",
+          "en": "Original SVG pieces"
+        }
+      ],
+      "brand_color": "#2447D8",
+      "logo": "brand_assets/chess-and-chains.svg",
+      "links": {
+        "repository": "https://github.com/n05a-design/chess-and-chains"
+      },
+      "license": "MPL-2.0",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "version": "0.3.0",
+      "status": "development",
+      "languages": [
+        "de",
+        "en"
+      ],
+      "_sources": "GitHub repository n05a-design/chess-and-chains fetched 2026-11-29 (description, MPL-2.0 licence, no published release)",
+      "_logo_provenance": {
+        "master": "Logo_Chess-&-Chains-03.svg",
+        "master_sha256": "228a289fade583e92206aa9b69cd9f7b329640809f593a250373192fbb637618",
+        "svg_derived": "external SVG 1.1 DOCTYPE declaration removed for strict inspect_svg safety; geometry and colours unchanged",
+        "png_fallback": "brand_assets/chess-and-chains.png"
+      }
+    }
+  ]
+}
