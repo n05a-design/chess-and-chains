@@ -24,6 +24,9 @@
   Aufgaben alle direkten Mattzüge am Ende der gespeicherten Zugfolge.
   Das JSON-Protokoll ist ein Befund für die Redaktion. Die Prüfung
   lässt Pack und Trainingshistorie unverändert.
+  Mit `--prove-mates --node-budget 10000` kommen für dieselbe
+  Stichprobe begrenzte Regelbeweise für markierte Matt-in-zwei- und
+  Matt-in-drei-Aufgaben hinzu.
 
 - PYTHONPATH=src python -W error::ResourceWarning scripts/benchmark_game_soak.py
   prüft standardmäßig 120 deterministische Partien mit bis zu 40

@@ -3,8 +3,8 @@
 1. ``PuzzleSession(puzzle)`` applies the opponent's setup move.
 2. ``submit(move)`` checks legality via the rules domain, then the solution.
 3. Correct non-final moves trigger the scripted opponent reply.
-4. On the final player move, any checkmating move is accepted as an
-   equivalent alternative (the only alternative we can validate reliably).
+4. On the final player move, catalog puzzles and rule-proven mating
+   exercises accept any legal checkmating move.
 """
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -99,8 +99,9 @@ class PuzzleSession:
             return Feedback(Verdict.ILLEGAL)
         expected = self.expected_move
         matches = tuple(line for line in self._lines if line[self._index] == move)
-        catalog_mate = not matches and isinstance(self.puzzle, Puzzle) and len(self.remaining_solution) == 1 and self._mates(move)
-        if not matches and not catalog_mate:
+        accepts_final_mate = isinstance(self.puzzle, Puzzle) or self.puzzle.method is ProofMethod.RULES
+        alternative_mate = not matches and accepts_final_mate and len(self.remaining_solution) == 1 and self._mates(move)
+        if not matches and not alternative_mate:
             if (isinstance(self.puzzle, PersonalExercise) and self.puzzle.method is ProofMethod.ENGINE
                     and all(entry[0] != move.to_uci() for entry in self.puzzle.comparisons)):
                 return Feedback(Verdict.UNCHECKED)

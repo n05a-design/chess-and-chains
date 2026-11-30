@@ -8,8 +8,11 @@ import json
 import unittest
 
 from chess_and_chains.chess import Color, GameStatus, INITIAL_FEN, ChessGame, Move, parse_fen
+from chess_and_chains.chess.position_identity import PositionPath
+from chess_and_chains.puzzles import PuzzleSession, Verdict
 from chess_and_chains.puzzles.mate_proof import prove_forced_mate
 from chess_and_chains.puzzles.pack import load_demo_pack
+from chess_and_chains.puzzles.personal import ExerciseSource, PersonalExercise, position_mate_exercise
 from chess_and_chains.puzzles.training import (
     AttemptStatus,
     ChainCompletion,
@@ -73,6 +76,27 @@ class PuzzleIdentityTests(unittest.TestCase):
 
 
 class PersonalMateProofTests(unittest.TestCase):
+    def test_rule_proven_mate_in_two_accepts_alternative_root_and_final_mate(self):
+        path = PositionPath("k7/3Q4/8/K7/8/8/8/8 w - - 0 1")
+        exercise = position_mate_exercise(path, ExerciseSource("position", "mate-in-two", "draft"))
+        self.assertIsNotNone(exercise)
+        exercise = PersonalExercise.decode(exercise.encode())
+        exercise.verify_rule_proof()
+        self.assertEqual(exercise.mate_in, 2)
+
+        alternative_root = PuzzleSession(exercise)
+        line = exercise.lines[1]
+        self.assertEqual(alternative_root.submit(line[0]).reply, line[1])
+        self.assertIs(alternative_root.submit(line[2]).verdict, Verdict.SOLVED)
+
+        session = PuzzleSession(exercise)
+        self.assertEqual(session.submit(Move.from_uci("a5a6")).reply, Move.from_uci("a8b8"))
+        self.assertEqual(session.expected_move, Move.from_uci("d7b7"))
+        feedback = session.submit(Move.from_uci("d7d8"))
+        self.assertIs(feedback.verdict, Verdict.SOLVED)
+        self.assertTrue(feedback.alternative)
+        self.assertTrue(session.clean_solve)
+
     def test_finds_all_mates_in_one_for_the_correct_side(self):
         start = parse_fen("7k/8/6K1/8/5Q2/8/8/8 w - - 0 1")
         proof = prove_forced_mate(start, max_moves=1)

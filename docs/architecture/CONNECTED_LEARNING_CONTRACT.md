@@ -89,7 +89,7 @@ nachvollziehbaren Regel- oder Engine-Nachweis eingestuft werden.
 | Valide Struktur und Lösungskette | Legales FEN, legaler Gegner-Setupzug, vollständige legale Lösung, Rating und Metadaten | In strukturell geprüftes lokales Pack übernehmen. Der pädagogische Befund bleibt separat. |
 | Ungültig, doppelt oder fehlerhafte Metadaten | Importgrund wie bad_fen, illegal_move, duplicate_id oder number_out_of_range | In den Abweisungszählern und limitierten Beispiel-IDs erfassen. Korrigierte Eingangsdaten unter neuer Prüfsumme erneut importieren. |
 | Mehrdeutig oder mehrere plausible Lösungen | Gegentest mit dokumentierter Stellung, Methode und geprüften Erstzügen | Als Prüfbestand außerhalb des aktiven Lernkatalogs halten, bis ein Redaktionsentscheid vorliegt. |
-| Alternative Mattfolge | Aufgabentyp und expliziter Regelbeweis. Katalog-Session akzeptiert am letzten Spielerzug anderes legales Matt. Für persönliche Übungen gelten die bewiesenen bzw. bestätigten Antwortpfade. | Original, alternative Fortsetzung und geprüfte Gegenwehr dokumentieren. |
+| Alternative Mattfolge | Katalogaufgaben und regelbewiesene persönliche Mattübungen akzeptieren am letzten Spielerzug ein anderes legales Matt. Bei regelbewiesenen Übungen sind gleich schnelle bewiesene Erstzüge spielbar. | Original, alternative Fortsetzung und geprüfte Gegenwehr dokumentieren. |
 | Ungeeignete Bewertung oder pädagogisches Ziel | Ausgewiesene Stichprobe, historische Ratings/Anzahl Spiele, menschliche Sichtung | Befund als Einstufung mit Methode festhalten. Rating nicht aus kurzer Engine-Prüfung umetikettieren. |
 | Engine-Prüfung ausstehend | Herkunft und strukturelle Prüfungen verfügbar | Engine-Identität, Suchbudget und Ergebnis separat nachtragen. |
 
@@ -102,6 +102,9 @@ Realdatenkatalog 20k bleibt ein gesonderter Abnahmeumfang.
 Das lokale [Auditwerkzeug](../../scripts/audit_puzzle_quality.py) meldet
 exakte Duplikatgruppen anhand der vollständigen FEN nach dem
 Gegner-Setupzug und der gespeicherten Lösung. Die Stichprobe erfasst
-weitere legale Mattzüge am letzten Spielerzug. Die Ergebnisse sind
-Anhaltspunkte für die Qualitätsprüfung. Mehrzügige Alternativen und
-pädagogische Eignung brauchen eigene Nachweise.
+weitere legale Mattzüge am letzten Spielerzug. Mit `--prove-mates`
+prüft dasselbe Werkzeug markierte Matt-in-zwei- und Matt-in-drei-Aufgaben
+offline gegen alle legalen Verteidigungen und mögliche Remisansprüche.
+Es protokolliert je gleich schnellem Erstzug eine repräsentative
+längste Verteidigung. Ohne abgeschlossenen Beweis bleibt der Befund offen.
+Der Lauf ändert weder die Kataloglösung noch die Lernhistorie.
