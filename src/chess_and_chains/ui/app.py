@@ -4503,7 +4503,10 @@ class ChessApp:
         store_report = partial(self._store_analysis_report, source_game_id) if source_game_id is not None else None
         self._analysis_dialog_job = job
         try:
-            dialog = AnalysisDialog(self.root, self.t, job, self.theme.acetate, save_position, store_report)
+            dialog = AnalysisDialog(
+                self.root, self.t, job, self.theme.acetate, save_position, store_report,
+                explain_position=self._explain_analysis_result,
+            )
             modal_session.wait_modal(self.root, dialog.window)
         finally:
             if job.progress().status is JobStatus.RUNNING:
@@ -4541,8 +4544,32 @@ class ChessApp:
             self.interaction_text.set(self.t("analysis.archive_error", error=error))
             return
         dialog = AnalysisDialog(self.root, self.t, report, self.theme.acetate,
-                                partial(self._save_training_position, report.job_id))
+                                partial(self._save_training_position, report.job_id),
+                                explain_position=self._explain_analysis_result)
         modal_session.wait_modal(self.root, dialog.window)
+
+    def _explain_analysis_result(self, result: AnalysisResult):
+        from ..ai import AIConfig, AIStatus, LMStudioProvider, LMStudioSecurityError, LocalChessCoach, ValidatedExplanation
+        from ..chess import ChessGame, parse_fen
+        from ..resources import ResourceManager
+
+        desc = ResourceManager().resolve_ai_provider()
+        if not desc.endpoint:
+            return ValidatedExplanation(
+                ok=False, status=AIStatus.UNREACHABLE,
+                error="LM Studio endpoint not configured (set CHESS_AND_CHAINS_LM_STUDIO_URL or CHESS_AND_CHAINS_RESOURCES_DIR).",
+            )
+        cfg = AIConfig(
+            base_url=desc.endpoint,
+            model=desc.model or "qwen/qwen3.8-27b",
+        )
+        try:
+            provider = LMStudioProvider(cfg)
+        except LMStudioSecurityError as exc:
+            return ValidatedExplanation(ok=False, status=AIStatus.ERROR, error=str(exc))
+        game = ChessGame(parse_fen(result.fen))
+        lang = getattr(self.t, "locale", None) or "en"
+        return LocalChessCoach(provider, cfg).explain(game, result, language=lang)
 
     def _save_training_position(self, report_id: str, result: AnalysisResult) -> str:
         if self.db is None:

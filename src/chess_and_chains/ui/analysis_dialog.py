@@ -5,11 +5,13 @@ SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
 from collections.abc import Callable
+import threading
 import tkinter as tk
 from tkinter import ttk
 
 from glide_shell import modal_session, window_lifetime
 
+from ..ai.models import ValidatedExplanation
 from ..engines.analysis import AnalysisJob, AnalysisProgress, AnalysisResult, CriticalMoment, EvaluationKind, JobStatus, ScoreBound, critical_moments
 from ..i18n import Translator
 
@@ -19,11 +21,19 @@ class AnalysisDialog:
         self, root: tk.Tk, translate: Translator, analysis: AnalysisJob | AnalysisProgress, background: str,
         save_position: Callable[[AnalysisResult], str] | None = None,
         store_report: Callable[[AnalysisProgress], str] | None = None,
+        explain_position: Callable[[AnalysisResult], ValidatedExplanation] | None = None,
     ) -> None:
         self.t = translate
         self.job = analysis if isinstance(analysis, AnalysisJob) else None
         self.store_report = store_report
         self.save_position = save_position
+        self.explain_position = explain_position
+        self._last_results: tuple[AnalysisResult, ...] = ()
+        self._explain_cancel = threading.Event()
+        self._explain_done = False
+        self._explain_result: ValidatedExplanation | None = None
+        self._explain_error: str | None = None
+        self.explain_button: ttk.Button | None = None
         self.window = modal_session.create_dialog(root, translate("analysis.title"), background=background)
         self.scope = window_lifetime.scope_for(self.window)
         content = ttk.Frame(self.window, padding=12, style="Glide.TFrame")
@@ -57,8 +67,10 @@ class AnalysisDialog:
             self.window.destroy()
 
     def _on_destroy(self, event: tk.Event) -> None:
-        if event.widget is self.window and self.job is not None:
-            self.job.cancel()
+        if event.widget is self.window:
+            self._explain_cancel.set()
+            if self.job is not None:
+                self.job.cancel()
 
     def _poll(self) -> None:
         if self.job is None:
@@ -108,8 +120,66 @@ class AnalysisDialog:
         self.output.configure(state="normal")
         self.output.insert("1.0", "\n".join(lines))
         self.output.configure(state="disabled")
+        self._last_results = progress.results
+        if self.explain_position is not None and self._last_results and self.explain_button is None:
+            content = self.output.master
+            self.explain_button = ttk.Button(
+                content, text=self.t("analysis.explain"), command=self._start_explain
+            )
+            self.explain_button.grid(row=3, column=0, sticky="w")
         self.cancel.configure(text=self.t("button.close"))
         self.cancel.state(["!disabled"])
+
+    def _start_explain(self) -> None:
+        if self.explain_position is None or not self._last_results or self.explain_button is None:
+            return
+        self.explain_button.state(["disabled"])
+        self.status.set(self.t("analysis.explain_running"))
+        self._explain_done = False
+        self._explain_result = None
+        self._explain_error = None
+        target = self._last_results[-1]
+        explain_fn = self.explain_position
+
+        def worker() -> None:
+            try:
+                self._explain_result = explain_fn(target)
+            except Exception as exc:
+                self._explain_error = str(exc)
+            finally:
+                self._explain_done = True
+
+        threading.Thread(target=worker, daemon=True, name="ai-explain").start()
+        self.scope.after(100, self._poll_explain)
+
+    def _poll_explain(self) -> None:
+        if self._explain_cancel.is_set():
+            return
+        if not self._explain_done:
+            self.scope.after(100, self._poll_explain)
+            return
+        if self.explain_button is not None:
+            self.explain_button.state(["!disabled"])
+        if self._explain_error is not None:
+            self.status.set(self.t("analysis.explain_unavailable", error=self._explain_error))
+            return
+        res = self._explain_result
+        if res is None or not res.ok:
+            err = res.error if res is not None and res.error else "unavailable"
+            self.status.set(self.t("analysis.explain_unavailable", error=err))
+            return
+        block = [f"\n--- {self.t('analysis.explain_header')} ---", res.summary]
+        if res.key_idea:
+            block.append(res.key_idea)
+        if res.referenced_moves_san:
+            block.append("Moves: " + ", ".join(res.referenced_moves_san))
+        if res.illegal_moves_blocked:
+            block.append(self.t("analysis.explain_blocked_moves", moves=", ".join(res.illegal_moves_blocked)))
+        self.output.configure(state="normal")
+        self.output.insert("end", "\n".join(block) + "\n")
+        self.output.see("end")
+        self.output.configure(state="disabled")
+        self.status.set(self.t("analysis.explain_header"))
 
     def _add_candidate_picker(
         self, moments: tuple[CriticalMoment, ...], results: tuple[AnalysisResult, ...],
