@@ -46,15 +46,20 @@ class BackupRestoration:
     missing_engine_profiles: tuple[str, ...] = ()
 
 
-def _read_settings(path: Path) -> Settings:
+def _read_settings_bytes(path: Path) -> bytes | None:
     try:
         with path.open("rb") as handle:
             data = handle.read(LIMITS[SETTINGS] + 1)
     except FileNotFoundError:
-        return Settings()
+        return None
     if len(data) > LIMITS[SETTINGS]:
         raise StorageError("Settings exceed the backup size limit.")
-    return decode_settings(data.decode("utf-8"))
+    return data
+
+
+def _read_settings(path: Path) -> Settings:
+    data = _read_settings_bytes(path)
+    return Settings() if data is None else decode_settings(data.decode("utf-8"))
 
 
 def _pack_ids(database: Database, layout: DataLayout, settings: Settings) -> tuple[str, ...]:
@@ -109,7 +114,10 @@ def _read_engine_references(manifest: dict) -> tuple[str, ...]:
     return tuple(sorted(engine_ids))
 
 
-def _write_bundle(database: Database, layout: DataLayout, settings: Settings, destination: Path) -> Path:
+def _write_bundle(
+    database: Database, layout: DataLayout, settings: Settings, destination: Path,
+    *, original_settings: bytes | None = None,
+) -> Path:
     reserved = (layout.database, layout.settings, layout.engine_registry, layout.analysis_cache,
                 layout.root / RESTORE_JOURNAL, layout.root / ".profile-lock.sqlite3")
     if destination.resolve() in {path.resolve() for path in reserved}:
@@ -121,7 +129,10 @@ def _write_bundle(database: Database, layout: DataLayout, settings: Settings, de
     with tempfile.TemporaryDirectory(prefix=".chess-backup-", dir=destination.parent) as temporary:
         directory = Path(temporary)
         paths = {DATABASE: database.backup(directory / DATABASE), SETTINGS: directory / SETTINGS}
-        save_settings(paths[SETTINGS], settings)
+        if original_settings is None:
+            save_settings(paths[SETTINGS], settings)
+        else:
+            paths[SETTINGS].write_bytes(original_settings)
         checksums = {}
         for name, path in paths.items():
             if path.stat().st_size > LIMITS[name]:
@@ -271,11 +282,12 @@ def _recover_pending_locked(layout: DataLayout) -> bool:
                     _read_bundle(recovery, saved)
                     with Database.open(layout.database) as db:
                         db.restore(saved / DATABASE)
-                    if before[SETTINGS] is None:
-                        layout.settings.unlink(missing_ok=True)
-                    else:
-                        settings_bytes = (saved / SETTINGS).read_bytes()
-                        write_atomic_export(layout.settings, settings_bytes)
+                    if actual[SETTINGS] != before[SETTINGS]:
+                        if before[SETTINGS] is None:
+                            layout.settings.unlink(missing_ok=True)
+                        else:
+                            settings_bytes = (saved / SETTINGS).read_bytes()
+                            write_atomic_export(layout.settings, settings_bytes)
                     _sync_directory(layout.root)
                     with Database.open(layout.database) as db:
                         if db.schema_version < 1:
@@ -321,7 +333,8 @@ def _restore_locked(layout: DataLayout, source: Path) -> BackupRestoration:
             raise StorageError("The active database cannot be its own backup.")
         with source.open("rb") as handle:
             legacy = handle.read(16) == b"SQLite format 3\0"
-        current = _read_settings(layout.settings)
+        original_settings = _read_settings_bytes(layout.settings)
+        current = Settings() if original_settings is None else decode_settings(original_settings.decode("utf-8"))
         if legacy:
             if source.stat().st_size > LIMITS[DATABASE]:
                 raise StorageError("The database backup exceeds the size limit.")
@@ -339,7 +352,7 @@ def _restore_locked(layout: DataLayout, source: Path) -> BackupRestoration:
         recovery = layout.backups / f"pre-profile-restore-{transaction_id}.zip"
         journal = layout.root / RESTORE_JOURNAL
         with Database.open(layout.database) as db:
-            _write_bundle(db, layout, current, recovery)
+            _write_bundle(db, layout, current, recovery, original_settings=original_settings)
         _sync_directory(recovery.parent)
         _sync_directory(layout.root)
         record = {"schema": RESTORE_SCHEMA, "id": transaction_id, "incoming": _file_hash(source),
@@ -356,6 +369,11 @@ def _restore_locked(layout: DataLayout, source: Path) -> BackupRestoration:
             record["after"] = _profile_hashes(layout)
             _record_phase(journal, record, "COMMITTED", decision="incoming-profile-installed")
         except (OSError, ValueError, StorageError) as error:
+            if _read_journal(journal)["phase"] == "COMMITTED":
+                raise StorageError(
+                    f"Restore was applied, but finalization failed. Reopen the profile to verify it. "
+                    f"Recovery bundle: {recovery}. {error}"
+                ) from error
             _recover_pending_locked(layout)
             raise StorageError(f"Restore failed; database rolled back. Recovery bundle: {recovery}. {error}") from error
         journal.unlink()

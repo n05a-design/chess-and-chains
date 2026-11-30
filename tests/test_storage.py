@@ -649,6 +649,105 @@ class DatabaseTests(TempDirTestCase):
 
 
 class BackupBundleTests(TempDirTestCase):
+    def test_failure_after_settings_swap_restores_original_settings_bytes(self):
+        from chess_and_chains.storage import backup_bundle
+
+        incoming = DataLayout(self.tmp / "source")
+        target = DataLayout(self.tmp / "target")
+        save_settings(incoming.settings, Settings(locale="de"))
+        original = b'{ "locale": "en", "future_extension": {"x": 1} }\r\n'
+        target.settings.write_bytes(original)
+        with Database.open(incoming.database) as db:
+            db.import_pgn("1. e4 *")
+        with Database.open(target.database) as db:
+            db.import_pgn("1. d4 *")
+        archive = write_backup(incoming, self.tmp / "profile.zip")
+        record_phase = backup_bundle._record_phase
+
+        def fail_after_swap(journal, record, phase, *, decision):
+            if phase == "SETTINGS_APPLIED":
+                self.assertEqual(load_settings(target.settings)[0].locale, "de")
+                raise OSError("settings phase marker could not be written")
+            return record_phase(journal, record, phase, decision=decision)
+
+        with patch.object(backup_bundle, "_record_phase", side_effect=fail_after_swap):
+            with self.assertRaisesRegex(StorageError, "database rolled back"):
+                restore_backup(target, archive)
+        self.assertEqual(target.settings.read_bytes(), original)
+        with Database.open(target.database) as db:
+            self.assertEqual(db.load_game(1).moves, (Move.from_uci("d2d4"),))
+        self.assertFalse((target.root / RESTORE_JOURNAL).exists())
+
+    def test_failure_after_committed_marker_reports_applied_profile(self):
+        from chess_and_chains.storage import backup_bundle
+
+        incoming = DataLayout(self.tmp / "source")
+        target = DataLayout(self.tmp / "target")
+        save_settings(incoming.settings, Settings(locale="de"))
+        save_settings(target.settings, Settings(locale="en"))
+        with Database.open(incoming.database) as db:
+            db.import_pgn("1. e4 *")
+        with Database.open(target.database) as db:
+            db.import_pgn("1. d4 *")
+        archive = write_backup(incoming, self.tmp / "profile.zip")
+        record_phase = backup_bundle._record_phase
+
+        def fail_after_commit(journal, record, phase, *, decision):
+            record_phase(journal, record, phase, decision=decision)
+            if phase == "COMMITTED":
+                raise OSError("commit marker directory sync failed")
+
+        with patch.object(backup_bundle, "_record_phase", side_effect=fail_after_commit):
+            with self.assertRaisesRegex(StorageError, "was applied, but finalization failed"):
+                restore_backup(target, archive)
+        self.assertTrue((target.root / RESTORE_JOURNAL).is_file())
+        lock = open_profile(target)
+        self.addCleanup(lock.close)
+        self.assertFalse((target.root / RESTORE_JOURNAL).exists())
+        self.assertEqual(load_settings(target.settings)[0].locale, "de")
+        with Database.open(target.database) as db:
+            self.assertEqual(db.load_game(1).moves, (Move.from_uci("e2e4"),))
+
+    def test_recovery_waits_for_intact_safety_bundle(self):
+        from chess_and_chains.storage import backup_bundle
+
+        incoming = DataLayout(self.tmp / "source")
+        target = DataLayout(self.tmp / "target")
+        save_settings(incoming.settings, Settings(locale="de"))
+        with Database.open(incoming.database) as db:
+            db.import_pgn("1. e4 *")
+        with Database.open(target.database) as db:
+            db.import_pgn("1. d4 *")
+        archive = write_backup(incoming, self.tmp / "profile.zip")
+        record_phase = backup_bundle._record_phase
+        original_safety = None
+
+        def corrupt_safety(journal, record, phase, *, decision):
+            nonlocal original_safety
+            if phase == "SETTINGS_APPLIED":
+                (safety,) = target.backups.glob("pre-profile-restore-*.zip")
+                original_safety = safety.read_bytes()
+                safety.write_bytes(b"damaged")
+                raise OSError("settings phase marker could not be written")
+            return record_phase(journal, record, phase, decision=decision)
+
+        with patch.object(backup_bundle, "_record_phase", side_effect=corrupt_safety):
+            with self.assertRaisesRegex(StorageError, "safety bundle is missing or changed"):
+                restore_backup(target, archive)
+        journal = target.root / RESTORE_JOURNAL
+        (safety,) = target.backups.glob("pre-profile-restore-*.zip")
+        self.assertTrue(journal.is_file())
+        self.assertEqual(safety.read_bytes(), b"damaged")
+        with self.assertRaisesRegex(StorageError, "safety bundle is missing or changed"):
+            open_profile(target)
+        safety.write_bytes(original_safety)
+        lock = open_profile(target)
+        self.addCleanup(lock.close)
+        self.assertFalse(journal.exists())
+        self.assertFalse(target.settings.exists())
+        with Database.open(target.database) as db:
+            self.assertEqual(db.load_game(1).moves, (Move.from_uci("d2d4"),))
+
     def test_portable_restore_keeps_local_engine_preferences_and_reports_missing_packs(self):
         source = DataLayout(self.tmp / "source")
         target = DataLayout(self.tmp / "target")
@@ -772,12 +871,13 @@ if sys.argv[3] == "restore":
     with patch.object(storage, "_record_phase", side_effect=abort_before_database_marker):
         storage.restore_backup(layout, Path(sys.argv[2]))
 else:
-    def abort_before_rollback_settings(path, data):
-        os._exit(18)
+    def abort_before_rollback_commit(journal, state, phase, **kwargs):
+        if phase == "COMMITTED":
+            os._exit(18)
+        record(journal, state, phase, **kwargs)
 
-    original = storage.write_atomic_export
-    with patch.object(storage, "write_atomic_export", side_effect=lambda path, data:
-                      abort_before_rollback_settings(path, data) if path == layout.settings else original(path, data)):
+    record = storage._record_phase
+    with patch.object(storage, "_record_phase", side_effect=abort_before_rollback_commit):
         storage.open_profile(layout)
 """
         for phase, code in (("restore", 17), ("recover", 18)):

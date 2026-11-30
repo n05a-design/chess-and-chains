@@ -351,6 +351,13 @@ lesende Desktop-Leases und exklusiven Restore. Die Betriebssystem-Sperre
 endet beim Prozessabbruch. Portable Backups führen unveränderliche Registry-Referenzen im Manifest.
 Die Auswahl und Ausführungsfreigabe stammen ausschließlich aus dem Zielprofil.
 
+Die lokale Sicherheitskopie eines laufenden Restore übernimmt die
+ursprüngliche Einstellungsdatei bytegenau. Vor dem Commitmarker kann der
+Rollback damit auch unbekannte JSON-Felder wiederherstellen. Fehlt eine
+unveränderte Sicherheitskopie, bleibt das Journal bis zur Wiederherstellung
+der Kopie erhalten. Ist der Commitmarker bereits geschrieben, prüft die
+Wiederaufnahme die installierten Profilprüfsummen und schließt das Journal.
+
 SQLite v8 ergänzt `analysis_training_candidates` mit formatversionierten,
 regelvalidierten Datensätzen. Die optionalen Fremdschlüssel auf Partie und
 Analyse verwenden `ON DELETE SET NULL`. Historische Quellenkennungen und
