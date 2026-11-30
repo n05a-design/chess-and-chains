@@ -12,14 +12,19 @@ from ..chess import ChessGame, parse_san, to_san
 from ..engines.analysis import AnalysisResult, EvaluationKind
 from .models import AIStatus, ValidatedExplanation
 
+_THINK_BLOCK_RE = re.compile(r"<think>.*?</think>", re.DOTALL | re.IGNORECASE)
 _SAN_TOKEN_RE = re.compile(
     r"\b(O-O-O|O-O|[KQRBN][a-h]?[1-8]?x?[a-h][1-8](?:=[QRBN])?[+#]?|[a-h](?:x[a-h])?[1-8](?:=[QRBN])?[+#]?)\b"
 )
 _MATE_CLAIM_RE = re.compile(r"\b(schachmatt|matt\s+in\s+\d+|mate\s+in\s+\d+|checkmate)\b", re.IGNORECASE)
 
 
+def _strip_think_blocks(raw_text: str) -> str:
+    return _THINK_BLOCK_RE.sub("", raw_text).strip()
+
+
 def _extract_json_object(raw_text: str) -> dict | None:
-    text = raw_text.strip()
+    text = _strip_think_blocks(raw_text)
     if text.startswith("```"):
         lines = text.splitlines()
         if len(lines) >= 3 and lines[-1].strip().startswith("```"):

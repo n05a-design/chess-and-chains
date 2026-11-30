@@ -38,14 +38,36 @@ class PromptTemplateId(StrEnum):
     ENDGAME_CONCEPT = "endgame_concept"
 
 
+class TimeoutProfile(StrEnum):
+    FAST = "fast"
+    STANDARD = "standard"
+    DEEP = "deep"
+    BENCHMARK = "benchmark"
+
+
+TIMEOUT_PROFILES: dict[TimeoutProfile, tuple[float, float]] = {
+    TimeoutProfile.FAST: (3.0, 20.0),
+    TimeoutProfile.STANDARD: (3.0, 60.0),
+    TimeoutProfile.DEEP: (5.0, 180.0),
+    TimeoutProfile.BENCHMARK: (5.0, 300.0),
+}
+
+
 @dataclass(frozen=True, slots=True)
 class AIConfig:
     base_url: str = "http://127.0.0.1:1234"
     model: str = "qwen/qwen3.8-27b"
     timeout_seconds: float = 60.0
+    timeout_profile: TimeoutProfile = TimeoutProfile.STANDARD
+    reasoning: str | None = None
     max_tokens: int = 512
+    max_response_bytes: int = 2 * 1024 * 1024
     temperature: float = 0.2
     enabled: bool = True
+
+    def effective_timeouts(self) -> tuple[float, float]:
+        conn_t, read_t = TIMEOUT_PROFILES[self.timeout_profile]
+        return conn_t, max(read_t, self.timeout_seconds) if self.timeout_profile is TimeoutProfile.STANDARD else read_t
 
 
 @dataclass(frozen=True, slots=True)

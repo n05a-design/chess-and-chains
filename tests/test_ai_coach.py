@@ -198,6 +198,41 @@ class AICoachTests(unittest.TestCase):
         self.assertEqual(out.illegal_moves_blocked, ())
         self.assertIn("Stockfish 19", fake.last_user)
 
+    def test_security_rejects_userinfo_and_bad_ports(self) -> None:
+        for bad_url in (
+            "http://user:pass@127.0.0.1:1234",
+            "http://127.0.0.1:99999",
+        ):
+            with self.assertRaises(LMStudioSecurityError):
+                LMStudioProvider(AIConfig(base_url=bad_url))
+
+    def test_think_block_stripped_and_reasoning_only_flagged(self) -> None:
+        game = ChessGame()
+        raw = '<think>I should consider e4 or Qh9.</think>{"summary":"Spiele e4.","key_idea":"Zentrum","referenced_moves_san":["e4"],"tactical_motifs":[],"confidence":"high","caveats":[]}'
+        res = validate_explanation(raw, game)
+        self.assertTrue(res.ok)
+        self.assertEqual(res.referenced_moves_san, ("e4",))
+        self.assertEqual(res.illegal_moves_blocked, ())
+
+        provider = LMStudioProvider(AIConfig())
+        parsed = provider._parse_openai_response(
+            {"model": "qwen/qwen3.8-27b", "choices": [{"message": {"content": "", "reasoning_content": "thinking..."}}]},
+            100,
+        )
+        self.assertEqual(parsed.status, AIStatus.ERROR)
+        self.assertIn("reasoning", (parsed.error or "").lower())
+
+    def test_build_context_packet_never_mutates_game(self) -> None:
+        from chess_and_chains.chess import to_fen
+        game = ChessGame()
+        analysis = _sample_analysis(game)
+        fen_before = to_fen(game.state)
+        moves_before = tuple(game.moves)
+        ctx = build_context_packet(game, analysis)
+        self.assertEqual(to_fen(game.state), fen_before)
+        self.assertEqual(tuple(game.moves), moves_before)
+        self.assertEqual(ctx.principal_variation_san, ("e4",))
+
 
 if __name__ == "__main__":
     unittest.main()

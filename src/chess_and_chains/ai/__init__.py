@@ -16,6 +16,8 @@ from .models import (
     ChessContextPacket,
     ExplanationLevel,
     PromptTemplateId,
+    TIMEOUT_PROFILES,
+    TimeoutProfile,
     ValidatedExplanation,
     ValidationIssue,
 )
@@ -35,6 +37,8 @@ __all__ = [
     "LocalChessCoach",
     "PROMPT_LIBRARY_VERSION",
     "PromptTemplateId",
+    "TIMEOUT_PROFILES",
+    "TimeoutProfile",
     "ValidatedExplanation",
     "ValidationIssue",
     "build_context_packet",

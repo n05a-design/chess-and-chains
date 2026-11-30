@@ -4,6 +4,7 @@ Enforces AGENTS.md privacy/licence rules mechanically. Not a full security audit
 """
 from __future__ import annotations
 
+import ast
 import re
 import subprocess
 import sys
@@ -25,6 +26,32 @@ def tracked_files() -> list[Path]:
         return [p for p in ROOT.rglob("*") if p.is_file() and ".git" not in p.parts]
 
 
+def _lm_studio_ast_ok(text: str) -> bool:
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return False
+    allowed_imports = {"http.client", "urllib.parse"}
+    has_loopback = False
+    has_validator = False
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name.split(".")[0] in NETWORK_MODULES and alias.name not in allowed_imports:
+                    return False
+        elif isinstance(node, ast.ImportFrom):
+            mod = node.module or ""
+            if mod.split(".")[0] in NETWORK_MODULES and mod not in allowed_imports:
+                return False
+        elif isinstance(node, ast.Assign):
+            for tgt in node.targets:
+                if isinstance(tgt, ast.Name) and tgt.id == "LOOPBACK_HOSTS":
+                    has_loopback = True
+        elif isinstance(node, ast.FunctionDef) and node.name == "_validate_loopback_url":
+            has_validator = True
+    return has_loopback and has_validator
+
+
 def check() -> list[str]:
     problems: list[str] = []
     for path in (ROOT / "src").rglob("*.py"):
@@ -35,10 +62,9 @@ def check() -> list[str]:
             problems.append(f"{rel}: shell=True is forbidden")
         for match in IMPORT_RE.finditer(text):
             mod = match.group(1)
-            # Narrow allowlist: loopback-only local LM Studio adapter may use stdlib http/urllib
-            # ONLY when LOOPBACK_HOSTS enforcement is present.
+            # Narrow AST-verified allowlist: loopback-only local LM Studio adapter
             if rel_posix == "src/chess_and_chains/ai/lm_studio.py" and mod in ("http", "urllib"):
-                if "LOOPBACK_HOSTS" in text:
+                if _lm_studio_ast_ok(text):
                     continue
             problems.append(f"{rel}: network module import '{mod}' is forbidden (local-first)")
     for path in tracked_files():
