@@ -9,6 +9,7 @@ import re
 import subprocess
 import sys
 import tempfile
+from time import monotonic
 import tomllib
 from tkinter import ttk
 import tkinter as tk
@@ -918,24 +919,48 @@ class GlideShellIntegrationTests(unittest.TestCase):
                 if m.from_square == parse_square("a7") and m.to_square == parse_square("a8")
             )
             inspected: dict[str, object] = {}
+            deadline = monotonic() + 5
+            inspect_timer = None
 
             def inspect_promo():
+                nonlocal inspect_timer
+                inspect_timer = None
                 dlg = app.promotion_dialog
-                if dlg is None:
-                    root.after(10, inspect_promo)
+                if monotonic() >= deadline:
+                    if dlg is not None:
+                        dlg.destroy()
                     return
-                dlg.update()
+                if dlg is None or not dlg.winfo_viewable():
+                    inspect_timer = root.after(10, inspect_promo)
+                    return
+                if root.focus_get() is not dlg:
+                    dlg.focus_force()
+                    inspect_timer = root.after(10, inspect_promo)
+                    return
                 inspected["bg"] = dlg.cget("background")
                 btns = [c for c in dlg.winfo_children() if isinstance(c, RoundedButton)]
                 inspected["count"] = len(btns)
                 inspected["heights"] = {b.winfo_reqheight() for b in btns}
                 inspected["widths"] = {b.winfo_reqwidth() for b in btns}
                 inspected["ratios"] = [contrast_ratio(b.cget("foreground"), b.cget("background")) for b in btns]
-                dlg.event_generate("<Escape>")
+                dlg.event_generate("<Escape>", when="tail")
 
-            root.after(0, inspect_promo)
-            app._on_move_requested(choices)
-            self.assertEqual(inspected["bg"], pal.acetate)
+            def close_unresponsive_dialog():
+                dlg = app.promotion_dialog
+                if dlg is not None:
+                    inspected["timed_out"] = True
+                    dlg.destroy()
+
+            inspect_timer = root.after(0, inspect_promo)
+            watchdog = root.after(5500, close_unresponsive_dialog)
+            try:
+                app._on_move_requested(choices)
+            finally:
+                root.after_cancel(watchdog)
+                if inspect_timer is not None:
+                    root.after_cancel(inspect_timer)
+            self.assertNotIn("timed_out", inspected, "the Escape event did not close the promotion dialog")
+            self.assertEqual(inspected.get("bg"), pal.acetate)
             self.assertEqual(inspected["count"], 4)
             self.assertEqual(len(inspected["heights"]), 1)
             self.assertEqual(len(inspected["widths"]), 1)

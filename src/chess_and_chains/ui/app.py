@@ -2565,6 +2565,13 @@ class ChessApp:
         if not promotions:
             self.interaction_text.set(self.t("move.ambiguous"))
             return
+
+        def promotion_context() -> tuple[object, ...]:
+            if self.active_panel == "puzzles" and self.puzzle is not None:
+                return self.active_panel, self.puzzle, self.puzzle.state
+            return self.active_panel, self._game_command_context()
+
+        pending_context = promotion_context()
         theme = self.theme
         promo_font = font_spec(
             "body",
@@ -2604,6 +2611,8 @@ class ChessApp:
         bg, fg = theme.button_colors("neutral")
 
         def finish(candidate: Move | None = None) -> None:
+            if self.promotion_dialog is not dialog:
+                return
             if candidate is not None:
                 chosen.append(candidate)
             self.promotion_dialog = None
@@ -2665,11 +2674,12 @@ class ChessApp:
             first_button.focus_set()
         modal_session.wait_modal(self.root, dialog)
         modal_session.return_focus(self.root, dialog, remembered_focus)
-        if not chosen:
-            # Redraw board cleanly so cleared selection / focus feedback matches cancelled promotion.
+        if self._closed:
+            return
+        if not chosen or promotion_context() != pending_context:
             self.board.redraw()
-        if chosen:
-            self._play_move(chosen[0])
+            return
+        self._play_move(chosen[0])
 
     def _undo(self) -> None:
         result = self.command_bus.dispatch(CommandId.PLAY_UNDO, self._game_command_context())

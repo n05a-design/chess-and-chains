@@ -158,6 +158,25 @@ class PromotionUiTests(AppTestCase):
         self.assertTrue(focused_rook, "the mapped promotion button never received keyboard focus")
         self.assertEqual(app.game.moves, [Move.from_uci("a7a8r")])
 
+    def test_promotion_choice_does_not_apply_to_a_replaced_game(self):
+        app = self.make_app(locale="en")
+        setup = GameSetup(initial_fen="4k3/P7/8/8/8/8/8/4K3 w - - 0 1")
+        app.controller.new_game(setup)
+        choices = tuple(move for move in app.board._legal_moves if move.from_square == parse_square("a7"))
+        self.assertEqual(len(choices), 4)
+        selected = []
+
+        def replace_and_select():
+            dialog = app.promotion_dialog
+            app.controller.new_game(setup)
+            dialog.promotion_buttons["Rook"].invoke()
+            selected.append(True)
+
+        self.root.after(0, replace_and_select)
+        app._on_move_requested(choices)
+        self.assertEqual(selected, [True])
+        self.assertEqual(app.game.moves, [])
+
     def test_promotion_dialog_applies_a_legal_underpromotion(self):
         app = self.make_app()
         app.controller.new_game(GameSetup(initial_fen="4k3/P7/8/8/8/8/8/4K3 w - - 0 1"))
