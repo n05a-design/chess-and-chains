@@ -46,7 +46,7 @@ def _pv_to_san(game: ChessGame, moves: tuple) -> tuple[str, ...]:
         for mv in moves[:8]:
             try:
                 san = to_san(game.state, mv)
-                game.play_move(mv)
+                game.play(mv)
                 san_moves.append(san)
             except Exception:
                 break
