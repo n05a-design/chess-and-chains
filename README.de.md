@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <img alt="Status: Entwicklungsstand V.0.4.0" src="https://img.shields.io/badge/Status-V.0.3.0%20Entwicklungsstand-555">
+  <img alt="Status: Entwicklungsstand V.0.4.0" src="https://img.shields.io/badge/Status-V.0.4.0%20Entwicklungsstand-555">
   <img alt="Python 3.11 bis 3.14" src="https://img.shields.io/badge/Python-3.11%E2%80%933.14-2447D8">
   <a href="LICENSE"><img alt="Lizenz MPL-2.0" src="https://img.shields.io/badge/Lizenz-MPL--2.0-2447D8"></a>
   <img alt="CI: Windows, macOS, Linux" src="https://img.shields.io/badge/CI-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-171920">
@@ -29,7 +29,7 @@
   <a href="README.md">English</a>
 </p>
 
-<p align="center"><sub>V.0.3.0 · <a href="CHANGELOG.md">Änderungsverlauf</a> · <a href="docs/governance/GOVERNANCE.md#projektversion">Versionspflege</a> · <a href="START_HERE.md">Einstieg</a> · <a href="MANIFEST.md">Manifest</a> · <a href="docs/questions/OPEN_QUESTIONS.md">Offene Fragen</a></sub></p>
+<p align="center"><sub>V.0.4.0 · <a href="CHANGELOG.md">Änderungsverlauf</a> · <a href="docs/governance/GOVERNANCE.md#projektversion">Versionspflege</a> · <a href="START_HERE.md">Einstieg</a> · <a href="MANIFEST.md">Manifest</a> · <a href="docs/questions/OPEN_QUESTIONS.md">Offene Fragen</a></sub></p>
 
 Im Menü **Vernetztes Lernen** lassen sich persönliche Übungen prüfen, Ketten fortsetzen und Lernstatistiken einsehen.
 
@@ -96,6 +96,14 @@ eigene Ansicht. Die Zugliste und die Links-/Rechts-Tasten wechseln die Stellung.
 Über dem Brett schaltet **Marmorbrett in 3D** die schräge Marmoransicht
 ein und aus. Beide Ansichten spielen dieselbe Partie. Die Ansicht
 übernimmt Zugrechte, Orientierung, Zugliste und Rückgängig-Verlauf.
+
+## Anwendung bedienen
+
+Die Bento-Startseite führt zum Brett, zum Archiv, zu Studien und zum Training.
+Öffne das Brett, um zu spielen oder zur laufenden Partie zurückzukehren.
+Über **Startseite** im Spielmenü wechselst du zurück zur Übersicht.
+**Weitere Programme** und **Systeminformationen** zeigen den mitgelieferten
+Katalog offline. Ein ausgewählter Link öffnet sich im Browser.
 
 ## Entwicklerstart
 

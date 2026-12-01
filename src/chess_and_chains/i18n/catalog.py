@@ -1372,7 +1372,7 @@ CATALOGS: dict[str, dict[str, str]] = {
         "editor.symbol_license": "Lizenz",
         "editor.symbol_category": "Kategorie",
         "home.title": "Startseite",
-        "home.training": "Training",
+        "home.training": "Üben",
         "home.analysis": "Analyse",
         "home.archive": "Archiv",
         "home.open_studies": "Studien öffnen",

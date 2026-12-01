@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <img alt="Status: development snapshot V.0.4.0" src="https://img.shields.io/badge/Status-V.0.3.0%20development%20snapshot-555">
+  <img alt="Status: development snapshot V.0.4.0" src="https://img.shields.io/badge/Status-V.0.4.0%20development%20snapshot-555">
   <img alt="Python 3.11 to 3.14" src="https://img.shields.io/badge/Python-3.11%E2%80%933.14-2447D8">
   <a href="LICENSE"><img alt="MPL-2.0 license" src="https://img.shields.io/badge/License-MPL--2.0-2447D8"></a>
   <img alt="CI: Windows, macOS, Linux" src="https://img.shields.io/badge/CI-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-171920">
@@ -29,7 +29,7 @@
   <a href="README.de.md">Deutsch</a>
 </p>
 
-<p align="center"><sub>V.0.3.0 · <a href="CHANGELOG.md">Changelog</a> · <a href="docs/governance/GOVERNANCE.md#projektversion">Versioning policy</a> · <a href="MANIFEST.md">Project manifest</a> · <a href="docs/questions/OPEN_QUESTIONS.md">Open questions</a></sub></p>
+<p align="center"><sub>V.0.4.0 · <a href="CHANGELOG.md">Changelog</a> · <a href="docs/governance/GOVERNANCE.md#projektversion">Versioning policy</a> · <a href="MANIFEST.md">Project manifest</a> · <a href="docs/questions/OPEN_QUESTIONS.md">Open questions</a></sub></p>
 
 Use **Connected learning** to validate personal exercises, resume training chains, and inspect learning statistics.
 
@@ -83,6 +83,14 @@ The local Tk desktop prototype includes two-player play with optional clocks, a 
 | English/German UI | Implemented catalogues with parity tests |
 | Windows/macOS/Linux installers | Not implemented |
 | WinGet / Homebrew distribution | Not published |
+
+## Using the application
+
+Start on the Bento home page. Open the board to play or return to your active game.
+Use the archive, studies and training cards to reach their existing views.
+The **Home** item in the Game menu returns from the board to the dashboard.
+**More software** and **System information** show the bundled catalog offline.
+A link opens in your browser when you choose it.
 
 ## Technology direction (subject to decisions)
 
