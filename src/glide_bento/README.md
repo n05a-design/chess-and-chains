@@ -2,13 +2,15 @@
 
 **Layer B Component & Composition System for Python/Tkinter**
 
-Status as of 29.11.2026 · Glide 1.2.0 · Bento 0.5.0 · Glide Shell ≥ 0.12.0 · Glide-System V1.103 · Layer B (D100)
+Status as of 01.12.2026 · Glide 1.2.1 · Bento 0.5.1 · Glide Shell ≥ 0.12.0 · Glide-System V1.105 · Layer B (D100)
+
+**Since 0.5.1 (Python 3.11 compatibility for Glide, STEPS, and Chess & Chains):** `layout.py` imports `BentoCardSpec`/`BentoTokens` before `effective_span`, and `card.py` (`BentoCard.set_theme`) uses `str | None` instead of unimported `Optional[str]`, ensuring clean imports on Python 3.11 (eager annotation evaluation before PEP 649).
 
 **Since 0.5.0 (Ecosystem E06-M):** `glide_bento.marketing` loads official product logos via `CatalogLogoProvider` (backed by `glide_shell.resources.BoundedCache`, strict SVG/PNG inspection, DPI scaling and PNG fallback) from `glide_shell/brand_assets/`. `ProductCard` renders the 80 px original logo, product name, non-clipping "This app" / "Diese Anwendung" badge in the host accent, full official GitHub description (EN/DE), concise summary, feature overview, licence and click-only links. `PortfolioView` defaults to `include_current=True` (preserving `include_current=False` for other-programs-only views). Requires shell ≥ `0.12.0`.
 
 **Since 0.4.0 (Ecosystem E03/E04):** `glide_bento.data` (Tk-free data contracts: points, series, nodes, edges, spans; missing values stay missing and are never drawn as zero), `glide_bento.charts` (base `BentoChart` + 17 building blocks: bar, line with zoom/pan, scatter, pie/donut, sparkline, heatmap, calendar heatmap, linear/segmented/radial progress, timeline, graph/tree, radar, table, badge, status, metric trend – all with theme roles, coalesced redraw, hover, selection callback and keyboard), `glide_bento.marketing` (product cards and portfolio from the shell's software catalogue) and `glide_bento.gallery` (55 documented compositions). Import them explicitly like `glide_bento.showcase`. Requires shell ≥ 0.11.0. `BentoCard` skips unchanged sizes and draws its surface once per idle cycle.
 
-**Version check & adoption (since 0.3.0, updated 0.4.0):** on import Bento checks `SHELL_MIN_VERSION` (`0.11.0`; `0.7.0` in 0.3.0) against the installed shell and stops with `ShellVersionError` when it is too old or incompatible. Take it over together with the shell: `shell_uebernehmen.py --mit-bento` (writes `BENTO_MANIFEST.json`). `glide_bento.showcase.bento_entries()` returns all 62 Bento gallery entries (7 core + 55 compositions) for a `glide_shell.showcase.ShowcaseRegistry`; Glide shows them under Help › "Component gallery …".
+**Version check & adoption (since 0.3.0, updated 0.5.0):** on import Bento checks `SHELL_MIN_VERSION` (`0.12.0`; `0.11.0` in 0.4.0, `0.7.0` in 0.3.0) against the installed shell and stops with `ShellVersionError` when it is too old or incompatible. Take it over together with the shell: `shell_uebernehmen.py --mit-bento` (writes `BENTO_MANIFEST.json`). `glide_bento.showcase.bento_entries()` returns all 62 Bento gallery entries (7 core + 55 compositions) for a `glide_shell.showcase.ShowcaseRegistry`; Glide shows them under Help › "Component gallery …".
 
 ---
 

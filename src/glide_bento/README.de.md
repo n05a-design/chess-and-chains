@@ -2,13 +2,15 @@
 
 **Wiederverwendbare UI-Kompositionsschicht (Ebene B) für Python/Tkinter**
 
-Stand 29.11.2026 · Glide 1.2.0 · Bento 0.5.0 · Glide Shell ≥ 0.12.0 · Glide-System V1.103 · Ebene B (D100)
+Stand 01.12.2026 · Glide 1.2.1 · Bento 0.5.1 · Glide Shell ≥ 0.12.0 · Glide-System V1.105 · Ebene B (D100)
+
+**Seit 0.5.1 (Python-3.11-Kompatibilität für Glide, STEPS und Chess & Chains):** `layout.py` importiert `BentoCardSpec`/`BentoTokens` wieder vor `effective_span`, und `card.py` (`BentoCard.set_theme`) nutzt `str | None` statt unimportiertem `Optional[str]`, damit das Paket auch unter Python 3.11 (sofortige Auswertung von Typannotationen vor PEP 649) fehlerfrei importiert.
 
 **Seit 0.5.0 (Ecosystem E06-M):** `glide_bento.marketing` lädt die offiziellen Produktlogos über `CatalogLogoProvider` (mit `glide_shell.resources.BoundedCache`, strenger SVG-/PNG-Prüfung, DPI-Skalierung und PNG-Fallback) aus `glide_shell/brand_assets/`. `ProductCard` zeigt 80-px-Originallogo, Produktname, Kennzeichnung „Diese Anwendung“ / „This app“ im Host-Akzent (ohne Abschneiden), vollständige offizielle GitHub-Beschreibung (DE/EN), Kurzbeschreibung, Funktionsliste, Lizenz und Klick-Links. `PortfolioView` zeigt standardmäßig alle Produkte einschließlich der eigenen Anwendung (`include_current=True`; `include_current=False` bleibt für reine „weitere Programme“-Ansichten erhalten). Verlangt Shell ≥ `0.12.0`.
 
 **Seit 0.4.0 (Ecosystem E03/E04):** `glide_bento.data` (Tk-freie Datenverträge: Punkte, Reihen, Knoten, Kanten, Spannen; fehlende Werte bleiben fehlend und werden nie als null gezeichnet), `glide_bento.charts` (Basisklasse `BentoChart` + 17 Bausteine: Balken, Linien mit Zoom/Pan, Punkte, Kreis/Ring, Sparkline, Heatmap, Kalender-Heatmap, Fortschritt linear/segmentiert/radial, Zeitachse, Graph/Baum, Radar, Tabelle, Badge, Status, Trendkennzahl – alle mit Theme-Rollen, gebündeltem Neuzeichnen, Hover, Auswahl-Rückruf und Tastatur), `glide_bento.marketing` (Produktkarten und Portfolio aus dem Softwarekatalog der Shell) und `glide_bento.gallery` (55 dokumentierte Kompositionen). Explizit importieren wie `glide_bento.showcase`. Verlangt Shell ≥ 0.11.0. `BentoCard` überspringt unveränderte Größen und zeichnet seine Fläche einmal je Leerlauf.
 
-**Versionsprüfung & Übernahme (seit 0.3.0, aktualisiert 0.4.0):** Bento prüft beim Import `SHELL_MIN_VERSION` (`0.11.0`; in 0.3.0 noch `0.7.0`) gegen die installierte Shell und bricht mit `ShellVersionError` ab, wenn sie zu alt oder inkompatibel ist. Übernahme zusammen mit der Shell: `shell_uebernehmen.py --mit-bento` (schreibt `BENTO_MANIFEST.json`). `glide_bento.showcase.bento_entries()` liefert alle 62 Bento-Galerieeinträge (7 Kernkomponenten + 55 Kompositionen) für einen `glide_shell.showcase.ShowcaseRegistry`; Glide zeigt sie unter Hilfe › „Komponenten-Galerie …“.
+**Versionsprüfung & Übernahme (seit 0.3.0, aktualisiert 0.5.0):** Bento prüft beim Import `SHELL_MIN_VERSION` (`0.12.0`; in 0.4.0 `0.11.0`, in 0.3.0 noch `0.7.0`) gegen die installierte Shell und bricht mit `ShellVersionError` ab, wenn sie zu alt oder inkompatibel ist. Übernahme zusammen mit der Shell: `shell_uebernehmen.py --mit-bento` (schreibt `BENTO_MANIFEST.json`). `glide_bento.showcase.bento_entries()` liefert alle 62 Bento-Galerieeinträge (7 Kernkomponenten + 55 Kompositionen) für einen `glide_shell.showcase.ShowcaseRegistry`; Glide zeigt sie unter Hilfe › „Komponenten-Galerie …“.
 
 ---
 

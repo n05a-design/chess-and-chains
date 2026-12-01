@@ -423,7 +423,7 @@ class BentoCard(tk.Canvas):
         """Alias für _draw_surface zur Kompatibilität mit DeferredDrawCanvas und Themesync."""
         self._draw_surface()
 
-    def set_theme(self, context_or_bg: Any, fill_color: Optional[str] = None, outline_color: Optional[str] = None, **options: Any) -> None:
+    def set_theme(self, context_or_bg: Any, fill_color: str | None = None, outline_color: str | None = None, **options: Any) -> None:
         """Aktualisiert das Theme der Karte und ihrer Unterkomponenten.
 
         Unterstützt sowohl ein BentoContext-Objekt als auch die klassische Signatur

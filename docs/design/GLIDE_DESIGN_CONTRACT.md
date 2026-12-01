@@ -1,6 +1,6 @@
 # Chess & Chains – Designvertrag (Connected System × Glide Shell)
 
-Stand 01.12.2026 · Chess & Chains V.0.4.0 · Glide Shell 0.12.0 und Bento 0.5.0
+Stand 01.12.2026 · Chess & Chains V.0.4.0 · Glide Shell 0.12.0 und Bento 0.5.1
 
 Dieses Dokument verbindet den portablen Gestaltungs- und Interaktionsvertrag der **Glide Shell** ([`src/glide_shell/DESIGN_RICHTLINIEN.md`](../../src/glide_shell/DESIGN_RICHTLINIEN.md)) mit der Marken- und Produktidentität von **Chess & Chains** ([`CONNECTED_SYSTEM.md`](CONNECTED_SYSTEM.md)).
 

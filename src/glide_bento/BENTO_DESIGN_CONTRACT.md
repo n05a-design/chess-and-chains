@@ -1,6 +1,6 @@
 # Bento Design Contract – Portabler Gestaltungsvertrag
 
-Stand 29.11.2026 · Glide 1.2.0 · Bento Version 0.5.0 · Glide Shell ≥ 0.12.0 · Glide-System V1.103 · Entscheidungen D100, D106, D110
+Stand 01.12.2026 · Glide 1.2.1 · Bento Version 0.5.1 · Glide Shell ≥ 0.12.0 · Glide-System V1.105 · Entscheidungen D100, D106, D110
 
 Ergänzend gilt der [Shell-First-Vertrag](../glide_shell/DESIGN_RICHTLINIEN.md#5-shell-first-vertrag-d105-d106): Bento nutzt nur öffentliche Shell-Module, deklariert `SHELL_MIN_VERSION` und beschreibt jede Komponente in `glide_bento.showcase`.
 
@@ -88,6 +88,10 @@ $$\text{Spalten} = \begin{cases}
 - **Karten voller Breite:** Karten mit `span="full"` oder Variante `full_width` sitzen oberhalb des mehrspaltigen Rasters über die gesamte Inhaltsbreite.
 
 ---
+
+### Produktive Startseiten in Host-Anwendungen
+
+Für einen produktiven Startseiteneinstieg gilt der [gemeinsame Startseitenvertrag, Version 1](https://github.com/n05a-design/glide-to-do/blob/main/01_Repository/Glide/docs/GLIDE_BENTO_SYSTEM_KONZEPT.md#verbindlicher-startseitenvertrag). Der Host führt ein Integrationsmanifest mit Herkunft, produktivem Einstieg, geordneten und stabilen Kartenkennungen, Rollen der Kernfunktionen, Daten-/Aktionsprovidern und Prüfpfaden. Er verwendet den vorhandenen Planner und die gemeinsamen Karten- und Kopfrollen. Fachzustand, Navigation, persönliche Konfiguration und Mutationen werden vom Host bereitgestellt. Referenzdaten bleiben auf Galerie und Prüfhost begrenzt. Die Vertragsfassung und die Framework-Kompatibilität werden getrennt geführt.
 
 ## 5. Tastaturbedienung und Barrierefreiheit
 

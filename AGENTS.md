@@ -19,7 +19,7 @@
 
 ## Glide Shell, Bento and Agent Skills
 
-Glide Shell 0.12.0 and Glide Bento 0.5.0 form the shared desktop foundation. Their pin and the mandatory 22-point closeout are recorded in the Glide development contract.
+Glide Shell 0.12.0 and Glide Bento 0.5.1 form the shared desktop foundation. Their pin and the mandatory 22-point closeout are recorded in the Glide development contract.
 
 - **KI-Anleitung für neue Projekte:** [`src/glide_shell/KI_ANLEITUNG_NEUE_PROJEKTE.md`](src/glide_shell/KI_ANLEITUNG_NEUE_PROJEKTE.md) (English: [`src/glide_shell/AI_GUIDE_NEW_PROJECTS.md`](src/glide_shell/AI_GUIDE_NEW_PROJECTS.md))
 - **Startprompt für KI-Sitzungen:** [`src/glide_shell/STARTPROMPT_KI.md`](src/glide_shell/STARTPROMPT_KI.md)

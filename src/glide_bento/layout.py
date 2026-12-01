@@ -7,6 +7,9 @@ von Tkinter und grafischen Bibliotheken.
 """
 from typing import Sequence
 
+from .specs import BentoBand, BentoCardSpec, BentoGridSpec, BentoLane, BentoLayoutPlan
+from .tokens import BentoTokens, DEFAULT_TOKENS
+
 
 def effective_span(card: BentoCardSpec, column_count: int) -> int:
     """Tatsächlich belegte Spalten einer Karte im Raster mit ``column_count`` Spalten.
@@ -18,9 +21,6 @@ def effective_span(card: BentoCardSpec, column_count: int) -> int:
     if requested is None:
         return column_count
     return max(1, min(column_count, requested))
-
-from .specs import BentoBand, BentoCardSpec, BentoGridSpec, BentoLane, BentoLayoutPlan
-from .tokens import BentoTokens, DEFAULT_TOKENS
 
 
 class BentoLayoutPlanner:

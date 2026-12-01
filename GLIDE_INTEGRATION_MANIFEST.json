@@ -2,20 +2,20 @@
   "schema_version": 1,
   "project_id": "chess-and-chains",
   "repository": "https://github.com/n05a-design/glide-to-do",
-  "source_commit": "93bd1124a8d5e275edbe3d09365154b9ce327049",
-  "snapshot": "75ec9e4f27811ea072702c1a6ab42e32e9a7034efb8abd27092593723a1f4c27",
+  "source_commit": "e950875776234c7409f163f8f2fc3cb3c16b4d8c",
+  "snapshot": "8a63d166a5f9ce85b0a3394bc3e3d6f26955fbfc8926abd47070bb8849c86895",
   "source_byte_contract": "git-blobs",
   "source_has_local_changes": false,
   "packages": {
     "glide_shell": {
       "version": "0.12.0",
       "manifest": "src/glide_shell/SHELL_MANIFEST.json",
-      "manifest_sha256": "7e564827061ed64fff488b97645bbc1ff307a964039430311c8e4bad5411161d"
+      "manifest_sha256": "36dce81950f835a03b7586f8b8ef97b14dfa419a6e4db633c9e3bf72656aacff"
     },
     "glide_bento": {
-      "version": "0.5.0",
+      "version": "0.5.1",
       "manifest": "src/glide_bento/BENTO_MANIFEST.json",
-      "manifest_sha256": "743d85bb63710aefc43e365717da1188371e46de9ea752be2637f659f2322bb8"
+      "manifest_sha256": "05e257312a6199fd8b697bb2df60048bfa871c5e184b1dd9603af6e12f4429db"
     }
   },
   "compatibility": {
@@ -23,8 +23,8 @@
     "bento_shell_min": "0.12.0",
     "python_min": "3.11"
   },
-  "system_register": "https://github.com/n05a-design/glide-to-do/blob/93bd1124a8d5e275edbe3d09365154b9ce327049/01_Repository/Glide/src/glide/README.md",
-  "system_register_version": "1.103",
+  "system_register": "https://github.com/n05a-design/glide-to-do/blob/e950875776234c7409f163f8f2fc3cb3c16b4d8c/01_Repository/Glide/src/glide/README.md",
+  "system_register_version": "1.105",
   "catalog_version": "2026.11.29",
   "design_source": "https://github.com/n05a-design/glide-to-do/blob/9ec8f323709de1fe16f89d05de62b21a32e4115a/01_Repository/Glide/docs/DESIGN_RICHTLINIEN.md",
   "process_source": "https://github.com/n05a-design/glide-to-do/blob/9ec8f323709de1fe16f89d05de62b21a32e4115a/01_Repository/Glide/docs/ARBEITSRICHTUNG.md",

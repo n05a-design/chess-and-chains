@@ -37,7 +37,7 @@ Before release, generate a complete third-party component list with versions, ha
 
 ## Gemeinsames Glide-Framework (E07-B)
 
-Glide Shell 0.12.0 und Glide Bento 0.5.0 werden aus dem dokumentierten gemeinsamen
+Glide Shell 0.12.0 und Glide Bento 0.5.1 werden aus dem dokumentierten gemeinsamen
 Snapshot bezogen. Der Code steht unter MPL-2.0. Vollständiger Lizenztext unter
 [src/glide_shell/LICENSE](src/glide_shell/LICENSE). Herkunft und SHA-256-Anker
 stehen im [Integrationsmanifest](GLIDE_INTEGRATION_MANIFEST.json) und in den

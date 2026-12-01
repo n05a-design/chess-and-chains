@@ -1,13 +1,13 @@
 # Aktualisierung einer vorhandenen Shell-Kopie
 
-Stand 29.11.2026 · Glide 1.2.0 · Glide Shell 0.12.0 (Weg von 0.6.2) · Glide Bento 0.5.0 · Lizenz MPL-2.0 · [English version](UPDATING.md)
+Stand 30.11.2026 · Glide 1.2.1 · Glide Shell 0.12.0 (Weg von 0.6.2) · Glide Bento 0.5.0 · Lizenz MPL-2.0 · [English version](UPDATING.md)
 
 Dieser Vertrag gilt für Folgeprojekte, die `glide_shell` als verwaltete Kopie mit `SHELL_MANIFEST.json` führen (STEPS und Chess & Chains führen laut ihrem `SHELL_MANIFEST.json` Shell 0.6.2 aus Glide-Commit `7dcd8dc0`, geprüft am 28.11.2026). Er beschreibt, was sich ändert, wie aktualisiert wird und wie der vorherige Stand zurückkommt.
 
 ## 1. Kompatibilität
 
 - `SHELL_COMPAT_SINCE` bleibt **0.6.2**. Zwischen 0.6.2 und 0.12.0 wurde keine öffentliche Funktion, Klasse oder Methode entfernt, und kein Parameter wurde umbenannt oder umgestellt. Geprüft wird das maschinell über den Schnittstellenvergleich im Framework-Checkpoint (`interface_changes`: `removed` und `changed` leer).
-- Ein Host, der nur die öffentlichen Namen von 0.6.2 nutzt, läuft nach der Aktualisierung unverändert. Das belegt T376 mit einem künstlichen 0.6.2-Host. Für STEPS und Chess & Chains selbst ist das **nicht** nachgewiesen; das prüft der jeweilige E03-Auftrag mit den eigenen Regressionstests.
+- Ein Host, der nur die öffentlichen Namen von 0.6.2 nutzt, läuft nach der Aktualisierung unverändert. Das belegt T376 mit einem künstlichen 0.6.2-Host. Für STEPS und Chess & Chains selbst ist das **nicht** nachgewiesen; das prüft der jeweilige E07-Auftrag mit den eigenen Regressionstests.
 - Hinzugekommene Parameter haben Standardwerte (`AppHost(on_callback_error=None)`). Das Verhalten ohne diese Argumente ist unverändert.
 - Datenformate der Folgeprojekte sind nicht betroffen; die Shell schreibt keine Anwendungsdaten.
 
@@ -37,15 +37,15 @@ Glide Bento 0.5.0 verlangt Shell ≥ 0.12.0. Eine Bento-Übernahme neben einer �
 1. Arbeitsstand des Folgeprojekts sichern (Git-Commit oder Kopie).
 2. Prüfen, ohne zu schreiben:
    `python3 -B tools/shell_uebernehmen.py --pruefen --mit-bento <projekt>/src`
-   Die Ausgabe nennt veraltete, fehlende und lokal veränderte Dateien. Unter „Host-Vertrag“ steht jeder Import eines Namens, den die neue Shell nicht hat.
+   Die Ausgabe nennt veraltete, fehlende und lokal veränderte Dateien. Unter „Host-Vertrag“ steht jeder Import eines Namens, den die neue Shell nicht hat (rekursiv über alle Host-Module unter `<projekt>/src`, ohne verwaltete Framework-Ordner).
 3. Aktualisieren mit Sicherung:
    `python3 -B tools/shell_uebernehmen.py --mit-bento --sicherung <ordner-außerhalb> <projekt>/src`
-   Das Werkzeug lehnt ab bei lokalen Änderungen an der Kopie, bei Herabstufung, bei Host-Importen fehlender Namen, bei einer inkompatiblen Shell/Bento-Kombination und bei fremden Dateien gleichen Namens. Fachdateien des Hosts werden nie überschrieben; schlägt ein Schritt fehl, wird der Ordner zurückgerollt.
+   Das Werkzeug lehnt ab bei lokalen Änderungen an der Kopie, bei Herabstufung, bei Host-Importen fehlender Namen, bei einer inkompatiblen Shell/Bento-Kombination und bei fremden Dateien gleichen Namens. Fachdateien des Hosts werden nie überschrieben; schlägt ein Schritt – auch erst bei der anschließenden Bento-Übernahme – fehl, wird der gesamte Ausgangsstand von Shell und Bento automatisch zurückgerollt.
 4. Prüfen: `python -m glide_shell.selftest` (16/16), `python -m glide_bento.selftest` (16/16), `python -m glide_shell.conformance <src>` (conform) und die eigenen Regressionstests.
 5. Rückkehr bei Bedarf: `python3 -B tools/shell_uebernehmen.py --zurueck <sicherungsordner> <projekt>/src` stellt den gesicherten Stand bytegenau wieder her. Eine veränderte Sicherung wird abgewiesen. Bei einer Rückkehr zu einer Sicherung ohne Bento entfernt das Werkzeug die nachträglich installierte Bento-Kopie, wenn deren Manifest und Dateien unverändert sind. Lokale Änderungen oder fremde Dateien sperren diesen Rückweg. Verwende den bei der Übernahme ausgegebenen Sicherungsordner.
 
 ## 5. Grenzen
 
-- Geprüft unter Windows 11 mit Tk 9 und künstlichen Daten. macOS und Linux nativ sowie die echten Folgeprojekte sind offen (E03, E06).
+- Geprüft unter Windows 11 mit Tk 9 und künstlichen Daten. macOS und Linux nativ sowie die echten Folgeprojekte sind offen (E06, E07).
 - `--commit` liest eine ältere Quelle; der Host-Vertrag wird dann nicht geprüft.
-- Die Shell ist vor 1.0. Kompatible Erweiterungen sind bis zur Stabilisierung nach E03 möglich, Brüche nur mit angehobenem `SHELL_COMPAT_SINCE` und Eintrag hier.
+- Die Shell ist vor 1.0. Kompatible Erweiterungen sind bis zur Stabilisierung nach E07 möglich, Brüche nur mit angehobenem `SHELL_COMPAT_SINCE` und Eintrag hier.

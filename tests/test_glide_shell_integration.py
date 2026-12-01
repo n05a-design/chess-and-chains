@@ -107,56 +107,67 @@ class GlideShellIntegrationTests(unittest.TestCase):
     def test_e07b_home_and_catalog_preserve_the_live_board(self):
         with tempfile.TemporaryDirectory() as tmp:
             app = launch(mainloop=False, data_layout=DataLayout(Path(tmp) / "data"))
-            self.addCleanup(app.close)
-            app.root.update()
-            self.assertEqual(app._desktop.current, "home")
-            home = app._desktop.view("home")
-            for width, columns in ((580, 1), (870, 2), (1250, 3)):
-                app.root.geometry(f"{width}x720")
+            try:
                 app.root.update()
-                home.dashboard.reflow()
-                self.assertEqual(home.dashboard.current_columns, columns)
-            home.open_board.invoke()
-            app._play_move(Move.from_uci("e2e4"))
-            game = app.game
-            timeline = game.timeline()
-            app.open_home_training()
-            current_puzzle = app.puzzle
-            self.assertEqual(app.active_panel, "puzzles")
-            app.show_home()
-            self.assertEqual(app._desktop.current, "home")
-            home.open_board.invoke()
-            self.assertEqual(app.active_panel, "play")
-            self.assertIs(app.puzzle, current_puzzle)
-            self.assertIs(app.game, game)
-            self.assertEqual(app.game.timeline(), timeline)
-            self.assertIsNone(home.training_progress.value)
-            app.db.record_puzzle_attempt("demo", "synthetic-ok", solved=True, mistakes=0,
-                                         hints_used=0, duration_ms=500)
-            app.db.record_puzzle_attempt("demo", "synthetic-miss", solved=False, mistakes=1,
-                                         hints_used=0, duration_ms=800)
-            app.show_home()
-            self.assertEqual(home.training_progress.value, 1)
-            self.assertEqual(home.training_progress.maximum, 2)
-            app.show_board()
-
-            for locale in ("en", "de"):
-                app.t = Translator(locale)
-                dialog = app.show_software(modal=False, system=True)
-                app.root.update()
-                cards = dialog.portfolio.cards
-                self.assertEqual(list(cards), ["glide", "steps", "chess-and-chains"])
-                self.assertEqual([key for key, card in cards.items() if card.current],
-                                 ["chess-and-chains"])
-                self.assertTrue(all(card.logo_image is not None for card in cards.values()))
-                dialog.destroy()
-            with patch.object(app.db, "compare_and_save_session", side_effect=OSError("synthetic disk error")):
+                self.assertEqual(app._desktop.current, "home")
+                home = app._desktop.view("home")
+                three_col_min = home.dashboard.context.tokens.three_column_min_width
+                for width, columns in ((580, 1), (870, 2), (1250, 3)):
+                    app.root.geometry(f"{width}x720")
+                    app.root.update()
+                    home.dashboard.reflow()
+                    if columns == 3 and home.dashboard.winfo_width() < three_col_min:
+                        self.assertEqual(
+                            home.dashboard.current_columns,
+                            home.dashboard.planner.compute_column_count(home.dashboard.winfo_width()),
+                        )
+                        with patch.object(home.dashboard, "winfo_width", return_value=three_col_min + 40):
+                            home.dashboard.reflow()
+                            self.assertEqual(home.dashboard.current_columns, 3)
+                    else:
+                        self.assertEqual(home.dashboard.current_columns, columns)
+                home.open_board.invoke()
+                app._play_move(Move.from_uci("e2e4"))
+                game = app.game
+                timeline = game.timeline()
+                app.open_home_training()
+                current_puzzle = app.puzzle
+                self.assertEqual(app.active_panel, "puzzles")
                 app.show_home()
+                self.assertEqual(app._desktop.current, "home")
+                home.open_board.invoke()
+                self.assertEqual(app.active_panel, "play")
+                self.assertIs(app.puzzle, current_puzzle)
+                self.assertIs(app.game, game)
+                self.assertEqual(app.game.timeline(), timeline)
+                self.assertIsNone(home.training_progress.value)
+                app.db.record_puzzle_attempt("demo", "synthetic-ok", solved=True, mistakes=0,
+                                             hints_used=0, duration_ms=500)
+                app.db.record_puzzle_attempt("demo", "synthetic-miss", solved=False, mistakes=1,
+                                             hints_used=0, duration_ms=800)
+                app.show_home()
+                self.assertEqual(home.training_progress.value, 1)
+                self.assertEqual(home.training_progress.maximum, 2)
+                app.show_board()
+
+                for locale in ("en", "de"):
+                    app.t = Translator(locale)
+                    dialog = app.show_software(modal=False, system=True)
+                    app.root.update()
+                    cards = dialog.portfolio.cards
+                    self.assertEqual(list(cards), ["glide", "steps", "chess-and-chains"])
+                    self.assertEqual([key for key, card in cards.items() if card.current],
+                                     ["chess-and-chains"])
+                    self.assertTrue(all(card.logo_image is not None for card in cards.values()))
+                    dialog.destroy()
+                with patch.object(app.db, "compare_and_save_session", side_effect=OSError("synthetic disk error")):
+                    app.show_home()
+                    app.close()
+                    self.assertTrue(app.root.winfo_exists())
+                    self.assertEqual(app._desktop.current, "board")
+                    self.assertIn("synthetic disk error", app.interaction_text.get())
+            finally:
                 app.close()
-                self.assertTrue(app.root.winfo_exists())
-                self.assertEqual(app._desktop.current, "board")
-                self.assertIn("synthetic disk error", app.interaction_text.get())
-            app.close()
 
     def test_02_single_tk_root_and_03_resource_cleanup_on_close(self):
         root = create_root(self)

@@ -4,7 +4,7 @@
 
 - Die reguläre Startseite nutzt Glide Bento. Der Arbeitsbereich wechselt zwischen Startseite und aktivem Brett.
 - Die lokale Softwareübersicht zeigt Glide, STEPS und Chess & Chains mit Originalmarken und zweisprachigen Beschreibungen.
-- Shell 0.12.0 und Bento 0.5.0 stammen aus dem gemeinsamen E07-Checkpoint.
+- Shell 0.12.0 und Bento 0.5.1 stammen aus dem gemeinsamen E07-Checkpoint (inkl. Python-3.11-Kompatibilitätskorrektur in `glide_bento`).
 - Framework-Integrität, Lieferdaten und der SHAYE-Release-Entwurf haben überprüfbare lokale Einstiege.
 
 ## Unveröffentlicht – Masterprogramm II (2026-11-30)
