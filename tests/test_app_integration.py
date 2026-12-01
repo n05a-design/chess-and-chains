@@ -2165,7 +2165,17 @@ class NativePositionEditorTests(AppTestCase):
         dialog.board.event_generate("<ButtonRelease-1>", x=x, y=y)
         self.assertEqual(dialog.editor.draft.board[4].kind, PieceType.KING)
         dialog._flip()
-        dialog.palette.current(8)
+        from glide_shell.symbol_picker import SymbolPicker
+
+        def select_black_king(picker):
+            symbol = picker.registry.get("chess:b-king")
+            self.assertEqual(symbol.license, "MPL-2.0")
+            self.assertIsNotNone(picker.image_for(symbol))
+            return picker.choose(symbol.id)
+
+        with patch.object(SymbolPicker, "run", select_black_king):
+            dialog.piece_picker.invoke()
+        self.assertEqual(dialog.palette.current(), 8)
         x, y = map(round, dialog.board.square_center(60))
         dialog.board.event_generate("<ButtonPress-1>", x=x, y=y)
         dialog.board.event_generate("<ButtonRelease-1>", x=x, y=y)

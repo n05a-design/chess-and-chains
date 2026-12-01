@@ -1,6 +1,6 @@
 # QA-Matrix – Foundation / Produkt
 
-Stand **V.0.3.0**. Der [Merge-Lauf von PR #21](https://github.com/n05a-design/chess-and-chains/actions/runs/44972693793)
+Stand **V.0.4.0**. Der [Merge-Lauf von PR #21](https://github.com/n05a-design/chess-and-chains/actions/runs/44972693793)
 auf `main` bestand 14 von 14 Jobs. In beiden nativen macOS-Tk-Jobs
 blieb die Partie beim Wechsel auf das Marmorbrett und zurück erhalten.
 Der Entwicklungsabgleich belegt die Prüfung der
@@ -137,3 +137,12 @@ Eine Ablehnung an 127.0.0.1:9 mit Windows-Fehler 10061 meldet, dass der angespro
 - **Windows-Systemtest als separater Schritt:** Eine isolierte Test-VM oder bereits eingerichtete Windows Sandbox mit Networking Disabled verwenden. Freigegebene lokale Artefakte schreibgeschützt bereitstellen und das Gastprofil separat anlegen. In der Umgebung Netzwerkadapter/-routen, unter der Test-Policy erwartete Verbindungsergebnisse und Child-Prozess-Abdeckung belegen. Der vorhandene Loopback-Test benötigt für Windows eine an diese Umgebung gebundene Gegenprobe, weil abgeschalteter externer Netzwerkzugang Loopback nicht notwendigerweise sperrt. Verschlechterungen am produktiven Hostprofil oder der Host-Firewall sind dafür entbehrlich. [Microsoft Sandbox-Konfiguration](https://learn.microsoft.com/windows/security/application-security/application-isolation/windows-sandbox/windows-sandbox-configure-using-wsb-file)
 
 Die vorhandene macOS-Sandbox-Regel und ihr Strict-Runner bleiben das Verfahren für den historischen IV-A-/IV-B-Stand. Windows-Gastsystem, Kandidat des Netztests und Freigabe der tatsächlichen Engine-/Pack-Artefakte bleiben Voraussetzungen für das gleichwertige Zielgerät-Gate.
+
+
+## E07-B-Konformität
+
+Die bestehende Fach- und Tk-Matrix bleibt maßgeblich. Hinzu kommen
+python -B scripts/verify_glide_integration.py, je 16 Shell-/Bento-Selbsttests,
+GUI-Regressionen für Bento-Startseite und Katalog, bytegenaue Übernahme- und
+Rückkehrproben sowie der Start aus einem isoliert installierten Wheel.
+Nachweis und offene Abnahmen stehen im [E07-B-Bericht](../reports/2026-11-30_E07B-glide-integration.md).

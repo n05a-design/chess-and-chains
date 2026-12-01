@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "project_id": "chess-and-chains",
+  "repository": "https://github.com/n05a-design/glide-to-do",
+  "source_commit": "93bd1124a8d5e275edbe3d09365154b9ce327049",
+  "snapshot": "75ec9e4f27811ea072702c1a6ab42e32e9a7034efb8abd27092593723a1f4c27",
+  "source_byte_contract": "git-blobs",
+  "source_has_local_changes": false,
+  "packages": {
+    "glide_shell": {
+      "version": "0.12.0",
+      "manifest": "src/glide_shell/SHELL_MANIFEST.json",
+      "manifest_sha256": "7e564827061ed64fff488b97645bbc1ff307a964039430311c8e4bad5411161d"
+    },
+    "glide_bento": {
+      "version": "0.5.0",
+      "manifest": "src/glide_bento/BENTO_MANIFEST.json",
+      "manifest_sha256": "743d85bb63710aefc43e365717da1188371e46de9ea752be2637f659f2322bb8"
+    }
+  },
+  "compatibility": {
+    "shell_compat_since": "0.6.2",
+    "bento_shell_min": "0.12.0",
+    "python_min": "3.11"
+  },
+  "system_register": "https://github.com/n05a-design/glide-to-do/blob/93bd1124a8d5e275edbe3d09365154b9ce327049/01_Repository/Glide/src/glide/README.md",
+  "system_register_version": "1.103",
+  "catalog_version": "2026.11.29",
+  "design_source": "https://github.com/n05a-design/glide-to-do/blob/9ec8f323709de1fe16f89d05de62b21a32e4115a/01_Repository/Glide/docs/DESIGN_RICHTLINIEN.md",
+  "process_source": "https://github.com/n05a-design/glide-to-do/blob/9ec8f323709de1fe16f89d05de62b21a32e4115a/01_Repository/Glide/docs/ARBEITSRICHTUNG.md",
+  "release_template": "https://github.com/n05a-design/glide-to-do/releases/tag/v1.2.1",
+  "required_skills": [
+    ".agents/skills/design-richtlinien/SKILL.md",
+    ".agents/skills/glide-aufbau/SKILL.md",
+    ".agents/skills/glide-bento/SKILL.md",
+    ".agents/skills/glide-shell/SKILL.md",
+    ".agents/skills/chess-design-system/SKILL.md",
+    ".agents/skills/chess-ui-engineering/SKILL.md",
+    ".agents/skills/chess-quality/SKILL.md",
+    ".claude/skills/design-richtlinien/SKILL.md",
+    ".claude/skills/glide-aufbau/SKILL.md",
+    ".claude/skills/glide-bento/SKILL.md",
+    ".claude/skills/glide-shell/SKILL.md",
+    ".claude/skills/chess-design-system/SKILL.md",
+    ".claude/skills/chess-ui-engineering/SKILL.md",
+    ".claude/skills/chess-quality/SKILL.md"
+  ],
+  "required_components": [
+    "AppHost",
+    "WorkspaceHost",
+    "SettingsRegistry",
+    "ThemeProvider",
+    "BentoGrid",
+    "BentoCard",
+    "BentoMetric",
+    "PortfolioView",
+    "TaskQueue",
+    "BoundedCache",
+    "SymbolPicker"
+  ],
+  "host_adapters": [
+    "src/chess_and_chains/ui/app.py",
+    "src/chess_and_chains/ui/glide_views.py",
+    "src/chess_and_chains/ui/appearance_dialog.py",
+    "src/chess_and_chains/ui/pieces.py",
+    "src/chess_and_chains/ui/position_editor.py"
+  ],
+  "production_entries": {
+    "home": "ChessApp.show_home",
+    "board": "ChessApp.show_board",
+    "catalog": "ChessApp.show_software",
+    "settings": "AppearanceDialog",
+    "gallery": "component_gallery",
+    "piece_picker": "PositionEditorDialog._pick_piece"
+  },
+  "retired_duplicates": [
+    "piece image LRU",
+    "puzzle-pack thread and poll loop"
+  ],
+  "exceptions": [],
+  "quality_checks": [
+    "scripts/verify_glide_integration.py",
+    "python -B -m glide_shell.selftest",
+    "python -B -m glide_bento.selftest",
+    "tests/test_glide_shell_integration.py",
+    ".github/workflows/checks.yml"
+  ],
+  "release_gates": [
+    "isolated package smoke",
+    "native platform tests",
+    "visual and accessibility acceptance",
+    "license decision ADR-001",
+    "owner approval"
+  ],
+  "update": "src/glide_shell/AKTUALISIERUNG.md",
+  "rollback": "GLIDE_DEVELOPMENT_CONTRACT.md#prüfen-und-zurückkehren",
+  "feedback": "docs/architecture/GLIDE_ADOPTION_MATRIX.md#kanonische-portierungsanforderungen"
+}

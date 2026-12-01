@@ -18,6 +18,11 @@ src/chess_and_chains/ui/piece_assets/original/*.svg text eol=lf
 src/chess_and_chains/ui/piece_assets/top/*.svg text eol=lf
 src/chess_and_chains/ui/piece_assets/classic/*.svg text eol=lf
 src/glide_shell/** text eol=lf
+src/glide_shell/brand_assets/*.png binary
+src/glide_bento/** text eol=lf
+# Preserve upstream Markdown whitespace in the byte-pinned Bento contract.
+src/glide_bento/BENTO_DESIGN_CONTRACT.md whitespace=-blank-at-eol
+GLIDE_INTEGRATION_MANIFEST.json text eol=lf
 # Logo masters: SHA-256 registered in scripts/build_brand_assets.py (byte-identical checkout).
 design/01_Logo/svg/*.svg -text
 # Derived brand rasters and icons are binary; SVG copies must stay byte-identical to the masters.

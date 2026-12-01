@@ -2,7 +2,7 @@
 
 `MANIFEST.md` definiert die autoritativen Dokumente. Dieser Index dient als Navigations-/Review-Liste für Agenten und Maintainer.
 
-**Dokumentationsstand V.0.3.0 · 24.11.2026.** [Version und Pflege](GOVERNANCE.md#projektversion) · [Änderungsverlauf](../../CHANGELOG.md) · [Dokumentations- und Ablageaudit](../reports/2026-11-21_W11-dokumentations-und-ablageaudit.md) · [Paketabgleich W00–W12](../reports/2026-11-21_W00-W12-paketabgleich.md)
+**Dokumentationsstand V.0.4.0 · 24.11.2026.** [Version und Pflege](GOVERNANCE.md#projektversion) · [Änderungsverlauf](../../CHANGELOG.md) · [Dokumentations- und Ablageaudit](../reports/2026-11-21_W11-dokumentations-und-ablageaudit.md) · [Paketabgleich W00–W12](../reports/2026-11-21_W00-W12-paketabgleich.md)
 
 **Einstieg:** [Start](../../START_HERE.md) · [Mastermanifest](../../MANIFEST.md) · [Agentenregeln](../../AGENTS.md) · [Maschinenmanifest](../../project-manifest.json). Die [GitHub-Einrichtung](../../GITHUB_SETUP.md) enthält zusätzlich die historische Neuanlage.
 
@@ -21,6 +21,11 @@
 **Historische Arbeitsstände:** [OneDrive-Ablage und Prüfsummen](../archive/onedrive-2026-11-21/README.md) · [Einstiegsanleitung F0](../archive/f0-2026-11-19/START_HERE_F0.md).
 
 **GitHub:** [Issue-Vorlagen](../../.github/ISSUE_TEMPLATE/) · [PR-Vorlage](../../.github/pull_request_template.md) · [CI-Workflow](../../.github/workflows/checks.yml).
+
+Die [Glide-Entwicklungsregeln](../../GLIDE_DEVELOPMENT_CONTRACT.md),
+die [Übernahmematrix](../architecture/GLIDE_ADOPTION_MATRIX.md) und der
+[E07-B-Prüfbericht](../reports/2026-11-30_E07B-glide-integration.md) führen
+Framework-Stand, Nachweise und offene Portierungen.
 
 ## Pflege nach Änderungen
 

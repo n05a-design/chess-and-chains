@@ -1,21 +1,14 @@
 ---
 name: glide-shell
-description: Anleitung und Regeln für die Nutzung der Glide Shell in diesem Projekt. Verwenden bei UI-Entwicklung mit Tkinter, Dialogen, Tastaturkürzeln oder beim Aktualisieren der Shell.
+description: Glide Shell First, Host-Schnittstellen, Aktualisierung und Selbsttests.
 ---
 
-# Glide Shell – Projektnutzung
+# glide-shell
 
-Dieses Projekt verwendet die **Glide Shell** als UI-Fundament.
+Nutze [Shell-Anleitung](../../../src/glide_shell/KI_ANLEITUNG_NEUE_PROJEKTE.md),
+[Übernahmevertrag](../../../src/glide_shell/AKTUALISIERUNG.md) und
+[KI-Handbuch](https://github.com/n05a-design/glide-to-do/blob/9ec8f323709de1fe16f89d05de62b21a32e4115a/01_Repository/Glide/docs/GLIDE_SHELL_KI_HANDBUCH.md).
+Verwende öffentliche APIs, verwalte Tk-Lebenszeiten über AfterScope und bleibe bei einem Tk-Hauptfenster.
+Beide Pakete werden aus dem gemeinsamen Checkpoint mit dem Übernahmewerkzeug gepflegt.
 
-## Wichtige Referenzen
-
-- Anleitung: [KI_ANLEITUNG_NEUE_PROJEKTE.md](../../../src/glide_shell/KI_ANLEITUNG_NEUE_PROJEKTE.md)
-- Startprompt: [STARTPROMPT_KI.md](../../../src/glide_shell/STARTPROMPT_KI.md)
-- Portabler Designvertrag: [DESIGN_RICHTLINIEN.md](../../../src/glide_shell/DESIGN_RICHTLINIEN.md)
-- Manifest: [SHELL_MANIFEST.json](../../../src/glide_shell/SHELL_MANIFEST.json)
-
-## Regeln
-
-- Dateien in `src/glide_shell/` nicht manuell ändern.
-- Vor und nach UI-Arbeiten: `cd src && python3 -m glide_shell.selftest` (Windows: `Set-Location -LiteralPath 'src' -ErrorAction Stop; python -m glide_shell.selftest`).
-- Designvertrag (P1–P6, B15, B11, Kontrast, Fokus) beachten.
+[Kanonischer Glide-Skill](https://github.com/n05a-design/glide-to-do/blob/9ec8f323709de1fe16f89d05de62b21a32e4115a/.agents/skills/glide-shell/SKILL.md)

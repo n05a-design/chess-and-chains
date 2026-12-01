@@ -27,6 +27,8 @@ jobs:
           python-version: "3.11"
       - name: Status model and structure
         run: python scripts/verify_starter.py
+      - name: Glide integration contract
+        run: python -B scripts/verify_glide_integration.py
       - name: Documentation links
         run: python scripts/verify_document_links.py
       - name: Install test runner
@@ -94,9 +96,11 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y xvfb
       - name: Serial GUI tests (${{ matrix.group }})
         run: xvfb-run -a python scripts/ci_tests.py gui --group ${{ matrix.group }}
-      - name: Glide Shell self-test (manifest + 13/13 checks)
+      - name: Glide Shell and Bento self-tests (16/16 each)
         if: matrix.group == 'core'
-        run: xvfb-run -a python -m glide_shell.selftest
+        run: |
+          xvfb-run -a python -B -m glide_shell.selftest
+          xvfb-run -a python -B -m glide_bento.selftest
 
   gui-native:
     timeout-minutes: 20
@@ -119,9 +123,11 @@ jobs:
       - name: Serial GUI tests (${{ matrix.group }})
         timeout-minutes: 5
         run: python scripts/ci_tests.py gui --group ${{ matrix.group }}
-      - name: Glide Shell self-test (manifest + 13/13 checks)
+      - name: Glide Shell and Bento self-tests (16/16 each)
         if: matrix.group == 'core'
-        run: python -m glide_shell.selftest
+        run: |
+          python -B -m glide_shell.selftest
+          python -B -m glide_bento.selftest
       - name: Native macOS FEN file panels
         if: runner.os == 'macOS' && matrix.group == 'core'
         timeout-minutes: 2

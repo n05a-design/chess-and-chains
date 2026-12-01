@@ -1,6 +1,6 @@
 # Chess & Chains – Einstieg
 
-**V.0.3.0 · Stand 30.11.2026 · Unveröffentlichter Entwicklungsprototyp.**
+**V.0.4.0 · Stand 30.11.2026 · Unveröffentlichter Entwicklungsprototyp.**
 Das Repository `n05a-design/chess-and-chains` besteht seit dem 20.11.2026.
 Gearbeitet wird über Branches und Pull Requests gegen `main`.
 
@@ -36,7 +36,9 @@ Prüfnachweise liegen unter [docs/reports](docs/reports/README.md).
 
 ## Arbeitsablauf
 
-1. Vor jeder Änderung `git fetch origin` ausführen und von aktuellem
+1. Der [Glide-Entwicklungsvertrag](GLIDE_DEVELOPMENT_CONTRACT.md) gilt für neue Aufträge.
+   Den Masterprogramm-Stand des E07-B-Branches vor einer Abzweigung prüfen.
+   Vor Änderungen `git fetch origin` ausführen und von aktuellem
    `origin/main` abzweigen. Lokale Branches und der OneDrive-Ordner
    gleichen sich **nicht** automatisch mit GitHub ab.
 2. Arbeitspaket (W00–W12) und Gate in den [Work Packages](docs/roadmap/WORK_PACKAGES.md)

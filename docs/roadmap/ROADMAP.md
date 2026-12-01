@@ -1,6 +1,6 @@
 # Chess & Chains – Roadmap
 
-**V.0.3.0 · Stand 29.11.2026 (Pre-Glide Integrity Gate VII+).** GitHub-`main` (`29bea40`) integriert Orders I–VII. Im Pre-Glide-Audit VII+ (`codex/product-integrity-pre-glide`) wurden die festgestellten Produkt-, UI-, Bus-, Navigations-, Annotations- und E2E-Lücken (`PI-01`–`PI-07`) behoben, 103 Original-IDs in [PRODUCT_INTEGRITY_MATRIX.md](../qa/PRODUCT_INTEGRITY_MATRIX.md) abgeglichen sowie 16 Prüfpunkte übergreifender Benutzerreisen ([PRODUCT_WORKFLOW_ACCEPTANCE.md](../qa/PRODUCT_WORKFLOW_ACCEPTANCE.md)) offline mit Stockfish 19 und `lichess-core-20k` nachgewiesen. Externe Plattform-, Lizenz- und Owner-Gates bleiben ausdrücklich offen.
+**V.0.4.0 · Stand 29.11.2026 (Pre-Glide Integrity Gate VII+).** GitHub-`main` (`29bea40`) integriert Orders I–VII. Im Pre-Glide-Audit VII+ (`codex/product-integrity-pre-glide`) wurden die festgestellten Produkt-, UI-, Bus-, Navigations-, Annotations- und E2E-Lücken (`PI-01`–`PI-07`) behoben, 103 Original-IDs in [PRODUCT_INTEGRITY_MATRIX.md](../qa/PRODUCT_INTEGRITY_MATRIX.md) abgeglichen sowie 16 Prüfpunkte übergreifender Benutzerreisen ([PRODUCT_WORKFLOW_ACCEPTANCE.md](../qa/PRODUCT_WORKFLOW_ACCEPTANCE.md)) offline mit Stockfish 19 und `lichess-core-20k` nachgewiesen. Externe Plattform-, Lizenz- und Owner-Gates bleiben ausdrücklich offen.
 [Funktionsinventar F01–F26](FUNCTIONAL_CORE.md) ·
 [IV-A](../reports/2026-11-28_IV-A-stockfish-integration-compliance.md) ·
 [V-Integrationsgate](../reports/2026-11-29_V-final-integration-gate.md) ·
@@ -35,6 +35,11 @@ Diese Owner-Entscheidungen geben die meiste blockierte Arbeit frei. Antwortforma
 | 8 | Ablage des Arbeitsrepositorys außerhalb von OneDrive | Weniger Konfliktkopien und Phantom-Änderungen | Q-025 |
 
 ## Nächste Aufgaben
+
+Der [E07-B-Arbeitsstand](../reports/2026-11-30_E07B-glide-integration.md)
+führt die lokale Bento- und Shell-Integration. Die nächste Freigabestufe
+umfasst die [kanonische Portierung](../architecture/GLIDE_ADOPTION_MATRIX.md#kanonische-portierungsanforderungen),
+die verbleibenden UI-Ablösungen und die paketbezogene Plattformabnahme.
 
 Nur offene Arbeit. Erledigte Punkte stehen unten unter „Abgeschlossen“.
 

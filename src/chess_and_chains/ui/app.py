@@ -26,12 +26,15 @@ from uuid import uuid4
 from glide_shell import (
     action_picker,
     app_host,
+    background,
     command_history,
     custom_controls,
     desktop_adapter,
     modal_session,
     motion,
+    software_catalog,
     window_geometry,
+    workspaces,
     window_lifetime,
 )
 from glide_shell.custom_controls import (
@@ -98,6 +101,7 @@ from .board_artwork import BoardArtwork, BoardArtworkError, BoardDesign
 from .branding import apply_window_icon, draw_signet_canvas, emblem_image
 from .captured_material import CapturedMaterialBar
 from .dashboard_dialog import DashboardDialog
+from .glide_views import ChessHome, component_gallery, shell_roles, software_view
 from .dialogs import (
     PositionDialog, ask_archive_tag, ask_exercise_details, ask_time_control, bind_button_enter as _bind_button_enter,
 )
@@ -299,8 +303,11 @@ class ChessApp:
         puzzle_pack: PuzzlePack | None = None,
         board_artwork: BoardArtwork | None = None,
         piece_renderer: PieceRenderer | None = None,
+        host: app_host.AppHost | None = None,
+        home_on_start: bool = False,
     ) -> None:
         self.root = root
+        self._host = host
         install_shell_providers()
         self.scope = window_lifetime.scope_for(root)
         self.transitions = motion.Transitions(self.scope.after, self.scope.cancel)
@@ -345,6 +352,7 @@ class ChessApp:
         self.sidebar_visible: bool = self.settings.sidebar_visible
         self._sidebar_narrow: bool = self.settings.sidebar_narrow
         self._sidebar_auto_narrow: bool = False
+        self._board_focus: tk.Misc | None = None
         self._compact_mode: bool = False
         self._compact_normal_geometry: str = ""
         self._header_density: str = "full"
@@ -383,7 +391,7 @@ class ChessApp:
         self.orientation: Orientation = "white"
         self.active_panel = "play"
         self._pack_library = PackLibrary(data_layout.packs) if data_layout is not None else None
-        self._pack_results: SimpleQueue[PuzzlePack | IndexedPuzzlePack | str] = SimpleQueue()
+        self._pack_queue: background.TaskQueue | None = None
         self._pack_loading = False
         self.pack = puzzle_pack or load_demo_pack()
         self._puzzle_selection = self.pack.puzzles
@@ -430,6 +438,8 @@ class ChessApp:
         )
         self._build(effective_renderer)
         self._build_menubar()
+        if self._host is not None:
+            self._host.add_shutdown(self._release_resources)
         self._bind_shortcuts()
         app_host.install_close(self.root, self.close, self.platform, scope=self.scope)
         self._refresh()
@@ -439,6 +449,8 @@ class ChessApp:
         session_message = self._restore_session()
         startup_messages = (database_warning, self.settings_warning, engine_warning, session_message)
         self.interaction_text.set("\n".join(message for message in startup_messages if message))
+        if home_on_start:
+            self.show_home()
         saved_pack = self.settings.last_pack_id
         if puzzle_pack is None and self._pack_library is not None and saved_pack not in (None, DEMO_PACK_ID):
             self._start_pack_task(partial(self._pack_library.open_catalog, saved_pack))
@@ -607,6 +619,10 @@ class ChessApp:
             scale_choice=eff_scale,
             weight_choice=eff_weight,
         )
+        self._desktop.set_theme(shell_roles(palette))
+        self._desktop.nav_buttons["home"].set_text(self.t("home.title"))
+        self._desktop.nav_buttons["board"].set_text(self.t("home.open_board"))
+        self._workspace_changed(self._desktop.current)
         self._sync_board_controls()
         if sidebar_changed:
             self._apply_sidebar_visibility()
@@ -708,6 +724,7 @@ class ChessApp:
         chk = action_picker.check_label
         entries = [
             (t("menu.game"), [
+                (t("home.title"), self.show_home, "", "home"),
                 (t("button.new_game"), self._new_game, desktop_adapter.format_accelerator("N"), "new_game"),
                 (t("clock.new"), self._new_timed_game, "", "new_timed_game"),
                 (t("clock.toggle"), self.controller.toggle_clock, "", "toggle_clock"),
@@ -736,6 +753,9 @@ class ChessApp:
                 (t("resources.menu"), self._open_resources_dialog, "", "local_resources"),
                 None,
                 (t("about.title"), self.show_about_dialog, "", "about"),
+                (t("home.software"), self.show_software, "", "ecosystem"),
+                (t("home.system"), lambda: self.show_software(system=True), "", "system_info"),
+                (t("home.gallery"), lambda: component_gallery(self), "", "component_gallery"),
             ]),
             (t("menu.edit"), [
                 (t("button.undo"), self._undo, desktop_adapter.format_accelerator("Z"), "undo"),
@@ -910,8 +930,17 @@ class ChessApp:
             self.sync_header_logo(),
         ))
 
-        self._body = body = tk.Frame(self.root, background=theme.window, padx=PANEL_GAP, pady=0)
-        body.grid(row=1, column=0, sticky="nsew", pady=(PANEL_GAP, PANEL_GAP))
+        registry = workspaces.WorkspaceRegistry((
+            workspaces.Workspace("home", t("home.title"), lambda parent, _host: ChessHome(parent, self)),
+            workspaces.Workspace("board", t("home.open_board"), lambda _parent, _host: self._body),
+        ))
+        self._desktop = workspaces.WorkspaceHost(
+            self.root, registry, shell_roles(theme), on_change=self._on_desktop_change,
+        )
+        self._desktop.grid(row=1, column=0, sticky="nsew", pady=(PANEL_GAP, PANEL_GAP))
+        self._desktop.status.pack_forget()
+        self._body = body = tk.Frame(self._desktop.area, background=theme.window, padx=PANEL_GAP, pady=0)
+        self._desktop.show("board")
         body.grid_rowconfigure(0, weight=1)
         body.grid_columnconfigure(0, weight=0, minsize=SIDEBAR_WIDTH)
         body.grid_columnconfigure(1, weight=1, minsize=450)
@@ -1126,6 +1155,58 @@ class ChessApp:
         self.sync_header_density(init_w)
         self.sync_height_density(init_h)
         self.root.bind("<Configure>", self._on_root_configure, add="+")
+
+    def _workspace_changed(self, workspace_id: str) -> None:
+        if self._compact_mode:
+            minimum = COMPACT_MIN
+        else:
+            minimum = (480, 440) if workspace_id == "home" else NORMAL_MIN
+        self.root.minsize(*minimum)
+        sidebar = self._desktop.sidebar
+        if workspace_id == "home" and self.sidebar_visible and not self._compact_mode:
+            width = 144 if self._sidebar_narrow else 200
+            sidebar.configure(width=width)
+            for button in self._desktop.nav_buttons.values():
+                button.configure(width=width - 16)
+            sidebar.pack(side="left", fill="y", before=self._desktop.area.master)
+        else:
+            sidebar.pack_forget()
+
+    def _on_desktop_change(self, workspace_id: str) -> None:
+        self._workspace_changed(workspace_id)
+        if workspace_id == "board" and hasattr(self, "board"):
+            self.scope.after_idle(self._restore_board_focus)
+
+    def _restore_board_focus(self) -> None:
+        if self._desktop.current != "board":
+            return
+        saved, self._board_focus = self._board_focus, None
+        target = saved if saved is not None and saved.winfo_exists() and saved.winfo_ismapped() else self.board
+        target.focus_set()
+
+    def show_home(self) -> None:
+        if self._desktop.current == "board":
+            focused = self.root.focus_get()
+            if focused is not None and str(focused).startswith(f"{self._body}."):
+                self._board_focus = focused
+        home = self._desktop.show("home")
+        home.refresh()
+        home.open_board.focus_set()
+
+    def show_board(self) -> None:
+        self._desktop.show("board")
+
+    def open_home_game(self) -> None:
+        self.show_board()
+        if self.active_panel != "play":
+            self.tab_rail.set_active("play")
+
+    def open_home_training(self) -> None:
+        self.show_board()
+        self.tab_rail.set_active("puzzles")
+
+    def show_software(self, *, modal: bool = True, system: bool = False) -> tk.Toplevel:
+        return software_view(self, modal=modal, system=system)
 
     def _sheet_pair(self, master: tk.Misc, column: int, padx=(0, 0), *, padding: int = 6) -> tuple[RoundedSurfaceCard, tk.Frame]:
         theme = self.theme
@@ -1355,6 +1436,7 @@ class ChessApp:
         return bool(self._sidebar_narrow or self._sidebar_auto_narrow)
 
     def _apply_sidebar_visibility(self) -> None:
+        self._workspace_changed(self._desktop.current)
         if not hasattr(self, "_body"):
             return
         visible = self.sidebar_visible and not self._compact_mode
@@ -1425,6 +1507,7 @@ class ChessApp:
     def enter_compact_mode(self) -> None:
         if self._compact_mode:
             return
+        self.show_board()
         normal_geom = self._current_window_geometry_string()
         self._compact_normal_geometry = normal_geom
         self._compact_mode = True
@@ -1714,6 +1797,14 @@ class ChessApp:
             font=font_spec("body", scale_choice=self.settings.font_scale_choice, weight_choice=self.settings.font_weight_choice),
             anchor="w", justify="left", wraplength=380,
         ).pack(fill="x", pady=(SPACING[12], SPACING[14]))
+        facts = software_catalog.system_info(self.root)
+        tk.Label(
+            dialog, text=f"Python {facts['python']} · Tk {facts['tk']} · Shell {facts['glide_shell']} · Bento {facts['glide_bento']}",
+            background=theme.acetate, foreground=theme.muted_ink, justify="left", wraplength=380,
+            font=font_spec("caption", scale_choice=self.settings.font_scale_choice,
+                           weight_choice=self.settings.font_weight_choice),
+        ).pack(fill="x", anchor="w", pady=(0, SPACING[12]))
+
         def close_dialog() -> None:
             self.about_dialog = None
             if not getattr(dialog, modal_session.ACTIVE_ATTRIBUTE, False):
@@ -1724,7 +1815,8 @@ class ChessApp:
                 pass
 
         close_btn = self._button(dialog, t("button.cancel"), close_dialog, stretch=False)
-        close_btn.pack(anchor="e")
+        close_btn.pack(side="right")
+        self._button(dialog, t("home.software"), self.show_software, stretch=False).pack(side="left")
         dialog.bind("<Escape>", lambda _e: (close_dialog(), "break")[1])
         dialog.protocol("WM_DELETE_WINDOW", close_dialog)
         self.about_dialog = dialog
@@ -2194,6 +2286,8 @@ class ChessApp:
 
     # ----- panels / modes ----------------------------------------------
     def _show_panel(self, name: str) -> None:
+        if self._desktop.current == "home":
+            self.show_board()
         panels = {"play": self.play_viewport, "moves": self.moves_panel, "puzzles": self.puzzle_viewport}
         if name not in panels:
             raise ValueError(f"Unknown game panel: {name}")
@@ -2299,6 +2393,8 @@ class ChessApp:
             result = self.command_bus.dispatch(CommandId.PLAY_NEW, replace(context, confirmed=True), payload)
         if result.error is not None:
             self.interaction_text.set(self.t("engine.test_failed", error=result.error.detail))
+        elif result.status is CommandStatus.OK:
+            self.show_board()
 
     def _new_timed_game(self) -> None:
         controls = ((1, 0), (2, 1), (3, 0), (3, 2), (5, 0), (5, 3), (10, 0), (10, 5), (15, 10), (30, 0), (60, 0))
@@ -2531,23 +2627,25 @@ class ChessApp:
 
     def _autosave_session(
         self, view: GameView, *, force: bool = False, phase: SessionPhase | None = None,
-    ) -> None:
+    ) -> bool:
         if self.db is None or self._session_blocked or self._restoring_checkpoint:
-            return
+            return True
         if not force and self.game is self._session_game and self._saved_session is None and not self.game.can_undo:
-            return  # The startup board alone is not a session.
+            return True  # The startup board alone is not a session.
         try:
             snapshot = self._session_snapshot(view, phase=phase)
             if snapshot is self._saved_session and not force:
-                return
+                return True
             self._session_payload = self.db.compare_and_save_session(snapshot, self._session_payload)
             self._session_game = self.game
             self._saved_session = snapshot
+            return True
         except SessionConflict:
             self._session_blocked = self._session_conflict = True
             self.interaction_text.set(self.t("session.conflict"))
         except (StorageError, sqlite3.Error, OSError, ValueError) as error:
             self.interaction_text.set(self.t("session.error", error=error))
+        return False
 
     def _on_move_requested(self, candidates: tuple[Move, ...]) -> None:
         if len(candidates) == 1:
@@ -4122,25 +4220,22 @@ class ChessApp:
             self._start_pack_task(task)
 
     def _start_pack_task(self, task: Callable[[], PuzzlePack | IndexedPuzzlePack]) -> None:
-        worker = threading.Thread(target=_read_local_pack, args=(task, self._pack_results),
-                                  name="puzzle-pack", daemon=True)
-        try:
-            worker.start()
-        except RuntimeError as error:
-            self._set_pack_feedback(self.t("puzzle.pack_error", error=error))
+        if self._pack_loading:
+            return
+        if self._pack_queue is None:
+            self._pack_queue = background.TaskQueue(self.root, workers=1, max_pending=1)
+        queued = self._pack_queue.submit(task, on_done=self._finish_pack_task, on_error=self._finish_pack_task)
+        if queued is None:
+            self._set_pack_feedback(self.t("puzzle.pack_error", error=self.t("puzzle.pack_loading")))
             return
         self._pack_loading = True
         self.puzzle_pack_button.configure(state=tk.DISABLED)
         self._set_pack_feedback(self.t("puzzle.pack_loading"))
 
-    def _poll_pack_task(self) -> None:
-        try:
-            result = self._pack_results.get_nowait()
-        except Empty:
-            return
+    def _finish_pack_task(self, result: PuzzlePack | IndexedPuzzlePack | Exception) -> None:
         self._pack_loading = False
         self.puzzle_pack_button.configure(state=tk.NORMAL)
-        if isinstance(result, str):
+        if isinstance(result, Exception):
             self._set_pack_feedback(self.t("puzzle.pack_error", error=result))
         else:
             self._activate_pack(result)
@@ -5277,8 +5372,6 @@ class ChessApp:
             return
         self.controller.poll()
         self._update_clock_label()
-        if self._pack_loading:
-            self._poll_pack_task()
         self._poll_job = self.scope.after(POLL_MS, self._poll)
 
     def _update_clock_label(self) -> None:
@@ -5465,13 +5558,30 @@ class ChessApp:
     def close(self) -> None:
         if self._closed:
             return
-        if self._chain is not None:
-            self._save_mate_chain()
+        if self._chain is not None and self.db is not None and not self._save_mate_chain():
+            self.show_board()
+            return
         self.controller.pause_for_close()
-        self._autosave_session(self.controller.view(), phase=SessionPhase.INTERRUPTED)
-        if self._session_conflict and not self._confirm_conflict_departure():
+        saved = self._autosave_session(self.controller.view(), phase=SessionPhase.INTERRUPTED)
+        if self._session_conflict:
+            if not self._confirm_conflict_departure():
+                return
+        elif not saved:
+            self.show_board()
             return
         self._closed = True
+        if self._host is not None:
+            failures = self._host.shutdown()
+            for _step, error in failures:
+                self.root.report_callback_exception(type(error), error, error.__traceback__)
+        else:
+            self._release_resources()
+            try:
+                self.root.destroy()
+            except tk.TclError:
+                pass
+
+    def _release_resources(self) -> None:
         self._exercise_generation += 1
         if self._exercise_job is not None:
             self._exercise_job.cancel()
@@ -5479,6 +5589,8 @@ class ChessApp:
             self._analysis_dialog_job.cancel()
         self._unsubscribe_view()
         del self._unsubscribe_view
+        if self._pack_queue is not None:
+            self._pack_queue.close()
         self.transitions.close()
         self.scope.close()
         self._poll_job = None
@@ -5491,17 +5603,6 @@ class ChessApp:
             flush_legacy_ttk_events(self.root)
         except tk.TclError:
             pass
-        try:
-            self.root.destroy()
-        except tk.TclError:
-            pass
-
-
-def _read_local_pack(task: Callable[[], PuzzlePack | IndexedPuzzlePack], results: SimpleQueue[PuzzlePack | IndexedPuzzlePack | str]) -> None:
-    try:
-        results.put(task())
-    except (PackError, OSError) as error:
-        results.put(str(error))
 
 
 def _probe_connection(registry: EngineRegistry, engine_id: str, results: SimpleQueue[tuple[str, int] | str]) -> None:
@@ -5686,7 +5787,8 @@ def launch(
         renderer = OwnerSvgPieces(piece_set=chosen_set) if chosen_set is not None else None
         layout = DataLayout.default() if data_layout is None else data_layout
         try:
-            return ChessApp(root, data_layout=layout, board_artwork=artwork, piece_renderer=renderer)
+            return ChessApp(root, data_layout=layout, board_artwork=artwork, piece_renderer=renderer,
+                            host=host, home_on_start=board_design is None and renderer is None)
         except StorageError as error:
             messagebox.showerror("Chess & Chains", str(error), parent=root)
             root.destroy()

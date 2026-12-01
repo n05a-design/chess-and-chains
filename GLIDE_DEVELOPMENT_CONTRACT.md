@@ -1,0 +1,54 @@
+# Glide-Entwicklungsvertrag für Chess & Chains
+
+Der Inhaberauftrag E07-B setzt **GLIDE FIRST**. Bei allgemeinen Aufgaben prüft die Entwicklung
+zuerst die öffentlichen Shell-Bausteine, anschließend Bento, den Designvertrag und die übrigen
+allgemeinen Glide-Funktionen. Danach folgen ein dünner Host-Adapter und gegebenenfalls ein
+kanonischer Erweiterungsantrag. Schachregeln, Spielzustände, Brett, Studien, Rätsel, Zugverlauf,
+Uhren, UCI, Analyse und Persistenz bleiben im Chess-&-Chains-Fachcode.
+
+Die normale Startseite nutzt Bento. Die Navigation verwendet Shell Workspaces als Arbeitsbereich
+und bewahrt die fachliche Brettseite. Die vorhandenen JSON-Schlüssel und SQLite-Schemata gelten
+auch für Einstellungen und Auswertungen, die Shell und Bento darstellen. Allgemeine Doppelungen
+werden nach ihren Regressionen entfernt. Der portable Shell- und Bento-Vertrag gilt einschließlich
+P1–P6, B11 und B15. Für Produktlogo, Brett und Figuren gilt ergänzend der Chess-Designvertrag.
+
+| Verbindlicher Bezug | Führende Quelle |
+| --- | --- |
+| Framework-Pin und Nachweise | [Integrationsmanifest](GLIDE_INTEGRATION_MANIFEST.json), [Übernahmematrix](docs/architecture/GLIDE_ADOPTION_MATRIX.md) |
+| Betrieb und Rückkehr | [Shell-Übernahmevertrag](src/glide_shell/AKTUALISIERUNG.md) |
+| Produkt-Design | [Glide-Designrichtlinien](https://github.com/n05a-design/glide-to-do/blob/9ec8f323709de1fe16f89d05de62b21a32e4115a/01_Repository/Glide/docs/DESIGN_RICHTLINIEN.md), [portabler Shell-Vertrag](src/glide_shell/DESIGN_RICHTLINIEN.md), [Bento-Designvertrag](src/glide_bento/BENTO_DESIGN_CONTRACT.md) |
+| Architektur und KI-Handbuch | [Shell-Konzept](https://github.com/n05a-design/glide-to-do/blob/9ec8f323709de1fe16f89d05de62b21a32e4115a/01_Repository/Glide/docs/GLIDE_SHELL_FRAMEWORK_KONZEPT.md), [KI-Handbuch](https://github.com/n05a-design/glide-to-do/blob/9ec8f323709de1fe16f89d05de62b21a32e4115a/01_Repository/Glide/docs/GLIDE_SHELL_KI_HANDBUCH.md), [Bento-Konzept](https://github.com/n05a-design/glide-to-do/blob/9ec8f323709de1fe16f89d05de62b21a32e4115a/01_Repository/Glide/docs/GLIDE_BENTO_SYSTEM_KONZEPT.md) |
+| Entwicklungssteuerung | [Arbeitsrichtung](https://github.com/n05a-design/glide-to-do/blob/9ec8f323709de1fe16f89d05de62b21a32e4115a/01_Repository/Glide/docs/ARBEITSRICHTUNG.md), [Dokumentenpflege](https://github.com/n05a-design/glide-to-do/blob/9ec8f323709de1fe16f89d05de62b21a32e4115a/01_Repository/Glide/docs/DOKUMENTENPFLEGE.md), [Glide AGENTS](https://github.com/n05a-design/glide-to-do/blob/9ec8f323709de1fe16f89d05de62b21a32e4115a/AGENTS.md), [Glide CLAUDE](https://github.com/n05a-design/glide-to-do/blob/9ec8f323709de1fe16f89d05de62b21a32e4115a/CLAUDE.md) |
+| QA, Pflege und Release | [Glide-QA-Plan](https://github.com/n05a-design/glide-to-do/blob/9ec8f323709de1fe16f89d05de62b21a32e4115a/01_Repository/Glide/docs/05_QA_TESTPLAN.md), [Glide-QA-Bericht](https://github.com/n05a-design/glide-to-do/blob/9ec8f323709de1fe16f89d05de62b21a32e4115a/01_Repository/Glide/docs/07_QA_BERICHT.md), [SHAYE-Release-Vorlage](https://github.com/n05a-design/glide-to-do/releases/tag/v1.2.1), [Chess-QA-Plan](docs/qa/TEST_PLAN.md) |
+
+D51 bündelt Entwicklung und Vollprüfung. D104 trennt App-, Format-, Skill-, Register- und
+Framework-Versionen. D105/D106 binden Shell First und Showcase an die Komponentenentwicklung.
+D109 regelt verwaltete Framework-Kopien. D110 verlangt die Rückmeldung gemeinsamer Lücken an Glide.
+Der Host zeichnet Implementierung, Prüfung und Freigabe als getrennte Zustände auf.
+
+## Abschlussregel
+
+Die vollständige [22-Punkte-Prüfung](src/glide_shell/KI_ANLEITUNG_NEUE_PROJEKTE.md#10-prüflisten)
+gilt für jeden Entwicklungsauftrag. Prüfe Anforderungen (1), Implementierung (2), Architektur (3),
+Designsystem (4), Tests (5), Regressionen (6), Datenintegrität (7), Versionierung (8), Systemregister
+(9), Dokumentation (10), Benutzerhandbücher (11), Skills (12), Manifeste (13), Ressourcen (14),
+Projektablage (15), Entwicklungsplanung (16), Entscheidungsregister (17), CHANGELOG (18),
+Qualitätssicherung (19), Übergabe (20), Sicherung (21) sowie Git- und Lieferstatus (22).
+Ein Punkt ohne Änderung braucht eine nachvollziehbare Begründung im Bericht.
+
+## Prüfen und zurückkehren
+
+1. Prüfe den gepinnten Checkpoint und beide Teilmanifeste. Führe die aktualisierte Übernahme erst
+   nach rekursiver Prüfung der produktiven Host-Dateien, Prüfung auf Verknüpfungen und einer
+   externen Sicherung in einer isolierten Kopie aus.
+2. Verwende ausschließlich das Werkzeug des Checkpoints. Bei einer teilweise geschriebenen
+   Erstübernahme bleibt die fehlerhafte Bento-Kopie für die Diagnose außerhalb des Ziels erhalten.
+   Danach stellt das Werkzeug aus der geprüften externen Sicherung die Shell wieder her.
+   Nach der produktiven Host-Migration gehört der passende alte Host-Commit zum Rückkehrstand.
+   Erprobe diesen Stand in einem separaten Arbeitsbaum mit künstlichem Profil und derselben Paketsicherung.
+3. Führe die Prüfung aus dem sauberen Git-Arbeitsbaum, beide Framework-Selbsttests, Fach- und
+   GUI-Regressionen, Paketprüfung sowie Wiederherstellung mit künstlichen Profilen aus.
+4. Übermittle fehlende allgemeine Funktionen mit Snapshot, Einsatzfall, Daten- und
+   Bedienvertrag, Plattformanforderungen, Abnahmekriterien und Risiko. Die
+   [Portierungsanforderungen](docs/architecture/GLIDE_ADOPTION_MATRIX.md#kanonische-portierungsanforderungen)
+   sind für die Abstimmung mit Glide vorbereitet.

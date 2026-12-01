@@ -1,4 +1,4 @@
-"""Regression and contract tests for Glide Shell 0.6.2 integration in Chess & Chains."""
+"""Regression and contract tests for Glide Shell and Bento integration in Chess & Chains."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ import json
 import os
 import re
 import subprocess
+import shutil
 import sys
 import tempfile
 from time import monotonic
@@ -102,6 +103,60 @@ class GlideShellIntegrationTests(unittest.TestCase):
                 self.assertIsNone(check_tk_version(app.root))
             finally:
                 app.close()
+
+    def test_e07b_home_and_catalog_preserve_the_live_board(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app = launch(mainloop=False, data_layout=DataLayout(Path(tmp) / "data"))
+            self.addCleanup(app.close)
+            app.root.update()
+            self.assertEqual(app._desktop.current, "home")
+            home = app._desktop.view("home")
+            for width, columns in ((580, 1), (870, 2), (1250, 3)):
+                app.root.geometry(f"{width}x720")
+                app.root.update()
+                home.dashboard.reflow()
+                self.assertEqual(home.dashboard.current_columns, columns)
+            home.open_board.invoke()
+            app._play_move(Move.from_uci("e2e4"))
+            game = app.game
+            timeline = game.timeline()
+            app.open_home_training()
+            current_puzzle = app.puzzle
+            self.assertEqual(app.active_panel, "puzzles")
+            app.show_home()
+            self.assertEqual(app._desktop.current, "home")
+            home.open_board.invoke()
+            self.assertEqual(app.active_panel, "play")
+            self.assertIs(app.puzzle, current_puzzle)
+            self.assertIs(app.game, game)
+            self.assertEqual(app.game.timeline(), timeline)
+            self.assertIsNone(home.training_progress.value)
+            app.db.record_puzzle_attempt("demo", "synthetic-ok", solved=True, mistakes=0,
+                                         hints_used=0, duration_ms=500)
+            app.db.record_puzzle_attempt("demo", "synthetic-miss", solved=False, mistakes=1,
+                                         hints_used=0, duration_ms=800)
+            app.show_home()
+            self.assertEqual(home.training_progress.value, 1)
+            self.assertEqual(home.training_progress.maximum, 2)
+            app.show_board()
+
+            for locale in ("en", "de"):
+                app.t = Translator(locale)
+                dialog = app.show_software(modal=False, system=True)
+                app.root.update()
+                cards = dialog.portfolio.cards
+                self.assertEqual(list(cards), ["glide", "steps", "chess-and-chains"])
+                self.assertEqual([key for key, card in cards.items() if card.current],
+                                 ["chess-and-chains"])
+                self.assertTrue(all(card.logo_image is not None for card in cards.values()))
+                dialog.destroy()
+            with patch.object(app.db, "compare_and_save_session", side_effect=OSError("synthetic disk error")):
+                app.show_home()
+                app.close()
+                self.assertTrue(app.root.winfo_exists())
+                self.assertEqual(app._desktop.current, "board")
+                self.assertIn("synthetic disk error", app.interaction_text.get())
+            app.close()
 
     def test_02_single_tk_root_and_03_resource_cleanup_on_close(self):
         root = create_root(self)
@@ -314,16 +369,13 @@ class GlideShellIntegrationTests(unittest.TestCase):
 
     def test_18_manifest_integrity_and_negative_tamper_checks(self):
         shell_dir = ROOT / "src" / "glide_shell"
-        self.assertEqual(SHELL_VERSION, "0.6.2")
+        self.assertEqual(SHELL_VERSION, "0.12.0")
         summary = selftest.check_manifest(folder=shell_dir)
-        self.assertIn("23 files match manifest", summary)
+        self.assertIn("47 files match manifest", summary)
 
         with tempfile.TemporaryDirectory() as tmp:
             copy_dir = Path(tmp) / "glide_shell"
-            copy_dir.mkdir()
-            for item in shell_dir.iterdir():
-                if item.is_file():
-                    (copy_dir / item.name).write_bytes(item.read_bytes())
+            shutil.copytree(shell_dir, copy_dir, ignore=shutil.ignore_patterns("__pycache__"))
 
             # Negative 1: modified source file
             (copy_dir / "motion.py").write_text("# tampered\n", encoding="utf-8")
@@ -695,7 +747,7 @@ class GlideShellIntegrationTests(unittest.TestCase):
             root.update()
             self.assertEqual(int(str(app.masthead.cget("padx"))), PANEL_GAP)
             self.assertEqual(int(str(app._body.cget("padx"))), PANEL_GAP)
-            body_info = app._body.grid_info()
+            body_info = app._desktop.grid_info()
             self.assertEqual(body_info["pady"], PANEL_GAP)
             side_info = app._side_slot.grid_info()
             self.assertEqual(tuple(int(x) for x in side_info["padx"]), (0, PANEL_GAP))
@@ -727,6 +779,7 @@ class GlideShellIntegrationTests(unittest.TestCase):
 
         # Standalone launch without PYTHONPATH
         clean_env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+        clean_env["PYTHONUTF8"] = "1"
         for script in ("start_chess_and_chains.py", "src/chess_and_chains/__main__.py"):
             proc = subprocess.run(
                 [sys.executable, str(ROOT / script), "--headless-check"],
@@ -734,6 +787,7 @@ class GlideShellIntegrationTests(unittest.TestCase):
                 env=clean_env,
                 capture_output=True,
                 text=True,
+                encoding="utf-8",
                 check=False,
             )
             self.assertEqual(proc.returncode, 0, f"{script} failed: {proc.stderr}")

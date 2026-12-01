@@ -6,6 +6,8 @@ from __future__ import annotations
 
 from tkinter import ttk
 
+from glide_bento.charts import ProgressBar
+
 from glide_shell import modal_session
 
 from ..application.commands import CommandContext, CommandId, CommandStatus
@@ -13,6 +15,7 @@ from ..application.library import LibraryKind
 from ..application.viewmodels import StatusNotice, ViewStatus, build_dashboard_view
 from ..engines.bot import EngineConfigError
 from ..puzzles.catalog import IndexedPuzzlePack
+from .glide_views import bento_context, get_statistics, update_training_progress
 
 
 class DashboardDialog:
@@ -25,6 +28,8 @@ class DashboardDialog:
         body.pack(fill="both", expand=True)
         self.status = ttk.Label(body, justify="left", wraplength=550, style="Glide.TLabel")
         self.status.pack(anchor="w", pady=(0, 6))
+        self.training_progress = ProgressBar(body, value=None, context=bento_context(app, self.window))
+        self.training_progress.pack(fill="x", pady=(0, 6))
         self.items = ttk.Treeview(body, columns=("kind", "title", "detail"), show="headings",
                                   height=10, selectmode="browse")
         for column, key, width in (
@@ -81,6 +86,7 @@ class DashboardDialog:
         if self.view.due_review_count:
             messages.append(self.t("dashboard.review_due", count=self.view.due_review_count))
         self.status.configure(text="\n".join(messages))
+        update_training_progress(self.training_progress, get_statistics(self.app.db), self.t)
 
     def _open_selected(self) -> None:
         selection = self.items.selection()

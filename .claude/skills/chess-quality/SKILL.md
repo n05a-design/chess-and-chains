@@ -1,6 +1,6 @@
 ---
 name: chess-quality
-description: Verification and quality assurance checklist for Chess & Chains and Glide Shell 0.6.2. Use before committing or opening a PR to run selftest, unit/GUI tests, manifest checks, policy checks, and agent bootstrap validation.
+description: Verification and quality assurance checklist for Chess & Chains and Glide Shell 0.12.0 and Glide Bento 0.5.0. Use before committing or opening a PR to run selftest, unit/GUI tests, manifest checks, policy checks, and agent bootstrap validation.
 ---
 
 # Chess & Chains Quality Assurance
@@ -9,9 +9,10 @@ Every code or documentation change must be verified with actual command executio
 
 ## Required Checks
 
-1. Glide Shell Self-Test (expected: `13/13 checks passed`):
+1. Glide Shell Self-Test (expected: `16/16 checks passed`):
    - `cd src && python3 -m glide_shell.selftest`
    - `cd src && python3 -O -m glide_shell.selftest`
+   - python -B -m glide_bento.selftest and python -B scripts/verify_glide_integration.py
 2. Full Test Suite (unit + GUI integration + Glide Shell integration):
    - `PYTHONPATH=src CHESS_AND_CHAINS_REQUIRE_DISPLAY=1 python3 -m unittest discover -s tests -v`
 3. Repository Structure, Links & Policy Checks:
@@ -28,3 +29,5 @@ Every code or documentation change must be verified with actual command executio
 - Agent Rules: [AGENTS.md](../../../AGENTS.md)
 - Test Plan: [TEST_PLAN.md](../../../docs/qa/TEST_PLAN.md)
 - Foundation Verifier: [verify_starter.py](../../../scripts/verify_starter.py)
+
+The [Glide development contract](../../../GLIDE_DEVELOPMENT_CONTRACT.md) governs shared components and the 22-point closeout.

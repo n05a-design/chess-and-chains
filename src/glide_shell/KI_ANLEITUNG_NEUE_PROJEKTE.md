@@ -1,6 +1,6 @@
 # Glide Shell – Anleitung für KI-Agenten in neuen Projekten
 
-Stand 23.11.2026 · Glide 1.0.2 · Glide-System V1.86 · Glide Shell 0.6.2 · [English version](AI_GUIDE_NEW_PROJECTS.md)
+Stand 29.11.2026 · Glide 1.2.0 · Glide-System V1.102 · Glide Shell 0.12.0 (kompatibel seit 0.6.2) · Glide Bento 0.5.0 · [English version](AI_GUIDE_NEW_PROJECTS.md)
 
 Diese Anleitung richtet sich an KI-Agenten (Claude Code, Codex, Cursor, Gemini und andere), die mit der Glide Shell eine **neue** Tk-Desktopanwendung bauen. Sie erklärt den Aufbau von Glide, Glide-System und Glide Shell, den Start eines Projekts, die Architekturregeln, die Design-Richtlinien, die Arbeitsprozesse und die Prüfungen. Sie liegt im Paket `glide_shell` und wird bei jeder Übernahme mitkopiert. Einen fertigen Prompt für die erste Sitzung samt Übersicht, was wo liegt, enthält [`STARTPROMPT_KI.md`](STARTPROMPT_KI.md).
 
@@ -15,7 +15,7 @@ Glide (die App)                 Glide-System (der Bestand)            Glide Shel
 src/glide/app.pyw               src/glide/README.md                   src/glide/glide_shell/
 ListApp = Controller            Register: Module M…, Features F…,     neutrale Tk-Bausteine,
 Fachmodule (Tk-frei)            Bausteine, Tests T…, Versionsverlauf   keine Glide-Werte
-Daten, Ansichten, Texte         GLIDE_SYSTEM_VERSION (V1.86)          SHELL_VERSION (0.6.2)
+Daten, Ansichten, Texte         GLIDE_SYSTEM_VERSION (V1.102)         SHELL_VERSION (0.12.0)
         │                                 │                                  ▲
         └──── nutzt ──────────────────────┼──────────── Host → Shell → Tk ───┘
                                           └─ dokumentiert beides, versioniert unabhängig
@@ -30,6 +30,8 @@ Abhängigkeitsrichtung ohne Ausnahme: **Host → Shell → Tk/Standardbibliothek
 ---
 
 ## 2. Bausteine der Shell
+
+> **Shell-First (D105/D106):** Die Shell ist das Fundament, nicht eine Teilebibliothek. Allgemeine Fragen (Knopf, Dialog, Fenster, Farben, Fokus, Start) beantwortet zuerst der [Shell-First-Vertrag](DESIGN_RICHTLINIEN.md#5-shell-first-vertrag-d105-d106). Für eine **bestehende** Anwendung gilt [KI_MIGRATION_BESTEHENDE_ANWENDUNG.md](KI_MIGRATION_BESTEHENDE_ANWENDUNG.md). Seit 0.7.0: `compat` (Versionsprüfung), `conformance` (Architekturprüfung, `python -m glide_shell.conformance src/<app>`), `showcase` (Galerie-Register); Bento übernimmt `shell_uebernehmen.py --mit-bento`.
 
 | Modul | Wofür | Wichtigste Namen | Host liefert |
 |---|---|---|---|
@@ -46,8 +48,23 @@ Abhängigkeitsrichtung ohne Ausnahme: **Host → Shell → Tk/Standardbibliothek
 | `text_fit` | Text auf Zeichen-/Pixelbreite kürzen | `clip`, `fit`, `settled_wrap_width`, `aligned_markers` | Messfunktion |
 | `action_picker` | durchsuchbare Aktionsauswahl aus einem Menü | `entries`, `search`, `grouped`, `first_enabled` | Menüzeilen, Platzhalter |
 | `runtime_paths` | Daten- und Cacheordner ohne Seiteneffekt | `platform_data_dir`, `platform_cache_dir`, `resolve_base` | Produktname, Variablen-/Dateinamen |
-| `selftest` | Prüfung der Kopie auf dem Zielrechner | `python -m glide_shell.selftest` | – |
+| `selftest` | Prüfung der Kopie auf dem Zielrechner (16/16) | `python -m glide_shell.selftest` | – |
 | `demo` | lauffähiges Beispiel nur aus Shell-Bausteinen | `python -m glide_shell.demo` | – |
+| `compat` | Versions- und Kompatibilitätsprüfung (0.7.0) | `require_shell`, `compatible`, `ShellVersionError` | Mindestversion + Paketname |
+| `conformance` | Schichten- und Host-API-Prüfung (0.7.0) | `check_project`, `python -m glide_shell.conformance` | Quellordner |
+| `showcase` | Galerie-Register für Komponenten (0.7.0) | `ShowcaseRegistry`, `ShowcaseEntry`, `shell_entries` | eigene Host-Beispiele |
+| `spellcheck` | Portabler Rechtschreibvertrag (0.8.0; keine feste Engine) | `SpellChecker`, `WordListChecker`, `LayeredChecker`, `probe_backends` | eigene Wortlisten/Backends |
+| `color_roles` | Farbrollen, Kontrast und Theme-Provider (0.10.0) | `ThemeProvider`, `with_accent`, `neutral_theme`, `validate` | eigene Markenakzentfarbe |
+| `settings_registry` | Deklaratives Einstellungsregister (0.10.0) | `Setting`, `SettingsRegistry`, `shell_settings`, `framework_info` | bestehender Speicheradapter |
+| `controls` | Allgemeine Bedienelemente (0.10.0) | `ShellButton`, `SearchField`, `Tooltip`, `ToolGroup`, `Toolbar` | Theme-Rollen und Rückrufe |
+| `workspaces` | Arbeitsbereiche, Navigation und Ansichts-Host (0.10.0) | `Workspace`, `WorkspaceRegistry`, `WorkspaceHost` | Fachbereichs-Fabriken |
+| `software_catalog` | Offline-Softwarekatalog & Systeminfos (0.11.0) | `load_ecosystem`, `Catalog`, `Product`, `system_info`, `open_link` | `ECOSYSTEM_CATALOG.json` / eigenes Produktmanifest |
+| `symbols` | Symbolvertrag, Anbieter & sichere PNG-/SVG-Prüfung (0.11.0) | `Symbol`, `SymbolRegistry`, `SymbolState`, `inspect_svg`, `inspect_png` | eigene Symbolanbieter mit Lizenzangabe |
+| `symbol_picker` | Symbolauswahl-Dialog mit Favoriten/Suche (0.11.0) | `SymbolPicker` | `SymbolRegistry`, `SymbolState`, Auswahl-Rückruf |
+| `resources` | Begrenzte LRU-Caches mit Kostenbudget (0.11.0) | `BoundedCache`, `cache_key` | `max_items`, `max_cost` |
+| `background` | Begrenzte Hintergrundaufträge mit Tk-Auslieferung (0.11.0) | `TaskQueue`, `Job` | Tk-Widget (`AfterScope`), Worker-Limit |
+
+**Ökosystem-Einbindung für Folgeprojekte (E03):** Ein Projekt stellt sein eigenes Produktprofil über ein Katalog-Manifest nach dem Schema von `ECOSYSTEM_CATALOG.json` (Name, Kennung, Beschreibung DE/EN, validierte `https://`-Links, Markenfarbe, Status; keine Netzabfragen) sowie fachliche Symbolanbieter über `SymbolRegistry` (mit Lizenz- und Herkunftsangabe) bereit. „Weitere Programme“ nutzt `glide_bento.marketing.PortfolioView` und blendet die eigene Produktkennung aus; „Über“ nutzt `software_catalog.system_info`.
 
 Die verbindliche Liste aller öffentlichen Funktionen mit Parameternamen steht in `SHELL_MODULE` in [`tests/unit/test_shell_importregel.py`](https://github.com/n05a-design/glide-to-do/blob/main/01_Repository/Glide/tests/unit/test_shell_importregel.py) (T319).
 
@@ -92,7 +109,7 @@ python3 -B <glide>/01_Repository/Glide/scripts/pflege/shell_uebernehmen.py --age
 python3 -B <glide>/01_Repository/Glide/scripts/pflege/shell_uebernehmen.py --agenten-bootstrap --projekt-root <root> <projekt>/src/<app>  # explizite Projektwurzel
 python3 -B <glide>/01_Repository/Glide/scripts/pflege/shell_uebernehmen.py --commit <REV> <projekt>/src/<app>          # aus einem festen Git-Commit übernehmen
 python3 -B <glide>/01_Repository/Glide/scripts/pflege/shell_uebernehmen.py --pruefen <projekt>/src/<app>                # nur prüfen
-cd <projekt>/src/<app> && python3 -m glide_shell.selftest                                                              # Exitcode 0 = alle 13/13 Prüfungen bestanden
+cd <projekt>/src/<app> && python3 -m glide_shell.selftest                                                              # Exitcode 0 = alle 16/16 Prüfungen bestanden
 ```
 
 - Das Werkzeug kopiert alle `*.py` und `*.md` aus `glide_shell/` (inklusive `DESIGN_RICHTLINIEN.md` als offline-fähigem Gestaltungsvertrag) und schreibt `SHELL_MANIFEST.json` mit Paketversion, Glide-Systemversion, Quell-Commit und SHA-256 je Datei.
@@ -313,7 +330,7 @@ Glides Gestaltungsvertrag und der verbindliche transportable Rahmen für Folgepr
 
 ```bash
 cd <projekt>/src/<app>
-python3 -m glide_shell.selftest          # 13/13 checks passed
+python3 -m glide_shell.selftest          # 16/16 checks passed
 python3 -O -m glide_shell.selftest       # muss dasselbe melden
 python3 -m glide_shell.demo              # Sichtprobe des Nutzungsmusters
 ```
@@ -356,7 +373,7 @@ Kompatibilitätsnamen mit `glide` (`_glide_after_scope`, `GlideCheckbutton` …)
 **Projektstart**
 
 - [ ] Struktur aus 3.1 angelegt; `AGENTS.md` mit Arbeitsregeln und Abschlusskriterium
-- [ ] Shell übernommen, `SHELL_MANIFEST.json` vorhanden, Selbsttest 13/13 (auch mit `-O`)
+- [ ] Shell übernommen, `SHELL_MANIFEST.json` vorhanden, Selbsttest 16/16 (auch mit `-O`)
 - [ ] Start über `AppHost` mit `preflight`; Import ohne Seiteneffekte
 - [ ] Datenordner über `runtime_paths` und eigene Umgebungsvariable für Tests
 - [ ] Kataloge `de.json`/`en.json` mit Paritätstest; Entwicklermeldungen Englisch
@@ -375,6 +392,12 @@ Kompatibilitätsnamen mit `glide` (`_glide_after_scope`, `GlideCheckbutton` …)
 - [ ] Gezielte Tests und Grundstufe grün; GUI-Suiten nacheinander
 - [ ] Keine Benutzerpfade, keine echten Daten, kein `__pycache__`, keine geschützten Pfade
 - [ ] PR-Beschreibung nennt Prüfungen, Plattform und offene Grenzen
+
+**Abschlussregel für jeden Entwicklungsauftrag (22-Punkte-Prüfung, verbindlich)**
+
+Eine Änderung ist erst vollständig bearbeitet, wenn sämtliche tatsächlich betroffenen Aspekte des Projekts konsistent gepflegt wurden (nicht anwendbare Punkte ausdrücklich mit Begründung kennzeichnen):
+
+1. Anforderungen · 2. Implementierung · 3. Architektur · 4. Designsystem · 5. Tests · 6. Regressionen · 7. Datenintegrität · 8. Versionierung · 9. Systemregister · 10. Dokumentation · 11. Benutzerhandbücher (alle unterstützten Sprachen) · 12. Agent-Skills und Entwickler-Skills · 13. Manifeste · 14. Ressourcen · 15. Projektablage · 16. Entwicklungsplanung · 17. Entscheidungsregister · 18. CHANGELOG · 19. Qualitätssicherung · 20. Übergabedokumentation · 21. Sicherung · 22. Git- und Lieferstatus.
 
 **Release** (nur mit Freigabe)
 

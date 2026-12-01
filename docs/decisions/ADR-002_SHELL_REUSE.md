@@ -1,6 +1,8 @@
 # ADR-002 – UI-Stack und Glide Shell
 
-**Status: DECIDED (23.11.2026) – Technische Integration von Glide Shell 0.6.2 (Glide `v1.0.2`) freigegeben; CairoSVG-Runtime weiterhin gesperrt.**
+**E07-B · Inhaberauftrag vom 30.11.2026.** Der aktive Framework-Pin ist Shell 0.12.0 und Bento 0.5.0 aus dem gemeinsamen E07-Checkpoint. Die Schicht Host → Bento → Shell ist im [Glide-Entwicklungsvertrag](../../GLIDE_DEVELOPMENT_CONTRACT.md) festgelegt. Die ursprüngliche Shell-Entscheidung bleibt als Historie erhalten.
+
+**Historischer Status: DECIDED (23.11.2026) – Technische Integration von Glide Shell 0.6.2 (Glide `v1.0.2`) freigegeben; CairoSVG-Runtime weiterhin gesperrt.**
 
 Entscheidung des Inhabers (23.11.2026, Argon Master-Prompt / Q-006):
 - **UI-Fundament:** Chess & Chains übernimmt die anwendungsneutrale **Glide Shell `0.6.2`** aus `n05a-design/glide-to-do` Release `1.0.2`, Git-Tag `v1.0.2`, Commit `7dcd8dc04366f88943fa17827882cef4d81421b8` (Lizenz `MPL-2.0`).

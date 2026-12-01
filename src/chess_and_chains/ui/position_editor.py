@@ -11,6 +11,9 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
 from glide_shell import desktop_adapter, modal_session
+from glide_shell.controls import ShellButton
+from glide_shell.symbol_picker import SymbolPicker
+from glide_shell.symbols import Symbol, SymbolRegistry, SymbolState
 
 from ..chess import CastlingRights, Color, GameStatus, INITIAL_FEN, Piece, PieceType, parse_square, square_name
 from ..chess.position_identity import PositionPath
@@ -19,6 +22,7 @@ from ..storage import Database, StorageError
 from ..storage.exchange import MAX_FEN_FILE_BYTES, write_fen_file
 from ..storage.positions import SavedPosition
 from .board import BoardCanvas
+from .glide_views import shell_roles
 from .pieces import OwnerSvgPieces
 
 
@@ -75,6 +79,8 @@ class PositionEditorDialog:
                  piece_set="original", orientation="white", artwork=None, source_path: PositionPath | None = None,
                  source=None, intents=tuple(PositionIntent)[:4], saved_position: SavedPosition | None = None):
         self.t = translator
+        self.roles = shell_roles(theme)
+        self.symbol_state = SymbolState()
         if saved_position is not None:
             draft = saved_position.draft
             source = saved_position.source
@@ -100,9 +106,10 @@ class PositionEditorDialog:
         frame.columnconfigure(0, weight=1)
         frame.rowconfigure(0, weight=1)
         self.focus_detail = tk.StringVar(w)
+        self.piece_renderer = OwnerSvgPieces(piece_set=piece_set)
         self.board = EditorBoard(
             frame, self._square, self._drag, translator=translator, theme=theme, artwork=artwork,
-            renderer=OwnerSvgPieces(piece_set=piece_set), on_selection_changed=self.focus_detail.set,
+            renderer=self.piece_renderer, on_selection_changed=self.focus_detail.set,
         )
         self.board.configure(width=380, height=380)
         self.board.set_orientation(orientation)
@@ -112,14 +119,20 @@ class PositionEditorDialog:
         controls.grid(row=0, column=1, sticky="new")
         controls.columnconfigure(1, weight=1)
         self.pieces = tuple(Piece(color, kind) for color in Color for kind in PieceType)
+        tools = ttk.Frame(controls, style="Glide.TFrame")
+        tools.grid(row=0, column=0, columnspan=2, sticky="ew")
+        # Keep the native textual selector for move/erase and assistive technology.
         self.palette = ttk.Combobox(
-            controls, state="readonly", values=(self.t("editor.move"), self.t("editor.erase"), *(
+            tools, state="readonly", values=(self.t("editor.move"), self.t("editor.erase"), *(
                 f"{self.t(f'side.{p.color.name.lower()}')} · {self.t(f'piece.{p.kind.name.lower()}')}"
                 for p in self.pieces
             )), width=21, style="Glide.TCombobox",
         )
         self.palette.current(0)
-        self.palette.grid(row=0, column=0, columnspan=2, sticky="ew")
+        self.palette.pack(side="left", fill="x", expand=True)
+        self.piece_picker = ShellButton(tools, self.t("editor.piece_picker"), self._pick_piece,
+                                        self.roles, size="small")
+        self.piece_picker.pack(side="right", padx=(6, 0))
         self.palette.bind("<<ComboboxSelected>>", self._clear_selection)
         self.turn = ttk.Combobox(controls, width=12, state="readonly",
                                  values=(self.t("side.white"), self.t("side.black")), style="Glide.TCombobox")
@@ -215,6 +228,30 @@ class PositionEditorDialog:
         self._selected = None
         self.editor.apply(draft)
         self._refresh()
+
+    def _pick_piece(self):
+        symbols = []
+        for index, piece in enumerate(self.pieces, start=2):
+            colour = self.t(f"side.{piece.color.name.lower()}")
+            label = self.t(f"piece.{piece.kind.name.lower()}")
+            symbol_id = f"chess:{piece.color.value}-{piece.kind.name.lower()}"
+            symbols.append(Symbol(symbol_id, f"{colour} · {label}", colour, "host", "svg",
+                                  sizes=(24,), color="multicolor", license="MPL-2.0", resource=index))
+
+        def render(symbol, size, _roles):
+            return self.piece_renderer.photo_image(self.window, self.pieces[symbol.resource - 2], size)
+
+        registry = SymbolRegistry({"chess": lambda: symbols})
+        text_keys = ("all", "search", "choose", "cancel", "empty", "favorites", "recent",
+                     "favorite", "unfavorite", "origin", "license", "category")
+        picker = SymbolPicker(self.window, registry, self.roles, render, state=self.symbol_state,
+                              title=self.t("editor.piece_picker"), columns=6,
+                              texts={key: self.t(f"editor.symbol_{key}") for key in text_keys})
+        choice = registry.get(picker.run())
+        if choice is not None:
+            self.palette.current(choice.resource)
+            self._clear_selection()
+            self.board.focus_set()
 
     def _square(self, square):
         choice = self.palette.current()

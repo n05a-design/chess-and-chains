@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <img alt="Status: Entwicklungsstand V.0.3.0" src="https://img.shields.io/badge/Status-V.0.3.0%20Entwicklungsstand-555">
+  <img alt="Status: Entwicklungsstand V.0.4.0" src="https://img.shields.io/badge/Status-V.0.4.0%20Entwicklungsstand-555">
   <img alt="Python 3.11 bis 3.14" src="https://img.shields.io/badge/Python-3.11%E2%80%933.14-2447D8">
   <a href="LICENSE"><img alt="Lizenz MPL-2.0" src="https://img.shields.io/badge/Lizenz-MPL--2.0-2447D8"></a>
   <img alt="CI: Windows, macOS, Linux" src="https://img.shields.io/badge/CI-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-171920">
@@ -29,7 +29,7 @@
   <a href="README.md">English</a>
 </p>
 
-<p align="center"><sub>V.0.3.0 · <a href="CHANGELOG.md">Änderungsverlauf</a> · <a href="docs/governance/GOVERNANCE.md#projektversion">Versionspflege</a> · <a href="START_HERE.md">Einstieg</a> · <a href="MANIFEST.md">Manifest</a> · <a href="docs/questions/OPEN_QUESTIONS.md">Offene Fragen</a></sub></p>
+<p align="center"><sub>V.0.4.0 · <a href="CHANGELOG.md">Änderungsverlauf</a> · <a href="docs/governance/GOVERNANCE.md#projektversion">Versionspflege</a> · <a href="START_HERE.md">Einstieg</a> · <a href="MANIFEST.md">Manifest</a> · <a href="docs/questions/OPEN_QUESTIONS.md">Offene Fragen</a></sub></p>
 
 Im Menü **Vernetztes Lernen** lassen sich persönliche Übungen prüfen, Ketten fortsetzen und Lernstatistiken einsehen.
 
@@ -59,7 +59,7 @@ GitHub ist der Entwicklungsort und beschreibt, wie das fertige Produkt funktioni
 
 ## Was bereits vorhanden ist
 
-Der **GUI-freie Python-Regelkern** unterstützt legale Züge, FEN/SAN/PGN, Remisregeln und Rückgängig/Wiederholen. Die Tk-Desktop-Anwendung nutzt **Glide Shell 0.6.2** aus Glide `1.0.2` (Git-Tag `v1.0.2`, Commit `7dcd8dc04366f88943fa17827882cef4d81421b8`, MPL-2.0) unter `src/glide_shell/` als technisches Fundament (`AppHost`, `window_lifetime`, `modal_session`, `desktop_adapter`, `action_picker`, `window_geometry`, `system_appearance`, `motion`, `runtime_paths`, `command_history`, `text_fit`, `custom_controls`) bei voller Wahrung der Markenidentität **Connected System** (Light-/Dark-/System-Theme mit WCAG 2.2 AA Kontrast). Perft- und Golden-Tests decken die Umsetzung ab. Der Regelkern erkennt tote Stellungen in kurzen Zwangsfolgen zu Patt oder ungenügendem Material sowie geschlossene Bauernsperren, die kein König öffnen kann. Die allgemeine Erkennung und die Inhaberabnahme stehen aus.
+Der **GUI-freie Python-Regelkern** unterstützt legale Züge, FEN/SAN/PGN, Remisregeln und Rückgängig/Wiederholen. Die Tk-Desktop-Anwendung nutzt **Glide Shell 0.12.0 und Glide Bento 0.5.0** aus dem gemeinsamen [E07-Checkpoint](GLIDE_INTEGRATION_MANIFEST.json) als technisches Fundament (`AppHost`, `window_lifetime`, `modal_session`, `desktop_adapter`, `action_picker`, `window_geometry`, `system_appearance`, `motion`, `runtime_paths`, `command_history`, `text_fit`, `custom_controls`) bei voller Wahrung der Markenidentität **Connected System** (Light-/Dark-/System-Theme mit WCAG 2.2 AA Kontrast). Perft- und Golden-Tests decken die Umsetzung ab. Der Regelkern erkennt tote Stellungen in kurzen Zwangsfolgen zu Patt oder ungenügendem Material sowie geschlossene Bauernsperren, die kein König öffnen kann. Die allgemeine Erkennung und die Inhaberabnahme stehen aus.
 
 Der lokale Tk-Prototyp umfasst folgende Funktionen.
 
@@ -96,6 +96,14 @@ eigene Ansicht. Die Zugliste und die Links-/Rechts-Tasten wechseln die Stellung.
 Über dem Brett schaltet **Marmorbrett in 3D** die schräge Marmoransicht
 ein und aus. Beide Ansichten spielen dieselbe Partie. Die Ansicht
 übernimmt Zugrechte, Orientierung, Zugliste und Rückgängig-Verlauf.
+
+## Anwendung bedienen
+
+Die Bento-Startseite führt zum Brett, zum Archiv, zu Studien und zum Training.
+Öffne das Brett, um zu spielen oder zur laufenden Partie zurückzukehren.
+Über **Startseite** im Spielmenü wechselst du zurück zur Übersicht.
+**Weitere Programme** und **Systeminformationen** zeigen den mitgelieferten
+Katalog offline. Ein ausgewählter Link öffnet sich im Browser.
 
 ## Entwicklerstart
 
