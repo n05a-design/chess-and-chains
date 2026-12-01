@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import os
 import time
-import _tkinter
 import tkinter as tk
 import unittest
 
@@ -79,13 +78,19 @@ class AnalysisExplainUITests(unittest.TestCase):
         )
         self.assertIsNotNone(dlg.explain_button)
         dlg._start_explain()
-        deadline = time.monotonic() + 5.0
-        while time.monotonic() < deadline:
-            # update() can drain the repeating poll timer indefinitely.
-            self.root.tk.dooneevent(_tkinter.ALL_EVENTS | _tkinter.DONT_WAIT)
-            if "e4 kontrolliert das Zentrum." in dlg.output.get("1.0", "end"):
-                break
-            time.sleep(0.01)
+        deadline = time.monotonic() + 10.0
+
+        def finish_when_rendered() -> None:
+            if (
+                "e4 kontrolliert das Zentrum." in dlg.output.get("1.0", "end")
+                or time.monotonic() >= deadline
+            ):
+                self.root.quit()
+                return
+            self.root.after(10, finish_when_rendered)
+
+        self.root.after(10, finish_when_rendered)
+        self.root.mainloop()
         text = dlg.output.get("1.0", "end")
         self.assertEqual(len(called), 1)
         self.assertIn("e4 kontrolliert das Zentrum.", text)

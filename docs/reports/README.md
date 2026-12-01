@@ -97,6 +97,7 @@ Neue Berichte bitte in der passenden Gruppe ergänzen. `scripts/verify_document_
 
 ## W11 · QA, CI und Ablage
 
+- 2026-12-01 · [W11 – Stabilisierung des asynchronen Erklärungstests](2026-12-01_W11-python314-tk-explanation-test.md)
 - 2026-11-21 · [W11 · Standabgleich V.0.0.1](2026-11-21_W11-v0.0.1-standsaudit.md)
 - 2026-11-21 · [W11 – Lokale Folgecommits, Projektablage und GitHub](2026-11-21_W11-entwicklungsabgleich.md)
 - 2026-11-21 · [W11 – Dokumentations- und Ablageaudit](2026-11-21_W11-dokumentations-und-ablageaudit.md)
