@@ -2,7 +2,9 @@
 """Glide views for the Chess & Chains home and software catalog."""
 from __future__ import annotations
 
+from dataclasses import replace
 import sqlite3
+from threading import Event
 import tkinter as tk
 from tkinter import ttk
 from webbrowser import open_new_tab
@@ -17,7 +19,7 @@ from glide_bento.grid import BentoGrid
 from glide_bento.marketing import PortfolioView
 from glide_bento.showcase import bento_entries
 from glide_bento.specs import BentoCardSpec
-from glide_shell import modal_session, software_catalog, window_lifetime
+from glide_shell import background, modal_session, software_catalog, window_lifetime
 from glide_shell.color_roles import ThemeProvider
 from glide_shell.controls import ShellButton
 from glide_shell.showcase import ShowcaseEnv, ShowcaseRegistry, shell_entries
@@ -25,7 +27,7 @@ from glide_shell.showcase import ShowcaseEnv, ShowcaseRegistry, shell_entries
 from ..application.viewmodels import build_dashboard_view
 from ..application.learning_analytics import learning_statistics, review_summary, weakness_profile
 from ..application.analysis import build_analysis_studio_view
-from ..chess import ChessGame, Color, Move, to_san
+from ..chess import ChessError, ChessGame, Color, Move, to_fen, to_san
 from ..engines.bot import EngineConfigError
 from ..engines.analysis import AnalysisProgress, AnalysisResult, critical_moments
 from ..puzzles.training import ChainKind
@@ -781,6 +783,12 @@ class AnalysisStudio(ScrollPane):
         self.report_job_id = None
         self.index = 0
         self.positions = ()
+        self.active_variant_index = 0
+        self._coach_generation = 0
+        self._coach_job = None
+        self._coach_cancel_event: Event | None = None
+        self._coach_queue = background.TaskQueue(self, workers=1, max_pending=1, poll_ms=30)
+        self.bind("<Destroy>", self._close_coach_queue, add="+")
         self._build()
 
     def _build(self):
@@ -938,6 +946,43 @@ class AnalysisStudio(ScrollPane):
             "accent",
         )
         self.train_button.pack(anchor="w")
+        ttk.Separator(inspector, orient="horizontal").pack(fill="x", pady=(12, 8))
+        self.coach_heading = tk.Label(
+            inspector, text=app.t("coach.inspector.title"), anchor="w",
+            bg=context.resolve_color("card_bg"), fg=context.resolve_color("text_primary"),
+            font=context.resolve_font(11, "bold"),
+        )
+        self.coach_heading.pack(fill="x", pady=(0, 4))
+        self.coach_status = tk.Label(
+            inspector, text=app.t("coach.inspector.idle"), anchor="w", justify="left",
+            bg=context.resolve_color("card_bg"), fg=context.resolve_color("text_muted"),
+            font=context.resolve_font(9), wraplength=420,
+        )
+        self.coach_status.pack(fill="x", pady=(0, 6))
+        coach_actions = ttk.Frame(inspector, style="Glide.TFrame")
+        coach_actions.pack(fill="x", pady=(0, 6))
+        self.coach_explain_button = context.make_button(
+            coach_actions, app.t("coach.inspector.explain"), self._start_coach_explanation, "accent",
+        )
+        self.coach_explain_button.pack(side="left", padx=(0, 6))
+        self.coach_settings_button = context.make_button(
+            coach_actions, app.t("coach.inspector.settings"), app._open_coach_setup, "neutral",
+        )
+        self.coach_settings_button.pack(side="left")
+        coach_output_frame = ttk.Frame(inspector, style="Glide.TFrame")
+        coach_output_frame.pack(fill="x")
+        self.coach_output = tk.Text(
+            coach_output_frame, height=6, wrap="word", state="disabled", takefocus=True,
+            background=app.theme.paper, foreground=app.theme.ink,
+            insertbackground=app.theme.ink, highlightthickness=1,
+            highlightbackground=app.theme.line, relief="flat",
+            font=context.resolve_font(9),
+        )
+        coach_scrollbar = ttk.Scrollbar(coach_output_frame, orient="vertical", command=self.coach_output.yview)
+        self.coach_output.configure(yscrollcommand=coach_scrollbar.set)
+        self.coach_output.pack(side="left", fill="x", expand=True)
+        coach_scrollbar.pack(side="right", fill="y")
+        self._set_coach_output(app.t("coach.inspector.empty"))
 
         graph_body = self.cards["graph"].body
         self.graph_status = tk.Label(
@@ -962,6 +1007,12 @@ class AnalysisStudio(ScrollPane):
         self.content.configure(bg=roles["bg"])
         self.board.set_theme(self.app.theme)
         self.graph.update_theme(context)
+        self.coach_output.configure(
+            background=self.app.theme.paper,
+            foreground=self.app.theme.ink,
+            insertbackground=self.app.theme.ink,
+            highlightbackground=self.app.theme.line,
+        )
         self.refresh()
 
     def refresh(self):
@@ -974,6 +1025,11 @@ class AnalysisStudio(ScrollPane):
         self.current_button.set_text(app.t("analysis.workspace.current_game"))
         self.position_button.set_text(app.t("analysis.position"))
         self.original_button.set_text(app.t("analysis.workspace.original_position"))
+        self.coach_heading.configure(text=app.t("coach.inspector.title"))
+        self.coach_explain_button.set_text(app.t("coach.inspector.explain"))
+        self.coach_settings_button.set_text(app.t("coach.inspector.settings"))
+        if self._coach_job is None:
+            self.coach_status.configure(text=app.t("coach.inspector.idle"))
         self._refresh_empty_position()
 
     def open_saved_game(self):
@@ -1029,6 +1085,7 @@ class AnalysisStudio(ScrollPane):
                 self.set_game(game, progress)
 
     def set_game(self, game: ChessGame, progress: AnalysisProgress | None = None):
+        self._invalidate_coach()
         self.game = game
         self.progress = progress
         self.positions = game.played_positions()
@@ -1048,7 +1105,9 @@ class AnalysisStudio(ScrollPane):
     def show_ply(self, index: int):
         if not self.game:
             return
+        self._invalidate_coach()
         self.index = min(max(0, index), len(self.game.moves))
+        self.active_variant_index = 0
         state = self.positions[self.index]
         move = tuple(self.game.moves)[self.index - 1] if self.index else None
         self.board.set_position(state, (), move, self.game.rules.is_in_check(state))
@@ -1095,7 +1154,7 @@ class AnalysisStudio(ScrollPane):
         if element_id.startswith("ply:"):
             try:
                 self.show_ply(int(element_id.split(":", 1)[1]))
-            except ValueError:
+            except (ChessError, ValueError):
                 return
 
     def _select_variant(self, _event=None):
@@ -1109,6 +1168,8 @@ class AnalysisStudio(ScrollPane):
         if result is None or index < 0 or index >= len(result.lines):
             return
         line = result.lines[index]
+        self.active_variant_index = index
+        self._invalidate_coach()
         preview = ChessGame(self.game.initial_state)
         try:
             for move in tuple(self.game.moves[:self.index]):
@@ -1125,6 +1186,148 @@ class AnalysisStudio(ScrollPane):
             last_move,
             preview.rules.is_in_check(preview.state),
         )
+
+    def _set_coach_output(self, text: str) -> None:
+        self.coach_output.configure(state="normal")
+        self.coach_output.delete("1.0", tk.END)
+        self.coach_output.insert("1.0", text)
+        self.coach_output.configure(state="disabled")
+
+    def _invalidate_coach(self) -> None:
+        self._coach_generation += 1
+        was_running = self._coach_job is not None and self._coach_job.state == "running"
+        if self._coach_cancel_event is not None:
+            self._coach_cancel_event.set()
+            self._coach_cancel_event = None
+        if self._coach_job is not None:
+            self._coach_queue.cancel(self._coach_job)
+            self._coach_job = None
+        self._coach_queue.cancel_key("analysis-studio-coach")
+        if hasattr(self, "coach_explain_button"):
+            self.coach_explain_button.configure(state="normal")
+        if hasattr(self, "coach_status"):
+            self.coach_status.configure(
+                text=self.app.t("coach.inspector.discarded" if was_running else "coach.inspector.idle"),
+            )
+            self._set_coach_output(self.app.t("coach.inspector.empty"))
+
+    def _close_coach_queue(self, event: tk.Event) -> None:
+        if event.widget is self:
+            if self._coach_cancel_event is not None:
+                self._coach_cancel_event.set()
+            self._coach_queue.close(wait=False)
+
+    def _start_coach_explanation(self) -> None:
+        if self.game is None:
+            self.coach_status.configure(text=self.app.t("coach.inspector.no_game"))
+            return
+        if self._coach_job is not None and self._coach_job.state in ("queued", "running"):
+            return
+        self._invalidate_coach()
+        generation = self._coach_generation
+        cancel_event = self._coach_cancel_event = Event()
+        app = self.app
+        settings = app.settings
+        language = getattr(app.t, "locale", None) or "en"
+        selected_ply = self.index
+        selected_variant = self.active_variant_index
+        selected_game = self.game
+        snapshot = ChessGame(selected_game.initial_state, rules=selected_game.rules)
+        try:
+            for move in tuple(selected_game.moves[:selected_ply]):
+                snapshot.play(move)
+        except ValueError:
+            self.coach_status.configure(text=app.t("coach.inspector.invalid_position"))
+            return
+        result = None
+        if self.progress is not None:
+            result = next(
+                (item for item in self.progress.results if len(item.history) == selected_ply),
+                None,
+            )
+        if result is not None and result.lines:
+            if 0 <= selected_variant < len(result.lines):
+                line = result.lines[selected_variant]
+            else:
+                line = result.lines[0]
+            result = replace(
+                result,
+                lines=(line,),
+                best_move=line.moves[0] if line.moves else None,
+            )
+        identity = (
+            f"game:{self.source_game_id or 'unsaved'}:"
+            f"report:{self.report_job_id or 'none'}:ply:{selected_ply}:"
+            f"variant:{selected_variant}:fen:{to_fen(snapshot.state)}"
+        )
+        self.coach_status.configure(text=app.t("coach.inspector.running"))
+        self.coach_explain_button.configure(state="disabled")
+
+        def work():
+            return app._explain_game_position(
+                snapshot,
+                result,
+                settings=settings,
+                language=language,
+                context_identity=identity,
+                cancel_event=cancel_event,
+            )
+
+        def done(explanation) -> None:
+            if generation != self._coach_generation:
+                return
+            self._coach_job = None
+            self._coach_cancel_event = None
+            self.coach_explain_button.configure(state="normal")
+            self.coach_status.configure(
+                text=app.t("coach.inspector.status", status=explanation.status.value),
+            )
+            self._render_coach_explanation(explanation)
+
+        def failed(_error: BaseException) -> None:
+            if generation != self._coach_generation:
+                return
+            self._coach_job = None
+            self._coach_cancel_event = None
+            self.coach_explain_button.configure(state="normal")
+            self.coach_status.configure(text=app.t("coach.inspector.error"))
+            self._set_coach_output(app.t("coach.inspector.empty"))
+
+        self._coach_job = self._coach_queue.submit(
+            work,
+            on_done=done,
+            on_error=failed,
+            priority=10,
+            key="analysis-studio-coach",
+        )
+        if self._coach_job is None:
+            self._coach_cancel_event = None
+            self.coach_explain_button.configure(state="normal")
+            self.coach_status.configure(text=app.t("coach.inspector.busy"))
+
+    def _render_coach_explanation(self, explanation) -> None:
+        app = self.app
+        source_key = "coach.inspector.source_model" if explanation.source == "model" else "coach.inspector.source_deterministic"
+        lines = [app.t(source_key), "", app.t("coach.inspector.summary"), explanation.summary]
+        if explanation.key_idea:
+            lines.extend(("", app.t("coach.inspector.key_idea"), explanation.key_idea))
+        if explanation.engine_facts:
+            lines.extend(("", app.t("coach.inspector.engine"), *explanation.engine_facts))
+        if explanation.knowledge_facts:
+            lines.extend(("", app.t("coach.inspector.knowledge"), *explanation.knowledge_facts))
+        if explanation.calculated_alternative:
+            lines.extend(("", app.t("coach.inspector.alternative"), " ".join(explanation.calculated_alternative)))
+        if explanation.verified_solution_san:
+            lines.extend(("", app.t("puzzle.coach_verified_line"), " ".join(explanation.verified_solution_san)))
+        if explanation.tactical_motifs:
+            lines.extend(("", app.t("coach.inspector.motifs"), ", ".join(explanation.tactical_motifs)))
+        if explanation.learning_prompt:
+            lines.extend(("", app.t("coach.inspector.learning_prompt"), explanation.learning_prompt))
+        if explanation.caveats:
+            lines.extend(("", app.t("coach.inspector.caveats"), *explanation.caveats))
+        if explanation.factual_warnings:
+            lines.extend(("", app.t("coach.inspector.rejected_claims"), ", ".join(explanation.factual_warnings)))
+        self._set_coach_output("\n".join(lines))
 
     def _set_progress(self, progress: AnalysisProgress):
         view = build_analysis_studio_view(progress)

@@ -8,9 +8,9 @@ import threading
 import tkinter as tk
 from tkinter import ttk
 
-from glide_shell import modal_session, window_lifetime
+from glide_shell import background, modal_session, window_lifetime
 
-from ..ai import AIConfig, LMStudioProvider, LMStudioSecurityError
+from ..ai import AIConfig, AIStatus, LMStudioProvider
 from ..resources import ResourceManager
 
 
@@ -24,6 +24,8 @@ class ResourcesDialog:
         self._cancel = threading.Event()
         self._worker_done = False
         self._worker_text = ""
+        self._ai_job = None
+        self._ai_queue = background.TaskQueue(app.root, workers=1, max_pending=1, poll_ms=30)
 
         w = self.window = modal_session.create_dialog(
             app.root, self.t("resources.title"), background=app.theme.acetate,
@@ -53,6 +55,7 @@ class ResourcesDialog:
     def _on_destroy(self, event: tk.Event) -> None:
         if event.widget is self.window:
             self._cancel.set()
+            self._ai_queue.close(wait=False)
 
     def _format_diagnostics(self, *, verify_hashes: bool, ai_live: str | None = None) -> str:
         diag = self._manager.diagnostics(verify_hashes=verify_hashes)
@@ -103,24 +106,47 @@ class ResourcesDialog:
         self.scope.after(100, self._poll_worker)
 
     def _check_ai(self) -> None:
+        if self._ai_job is not None and self._ai_job.state in ("queued", "running"):
+            return
         self.ai_btn.state(["disabled"])
-        self._worker_done = False
+        self.status_var.set(self.t("coach.setup.checking"))
+        config = AIConfig(
+            base_url=self.app.settings.coach_endpoint,
+            model=self.app.settings.coach_model,
+            enabled=True,
+        )
 
         def worker() -> None:
-            desc = self._manager.resolve_ai_provider()
-            if not desc.endpoint:
-                live = "not configured"
-            else:
-                try:
-                    prov = LMStudioProvider(AIConfig(base_url=desc.endpoint, model=desc.model or "qwen/qwen3.8-27b"))
-                    live = prov.health_check().value
-                except LMStudioSecurityError as exc:
-                    live = f"blocked ({exc})"
-            self._worker_text = self._format_diagnostics(verify_hashes=False, ai_live=live)
-            self._worker_done = True
+            return LMStudioProvider(config).health_check()
 
-        threading.Thread(target=worker, daemon=True, name="res-ai-check").start()
-        self.scope.after(100, self._poll_worker)
+        def done(status: AIStatus) -> None:
+            self._ai_job = None
+            self.ai_btn.state(["!disabled"])
+            self._set_output(self._format_diagnostics(
+                verify_hashes=False,
+                ai_live=self.t(f"coach.status.{status.value}"),
+            ))
+            self.status_var.set(self.t("resources.status_ready"))
+
+        def failed(_error: BaseException) -> None:
+            self._ai_job = None
+            self.ai_btn.state(["!disabled"])
+            self._set_output(self._format_diagnostics(
+                verify_hashes=False,
+                ai_live=self.t("coach.status.error"),
+            ))
+            self.status_var.set(self.t("resources.status_ready"))
+
+        self._ai_job = self._ai_queue.submit(
+            worker,
+            on_done=done,
+            on_error=failed,
+            priority=10,
+            key="resources-ai-check",
+        )
+        if self._ai_job is None:
+            self.ai_btn.state(["!disabled"])
+            self.status_var.set(self.t("coach.status.busy"))
 
     def _poll_worker(self) -> None:
         if self._cancel.is_set():
