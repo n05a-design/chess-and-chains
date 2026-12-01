@@ -1201,6 +1201,26 @@ class ChessApp:
         if self.active_panel != "play":
             self.tab_rail.set_active("play")
 
+    def open_home_bot_game(self) -> None:
+        view = self.controller.view()
+        if view.can_undo or view.can_redo or view.clock is not None or self._saved_session is not None:
+            self.open_home_game()
+            return
+        try:
+            engine = self._configured_engine(self.settings)
+        except (EngineConfigError, KeyError, OSError, ValueError):
+            self._open_engine_dialog()
+            return
+        if engine.is_mock:
+            self._open_engine_dialog()
+            return
+        self.mode_var.set("human-vs-bot-white")
+        self._new_game()
+
+    def open_home_local_game(self) -> None:
+        self.mode_var.set("human-vs-human")
+        self._new_game()
+
     def open_home_training(self) -> None:
         self.show_board()
         self.tab_rail.set_active("puzzles")

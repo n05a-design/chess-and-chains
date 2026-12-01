@@ -6,11 +6,15 @@ allgemeinen Glide-Funktionen. Danach folgen ein dünner Host-Adapter und gegeben
 kanonischer Erweiterungsantrag. Schachregeln, Spielzustände, Brett, Studien, Rätsel, Zugverlauf,
 Uhren, UCI, Analyse und Persistenz bleiben im Chess-&-Chains-Fachcode.
 
-Die normale Startseite nutzt Bento. Die Navigation verwendet Shell Workspaces als Arbeitsbereich
-und bewahrt die fachliche Brettseite. Die vorhandenen JSON-Schlüssel und SQLite-Schemata gelten
-auch für Einstellungen und Auswertungen, die Shell und Bento darstellen. Allgemeine Doppelungen
-werden nach ihren Regressionen entfernt. Der portable Shell- und Bento-Vertrag gilt einschließlich
-P1–P6, B11 und B15. Für Produktlogo, Brett und Figuren gilt ergänzend der Chess-Designvertrag.
+Die normale Startseite nutzt Bento mit einem priorisierten Bot-Spiel-Einstieg, einer
+nicht-interaktiven Vorschau des aktuellen `GameController`-Zustands sowie vorhandenen Lern-,
+Analyse-, Bibliotheks- und Eröffnungsfunktionen. Produktive Kennzahlen kommen aus der Tk-freien
+`DashboardView`; das Dashboard startet weder Engines noch Analysen. Die Navigation verwendet Shell
+Workspaces als Arbeitsbereich und bewahrt die fachliche Brettseite. Die vorhandenen JSON-Schlüssel
+und SQLite-Schemata gelten auch für Einstellungen und Auswertungen, die Shell und Bento darstellen.
+Allgemeine Doppelungen werden nach ihren Regressionen entfernt. Der portable Shell- und Bento-Vertrag
+gilt einschließlich P1–P6, B11 und B15. Für Produktlogo, Brett und Figuren gilt ergänzend der
+Chess-Designvertrag.
 
 | Verbindlicher Bezug | Führende Quelle |
 | --- | --- |

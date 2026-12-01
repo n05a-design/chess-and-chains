@@ -169,6 +169,58 @@ class GlideShellIntegrationTests(unittest.TestCase):
             finally:
                 app.close()
 
+    def test_home_hero_uses_live_position_and_safe_bot_setup(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app = launch(mainloop=False, data_layout=DataLayout(Path(tmp) / "data"))
+            try:
+                app.root.update()
+                home = app._desktop.view("home")
+                cards = dict(home._cards)
+                preview = home.preview
+                self.assertEqual(home._cards["play"].spec.variant, "featured")
+                self.assertEqual(home._cards["play"].spec.span, 2)
+                self.assertEqual(home.preview.position.board, app.controller.view().state.board)
+                for geometry in ("860x700", "1280x800"):
+                    app.root.geometry(geometry)
+                    app.root.update()
+                    self.assertTrue(home.primary_action.winfo_ismapped())
+                    self.assertGreater(home.primary_action.winfo_width(), 0)
+                    self.assertLessEqual(
+                        home.primary_action.winfo_rootx() + home.primary_action.winfo_width(),
+                        app.root.winfo_rootx() + app.root.winfo_width(),
+                    )
+
+                with patch.object(app, "_configured_engine", side_effect=ValueError("not configured")):
+                    home.refresh()
+                    self.assertEqual(home.primary_action.text, app.t("home.hero.configure_engine"))
+                    with patch.object(app, "_open_engine_dialog") as configure_engine:
+                        app.open_home_bot_game()
+                    configure_engine.assert_called_once()
+
+                home.open_board.invoke()
+                app._play_move(Move.from_uci("e2e4"))
+                timeline = app.game.timeline()
+                app.show_home()
+                home.refresh()
+                self.assertEqual(home.primary_action.text, app.t("home.hero.continue"))
+                self.assertEqual(home.hero_status.cget("text"), app.t("home.hero.current_position"))
+                with patch.object(app, "_new_game") as start_game:
+                    app.open_home_bot_game()
+                start_game.assert_not_called()
+                self.assertEqual(app.game.timeline(), timeline)
+                with patch.object(app, "_new_game") as start_game:
+                    app.open_home_local_game()
+                start_game.assert_called_once_with()
+                self.assertEqual(app.mode_var.get(), "human-vs-human")
+
+                app.apply_theme("dark", persist=False)
+                self.assertIs(home.preview, preview)
+                self.assertEqual(home._cards, cards)
+                app.apply_appearance(locale="de", persist=False)
+                self.assertEqual(home.headline.cget("text"), "Dein nächster Zug.")
+            finally:
+                app.close()
+
     def test_02_single_tk_root_and_03_resource_cleanup_on_close(self):
         root = create_root(self)
         with tempfile.TemporaryDirectory() as tmp:
