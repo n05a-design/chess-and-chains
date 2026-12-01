@@ -1,5 +1,14 @@
 # Changelog
 
+## Unveröffentlicht – E11 Local Chess Coach (2026-12-01)
+
+- Optionaler Loopback-only-Provider für LM Studio mit expliziter Aktivierung, Modellabruf und lokalem Setup.
+- Strikte JSON-/Zug-/Engine-/Schema-Validierung; ungültige Antworten werden verworfen und deterministische Fakten bleiben nutzbar.
+- Coach-Inspector im Analysis Studio mit Stellungsbindung, TaskQueue, Stale-Result-Verwerfung und deutscher/englischer Ausgabe.
+- Sicherer Puzzle-Lösungsdialog nach Solve/Reveal mit geprüfter Lösungslinie und offline Knowledge-Facts; keine KI-Spoiler vor dem Abschluss.
+- Begrenzter 32-Einträge-Sitzungscache; kein automatischer Provideraufruf bei deaktiviertem Coach.
+- Lokale Gesamtsuite: 620 Tests bestanden. Reales LM-Studio-Modell, Remote-CI und native Plattformabnahme bleiben offen.
+
 ## Unveröffentlicht – E10 Analysis Studio (2026-12-01)
 
 - Analysis Workspace als produktiver Glide-Arbeitsbereich für gespeicherte und aktive Partien.

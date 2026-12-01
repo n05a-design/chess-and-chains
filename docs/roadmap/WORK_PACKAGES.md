@@ -20,6 +20,22 @@
 | W11 | TESTED | PRs #12 bis #17 mit je 14/14 Jobs nach dem Merge in `main`, einschließlich nativer GUI-Tests auf Windows und macOS für Python 3.11 und 3.14. Native Installations-, Offline- und Artefaktabnahme stehen aus. [Merge-Lauf PR #17](https://github.com/n05a-design/chess-and-chains/actions/runs/44932980772) · [Ablageaudit](../reports/2026-11-21_W11-dokumentations-und-ablageaudit.md) |
 | W12 | BLOCKED | Öffentliche Distribution wartet auf ADR-001, ADR-005, ADR-006 und manuelle W11-Abnahme. [Vertriebsstrategie](../release/RELEASE_STRATEGY.md) |
 
+## E11 – Local Chess Coach
+
+**Status:** IMPLEMENTED / TESTED locally; remote CI, real LM Studio model
+acceptance and native platform acceptance remain open.
+
+- E11-A: strict schema, move, engine, mate and best-move validation plus
+  deterministic fallback and bounded session cache.
+- E11-B: opt-in local provider setup, loopback endpoint validation, explicit
+  connection/model probes and persistent settings.
+- E11-C: position-bound coach inspector inside Analysis Studio using the
+  canonical TaskQueue and stale-result/disposal lifecycle.
+- E11-D/E: DE/EN beginner/intermediate/advanced explanations and completed
+  puzzle solution explanations use verified lines and offline knowledge facts.
+- E11-F/G/H: existing knowledge topics, deterministic summaries and in-memory
+  cache are reused; no private model answers or raw failures are persisted.
+
 ## E10 – Analysis Studio
 
 **Status:** IMPLEMENTED / TESTED locally; remote CI and native platform
