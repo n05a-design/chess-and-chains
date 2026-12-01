@@ -2579,6 +2579,18 @@ class ProductIntegrityUiTests(AppTestCase):
         training_back = dispatch(CommandId.NAVIGATE_BACK, CommandContext())
         self.assertEqual(training_back.status, CommandStatus.OK)
         self.assertEqual(app.navigation.current.area, WorkspaceArea.PLAY)
+        analysis = dispatch(
+            CommandId.NAVIGATE_OPEN,
+            CommandContext(),
+            {"route": AppRoute(WorkspaceArea.ANALYSIS)},
+        )
+        self.assertEqual(analysis.status, CommandStatus.OK, analysis.error)
+        self.assertEqual(app._desktop.current, "analysis")
+        self.assertIsNotNone(app._desktop.view("analysis"))
+        self.assertEqual(app.navigation.current.area, WorkspaceArea.ANALYSIS)
+        analysis_back = dispatch(CommandId.NAVIGATE_BACK, CommandContext())
+        self.assertEqual(analysis_back.status, CommandStatus.OK)
+        self.assertIs(app.game, game)
         unsupported = dispatch(CommandId.NAVIGATE_OPEN, CommandContext(), {"route": AppRoute(WorkspaceArea.STUDY)})
         self.assertEqual(unsupported.status, CommandStatus.BLOCKED)
         self.assertEqual(app.navigation.current.area, WorkspaceArea.PLAY)

@@ -14,6 +14,7 @@ class WorkspaceArea(StrEnum):
     PLAY = "play"
     TRAINING = "training"
     PROGRESS = "progress"
+    ANALYSIS = "analysis"
     ANALYZE = "analyze"
     PUZZLE = "puzzle"
     LIBRARY = "library"

@@ -16,8 +16,12 @@ import unittest
 
 from chess_and_chains.chess import INITIAL_FEN, ChessGame, Color, Move
 from chess_and_chains.engines.analysis import (
+    AnalysisConfiguration,
+    AnalysisLine,
     AnalysisMode,
+    AnalysisProgress,
     AnalysisRequest,
+    AnalysisResult,
     AnalysisService,
     Evaluation,
     EvaluationKind,
@@ -28,6 +32,7 @@ from chess_and_chains.engines.analysis import (
 )
 from chess_and_chains.engines.analysis_cache import PersistentAnalysisCache
 from chess_and_chains.engines.bot import EngineConfig
+from chess_and_chains.application.analysis import build_analysis_studio_view
 from chess_and_chains.engines.registry import EngineRegistry
 from chess_and_chains.storage import Database, StorageError
 
@@ -520,6 +525,36 @@ class AnalysisServiceTests(unittest.TestCase):
         request = AnalysisRequest("versionless")
         for _ in range(2):
             self.assertFalse(self.run_job(service, request).results[0].cached)
+
+
+class AnalysisStudioReadmodelTests(unittest.TestCase):
+    def test_cp_mate_missing_and_cached_values_remain_distinct(self):
+        config = AnalysisConfiguration(
+            "engine", "Fixture", "1", (("MultiPV", 1),), 100, 1, 1,
+            "local", False,
+        )
+        cp = AnalysisResult(
+            INITIAL_FEN, (), INITIAL_FEN, Color.WHITE, config,
+            (AnalysisLine(1, (Move.from_uci("e2e4"),), Evaluation(EvaluationKind.CENTIPAWNS, 125)),),
+            Move.from_uci("e2e4"), 10, cached=True,
+        )
+        mate = AnalysisResult(
+            INITIAL_FEN, (Move.from_uci("e2e4"),), INITIAL_FEN, Color.BLACK, config,
+            (AnalysisLine(1, (Move.from_uci("e7e5"),), Evaluation(EvaluationKind.MATE, 3)),),
+            Move.from_uci("e7e5"), 10,
+        )
+        missing = AnalysisResult(
+            INITIAL_FEN, (Move.from_uci("e2e4"), Move.from_uci("e7e5")),
+            INITIAL_FEN, Color.WHITE, config, (), None, 10,
+        )
+        progress = AnalysisProgress("studio", JobStatus.COMPLETED, 3, (cp, mate, missing))
+        view = build_analysis_studio_view(progress)
+        self.assertEqual(
+            [(point.centipawns, point.mate, point.has_data) for point in view.points],
+            [(125, None, True), (None, 3, True), (None, None, False)],
+        )
+        self.assertEqual(view.cached_positions, 1)
+        self.assertEqual(view.engine_name, "Fixture")
 
 
 if __name__ == "__main__":
