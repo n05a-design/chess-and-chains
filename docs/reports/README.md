@@ -8,6 +8,7 @@ Neue Berichte bitte in der passenden Gruppe ergänzen. `scripts/verify_document_
 
 ## Übergreifend (W00–W12)
 
+- 2026-12-01 · [E08 – Produktstartseite: Bot-Hero und produktive Dashboard-Projektion](2026-12-01_E08-dashboard-redesign.md)
 - 2026-11-30 · [E07-B Glide-Integration und lokale Abnahme](2026-11-30_E07B-glide-integration.md)
 
 - 2026-11-30 · [Masterprogramm II, lokale Abnahme und Wiederaufnahme](2026-11-30_W00-W12-masterprogramm-ii.md)
