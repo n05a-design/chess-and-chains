@@ -184,6 +184,9 @@ class GlideShellIntegrationTests(unittest.TestCase):
                     app.root.geometry(geometry)
                     app.root.update()
                     self.assertTrue(home.primary_action.winfo_ismapped())
+                    expected_preview = 240 if geometry == "1280x800" else 220
+                    self.assertEqual(home.preview.winfo_width(), expected_preview)
+                    self.assertEqual(home.preview.winfo_height(), expected_preview)
                     self.assertGreater(home.primary_action.winfo_width(), 0)
                     self.assertLessEqual(
                         home.primary_action.winfo_rootx() + home.primary_action.winfo_width(),
@@ -193,6 +196,7 @@ class GlideShellIntegrationTests(unittest.TestCase):
                 with patch.object(app, "_configured_engine", side_effect=ValueError("not configured")):
                     home.refresh()
                     self.assertEqual(home.primary_action.text, app.t("home.hero.configure_engine"))
+                    self.assertEqual(home.intro.cget("text"), app.t("home.hero.setup_intro"))
                     with patch.object(app, "_open_engine_dialog") as configure_engine:
                         app.open_home_bot_game()
                     configure_engine.assert_called_once()
@@ -218,6 +222,7 @@ class GlideShellIntegrationTests(unittest.TestCase):
                 self.assertEqual(home._cards, cards)
                 app.apply_appearance(locale="de", persist=False)
                 self.assertEqual(home.headline.cget("text"), "Dein nächster Zug.")
+                self.assertEqual(home.intro.cget("text"), "Setze die Stellung am Brett fort und behalte deinen Spielstand.")
             finally:
                 app.close()
 

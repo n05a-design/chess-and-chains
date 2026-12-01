@@ -88,6 +88,7 @@ class BoardPreview(tk.Canvas):
         signature = (
             self.position.board, self.app.orientation, size,
             self.app.theme.square_light, self.app.theme.square_dark,
+            self.app.theme.line,
             self.app.board.piece_set, id(self.app.board.renderer),
         )
         if signature == self._signature:
@@ -111,6 +112,12 @@ class BoardPreview(tk.Canvas):
             self.create_rectangle(x0, y0, x0 + cell, y0 + cell, fill=square_color, outline=square_color)
             if piece is not None:
                 renderer.draw(self, x0 + cell / 2, y0 + cell / 2, cell * 0.9, piece)
+        border = self.app.theme.line
+        self.create_rectangle(
+            x_offset - 1, y_offset - 1,
+            x_offset + board_size + 1, y_offset + board_size + 1,
+            fill="", outline=border, width=max(1, round(size * 0.006)),
+        )
 
 
 class ScrollPane(tk.Frame):
@@ -185,16 +192,16 @@ class ChessHome(ScrollPane):
         self._locale = app.t.locale
 
         self.header = tk.Frame(self.content, bg=app.theme.window)
-        self.header.pack(fill="x", padx=16, pady=(18, 12))
+        self.header.pack(fill="x", padx=20, pady=(20, 14))
         self._themed_frames.append((self.header, "canvas_bg"))
         self.eyebrow = self._label(
             self.header, "home.eyebrow", "text_muted", 9, "bold", "canvas_bg",
         )
         self.eyebrow.pack(anchor="w")
         self.headline = self._label(
-            self.header, "home.headline", "text_primary", 22, "bold", "canvas_bg",
+            self.header, "home.headline", "text_primary", 28, "bold", "canvas_bg",
         )
-        self.headline.pack(anchor="w", pady=(2, 0))
+        self.headline.pack(anchor="w", pady=(3, 0))
         self.intro = self._label(
             self.header, "home.intro", "text_muted", 11, "normal", "canvas_bg",
         )
@@ -271,14 +278,20 @@ class ChessHome(ScrollPane):
             copy, "home.hero.starting_position", "text_muted", 9, "bold", "card_bg",
         )
         self.hero_status.pack(fill="x", pady=(0, 10))
-        self.primary_action = self._button(copy, "home.hero.start_bot", app.open_home_bot_game, "accent")
-        self.primary_action.pack(anchor="w", pady=(0, 6))
-        self.local_action = self._button(copy, "home.hero.local_game", app.open_home_local_game)
-        self.local_action.pack(anchor="w", pady=(0, 6))
-        self.open_board = self._button(copy, "home.open_board", app.open_home_game)
-        self.open_board.pack(anchor="w", pady=(0, 6))
-        self.level_action = self._button(copy, "home.hero.bot_level", self._open_bot_level)
-        self.level_action.pack(anchor="w")
+        self.action_row = tk.Frame(copy, bg=context.resolve_color("card_bg"))
+        self.action_row.pack(fill="x", pady=(0, 8))
+        self._themed_frames.append((self.action_row, "card_bg"))
+        self.primary_action = self._button(self.action_row, "home.hero.start_bot", app.open_home_bot_game, "accent")
+        self.primary_action.pack(side="left", padx=(0, 8))
+        self.local_action = self._button(self.action_row, "home.hero.local_game", app.open_home_local_game)
+        self.local_action.pack(side="left")
+        self.secondary_row = tk.Frame(copy, bg=context.resolve_color("card_bg"))
+        self.secondary_row.pack(fill="x")
+        self._themed_frames.append((self.secondary_row, "card_bg"))
+        self.open_board = self._button(self.secondary_row, "home.open_board", app.open_home_game)
+        self.open_board.pack(side="left", padx=(0, 8))
+        self.level_action = self._button(self.secondary_row, "home.hero.bot_level", self._open_bot_level)
+        self.level_action.pack(side="left")
 
         self.preview = BoardPreview(row, app)
         self.preview.grid(row=0, column=1, sticky="e")
@@ -347,11 +360,29 @@ class ChessHome(ScrollPane):
         narrow = event.width < 560
         if narrow:
             self.preview.grid_configure(row=1, column=0, sticky="ew", pady=(12, 0))
-            self.preview.configure(width=min(200, max(144, event.width - 44)))
+            preview_size = min(200, max(144, event.width - 44))
+            self.preview.configure(width=preview_size, height=preview_size)
             self.preview.grid_columnconfigure(0, weight=1)
         else:
             self.preview.grid_configure(row=0, column=1, sticky="e", pady=0)
-            self.preview.configure(width=220)
+            preview_size = 240 if event.width >= 620 else 220
+            self.preview.configure(width=preview_size, height=preview_size)
+        if narrow:
+            self.primary_action.pack_forget()
+            self.local_action.pack_forget()
+            self.primary_action.pack(side="top", fill="x", pady=(0, 6))
+            self.local_action.pack(side="top", fill="x")
+            self.open_board.pack(side="top", fill="x", pady=(0, 6))
+            self.level_action.pack(side="top", fill="x")
+        else:
+            self.primary_action.pack_forget()
+            self.local_action.pack_forget()
+            self.primary_action.pack(side="left", padx=(0, 8))
+            self.local_action.pack(side="left")
+            self.open_board.pack_forget()
+            self.level_action.pack_forget()
+            self.open_board.pack(side="left", padx=(0, 8))
+            self.level_action.pack(side="left")
 
     def _open_bot_level(self):
         self.app.open_home_game()
@@ -365,6 +396,9 @@ class ChessHome(ScrollPane):
             card.spec.title = app.t(title_key)
             card.set_header(card.spec.title, card.spec.icon, card.spec.subtitle, card.spec.heading_action)
         for label, key, _color, _size, _emphasis, _bg in self._themed_labels:
+            if label is self.intro and getattr(self, "_hero_intro_key", None):
+                label.configure(text=app.t(self._hero_intro_key))
+                continue
             label.configure(text=app.t(key))
         for button, key in self._themed_buttons:
             button.set_text(app.t(key))
@@ -424,6 +458,13 @@ class ChessHome(ScrollPane):
             "home.hero.configure_engine"
         )
         self.primary_action.set_text(app.t(action_key))
+        intro_key = (
+            "home.hero.active_intro" if active else
+            "home.hero.ready_intro" if engine_ready else
+            "home.hero.setup_intro"
+        )
+        self._hero_intro_key = intro_key
+        self.intro.configure(text=app.t(intro_key))
         self.hero_status.configure(
             text=app.t("home.hero.current_position" if active else
                        "home.hero.starting_position"),

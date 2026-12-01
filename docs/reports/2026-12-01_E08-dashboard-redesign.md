@@ -61,7 +61,8 @@ Lokalisierung und sichtbare Primäraktion bei 860×700 sowie 1280×800.
 
 ## Offene Nachweise und Grenzen
 
-- Keine finale Screenshot-/Sichtabnahme dieser Überarbeitung, keine native Windows/Linux-Abnahme,
+- Die ursprünglich fehlende Screenshot-/Sichtabnahme ist durch den E08-B-Folgebericht teilweise
+  auf Worktree-/Automatisierungs- und GUI-Testebene weitergeführt; keine native Windows/Linux-Abnahme,
   keine Screenreader- oder High-DPI-Abnahme und kein neues Performance-Benchmarking.
 - Bot-Spiel setzt eine vom Benutzer eingerichtete und geprüfte lokale Engine voraus; Mock-Bot,
   Stockfish und Downloads werden nicht als verfügbar ausgegeben oder automatisch gestartet.
