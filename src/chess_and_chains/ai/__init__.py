@@ -5,7 +5,12 @@
 
 from __future__ import annotations
 
-from .coach import LocalChessCoach
+from .coach import (
+    ExplanationSessionCache,
+    LocalChessCoach,
+    build_deterministic_explanation,
+    explanation_cache_key,
+)
 from .context import build_context_packet
 from .lm_studio import LOOPBACK_HOSTS, LMStudioProvider, LMStudioSecurityError
 from .models import (
@@ -23,6 +28,7 @@ from .models import (
 )
 from .prompts import PROMPT_LIBRARY_VERSION, render_prompt
 from .validator import validate_explanation
+from .validator import VALIDATION_VERSION
 
 __all__ = [
     "AIConfig",
@@ -31,6 +37,7 @@ __all__ = [
     "AIStatus",
     "ChessContextPacket",
     "ExplanationLevel",
+    "ExplanationSessionCache",
     "LMStudioProvider",
     "LMStudioSecurityError",
     "LOOPBACK_HOSTS",
@@ -40,8 +47,11 @@ __all__ = [
     "TIMEOUT_PROFILES",
     "TimeoutProfile",
     "ValidatedExplanation",
+    "VALIDATION_VERSION",
     "ValidationIssue",
+    "build_deterministic_explanation",
     "build_context_packet",
+    "explanation_cache_key",
     "render_prompt",
     "validate_explanation",
 ]
