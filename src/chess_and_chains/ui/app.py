@@ -101,7 +101,7 @@ from .board_artwork import BoardArtwork, BoardArtworkError, BoardDesign
 from .branding import apply_window_icon, draw_signet_canvas, emblem_image
 from .captured_material import CapturedMaterialBar
 from .dashboard_dialog import DashboardDialog
-from .glide_views import ChessHome, component_gallery, shell_roles, software_view
+from .glide_views import ChessHome, ConnectedLearningWorkspace, component_gallery, shell_roles, software_view
 from .dialogs import (
     PositionDialog, ask_archive_tag, ask_exercise_details, ask_time_control, bind_button_enter as _bind_button_enter,
 )
@@ -933,6 +933,11 @@ class ChessApp:
         registry = workspaces.WorkspaceRegistry((
             workspaces.Workspace("home", t("home.title"), lambda parent, _host: ChessHome(parent, self)),
             workspaces.Workspace("board", t("home.open_board"), lambda _parent, _host: self._body),
+            workspaces.Workspace(
+                "training",
+                t("learning.workspace.title"),
+                lambda parent, _host: ConnectedLearningWorkspace(parent, self),
+            ),
         ))
         self._desktop = workspaces.WorkspaceHost(
             self.root, registry, shell_roles(theme), on_change=self._on_desktop_change,
@@ -1163,7 +1168,7 @@ class ChessApp:
             minimum = (480, 440) if workspace_id == "home" else NORMAL_MIN
         self.root.minsize(*minimum)
         sidebar = self._desktop.sidebar
-        if workspace_id == "home" and self.sidebar_visible and not self._compact_mode:
+        if workspace_id in {"home", "training"} and self.sidebar_visible and not self._compact_mode:
             width = 144 if self._sidebar_narrow else 200
             sidebar.configure(width=width)
             for button in self._desktop.nav_buttons.values():
@@ -1176,6 +1181,15 @@ class ChessApp:
         self._workspace_changed(workspace_id)
         if workspace_id == "board" and hasattr(self, "board"):
             self.scope.after_idle(self._restore_board_focus)
+        area_map = {
+            "home": WorkspaceArea.HOME,
+            "board": WorkspaceArea.PLAY,
+            "training": WorkspaceArea.TRAINING,
+        }
+        if workspace_id in area_map:
+            route = AppRoute(area_map[workspace_id], OpenIntent.INSPECT)
+            if self.navigation.current != route:
+                self.navigation.open(route)
 
     def _restore_board_focus(self) -> None:
         if self._desktop.current != "board":
@@ -1201,6 +1215,15 @@ class ChessApp:
         if self.active_panel != "play":
             self.tab_rail.set_active("play")
 
+    def open_training(self) -> None:
+        view = self._desktop.show("training")
+        if view is not None:
+            view.refresh()
+
+    def open_puzzle_lab(self) -> None:
+        self.show_board()
+        self.tab_rail.set_active("puzzles")
+
     def open_home_bot_game(self) -> None:
         view = self.controller.view()
         if view.can_undo or view.can_redo or view.clock is not None or self._saved_session is not None:
@@ -1222,8 +1245,7 @@ class ChessApp:
         self._new_game()
 
     def open_home_training(self) -> None:
-        self.show_board()
-        self.tab_rail.set_active("puzzles")
+        self.open_training()
 
     def show_software(self, *, modal: bool = True, system: bool = False) -> tk.Toplevel:
         return software_view(self, modal=modal, system=system)
@@ -3823,7 +3845,13 @@ class ChessApp:
             result = restore_backup(self.data_layout, Path(source))
             return ok(CommandId.PROFILE_RESTORE, data=result)
 
-        panels = {WorkspaceArea.PLAY: "play", WorkspaceArea.ANALYZE: "moves", WorkspaceArea.PUZZLE: "puzzles"}
+        panels = {
+            WorkspaceArea.HOME: "home",
+            WorkspaceArea.PLAY: "play",
+            WorkspaceArea.TRAINING: "training",
+            WorkspaceArea.ANALYZE: "moves",
+            WorkspaceArea.PUZZLE: "puzzles",
+        }
 
         def cmd_navigate_open(_ctx: CommandContext, payload) -> CommandResult:
             route = payload.get("route")
@@ -3831,7 +3859,13 @@ class ChessApp:
                 raise CommandInputError("Invalid workspace route.")
             if route.area not in panels or route != AppRoute(route.area):
                 return blocked(CommandId.NAVIGATE_OPEN, "workspace-needs-domain-command", "error.workspace_route")
-            self.tab_rail.set_active(panels[route.area])
+            target = panels[route.area]
+            if target == "home":
+                self.show_home()
+            elif target == "training":
+                self.open_training()
+            else:
+                self.tab_rail.set_active(target)
             return ok(CommandId.NAVIGATE_OPEN, data=self.navigation.current)
 
         def cmd_navigate_back(_ctx: CommandContext, _payload) -> CommandResult:
@@ -3842,7 +3876,13 @@ class ChessApp:
             if self.navigation.current.area not in panels or route.area not in panels or route != AppRoute(route.area):
                 return blocked(CommandId.NAVIGATE_BACK, "workspace-needs-domain-command", "error.workspace_route")
             self.navigation.back()
-            self.tab_rail.set_active(panels[route.area])
+            target = panels[route.area]
+            if target == "home":
+                self.show_home()
+            elif target == "training":
+                self.open_training()
+            else:
+                self.tab_rail.set_active(target)
             return ok(CommandId.NAVIGATE_BACK, data=self.navigation.current)
 
         bus.register(CommandId.PLAY_NEW, cmd_play_new)

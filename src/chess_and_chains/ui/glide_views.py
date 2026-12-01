@@ -6,6 +6,7 @@ import sqlite3
 import tkinter as tk
 from tkinter import ttk
 from webbrowser import open_new_tab
+from datetime import datetime
 
 from glide_bento.card import BentoCard
 from glide_bento.charts import ProgressBar
@@ -21,7 +22,9 @@ from glide_shell.controls import ShellButton
 from glide_shell.showcase import ShowcaseEnv, ShowcaseRegistry, shell_entries
 
 from ..application.viewmodels import build_dashboard_view
+from ..application.learning_analytics import learning_statistics, review_summary, weakness_profile
 from ..engines.bot import EngineConfigError
+from ..puzzles.training import ChainKind
 from ..storage import StorageError
 from .board import screen_cell
 from .theme import font_spec
@@ -528,6 +531,237 @@ class ChessHome(ScrollPane):
         else:
             self.metrics_container.pack_forget()
             self.progress_empty.pack(fill="x")
+
+
+class ConnectedLearningWorkspace(ScrollPane):
+    """Real local training overview backed by the existing learning aggregates."""
+
+    def __init__(self, master, app):
+        super().__init__(master, app.theme.window)
+        self.app = app
+        self._themed_labels = []
+        self._themed_frames = []
+        self._themed_buttons = []
+        self._cards = {}
+        self._build()
+
+    def _build(self):
+        app = self.app
+        context = bento_context(app, self)
+        self.context = context
+
+        header = tk.Frame(self.content, bg=app.theme.window)
+        header.pack(fill="x", padx=20, pady=(20, 14))
+        eyebrow = tk.Label(
+            header, text=app.t("learning.workspace.eyebrow"), anchor="w",
+            bg=app.theme.window, fg=context.resolve_color("text_muted"),
+            font=context.resolve_font(9, "bold"),
+        )
+        eyebrow.pack(anchor="w")
+        title = tk.Label(
+            header, text=app.t("learning.workspace.title"), anchor="w",
+            bg=app.theme.window, fg=context.resolve_color("text_primary"),
+            font=context.resolve_font(28, "bold"),
+        )
+        title.pack(anchor="w", pady=(3, 0))
+        intro = tk.Label(
+            header, text=app.t("learning.workspace.intro"), anchor="w",
+            bg=app.theme.window, fg=context.resolve_color("text_muted"),
+            font=context.resolve_font(11),
+            wraplength=760,
+        )
+        intro.pack(anchor="w", pady=(3, 0))
+        self.header_labels = ((eyebrow, "learning.workspace.eyebrow"), (title, "learning.workspace.title"),
+                              (intro, "learning.workspace.intro"))
+
+        grid = BentoGrid(self.content, context)
+        grid.pack(fill="x", padx=20, pady=(0, 20))
+        card_specs = (
+            ("continue", "learning.workspace.continue", "featured", 2, 4),
+            ("progress", "learning.workspace.progress", "standard", 1, 2),
+            ("due", "learning.workspace.due", "standard", 1, 2),
+            ("personal", "learning.workspace.personal", "standard", 1, 2),
+            ("explore", "learning.workspace.explore", "standard", 2, 4),
+            ("activity", "learning.workspace.activity", "standard", 1, 2),
+        )
+        for order, (key, title_key, variant, span, weight) in enumerate(card_specs):
+            card = BentoCard(
+                grid,
+                context,
+                spec=BentoCardSpec(key, title=app.t(title_key), variant=variant,
+                                   span=span, order=order, weight=weight),
+            )
+            self._cards[key] = card
+            grid.add_card(card)
+
+        self.continue_label = self._label(self._cards["continue"].body, "learning.workspace.empty_chain")
+        self.continue_button = self._button(
+            self._cards["continue"].body, "learning.workspace.continue_action",
+            self._continue_training, "accent",
+        )
+
+        progress_body = self._cards["progress"].body
+        progress_row = tk.Frame(progress_body, bg=context.resolve_color("card_bg"))
+        progress_row.pack(fill="x")
+        progress_row.columnconfigure((0, 1), weight=1, uniform="learning-progress")
+        self.progress_solved = BentoMetric(progress_row, context, value="0",
+                                           label=app.t("learning.workspace.solved"))
+        self.progress_solved.grid(row=0, column=0, sticky="ew", padx=(0, 8))
+        self.progress_due = BentoMetric(progress_row, context, value="0",
+                                        label=app.t("learning.workspace.due_count"))
+        self.progress_due.grid(row=0, column=1, sticky="ew", padx=(8, 0))
+
+        due_body = self._cards["due"].body
+        self.due_label = self._label(due_body, "learning.workspace.due_empty")
+        self.due_button = self._button(
+            due_body, "learning.review", lambda: app._create_learning_chain(ChainKind.REVIEW), "accent",
+        )
+
+        personal_body = self._cards["personal"].body
+        self.personal_label = self._label(personal_body, "learning.workspace.personal_empty")
+        self.personal_button = self._button(
+            personal_body, "learning.collection", app._open_personal_collection,
+        )
+
+        explore_body = self._cards["explore"].body
+        explore_row = tk.Frame(explore_body, bg=context.resolve_color("card_bg"))
+        explore_row.pack(fill="x")
+        for column, (key, callback) in enumerate((
+            ("learning.daily", lambda: app._create_learning_chain(ChainKind.MIXED)),
+            ("learning.collection", app._open_personal_collection),
+            ("learning.puzzle_lab", app.open_puzzle_lab),
+            ("learning.endgames", app._open_endgame_lab),
+            ("learning.openings", app._open_opening_lab),
+        )):
+            button = self._button(explore_row, key, callback, pack=False)
+            button.grid(row=0, column=column, sticky="ew", padx=(0, 8), pady=4)
+            explore_row.columnconfigure(column, weight=1)
+
+        activity_body = self._cards["activity"].body
+        self.activity_label = self._label(activity_body, "learning.workspace.activity_empty")
+
+        self.refresh()
+
+    def _label(self, master, key):
+        label = tk.Label(
+            master, text=self.app.t(key), justify="left", anchor="w", wraplength=420,
+            bg=self.context.resolve_color("card_bg"), fg=self.context.resolve_color("text_muted"),
+            font=self.context.resolve_font(10),
+        )
+        label.pack(fill="x", pady=(0, 8))
+        self._themed_labels.append((label, key))
+        return label
+
+    def _button(self, parent, key, callback, role="neutral", *, pack=True):
+        button = self.context.make_button(parent, self.app.t(key), callback, role)
+        if pack:
+            button.pack(anchor="w", pady=(4, 0))
+        self._themed_buttons.append((button, key))
+        return button
+
+    def _continue_training(self):
+        app = self.app
+        if app.db is None:
+            return
+        if app._chain is not None:
+            chain_id = app._chain.checkpoint().chain_id
+            chain = next((item for item in app.db.training_chains() if item.chain_id == chain_id), None)
+            if chain is not None and app._activate_learning_chain(chain):
+                return
+        for chain in app.db.training_chains():
+            if app.db.load_training_checkpoint(chain.chain_id) is not None:
+                if app._activate_learning_chain(chain):
+                    return
+        app._create_learning_chain(ChainKind.MIXED)
+
+    def set_theme(self, roles):
+        context = bento_context(self.app, self)
+        self.context = context
+        self.configure(bg=roles["bg"])
+        self.canvas.configure(bg=roles["bg"])
+        self.content.configure(bg=roles["bg"])
+        for label, _key in self.header_labels:
+            label.configure(bg=context.resolve_color("canvas_bg"))
+        for label, _key in self._themed_labels:
+            label.configure(
+                bg=context.resolve_color("card_bg"),
+                fg=context.resolve_color("text_muted"),
+                font=context.resolve_font(10),
+            )
+        for button, _key in self._themed_buttons:
+            button.set_theme(roles)
+        self.refresh()
+
+    def refresh(self):
+        app = self.app
+        for label, key in self.header_labels:
+            label.configure(text=app.t(key))
+        for label, key in self._themed_labels:
+            label.configure(text=app.t(key))
+        for button, key in self._themed_buttons:
+            button.set_text(app.t(key))
+
+        if app.db is None:
+            self.continue_label.configure(text=app.t("learning.workspace.data_unavailable"))
+            self.due_label.configure(text=app.t("learning.workspace.data_unavailable"))
+            self.personal_label.configure(text=app.t("learning.workspace.data_unavailable"))
+            self.activity_label.configure(text=app.t("learning.workspace.data_unavailable"))
+            return
+
+        history = tuple(app.db.training_attempts())
+        stats = learning_statistics(history)
+        review = review_summary(history, now=datetime.now().astimezone())
+        personal_count = len(tuple(app.db.personal_exercises(include_archived=False)))
+        due_count = len(review.now)
+        chains = tuple(app.db.training_chains())
+
+        self.progress_solved.update_value(stats.overall.solved)
+        self.progress_due.update_value(due_count)
+        self.due_label.configure(
+            text=app.t("learning.workspace.due_count_text", count=due_count)
+            if due_count else app.t("learning.workspace.due_empty"),
+        )
+        self.personal_label.configure(
+            text=app.t("learning.workspace.personal_count", count=personal_count)
+            if personal_count else app.t("learning.workspace.personal_empty"),
+        )
+
+        chain_name = None
+        if app._chain is not None:
+            chain_id = app._chain.checkpoint().chain_id
+            chain_name = next((chain.name_key for chain in chains if chain.chain_id == chain_id), None)
+        if chain_name is None:
+            for chain in chains:
+                if app.db.load_training_checkpoint(chain.chain_id) is not None:
+                    chain_name = chain.name_key
+                    break
+        self.continue_label.configure(
+            text=chain_name or app.t("learning.workspace.empty_chain"),
+        )
+
+        weaknesses = weakness_profile(stats)
+        priorities = tuple(item.theme for item in weaknesses if item.priority in {"high", "observe"})
+        if priorities:
+            self.activity_label.configure(
+                text=app.t(
+                    "learning.workspace.priority_text",
+                    themes=", ".join(app.t.puzzle_theme_label(theme) for theme in priorities[:3]),
+                )
+            )
+        elif history:
+            latest = max(history, key=lambda attempt: attempt.recorded_at)
+            self.activity_label.configure(
+                text=app.t(
+                    "learning.workspace.recent_activity",
+                    date=latest.recorded_at.date().isoformat(),
+                    status=latest.status.value,
+                )
+            )
+        else:
+            self.activity_label.configure(text=app.t("learning.workspace.activity_empty"))
+
+    def on_show(self):
+        self.refresh()
 
 
 def get_statistics(database):
