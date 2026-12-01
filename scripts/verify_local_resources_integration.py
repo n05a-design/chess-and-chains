@@ -269,7 +269,12 @@ def verify_qwen_benchmark(endpoint: str, model: str, sf_res: dict) -> dict:
     cfg = AIConfig(base_url=endpoint, model=model, timeout_seconds=90.0, max_tokens=400, temperature=0.1)
     provider = LMStudioProvider(cfg)
     health = provider.health_check()
-    models = provider.list_models()
+    try:
+        models = provider.list_models()
+    except OSError:  # LM Studio is optional; an unreachable server is an operating state, not a failure
+        models = ()
+        if health is AIStatus.AVAILABLE:
+            health = AIStatus.UNREACHABLE
     if health is not AIStatus.AVAILABLE:
         return {"status": "BLOCKED", "health": health.value, "models": list(models)}
 

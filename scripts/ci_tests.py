@@ -17,6 +17,7 @@ sys.path.insert(0, str(ROOT))
 
 SUITES = {
     "headless": (
+        "test_ai_coach",
         "test_application",
         "test_bot_presets",
         "test_brand_assets",
@@ -31,9 +32,11 @@ SUITES = {
         "test_game_controller",
         "test_game_session",
         "test_i18n",
+        "test_knowledge",
         "test_marble_3d",
         "test_openings",
         "test_puzzles",
+        "test_resources",
         "test_storage",
         "test_study_pgn",
         "test_study_position",
@@ -44,6 +47,8 @@ SUITES = {
     "gui": (
         "test_board_ui",
         "test_app_integration",
+        "test_analysis_explain_ui",
+        "test_master_iv_ui_acceptance",
         "test_final_audit",
         "test_glide_shell_integration",
         "test_regression_audit",
@@ -58,7 +63,7 @@ GUI_GROUPS = {
         "test_glide_shell_integration",
         "test_regression_audit",
     ),
-    "integration": ("test_app_integration",),
+    "integration": ("test_app_integration", "test_analysis_explain_ui", "test_master_iv_ui_acceptance"),
 }
 
 
