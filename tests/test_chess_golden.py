@@ -32,6 +32,9 @@ from chess_and_chains.chess.notation import parse_san  # noqa: E402
 
 RULES = ChessRules()
 PAWN_BARRIER = "7k/8/1p1p1p1p/pPpPpPpP/P1P1P1P1/8/8/K7 w - - 0 1"
+# Project-owned variants of the alternating pawn wall. The bishops on b1
+# and b8 are confined to their own side of the wall.
+BISHOP_BARRIER = "1b5k/8/1p1p1p1p/pPpPpPpP/P1P1P1P1/8/8/KB6 w - - 0 1"
 
 
 def mirror_fen(fen: str) -> str:
@@ -377,6 +380,44 @@ class TerminationRuleTests(unittest.TestCase):
         game.undo()
         game.undo()
         self.assertIs(game.outcome().status, GameStatus.DRAW_DEAD_POSITION)
+
+    def test_bishops_on_opposite_sides_of_a_closed_pawn_wall_can_be_dead(self):
+        for fen in (BISHOP_BARRIER, mirror_fen(BISHOP_BARRIER), BISHOP_BARRIER.replace(" w ", " b ")):
+            with self.subTest(fen=fen):
+                state = parse_fen(fen)
+                legal = RULES.legal_moves(state)
+                self.assertTrue(any(move.from_square != state.king_square(state.turn) for move in legal))
+                self.assertIs(ChessGame(state).outcome().status, GameStatus.DRAW_DEAD_POSITION)
+
+    def test_bishop_with_a_route_to_capture_a_pawn_keeps_game_active(self):
+        game = ChessGame(parse_fen("7k/8/1p1p1p1p/pPpPpPpP/P1P1P1P1/8/8/K1B5 w - - 0 1"))
+        for move in ("c1a3", "h8h7", "a3b4", "h7h8", "b4a5"):
+            self.assertIs(game.outcome().status, GameStatus.ACTIVE)
+            if move == "b4a5":
+                self.assertEqual(to_san(game.state, Move.from_uci(move)), "Bxa5")
+            game.play_uci(move)
+
+    def test_bishop_with_a_route_to_give_check_keeps_game_active(self):
+        game = ChessGame(parse_fen("7k/8/1p1p1pBp/pPpPpPpP/P1P1P1P1/8/8/K7 b - - 0 1"))
+        self.assertIs(game.outcome().status, GameStatus.ACTIVE)
+        game.play_uci("h8g8")
+        game.play_uci("g6h7")
+        self.assertTrue(RULES.is_in_check(game.state))
+
+    def test_bishop_barrier_result_round_trips_and_old_pgn_keeps_moves(self):
+        game = ChessGame(parse_fen("1b5k/8/1p1p1p1p/pPpPpPp1/P1P1P1PP/8/8/KB6 w - - 0 1"))
+        game.play_uci("h4h5")
+        self.assertIs(game.outcome().status, GameStatus.DRAW_DEAD_POSITION)
+        game.undo()
+        self.assertIs(game.outcome().status, GameStatus.ACTIVE)
+        game.redo()
+        document = parse_pgn(export_pgn(game))
+        self.assertEqual(document.result, "1/2-1/2")
+        self.assertEqual(document.moves, (Move.from_uci("h4h5"),))
+        self.assertIs(document.new_game().outcome().status, GameStatus.DRAW_DEAD_POSITION)
+
+        old = parse_pgn(f'[SetUp "1"]\n[FEN "{BISHOP_BARRIER}"]\n\n1. Bc2 Kh7 1/2-1/2')
+        self.assertEqual(old.new_game().moves, [Move.from_uci("b1c2"), Move.from_uci("h8h7")])
 
     def test_castling_rights_lost_when_rook_is_captured(self):
         game = ChessGame(parse_fen("r3k2r/8/8/8/8/8/6b1/R3K2R b KQkq - 0 1"))

@@ -32,6 +32,9 @@ Brettfokus ist separat dokumentiert.
 | Bedienqualität | `test_app_integration` und Windows-Tk-Probe | Feldfokus, Zug, Unterverwandlung per Eingabetaste und Tab-Wechsel als Regressionen. PGN-Import, Export und Abbruch über den Tastaturdialog samt Fokusrückkehr geprüft. Zugliste, Bibliotheksdialog und Puzzle mit Tk-Textskalierung 100/150/200 % geprüft. Sichtprobe mit 96 nativen Fenster-DPI. Weitere native DPI-/Screenreader-Prüfungen offen. |
 | Release | – | NICHT IMPLEMENTIERT |
 
+Golden-Tests für [Bauernsperren mit Läufern](../reports/2026-11-22_W05-bauernsperren-mit-laeufern.md)
+prüfen Farbspiegelung, Gegenzüge mit möglichem Schach oder Durchbruch,
+das Schließen der Sperre, Rückgängig/Wiederholen sowie neue und historische PGNs.
 Lokale Gesamtläufe und Abgrenzung zur CI der Merge-Basis stehen in der [N02-Übergabe](../reports/2026-11-20_N02-follow-up.md).
 
 Nächste QA-Stufe für W10/W11:
