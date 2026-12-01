@@ -1,5 +1,14 @@
 # Changelog
 
+## Unveröffentlicht – Produktstartseite E08 (2026-12-01)
+
+- Startseite als hierarchisierte Bento-Komposition mit prominentem Bot-Einstieg, aktueller nicht-interaktiver Brettvorschau und funktionalen Karten für Training, Analyse, Bibliothek, Eröffnungen, Fortschritt und Softwarekatalog.
+- E08-B stärkt die persönliche Blickführung mit größerer Überschrift, zustandsbezogener Hero-Einleitung, kompakteren Aktionszeilen und breiten-/schmalen Brettvorschauproportionen.
+- Die Hero-Einleitung unterscheidet aktive Partie, bereite Engine und fehlende Engine anhand bestehender lokaler Daten; keine erfundenen Fortschrittswerte.
+- Bot-Aktion setzt eine konfigurierte lokale Engine voraus; andernfalls führt sie in den vorhandenen Einrichtungsdialog. Aktive Partien bleiben über „Fortsetzen“ erreichbar und werden nicht ersetzt.
+- Startseitenkennzahlen und Lernfortschritt verwenden die bestehende Tk-freie `DashboardView`-Projektion; leere Profile zeigen Einstiegshinweise statt Nullstatistiken.
+- Deutsche und englische Texte sowie responsive, Theme- und Locale-Regressionstests ergänzt. Framework-Kopien und Datenformate unverändert.
+
 ## V.0.4.0 – Unveröffentlichter E07-B-Integrationsstand
 
 - Die reguläre Startseite nutzt Glide Bento. Der Arbeitsbereich wechselt zwischen Startseite und aktivem Brett.

@@ -20,7 +20,10 @@ from glide_shell.color_roles import ThemeProvider
 from glide_shell.controls import ShellButton
 from glide_shell.showcase import ShowcaseEnv, ShowcaseRegistry, shell_entries
 
+from ..application.viewmodels import build_dashboard_view
+from ..engines.bot import EngineConfigError
 from ..storage import StorageError
+from .board import screen_cell
 from .theme import font_spec
 
 
@@ -47,6 +50,74 @@ def bento_context(app, owner):
     roles = shell_roles(app.theme)
     return BentoContext(theme=roles, font_provider=font, button_factory=button,
                         after_scope=window_lifetime.scope_for(owner))
+
+
+class BoardPreview(tk.Canvas):
+    """Non-interactive projection of the current GameController position."""
+
+    def __init__(self, master, app, *, size=220):
+        super().__init__(master, width=size, height=size, highlightthickness=0, takefocus=0)
+        self.app = app
+        self.position = None
+        self.position_label = ""
+        self._signature = None
+        self._pending = None
+        self.scope = window_lifetime.scope_for(self)
+        self.bind("<Configure>", self._schedule_draw, add="+")
+
+    def set_position(self, position, label):
+        self.position = position
+        self.position_label = label
+        self._schedule_draw()
+
+    def set_theme(self, palette):
+        self.configure(background=palette.acetate)
+        self._schedule_draw()
+
+    def _schedule_draw(self, _event=None):
+        if self._pending is None and not self.scope.closed:
+            self._pending = self.scope.after_idle(self._draw_position)
+
+    def _draw_position(self):
+        self._pending = None
+        if self.position is None:
+            return
+        width = max(1, self.winfo_width())
+        height = max(1, self.winfo_height())
+        size = min(width, height)
+        signature = (
+            self.position.board, self.app.orientation, size,
+            self.app.theme.square_light, self.app.theme.square_dark,
+            self.app.theme.line,
+            self.app.board.piece_set, id(self.app.board.renderer),
+        )
+        if signature == self._signature:
+            return
+        self._signature = signature
+        self.delete("all")
+        inset = max(2, round(size * 0.035))
+        cell = max(1, (size - inset * 2) // 8)
+        board_size = cell * 8
+        x_offset = (width - board_size) // 2
+        y_offset = (height - board_size) // 2
+        light = self.app.theme.square_light
+        dark = self.app.theme.square_dark
+        orientation = self.app.orientation
+        renderer = self.app.board.renderer
+        for square, piece in enumerate(self.position.board):
+            column, row = screen_cell(square, orientation)
+            x0 = x_offset + column * cell
+            y0 = y_offset + row * cell
+            square_color = light if (column + row) % 2 == 0 else dark
+            self.create_rectangle(x0, y0, x0 + cell, y0 + cell, fill=square_color, outline=square_color)
+            if piece is not None:
+                renderer.draw(self, x0 + cell / 2, y0 + cell / 2, cell * 0.9, piece)
+        border = self.app.theme.line
+        self.create_rectangle(
+            x_offset - 1, y_offset - 1,
+            x_offset + board_size + 1, y_offset + board_size + 1,
+            fill="", outline=border, width=max(1, round(size * 0.006)),
+        )
 
 
 class ScrollPane(tk.Frame):
@@ -96,73 +167,367 @@ class ChessHome(ScrollPane):
     def __init__(self, master, app):
         super().__init__(master, app.theme.window)
         self.app = app
+        self.dashboard = None
         self._build()
 
     def set_theme(self, roles):
         self.configure(bg=roles["bg"])
         self.canvas.configure(bg=roles["bg"])
         self.content.configure(bg=roles["bg"])
-        for child in self.content.winfo_children():
-            child.destroy()
-        self._build()
+        context = bento_context(self.app, self)
+        self.dashboard.update_theme(context)
+        self._apply_theme(context, roles)
+        self._update_text()
+        self.refresh()
 
     def _build(self):
         app = self.app
         context = bento_context(app, self)
-        self.dashboard = grid = BentoGrid(self.content, context)
-        grid.pack(fill="x")
-        tk.Label(self.content, textvariable=app.interaction_text, bg=app.theme.window,
-                 fg=app.theme.ink, font=context.resolve_font(10), justify="left", wraplength=420
-                 ).pack(fill="x", side="bottom", padx=12, pady=6)
-        t = app.t
-        cards = [
-            ("play", t("tab.play"), "featured", 2, t("home.open_board"), app.open_home_game),
-            ("training", t("home.training"), "featured", 2, t("tab.puzzles"), app.open_home_training),
-            ("analysis", t("home.analysis"), "standard", 1, t("analysis.position"), app._analyse_position),
-            ("archive", t("home.archive"), "standard", 1, t("button.library"), app._open_library),
-            ("studies", t("study.title"), "standard", 1, t("home.open_studies"), app._open_studies),
-            ("openings", t("opening.menu"), "compact", 1, t("home.open_openings"), app._open_opening_lab),
-            ("ecosystem", t("home.software"), "compact", 1, t("home.open_catalog"), app.show_software),
-        ]
+        self._theme_context = context
+        self._themed_labels = []
+        self._themed_frames = []
+        self._themed_buttons = []
+        self._cards = {}
+        self._card_title_keys = {}
+        self._locale = app.t.locale
+
+        self.header = tk.Frame(self.content, bg=app.theme.window)
+        self.header.pack(fill="x", padx=20, pady=(20, 14))
+        self._themed_frames.append((self.header, "canvas_bg"))
+        self.eyebrow = self._label(
+            self.header, "home.eyebrow", "text_muted", 9, "bold", "canvas_bg",
+        )
+        self.eyebrow.pack(anchor="w")
+        self.headline = self._label(
+            self.header, "home.headline", "text_primary", 28, "bold", "canvas_bg",
+        )
+        self.headline.pack(anchor="w", pady=(3, 0))
+        self.intro = self._label(
+            self.header, "home.intro", "text_muted", 11, "normal", "canvas_bg",
+        )
+        self.intro.pack(anchor="w", pady=(3, 0))
+
+        self.dashboard = BentoGrid(self.content, context)
+        self.dashboard.pack(fill="x")
         self.training_progress = None
-        for order, (key, title, variant, span, caption, command) in enumerate(cards):
-            spec = BentoCardSpec(key, title=title, variant=variant, span=span, order=order,
-                                 weight={"featured": 4, "standard": 2, "compact": 1}[variant])
-            card = BentoCard(grid, context, spec=spec)
-            action = context.make_button(card.body, caption, command, "accent" if key == "play" else "neutral")
-            action.pack(anchor="w")
-            if key == "play":
-                self.open_board = action
-                new = context.make_button(card.body, t("button.new_game"), app._new_game, "neutral")
-                new.pack(anchor="w", pady=(8, 0))
-            elif key == "training" and app.db is not None:
-                self.training_progress = ProgressBar(card.body, value=None, context=context)
-                self.training_progress.pack(fill="x", pady=(10, 0))
-            self.track_actions(card)
-            grid.add_card(card)
-
+        self.training_empty = None
+        self.progress_empty = None
         self.metrics = []
-        if app.db is not None:
-            for index, key in enumerate(("home.games_saved", "home.puzzles_solved"), start=len(cards)):
-                spec = BentoCardSpec(key, variant="compact", order=index, weight=1)
-                card = BentoCard(grid, context, spec=spec)
-                metric = BentoMetric(card.body, context, label=t(key), value="—")
-                metric.pack(fill="x")
-                self.metrics.append(metric)
-                grid.add_card(card)
 
+        cards = (
+            ("play", "home.hero.title", "featured", 2, 4),
+            ("training", "home.training.title", "standard", 1, 2),
+            ("analysis", "home.analysis", "standard", 1, 2),
+            ("library", "home.library", "standard", 1, 2),
+            ("openings", "opening.menu", "compact", 1, 1),
+            ("progress", "home.progress.title", "compact", 1, 1),
+            ("ecosystem", "home.software", "compact", 1, 1),
+        )
+        for order, (key, title_key, variant, span, weight) in enumerate(cards):
+            spec = BentoCardSpec(
+                key, title=app.t(title_key), variant=variant, span=span, order=order, weight=weight,
+            )
+            card = BentoCard(self.dashboard, context, spec=spec)
+            self._cards[key] = card
+            self._card_title_keys[key] = title_key
+            self._themed_frames.append((card.body, "card_bg"))
+            self.dashboard.add_card(card)
+
+        self._build_play_card(context)
+        self._build_training_card(context)
+        self._build_analysis_card(context)
+        self._build_library_card(context)
+        self._build_openings_card(context)
+        self._build_progress_card(context)
+        self._build_ecosystem_card(context)
+        for card in self._cards.values():
+            self.track_actions(card)
+        self._update_text()
         self.refresh()
+
+    def _label(self, master, key, color_role, size, emphasis="normal", bg_role="card_bg"):
+        label = tk.Label(
+            master, text=self.app.t(key), justify="left", anchor="w", wraplength=560,
+            bg=self._theme_context.resolve_color(bg_role),
+            fg=self._theme_context.resolve_color(color_role),
+            font=self._theme_context.resolve_font(size, emphasis),
+        )
+        self._themed_labels.append((label, key, color_role, size, emphasis, bg_role))
+        return label
+
+    def _button(self, parent, key, callback, role="neutral"):
+        button = self._theme_context.make_button(parent, self.app.t(key), callback, role)
+        self._themed_buttons.append((button, key))
+        return button
+
+    def _build_play_card(self, context):
+        app = self.app
+        card = self._cards["play"]
+        row = tk.Frame(card.body, bg=context.resolve_color("card_bg"))
+        row.pack(fill="x")
+        row.columnconfigure(0, weight=1)
+        self._themed_frames.append((row, "card_bg"))
+        copy = tk.Frame(row, bg=context.resolve_color("card_bg"))
+        copy.grid(row=0, column=0, sticky="nsew", padx=(0, 12))
+        self._themed_frames.append((copy, "card_bg"))
+        self.hero_description = self._label(
+            copy, "home.hero.description", "text_muted", 11, bg_role="card_bg",
+        )
+        self.hero_description.pack(fill="x", pady=(0, 8))
+        self.hero_status = self._label(
+            copy, "home.hero.starting_position", "text_muted", 9, "bold", "card_bg",
+        )
+        self.hero_status.pack(fill="x", pady=(0, 10))
+        self.action_row = tk.Frame(copy, bg=context.resolve_color("card_bg"))
+        self.action_row.pack(fill="x", pady=(0, 8))
+        self._themed_frames.append((self.action_row, "card_bg"))
+        self.primary_action = self._button(self.action_row, "home.hero.start_bot", app.open_home_bot_game, "accent")
+        self.primary_action.pack(side="left", padx=(0, 8))
+        self.local_action = self._button(self.action_row, "home.hero.local_game", app.open_home_local_game)
+        self.local_action.pack(side="left")
+        self.secondary_row = tk.Frame(copy, bg=context.resolve_color("card_bg"))
+        self.secondary_row.pack(fill="x")
+        self._themed_frames.append((self.secondary_row, "card_bg"))
+        self.open_board = self._button(self.secondary_row, "home.open_board", app.open_home_game)
+        self.open_board.pack(side="left", padx=(0, 8))
+        self.level_action = self._button(self.secondary_row, "home.hero.bot_level", self._open_bot_level)
+        self.level_action.pack(side="left")
+
+        self.preview = BoardPreview(row, app)
+        self.preview.grid(row=0, column=1, sticky="e")
+        row.bind("<Configure>", self._layout_hero, add="+")
+
+    def _build_training_card(self, context):
+        body = self._cards["training"].body
+        self.training_description = self._label(
+            body, "home.training.description", "text_muted", 10,
+        )
+        self.training_description.pack(fill="x", pady=(0, 8))
+        self.training_progress = ProgressBar(body, value=None, context=context)
+        self.training_progress.pack(fill="x", pady=(0, 8))
+        self.training_empty = self._label(
+            body, "home.training.start_hint", "text_muted", 9,
+        )
+        self.training_empty.pack(fill="x")
+        self._button(body, "home.training.open", self.app.open_home_training, "accent").pack(
+            anchor="w", pady=(8, 0),
+        )
+
+    def _build_analysis_card(self, context):
+        body = self._cards["analysis"].body
+        self.analysis_description = self._label(body, "home.analysis.description", "text_muted", 10)
+        self.analysis_description.pack(fill="x", pady=(0, 8))
+        action = self._button(
+            body, "analysis.position", self.app._analyse_position, "accent",
+        )
+        action.pack(anchor="w")
+
+    def _build_library_card(self, context):
+        body = self._cards["library"].body
+        self.library_description = self._label(body, "home.library.description", "text_muted", 10)
+        self.library_description.pack(fill="x", pady=(0, 8))
+        self._button(body, "button.library", self.app._open_library, "accent").pack(anchor="w", pady=(0, 6))
+        self._button(body, "home.open_studies", self.app._open_studies).pack(anchor="w")
+
+    def _build_openings_card(self, context):
+        body = self._cards["openings"].body
+        self._button(body, "home.open_openings", self.app._open_opening_lab, "neutral").pack(anchor="w")
+
+    def _build_progress_card(self, context):
+        body = self._cards["progress"].body
+        self.progress_empty = self._label(body, "home.progress.empty", "text_muted", 10)
+        self.progress_empty.pack(fill="x")
+        metrics_row = tk.Frame(body, bg=context.resolve_color("card_bg"))
+        metrics_row.pack(fill="x")
+        metrics_row.columnconfigure((0, 1), weight=1, uniform="progress")
+        self._themed_frames.append((metrics_row, "card_bg"))
+        self.metrics_container = metrics_row
+        for column, key in enumerate(("home.games_saved", "home.puzzles_solved")):
+            metric = BentoMetric(metrics_row, context, value="0", label=self.app.t(key))
+            metric.grid(row=0, column=column, sticky="ew", padx=(0, 8) if column == 0 else (8, 0))
+            self.metrics.append(metric)
+        metrics_row.pack_forget()
+
+    def _build_ecosystem_card(self, context):
+        body = self._cards["ecosystem"].body
+        self.ecosystem_description = self._label(body, "home.ecosystem.description", "text_muted", 10)
+        self.ecosystem_description.pack(fill="x", pady=(0, 8))
+        self._button(body, "home.open_catalog", self.app.show_software, "neutral").pack(anchor="w")
+
+    def _layout_hero(self, event):
+        if not hasattr(self, "preview"):
+            return
+        narrow = event.width < 560
+        if narrow:
+            self.preview.grid_configure(row=1, column=0, sticky="ew", pady=(12, 0))
+            preview_size = min(200, max(144, event.width - 44))
+            self.preview.configure(width=preview_size, height=preview_size)
+            self.preview.grid_columnconfigure(0, weight=1)
+        else:
+            self.preview.grid_configure(row=0, column=1, sticky="e", pady=0)
+            preview_size = 240 if event.width >= 620 else 220
+            self.preview.configure(width=preview_size, height=preview_size)
+        description_width = event.width if narrow else event.width - preview_size - 12
+        self.hero_description.configure(wraplength=max(1, description_width))
+        if narrow:
+            self.primary_action.pack_forget()
+            self.local_action.pack_forget()
+            self.primary_action.pack(side="top", fill="x", pady=(0, 6))
+            self.local_action.pack(side="top", fill="x")
+            self.open_board.pack(side="top", fill="x", pady=(0, 6))
+            self.level_action.pack(side="top", fill="x")
+        else:
+            self.primary_action.pack_forget()
+            self.local_action.pack_forget()
+            self.primary_action.pack(side="left", padx=(0, 8))
+            self.local_action.pack(side="left")
+            self.open_board.pack_forget()
+            self.level_action.pack_forget()
+            self.open_board.pack(side="left", padx=(0, 8))
+            self.level_action.pack(side="left")
+
+    def _open_bot_level(self):
+        self.app.open_home_game()
+        self.app.level_menu.focus_set()
+
+    def _update_text(self):
+        app = self.app
+        self._locale = app.t.locale
+        for key, title_key in self._card_title_keys.items():
+            card = self._cards[key]
+            card.spec.title = app.t(title_key)
+            card.set_header(card.spec.title, card.spec.icon, card.spec.subtitle, card.spec.heading_action)
+        for label, key, _color, _size, _emphasis, _bg in self._themed_labels:
+            if label is self.intro and getattr(self, "_hero_intro_key", None):
+                label.configure(text=app.t(self._hero_intro_key))
+                continue
+            label.configure(text=app.t(key))
+        for button, key in self._themed_buttons:
+            button.set_text(app.t(key))
+        if self.metrics:
+            for metric, key in zip(self.metrics, ("home.games_saved", "home.puzzles_solved"), strict=True):
+                metric.label_str = app.t(key)
+                metric._text_label.configure(text=metric.label_str)
+
+    def _apply_theme(self, context, roles):
+        card_bg = context.resolve_color("card_bg")
+        for frame, role in self._themed_frames:
+            frame.configure(bg=context.resolve_color(role))
+        for label, _key, color_role, size, emphasis, bg_role in self._themed_labels:
+            label.configure(
+                bg=context.resolve_color(bg_role),
+                fg=context.resolve_color(color_role),
+                font=context.resolve_font(size, emphasis),
+            )
+        for button, _key in self._themed_buttons:
+            button.set_theme(roles)
+        if self.training_progress is not None:
+            self.training_progress.update_theme(context)
+        for metric in self.metrics:
+            metric.context = context
+            metric.configure(bg=card_bg)
+            for child in metric.winfo_children():
+                child.configure(bg=card_bg)
+                for label in child.winfo_children():
+                    label.configure(bg=card_bg)
+                    if isinstance(label, tk.Label):
+                        label.configure(
+                            fg=context.resolve_color("text_primary" if label is metric._value_label else "text_muted"),
+                            font=context.resolve_font(
+                                context.tokens.font_size_headline if label is metric._value_label
+                                else context.tokens.font_size_small,
+                                "bold" if label is metric._value_label else "normal",
+                            ),
+                        )
+            if metric._text_label is not None:
+                metric._text_label.configure(text=metric.label_str, fg=context.resolve_color("text_muted"))
+        self.preview.set_theme(self.app.theme)
 
     def refresh(self):
         app = self.app
-        active = app.game.can_undo or app.game.can_redo or app.controller.view().clock is not None or app._saved_session is not None
-        self.open_board.set_text(app.t("home.continue" if active else "home.open_board"))
-        if self.metrics:
-            stats = get_statistics(app.db)
-            values = (stats.games_saved, stats.puzzles_solved) if stats else ("—", "—")
-            for metric, value in zip(self.metrics, values):
-                metric.update_value(value)
-            update_training_progress(self.training_progress, stats, app.t)
+        game_view = app.controller.view()
+        active = (
+            game_view.can_undo or game_view.can_redo or game_view.clock is not None
+            or app._saved_session is not None
+        )
+        try:
+            engine_ready = not app._configured_engine(app.settings).is_mock
+        except (EngineConfigError, KeyError, OSError, ValueError):
+            engine_ready = False
+        action_key = (
+            "home.hero.continue" if active else
+            "home.hero.start_bot" if engine_ready else
+            "home.hero.configure_engine"
+        )
+        self.primary_action.set_text(app.t(action_key))
+        intro_key = (
+            "home.hero.active_intro" if active else
+            "home.hero.ready_intro" if engine_ready else
+            "home.hero.setup_intro"
+        )
+        self._hero_intro_key = intro_key
+        self.intro.configure(text=app.t(intro_key))
+        self.hero_status.configure(
+            text=app.t("home.hero.current_position" if active else
+                       "home.hero.starting_position"),
+        )
+        self.preview.set_position(game_view.state, self.hero_status.cget("text"))
+
+        self.library_description.configure(text=app.t("home.library.description"))
+        self.training_description.configure(text=app.t("home.training.description"))
+        self.progress_empty.configure(text=app.t("home.progress.empty"))
+        self.training_empty.configure(text=app.t("home.training.start_hint"))
+        try:
+            self.dashboard_view = build_dashboard_view(
+                app.db,
+                active_game_label=app.t("home.hero.continue") if active else None,
+            ) if app.db is not None else None
+        except (StorageError, sqlite3.Error):
+            self.dashboard_view = None
+            self.library_description.configure(text=app.t("home.data_unavailable"))
+            self.progress_empty.configure(text=app.t("home.data_unavailable"))
+            self.training_description.configure(text=app.t("home.data_unavailable"))
+            self.training_progress.pack_forget()
+            self.training_empty.configure(text=app.t("home.data_unavailable"))
+            self.training_empty.pack(fill="x")
+            self.metrics_container.pack_forget()
+            self.progress_empty.pack(fill="x")
+            return
+
+        if self.dashboard_view is None:
+            self.training_description.configure(text=app.t("home.data_unavailable"))
+            self.training_progress.pack_forget()
+            self.training_empty.configure(text=app.t("home.data_unavailable"))
+            self.training_empty.pack(fill="x")
+            self.metrics_container.pack_forget()
+            self.progress_empty.pack(fill="x")
+            return
+        view = self.dashboard_view
+        attempted = view.learning.overall.graded
+        solved = view.learning.overall.solved
+        self.training_progress.label = (
+            app.t("home.puzzle_ratio", solved=solved, attempted=attempted)
+            if attempted else app.t("home.puzzles_solved")
+        )
+        self.training_progress.maximum = attempted
+        if attempted:
+            if not self.training_progress.winfo_manager():
+                self.training_progress.pack(fill="x", pady=(0, 8), before=self.training_empty)
+            self.training_progress.set_value(solved)
+            self.training_empty.pack_forget()
+        else:
+            self.training_progress.pack_forget()
+            self.training_empty.pack(fill="x")
+        game_count = view.recent_games.total_count
+        if game_count or solved:
+            self.progress_empty.pack_forget()
+            self.metrics[0].update_value(game_count)
+            self.metrics[1].update_value(solved)
+            if not self.metrics_container.winfo_manager():
+                self.metrics_container.pack(fill="x")
+        else:
+            self.metrics_container.pack_forget()
+            self.progress_empty.pack(fill="x")
 
 
 def get_statistics(database):
