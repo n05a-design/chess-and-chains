@@ -82,6 +82,17 @@ Manual accessibility, native installer and real-engine acceptance remain open.
   analysis and learning contracts. Personal exercises can resume from storage
   and count once in learning statistics.
 
+## E10 Analysis Studio
+
+- Saved games and existing analysis reports open in a dedicated workspace.
+- The board, move list and evaluation graph share the selected half-move.
+- Engine MultiPV lines are displayed in the inspector and can be previewed
+  without mutating the original saved game.
+- Critical moments use the existing domain thresholds and remain distinct from
+  unmatched or unavailable evaluations.
+- Personal training conversion continues to use the existing candidate,
+  validation and SQLite contracts.
+
 ## Product Principles
 
 - Offline behavior is a product requirement, not a marketing claim before

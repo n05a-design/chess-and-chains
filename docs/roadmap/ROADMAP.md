@@ -1,5 +1,12 @@
 # Chess & Chains – Roadmap
 
+**Lokaler E10-Stand:** 01.12.2026. Branch
+`feat/e10-analysis-studio` basiert auf dem E09-Abschlusscommit `78345c2`.
+Das Analysis Studio implementiert gespeicherte Partien, synchronisierten
+Brett-/Zug-/Bewertungsverlauf, Critical Moments und Variantenvorschau.
+610 lokale Regressionstests bestehen. Remote-CI und native Plattformnachweise
+bleiben offen.
+
 **Aktueller lokaler E09-Stand:** 01.12.2026. Der Main-Abgleich blieb auf `b0d063a`
 stehen. Lokal implementiert sind die Glide-Workspace-Navigation und ein
 Connected-Learning-Trainingworkspace mit realen Due-, Chain-, Personal-Exercise-

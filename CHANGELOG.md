@@ -1,5 +1,13 @@
 # Changelog
 
+## Unveröffentlicht – E10 Analysis Studio (2026-12-01)
+
+- Analysis Workspace als produktiver Glide-Arbeitsbereich für gespeicherte und aktive Partien.
+- Synchronisiertes Analysebrett, Zugliste, Engine-Inspector, Critical-Moment-Liste und Bewertungsverlauf.
+- Varianten können ohne Änderung der Originalpartie auf dem Brett vorgeschaut werden.
+- Bestehende Analyseberichte, MultiPV-, Cache-, Kandidaten- und Connected-Learning-Verträge werden wiederverwendet.
+- 610 lokale Regressionstests bestehen; Remote-CI, native Sicht-/Screenreaderprüfung und reale Engine-Abnahme bleiben offen.
+
 ## Unveröffentlicht – E09 Connected Learning (2026-12-01)
 
 - Erklärungsausgaben in der Analyse laufen über den kanonischen Glide-`TaskQueue`; parallele Anfragen werden verhindert und Dialogschließung beendet die Lieferung.
