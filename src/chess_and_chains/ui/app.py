@@ -1245,7 +1245,8 @@ class ChessApp:
         self._new_game()
 
     def open_home_training(self) -> None:
-        self.open_training()
+        self.show_board()
+        self.tab_rail.set_active("puzzles")
 
     def show_software(self, *, modal: bool = True, system: bool = False) -> tk.Toplevel:
         return software_view(self, modal=modal, system=system)
