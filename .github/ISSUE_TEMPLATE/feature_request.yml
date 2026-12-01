@@ -1,0 +1,17 @@
+name: Feature request / Wunsch melden
+description: Propose an improvement or new capability / Eine Verbesserung oder neue Funktion vorschlagen
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What would you like to achieve? / Was möchtest du erreichen?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior / Vorgeschlagenes Verhalten
+    validations:
+      required: true

@@ -1,0 +1,36 @@
+name: Accessibility / Barrierefreiheit
+description: Report keyboard, focus, contrast, font or reader issues / Tastatur, Fokus, Kontrast, Schrift, Reader oder Bedienbarkeit melden
+title: "[Accessibility] "
+labels: ["accessibility"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area / Betroffener Bereich
+      options:
+        - Keyboard and focus / Tastatur und Fokus
+        - Large text or scaling / Großschrift oder Skalierung
+        - Contrast or color / Kontrast oder Farbraum
+        - Screen reader / Screenreader
+        - Mouse or touch / Maus oder Touch
+        - Other area / Anderer Bereich
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected interaction / Erwartete Bedienung
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction / Reproduktion
+      description: Steps, component, OS and assistive technology. / Schritte, Komponente, System und assistive Technologie.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment / Umgebung
+      description: App version, OS, window size and text size / App-Version, Betriebssystem, Fenstergröße und Schriftgröße.

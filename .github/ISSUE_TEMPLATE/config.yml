@@ -1,5 +1,8 @@
-blank_issues_enabled: true
+blank_issues_enabled: false
 contact_links:
-  - name: Sicherheitslücke melden
+  - name: Report a security vulnerability privately / Sicherheitslücke vertraulich melden
     url: https://github.com/n05a-design/chess-and-chains/blob/main/SECURITY.md
-    about: Sicherheitsprobleme bitte nicht öffentlich als Issue melden.
+    about: Do not report security issues publicly / Bitte Sicherheitsprobleme nicht öffentlich als Issue melden
+  - name: Project README and functional inventory / README und Funktionsinventar
+    url: https://github.com/n05a-design/chess-and-chains
+    about: Start with the README and functional inventory / Einstieg über README und Funktionsinventar

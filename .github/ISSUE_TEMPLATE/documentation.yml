@@ -1,0 +1,18 @@
+name: Documentation / Dokumentation
+description: Report unclear, missing, or outdated documentation / Unklare, fehlende oder veraltete Dokumentation melden
+title: "[Docs] "
+labels: ["documentation"]
+body:
+  - type: input
+    id: file
+    attributes:
+      label: Document or section / Dokument oder Abschnitt
+      placeholder: "README.md, docs/..."
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What is unclear or outdated? / Was ist unklar oder veraltet?
+    validations:
+      required: true

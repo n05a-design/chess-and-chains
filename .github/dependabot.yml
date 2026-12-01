@@ -1,0 +1,17 @@
+# Chess & Chains: Laufzeit ohne pip-Abhängigkeiten; GitHub Actions
+# werden wöchentlich als ein gebündelter Pull Request geprüft.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Europe/Berlin"
+    commit-message:
+      prefix: "CI"
+    groups:
+      github-actions:
+        patterns:
+          - "*"

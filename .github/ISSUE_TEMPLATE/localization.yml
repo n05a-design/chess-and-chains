@@ -1,0 +1,20 @@
+name: Localization / Lokalisierung
+description: Report translation, terminology, or layout clipping issues / Übersetzungs-, Begriffs- oder Umbruchfehler melden
+title: "[L10n] "
+labels: ["localization"]
+body:
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language / Sprache
+      options:
+        - English
+        - Deutsch
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Affected text and location / Betroffener Text und Fundort
+    validations:
+      required: true
