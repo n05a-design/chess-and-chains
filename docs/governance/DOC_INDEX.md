@@ -22,6 +22,11 @@
 
 **GitHub:** [Issue-Vorlagen](../../.github/ISSUE_TEMPLATE/) · [PR-Vorlage](../../.github/pull_request_template.md) · [CI-Workflow](../../.github/workflows/checks.yml).
 
+Die [Glide-Entwicklungsregeln](../../GLIDE_DEVELOPMENT_CONTRACT.md),
+die [Übernahmematrix](../architecture/GLIDE_ADOPTION_MATRIX.md) und der
+[E07-B-Prüfbericht](../reports/2026-11-30_E07B-glide-integration.md) führen
+Framework-Stand, Nachweise und offene Portierungen.
+
 ## Pflege nach Änderungen
 
 Jeder PR hat mindestens Produkt-/Technik-/Lizenz-/Design-/Test-/Release-Auswirkungen als `keine` oder konkrete Pfade zu dokumentieren. Neue aktive Soll-Vorgaben nur in einer kanonischen Datei, übrige Dateien verlinken statt längere widersprüchliche Kopien anzulegen. Historische Berichte erhalten datierte Namen; Agenten dürfen Statusentscheidungen nicht selbst als Owner-Beschlüsse markieren.

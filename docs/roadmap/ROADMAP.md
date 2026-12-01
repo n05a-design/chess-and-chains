@@ -36,6 +36,11 @@ Diese Owner-Entscheidungen geben die meiste blockierte Arbeit frei. Antwortforma
 
 ## Nächste Aufgaben
 
+Der [E07-B-Arbeitsstand](../reports/2026-11-30_E07B-glide-integration.md)
+führt die lokale Bento- und Shell-Integration. Die nächste Freigabestufe
+umfasst die [kanonische Portierung](../architecture/GLIDE_ADOPTION_MATRIX.md#kanonische-portierungsanforderungen),
+die verbleibenden UI-Ablösungen und die paketbezogene Plattformabnahme.
+
 Nur offene Arbeit. Erledigte Punkte stehen unten unter „Abgeschlossen“.
 
 | Priorität | Arbeit | Nächster Nachweis |

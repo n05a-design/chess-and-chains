@@ -44,6 +44,8 @@ Ein Punkt ohne Änderung braucht eine nachvollziehbare Begründung im Bericht.
 2. Verwende ausschließlich das Werkzeug des Checkpoints. Bei einer teilweise geschriebenen
    Erstübernahme bleibt die fehlerhafte Bento-Kopie für die Diagnose außerhalb des Ziels erhalten.
    Danach stellt das Werkzeug aus der geprüften externen Sicherung die Shell wieder her.
+   Nach der produktiven Host-Migration gehört der passende alte Host-Commit zum Rückkehrstand.
+   Erprobe diesen Stand in einem separaten Arbeitsbaum mit künstlichem Profil und derselben Paketsicherung.
 3. Führe die Prüfung aus dem sauberen Git-Arbeitsbaum, beide Framework-Selbsttests, Fach- und
    GUI-Regressionen, Paketprüfung sowie Wiederherstellung mit künstlichen Profilen aus.
 4. Übermittle fehlende allgemeine Funktionen mit Snapshot, Einsatzfall, Daten- und
