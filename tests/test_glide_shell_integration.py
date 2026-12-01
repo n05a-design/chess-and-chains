@@ -120,9 +120,14 @@ class GlideShellIntegrationTests(unittest.TestCase):
             app._play_move(Move.from_uci("e2e4"))
             game = app.game
             timeline = game.timeline()
+            app.open_home_training()
+            current_puzzle = app.puzzle
+            self.assertEqual(app.active_panel, "puzzles")
             app.show_home()
             self.assertEqual(app._desktop.current, "home")
             home.open_board.invoke()
+            self.assertEqual(app.active_panel, "play")
+            self.assertIs(app.puzzle, current_puzzle)
             self.assertIs(app.game, game)
             self.assertEqual(app.game.timeline(), timeline)
             self.assertIsNone(home.training_progress.value)

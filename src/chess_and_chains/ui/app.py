@@ -1196,6 +1196,11 @@ class ChessApp:
     def show_board(self) -> None:
         self._desktop.show("board")
 
+    def open_home_game(self) -> None:
+        self.show_board()
+        if self.active_panel != "play":
+            self.tab_rail.set_active("play")
+
     def open_home_training(self) -> None:
         self.show_board()
         self.tab_rail.set_active("puzzles")

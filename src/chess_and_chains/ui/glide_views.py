@@ -116,7 +116,7 @@ class ChessHome(ScrollPane):
                  ).pack(fill="x", side="bottom", padx=12, pady=6)
         t = app.t
         cards = [
-            ("play", t("tab.play"), "featured", 2, t("home.open_board"), app.show_board),
+            ("play", t("tab.play"), "featured", 2, t("home.open_board"), app.open_home_game),
             ("training", t("home.training"), "featured", 2, t("tab.puzzles"), app.open_home_training),
             ("analysis", t("home.analysis"), "standard", 1, t("analysis.position"), app._analyse_position),
             ("archive", t("home.archive"), "standard", 1, t("button.library"), app._open_library),
