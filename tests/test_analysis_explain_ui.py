@@ -92,6 +92,31 @@ class AnalysisExplainUITests(unittest.TestCase):
         self.assertIn("Qh9", text)
         dlg.window.destroy()
 
+    def test_second_explanation_request_is_not_started_concurrently(self) -> None:
+        called = []
+
+        def fake_explain(res: AnalysisResult) -> ValidatedExplanation:
+            called.append(res.fen)
+            return ValidatedExplanation(
+                ok=True,
+                status=AIStatus.AVAILABLE,
+                summary="e4 kontrolliert das Zentrum.",
+            )
+
+        dlg = AnalysisDialog(
+            self.root, Translator("de"), _sample_progress(), "#111111", explain_position=fake_explain
+        )
+        dlg._start_explain()
+        dlg._start_explain()
+        deadline = time.monotonic() + 5.0
+        while time.monotonic() < deadline:
+            self.root.tk.dooneevent(_tkinter.ALL_EVENTS | _tkinter.DONT_WAIT)
+            if dlg._explain_done:
+                break
+            time.sleep(0.01)
+        self.assertEqual(len(called), 1)
+        dlg.window.destroy()
+
 
 if __name__ == "__main__":
     unittest.main()
