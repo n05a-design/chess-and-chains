@@ -29,7 +29,7 @@
   <a href="README.md">English</a>
 </p>
 
-<p align="center"><sub>V.0.4.0 · <a href="CHANGELOG.md">Änderungsverlauf</a> · <a href="docs/governance/GOVERNANCE.md#projektversion">Versionspflege</a> · <a href="START_HERE.md">Einstieg</a> · <a href="MANIFEST.md">Manifest</a> · <a href="docs/questions/OPEN_QUESTIONS.md">Offene Fragen</a></sub></p>
+<p align="center"><sub>V.0.4.0 (01.12.2026) · Glide Shell 0.12.0 · Glide Bento 0.5.1 (Glide-System V1.105) · <a href="CHANGELOG.md">Änderungsverlauf</a> · <a href="docs/governance/GOVERNANCE.md#projektversion">Versionspflege</a> · <a href="START_HERE.md">Einstieg</a> · <a href="MANIFEST.md">Manifest</a> · <a href="docs/questions/OPEN_QUESTIONS.md">Offene Fragen</a></sub></p>
 
 Im Menü **Vernetztes Lernen** lassen sich persönliche Übungen prüfen, Ketten fortsetzen und Lernstatistiken einsehen.
 
