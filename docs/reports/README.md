@@ -8,6 +8,7 @@ Neue Berichte bitte in der passenden Gruppe ergänzen. `scripts/verify_document_
 
 ## Übergreifend (W00–W12)
 
+- 2026-12-01 · [E09 – Product Workspace & Connected Learning](2026-12-01_E09-connected-learning-workspace.md)
 - 2026-12-01 · [E08-C.2 – Git Hygiene & Final Closure](2026-12-01_E08C2-git-hygiene-final-closure.md)
 - 2026-12-01 · [E08-C.1 – Blocker Closure & Integration Readiness](2026-12-01_E08C1-blocker-closure.md)
 - 2026-12-01 · [E08-C – Native Product Acceptance & UX Quality Gate](2026-12-01_E08C-native-product-acceptance.md)

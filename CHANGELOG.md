@@ -1,5 +1,12 @@
 # Changelog
 
+## Unveröffentlicht – E09 Connected Learning (2026-12-01)
+
+- Erklärungsausgaben in der Analyse laufen über den kanonischen Glide-`TaskQueue`; parallele Anfragen werden verhindert und Dialogschließung beendet die Lieferung.
+- Ein produktiver Training-Workspace zeigt fällige Wiederholungen, persönliche Übungen, aktive Ketten, gelöste Aufgaben und Schwachpunkte aus lokalen Daten.
+- `NavigationState`, `WorkspaceHost` und bestehende Application-Commands erhalten einen gemeinsam verwendeten Training-Arbeitsbereich ohne Ersatz laufender Spielzustände.
+- Bestehende personalisierte Übungen, Ketten-Checkpoints und Puzzle-Lab-Pfade bleiben erhalten. 609 lokale Tests bestehen; Remote-CI und native Screenreader-/Brettsichtprüfung bleiben separat offen.
+
 ## Unveröffentlicht – Produktstartseite E08 (2026-12-01)
 
 - Startseite als hierarchisierte Bento-Komposition mit prominentem Bot-Einstieg, aktueller nicht-interaktiver Brettvorschau und funktionalen Karten für Training, Analyse, Bibliothek, Eröffnungen, Fortschritt und Softwarekatalog.

@@ -1,5 +1,11 @@
 # Chess & Chains – Roadmap
 
+**Aktueller lokaler E09-Stand:** 01.12.2026. Der Main-Abgleich blieb auf `b0d063a`
+stehen. Lokal implementiert sind die Glide-Workspace-Navigation und ein
+Connected-Learning-Trainingworkspace mit realen Due-, Chain-, Personal-Exercise-
+und Lernstatistikdaten. 609 lokale Tests bestehen. Remote-CI, native
+Screenreader-/Brettsichtprüfung und reale Engine-/Platformnachweise bleiben offen.
+
 **V.0.4.0 · Stand 29.11.2026 (Pre-Glide Integrity Gate VII+).** GitHub-`main` (`29bea40`) integriert Orders I–VII. Im Pre-Glide-Audit VII+ (`codex/product-integrity-pre-glide`) wurden die festgestellten Produkt-, UI-, Bus-, Navigations-, Annotations- und E2E-Lücken (`PI-01`–`PI-07`) behoben, 103 Original-IDs in [PRODUCT_INTEGRITY_MATRIX.md](../qa/PRODUCT_INTEGRITY_MATRIX.md) abgeglichen sowie 16 Prüfpunkte übergreifender Benutzerreisen ([PRODUCT_WORKFLOW_ACCEPTANCE.md](../qa/PRODUCT_WORKFLOW_ACCEPTANCE.md)) offline mit Stockfish 19 und `lichess-core-20k` nachgewiesen. Externe Plattform-, Lizenz- und Owner-Gates bleiben ausdrücklich offen.
 [Funktionsinventar F01–F26](FUNCTIONAL_CORE.md) ·
 [IV-A](../reports/2026-11-28_IV-A-stockfish-integration-compliance.md) ·
