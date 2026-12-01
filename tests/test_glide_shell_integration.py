@@ -187,6 +187,10 @@ class GlideShellIntegrationTests(unittest.TestCase):
                     expected_preview = 240 if geometry == "1280x800" else 220
                     self.assertEqual(home.preview.winfo_width(), expected_preview)
                     self.assertEqual(home.preview.winfo_height(), expected_preview)
+                    self.assertLessEqual(
+                        home.hero_description.cget("wraplength"),
+                        home.hero_description.winfo_width(),
+                    )
                     self.assertGreater(home.primary_action.winfo_width(), 0)
                     self.assertLessEqual(
                         home.primary_action.winfo_rootx() + home.primary_action.winfo_width(),

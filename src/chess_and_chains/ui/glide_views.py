@@ -367,6 +367,8 @@ class ChessHome(ScrollPane):
             self.preview.grid_configure(row=0, column=1, sticky="e", pady=0)
             preview_size = 240 if event.width >= 620 else 220
             self.preview.configure(width=preview_size, height=preview_size)
+        description_width = event.width if narrow else event.width - preview_size - 12
+        self.hero_description.configure(wraplength=max(1, description_width))
         if narrow:
             self.primary_action.pack_forget()
             self.local_action.pack_forget()
