@@ -6,7 +6,7 @@
 
 | Bereich | Erreicht | Fehlt bis zur Abnahme |
 | --- | --- | --- |
-| Regeln (W05) | Legale Züge, FEN/SAN/PGN, Remisregeln, Perft, tote Stellungen bei kurzen Zwangsfolgen und geschlossenen Bauernsperren | Allgemeine Erkennung toter Stellungen, Owner-Abnahme |
+| Regeln (W05) | Legale Züge, FEN/SAN/PGN, Remisregeln, Perft, tote Stellungen bei kurzen Zwangsfolgen und geschlossenen Bauernsperren mit oder ohne Läufer | Allgemeine Erkennung toter Stellungen, Owner-Abnahme |
 | Brett und Figuren (W06) | Tk-Brett, Figuren V.02 und Draufsicht, PNG-Fallback, SVG-Brettvorschau mit Cache | Finale Inhaber-Bretter, native Sicht- und High-DPI-Prüfung |
 | Bot (W07) | UCI-Adapter, asynchroner Controller, sechs Presets, Bereitschaftstest | Echte Engine nach ADR-001, Kalibrierung, Offline-Partie |
 | Rätsel (W08) | Offline-Builder mit Rating ≥ 1000, Qualitätsfilter, Seed, lokale Pakete im Puzzle Lab | Realdaten nach Q-022, Paketgröße und Ratingbereich (Q-008/Q-009) |
@@ -38,7 +38,7 @@ Nur offene Arbeit. Erledigte Punkte stehen unten unter „Abgeschlossen“.
 | --- | --- | --- |
 | 1 | W10/W11 · Native Bedienabnahme | Manuelle Prüfung auf Windows und macOS bei 100/150/200 %, Screenreader-Stichprobe, physischer Ziffernblock. Protokoll mit Gerät, Betriebssystem und Commit. [Tastatur und Skalierung](../reports/2026-11-21_W10-W11-tastatur-und-skalierung.md) |
 | 2 | W06 · Finale Brettgestaltung | Nach Lieferung der Inhaber-SVGs: Partie, Rätsel und beide Figurenansichten mit den Brettern prüfen, Assetregister mit Hashes ergänzen. |
-| 3 | W05 · Tote Stellungen allgemein | Weitere verblockte Materialkombinationen und längere oder verzweigte Zwangsfolgen. Golden-Fixtures mit Quelle. [Bauernsperren](../reports/2026-11-21_W05-bauernsperren.md) |
+| 3 | W05 · Tote Stellungen allgemein | Weitere verblockte Materialkombinationen und längere oder verzweigte Zwangsfolgen mit prüfbaren Ausgangsstellungen. [Bauernsperren mit Läufern](../reports/2026-11-22_W05-bauernsperren-mit-laeufern.md) |
 | 4 | W09 · Native Dialoge | FEN-, PGN- und Ordnerdialoge auf macOS und Linux nativ prüfen. Profile nach Q-012. [FEN-Austausch](../reports/2026-11-21_W05-W09-fen-austausch.md) |
 | Nach ADR-001 | W02/W07 · Echte Offline-Engine | Identifiziertes Binary mit Hash, vollständige Partie ohne Netz, Abbruch- und Absturzverhalten, Kalibrierplan für die sechs Stufen. |
 | Nach Q-022 | W08 · Produktiver Rätselkatalog | Realer Export außerhalb des Repos, Datenprofil, Stichprobe, Prüfsumme und Importbericht. [Lokale Pakete](../reports/2026-11-21_W08-W09-lokale-raetselpakete.md) |

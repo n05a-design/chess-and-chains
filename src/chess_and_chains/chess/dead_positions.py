@@ -13,39 +13,48 @@ _KING_NEIGHBORS = tuple(
           if rank * 8 + file != square)
     for square in range(64)
 )
+_DIAGONAL_NEIGHBORS = tuple(
+    tuple(target for target in neighbors if abs(target - square) in (7, 9))
+    for square, neighbors in enumerate(_KING_NEIGHBORS)
+)
 
 
-def _king_area(
-    start: Square, own_pawns: set[Square], enemy_pawns: set[Square], pawn_attacks: set[Square],
+def _reachable_area(
+    starts: set[Square], neighbors: tuple[tuple[Square, ...], ...],
+    blocked: set[Square], threats: set[Square],
 ) -> set[Square] | None:
-    """Overestimate the king's reach by ignoring the other king."""
-    if start in pawn_attacks:
+    """Explore a static board until reaching a possible capture or check."""
+    if starts & threats:
         return None
-    visited = {start}
-    frontier = [start]
+    visited = starts.copy()
+    frontier = list(starts)
     while frontier:
         square = frontier.pop()
-        for target in _KING_NEIGHBORS[square]:
-            if target in visited or target in own_pawns or target in pawn_attacks:
+        for target in neighbors[square]:
+            if target in visited or target in blocked:
                 continue
-            if target in enemy_pawns:
-                return None  # The barrier might be opened by a king capture.
+            if target in threats:
+                return None
             visited.add(target)
             frontier.append(target)
     return visited
 
 
 def closed_pawn_barrier(state: GameState) -> bool:
-    """Prove that neither side can ever give check in this king-and-pawn position."""
+    """Prove that neither side can give check with only kings, pawns and bishops."""
     if state.en_passant is not None:
         return False
     pawns: dict[Color, set[Square]] = {Color.WHITE: set(), Color.BLACK: set()}
+    bishops: dict[Color, set[Square]] = {Color.WHITE: set(), Color.BLACK: set()}
     for square, piece in enumerate(state.board):
         if piece is None or piece.kind is PieceType.KING:
             continue
-        if piece.kind is not PieceType.PAWN:
+        if piece.kind is PieceType.PAWN:
+            pawns[piece.color].add(square)
+        elif piece.kind is PieceType.BISHOP:
+            bishops[piece.color].add(square)
+        else:
             return False
-        pawns[piece.color].add(square)
     if not pawns[Color.WHITE] or not pawns[Color.BLACK]:
         return False
 
@@ -63,12 +72,31 @@ def closed_pawn_barrier(state: GameState) -> bool:
         if attacks[color] & enemies:
             return False
 
-    white = _king_area(state.king_square(Color.WHITE), pawns[Color.WHITE], pawns[Color.BLACK], attacks[Color.BLACK])
-    if white is None:
+    # Ignore the other king and all bishops. With the pawn wall intact,
+    # this can only enlarge the set of legal king destinations.
+    king_areas: dict[Color, set[Square]] = {}
+    for color in (Color.WHITE, Color.BLACK):
+        enemy = color.opposite
+        king = state.king_square(color)
+        if king in attacks[enemy]:
+            return False
+        area = _reachable_area({king}, _KING_NEIGHBORS, pawns[color] | attacks[enemy], pawns[enemy])
+        if area is None:
+            return False
+        king_areas[color] = area
+    white, black = king_areas[Color.WHITE], king_areas[Color.BLACK]
+    if white & black or any(target in black for square in white for target in _KING_NEIGHBORS[square]):
         return False
-    black = _king_area(state.king_square(Color.BLACK), pawns[Color.BLACK], pawns[Color.WHITE], attacks[Color.WHITE])
-    if black is None or white & black:
-        return False
-    # The only remaining moves are king steps in these disjoint areas.
-    # The pawn structure stays fixed, and the kings can never threaten each other.
-    return not any(target in black for square in white for target in _KING_NEIGHBORS[square])
+
+    # A bishop ray is a chain of diagonal steps. Ignore movable blockers,
+    # including bishops that could later be captured, and stop at own pawns.
+    # If a ray can reach any enemy pawn or a possible enemy king square,
+    # there is no proof that the wall stays closed or that check is impossible.
+    for color in (Color.WHITE, Color.BLACK):
+        if not bishops[color]:
+            continue
+        enemy = color.opposite
+        threats = pawns[enemy] | king_areas[enemy]
+        if _reachable_area(bishops[color], _DIAGONAL_NEIGHBORS, pawns[color], threats) is None:
+            return False
+    return True

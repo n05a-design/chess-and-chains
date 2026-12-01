@@ -1,6 +1,6 @@
 # Audit und Übergaben
 
-**V.0.0.1 · Stand 21.11.2026.** Hier stehen nur tatsächlich ausgeführte Prüfberichte und Agentenübergaben unter `JJJJ-MM-TT_Wxx-kurz.md`. **Keine fiktiven grünen Testprotokolle.** Vorlage: [Agent-Handover](../governance/AGENT_HANDOFF_TEMPLATE.md). Ein Bericht, der mehrere Pakete betrifft, steht beim ersten genannten Paket.
+**V.0.0.1 · Stand 22.11.2026.** Hier stehen nur tatsächlich ausgeführte Prüfberichte und Agentenübergaben unter `JJJJ-MM-TT_Wxx-kurz.md`. **Keine fiktiven grünen Testprotokolle.** Vorlage: [Agent-Handover](../governance/AGENT_HANDOFF_TEMPLATE.md). Ein Bericht, der mehrere Pakete betrifft, steht beim ersten genannten Paket.
 
 **Aktuell maßgeblich:** [Dokumentations- und Ablageaudit](2026-11-21_W11-dokumentations-und-ablageaudit.md) · [Paketabgleich W00–W12](2026-11-21_W00-W12-paketabgleich.md) · [Roadmap](../roadmap/ROADMAP.md)
 
@@ -20,6 +20,8 @@ Neue Berichte bitte in der passenden Gruppe ergänzen. `scripts/verify_document_
 - 2026-11-20 · [W00 – Foundation-F0-Bootstrap](2026-11-20_W00_bootstrap.md)
 
 ## W05 · Regelkern
+
+- 2026-11-22 · [W05 – Tote Stellungen hinter Bauernsperren mit Läufern](2026-11-22_W05-bauernsperren-mit-laeufern.md)
 
 - 2026-11-21 · [W05/W09 – Tote Stellungen bei erzwungenen Schlagzügen](2026-11-21_W05-tote-stellungen-und-altpartien.md)
 - 2026-11-21 · [W05 – Mehrzügige tote Stellungen](2026-11-21_W05-mehrzuegige-tote-stellungen.md)

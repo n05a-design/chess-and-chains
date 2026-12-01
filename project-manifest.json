@@ -137,7 +137,7 @@
       "gate": "Regelkonformer FEN/PGN-Zugablauf mit vollständigen Prüfungen, ohne GUI/Engine-Verflechtung",
       "phase": "F1",
       "status": "TESTED",
-      "scope": "Headless rules domain, FEN/SAN/PGN mainline, legal moves, repetition-safe undo/redo, draw claims, and dead positions with short forced continuations or closed pawn barriers; perft and golden tests",
+      "scope": "Headless rules domain, FEN/SAN/PGN mainline, legal moves, repetition-safe undo/redo, draw claims, and dead positions with short forced continuations or closed pawn barriers with or without bishops; perft and golden tests",
       "status_evidence": [
         "docs/reports/2026-11-20_W05_chess-core.md",
         "src/chess_and_chains/chess/rules.py",
@@ -147,7 +147,8 @@
         "docs/reports/2026-11-21_W00-W12-paketabgleich.md",
         "docs/reports/2026-11-21_W05-tote-stellungen-und-altpartien.md",
         "docs/reports/2026-11-21_W05-mehrzuegige-tote-stellungen.md",
-        "docs/reports/2026-11-21_W05-bauernsperren.md"
+        "docs/reports/2026-11-21_W05-bauernsperren.md",
+        "docs/reports/2026-11-22_W05-bauernsperren-mit-laeufern.md"
       ],
       "open_gate_items": [
         "Owner acceptance",
