@@ -33,3 +33,14 @@ these components. Re-check the exact versions and artifacts for any proposed
 release.
 
 Before release, generate a complete third-party component list with versions, hashes, license texts, downloadable source links, origin commit, and actual inventory of the exact distributable archive. **Do not guess SPDX IDs for unknown assets.**
+
+
+## Gemeinsames Glide-Framework (E07-B)
+
+Glide Shell 0.12.0 und Glide Bento 0.5.0 werden aus dem dokumentierten gemeinsamen
+Snapshot bezogen. Der Code steht unter MPL-2.0. Vollständiger Lizenztext unter
+[src/glide_shell/LICENSE](src/glide_shell/LICENSE). Herkunft und SHA-256-Anker
+stehen im [Integrationsmanifest](GLIDE_INTEGRATION_MANIFEST.json) und in den
+Teilmanifesten. Die freigegebenen Ökosystem-Markendateien behalten ihre
+Produktidentität und werden im gemeinsamen Katalog unverändert geführt.
+Der externe Design-Skill-Referenztext führt seine eigene MIT-Lizenz.

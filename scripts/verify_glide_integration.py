@@ -1,0 +1,121 @@
+# SPDX-License-Identifier: MPL-2.0
+"""Check the pinned Glide packages and the application import boundaries."""
+from __future__ import annotations
+
+import ast
+import hashlib
+import json
+import os
+from pathlib import Path
+import stat
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+SNAPSHOT = "75ec9e4f27811ea072702c1a6ab42e32e9a7034efb8abd27092593723a1f4c27"
+SOURCE = "93bd1124a8d5e275edbe3d09365154b9ce327049"
+EXCLUDED = {"__pycache__", "build", "dist", "venv", ".venv", ".git"}
+PACKAGES = {
+    "glide_shell": ("SHELL_MANIFEST.json", "shell_version", "0.12.0"),
+    "glide_bento": ("BENTO_MANIFEST.json", "bento_version", "0.5.0"),
+}
+DOMAIN = {"chess", "game", "engines", "puzzles", "application"}
+
+
+def reject_links(path):
+    metadata = path.lstat()
+    if path.is_symlink() or getattr(metadata, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+        raise ValueError(f"{path}: symlink or junction")
+
+
+def project_files(base):
+    reject_links(base)
+    for folder, directories, files in os.walk(base, followlinks=False):
+        for name in (*directories, *files):
+            reject_links(Path(folder) / name)
+        directories[:] = sorted(set(directories) - EXCLUDED)
+        for name in sorted(files):
+            if name not in {".DS_Store"}:
+                yield Path(folder) / name
+
+
+def verify(root):
+    reject_links(root)
+    source_dir = root / "src"
+    reject_links(source_dir)
+    contract = json.loads((root / "GLIDE_INTEGRATION_MANIFEST.json").read_bytes())
+    if contract["snapshot"] != SNAPSHOT or contract["source_commit"] != SOURCE or contract["exceptions"]:
+        raise ValueError("unexpected framework provenance or unapproved exception")
+    for package, (filename, version_key, version) in PACKAGES.items():
+        directory = source_dir / package
+        files = {path.relative_to(directory).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+                 for path in project_files(directory)}
+        declared = contract["packages"][package]
+        if declared["version"] != version or files.pop(filename, None) != declared["manifest_sha256"]:
+            raise ValueError(f"{package}: version or package manifest differs")
+        manifest = json.loads((directory / filename).read_bytes())
+        if manifest[version_key] != version or manifest["quell_commit"] != SOURCE:
+            raise ValueError(f"{package}: package manifest provenance differs")
+        if files != manifest["dateien"]:
+            changes = sorted(name for name in files.keys() | manifest["dateien"].keys()
+                             if files.get(name) != manifest["dateien"].get(name))
+            raise ValueError(f"{package}: altered, missing or additional files: {', '.join(changes)}")
+
+    shell_manifest = json.loads((source_dir / "glide_shell/SHELL_MANIFEST.json").read_bytes())
+    if shell_manifest["framework_snapshot"] != SNAPSHOT:
+        raise ValueError("Shell manifest snapshot differs")
+    for path in contract["required_skills"]:
+        skill = root / path
+        if not skill.is_file() or not skill.read_text(encoding='utf-8').startswith('---\n'):
+            raise ValueError(f"missing skill: {path}")
+
+    for path in contract["required_skills"]:
+        if path.startswith(".agents/skills/"):
+            counterpart = path.replace(".agents/", ".claude/", 1)
+            if (root / path).read_bytes() != (root / counterpart).read_bytes():
+                raise ValueError(f"agent skills diverge: {path}")
+    if contract["release_template"] != "https://github.com/n05a-design/glide-to-do/releases/tag/v1.2.1":
+        raise ValueError("unexpected SHAYE release reference")
+
+    sys.path.insert(0, str(source_dir))
+    try:
+        from glide_shell.conformance import check_project, imports
+        from glide_shell.software_catalog import load_ecosystem
+
+        catalog = load_ecosystem()
+        if catalog.catalog_version != contract["catalog_version"]:
+            raise ValueError("unexpected catalog version")
+        if [product.id for product in catalog.products()] != ["glide", "steps", "chess-and-chains"]:
+            raise ValueError("wrong catalog product order")
+        host = source_dir / "chess_and_chains"
+        modules = [path for path in project_files(host) if path.suffix in {".py", ".pyw"}]
+        findings = check_project(source_dir, modules)
+        if findings:
+            raise ValueError("\n".join(f"{f.path}:{f.line}: {f.message}" for f in findings))
+        for path in modules:
+            for line, name in imports(path):
+                first = name.split(".")[0]
+                if first == "glide" or (path.relative_to(host).parts[0] in DOMAIN
+                                         and first in {"tkinter", "glide_shell", "glide_bento"}):
+                    raise ValueError(f"{path}:{line}: forbidden import {name}")
+                if name.startswith(("glide_shell._", "glide_bento._")):
+                    raise ValueError(f"{path}:{line}: private framework import {name}")
+        app = ast.parse((host / "ui/app.py").read_text(encoding="utf-8"))
+        if not any(isinstance(node, ast.keyword) and node.arg == "home_on_start" for node in ast.walk(app)):
+            raise ValueError("production Bento home launch binding missing")
+        views = host / "ui/glide_views.py"
+        tree = ast.parse(views.read_text(encoding="utf-8-sig"))
+        if not any(isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+                   and node.func.id == "BentoGrid" for node in ast.walk(tree)):
+            raise ValueError("Bento grid missing from application views")
+    finally:
+        sys.path.pop(0)
+    return len(modules)
+
+
+if __name__ == "__main__":
+    try:
+        count = verify(ROOT)
+    except (OSError, ValueError, KeyError) as error:
+        print(error, file=sys.stderr)
+        raise SystemExit(1) from error
+    print(f"E07-B conform: both package manifests, catalog, skills and {count} host modules")

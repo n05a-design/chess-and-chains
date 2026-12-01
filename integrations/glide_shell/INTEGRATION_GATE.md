@@ -1,5 +1,7 @@
 # Glide Shell Integration Gate – APPROVED & INTEGRATED (Glide Shell 0.6.2)
 
+Historischer Abnahmenachweis. Der aktuelle Stand und das Update-Gate stehen im [Glide-Entwicklungsvertrag](../../GLIDE_DEVELOPMENT_CONTRACT.md).
+
 **Status: DECIDED & IMPLEMENTED (23.11.2026) · Glide `1.0.2` (Tag `v1.0.2`) · Glide-System `V1.86` · Glide Shell `0.6.2` · Commit `7dcd8dc04366f88943fa17827882cef4d81421b8` · Lizenz `MPL-2.0`**
 
 Die technische Integration der anwendungsneutralen **Glide Shell 0.6.2** in Chess & Chains wurde durch den Projektinhaber am 23.11.2026 ausdrücklich freigegeben (`ADR-002`, `Q-006`).

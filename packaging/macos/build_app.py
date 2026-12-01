@@ -58,7 +58,7 @@ def build_app(target_dir: Path) -> Path:
     macos.mkdir(parents=True)
     resources.mkdir(parents=True)
 
-    for pkg in ("chess_and_chains", "glide_shell"):
+    for pkg in ("chess_and_chains", "glide_shell", "glide_bento"):
         shutil.copytree(
             SRC / pkg,
             src_dst / pkg,

@@ -4,7 +4,7 @@
 
 Auf GitHub wird entwickelt und erklärt, wie die fertige App funktionieren soll. [Englische README](../../README.md) und [deutsche README](../../README.de.md) zeigen Zielbild und aktuellen Entwicklungsstand. Nach Fertigstellung und Freigabe erscheint die App auf GitHub sowie im hauseigenen Software-Katalog kostenlos neben den anderen Programmen. Launch-Materialien werden erst zu einem späteren Zeitpunkt beauftragt. [Vertriebsentscheidung](../decisions/ADR-006_DISTRIBUTION.md)
 
-Für den Entwicklungsstand V.0.3.0 gelten die beiden READMEs und der
+Für den Entwicklungsstand V.0.4.0 gelten die beiden READMEs und der
 [Entwurf aus Auftrag II](#entwicklungskommunikation--entwurf-vom-30112026).
 Der Prototyp enthält lokales Spiel, Analyse, Studien, Demo-Rätsel, Lernketten
 und drei Figurensätze. Die unmittelbar folgenden Texte und Claims

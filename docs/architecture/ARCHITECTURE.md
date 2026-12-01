@@ -1,28 +1,26 @@
 # Zielarchitektur – Chess & Chains
 
-**V.0.3.0 · Stand 27.11.2026 · Integrierte Laufzeitarchitektur auf Glide Shell 0.6.2 (Glide `v1.0.2`).**
+**V.0.4.0 · Stand 30.11.2026 · E07-B mit Glide Shell 0.12.0 und Bento 0.5.0.**
 
 ```text
-Chess & Chains Desktop Application (ui/app.py -> glide_shell.app_host.AppHost)
-         /                                   \
-        v                                     v
-  Glide Shell 0.6.2 (src/glide_shell/)    Chess Services (chess_and_chains)
-  [app_host, window_lifetime,              ├── chess/   [legal moves + FEN/SAN/PGN; stdlib only]
-   modal_session, motion, custom_controls, ├── engines/ [UCI process, mock engine, presets]
-   desktop_adapter, action_picker,         ├── game/    [GameController, async BotWorker]
-   window_geometry, system_appearance,     ├── puzzles/ [Lichess importer, packs, sessions]
-   text_fit, runtime_paths,                ├── storage/ [SQLite, migrations, settings, paths]
-   command_history, redo_history]          └── i18n/    [DE/EN catalogs]
-        |
-        v
-   Python / Tk
+Chess & Chains Host (Tk, AppHost, Fach- und UI-Adapter)
+    ├── chess / game / engines / puzzles / storage / application
+    └── Glide Bento 0.5.0 (Startseite, Visualisierung und Softwarekatalog)
+        └── Glide Shell 0.12.0 (Fenster, Laufzeitlebensdauer und öffentliche Controls)
 ```
+
+Der Host kann auch direkt öffentliche Shell-Schnittstellen nutzen. Der
+[Glide-Entwicklungsvertrag](../../GLIDE_DEVELOPMENT_CONTRACT.md) führt Pin,
+Schichtenverträge und Rückmeldung. Für die fachliche Persistenz gelten weiterhin
+die [Datenverträge](DATA_CONTRACTS.md).
+
 
 ## Implementierte Schichten
 
 | Paket | Verantwortung | Darf importieren |
 | --- | --- | --- |
-| `glide_shell/` | Neutrales Tk-Fundament (Shell 0.6.2, Commit `7dcd8dc04366`) | stdlib, `tkinter` (nie `chess_and_chains` oder `glide`) |
+| `glide_shell/` | Neutrales Tk-Fundament, Shell 0.12.0 | Standardbibliothek und Tk |
+| glide_bento/ | Responsive Startseite, Diagramme und Softwarekatalog, Bento 0.5.0 | Öffentliche Shell-Schnittstellen und Tk |
 | `chess/` | Regeln, FEN/SAN/PGN, Historie | nur stdlib |
 | `engines/` | UCI-Prozess, Mock-Engine, Presets, MoveProvider | `chess` |
 | `game/` | GameController, Worker, Spielmodi, Schachuhr, Sitzungsmodell | `chess`, `engines` |

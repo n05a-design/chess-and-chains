@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <img alt="Status: development snapshot V.0.3.0" src="https://img.shields.io/badge/Status-V.0.3.0%20development%20snapshot-555">
+  <img alt="Status: development snapshot V.0.4.0" src="https://img.shields.io/badge/Status-V.0.3.0%20development%20snapshot-555">
   <img alt="Python 3.11 to 3.14" src="https://img.shields.io/badge/Python-3.11%E2%80%933.14-2447D8">
   <a href="LICENSE"><img alt="MPL-2.0 license" src="https://img.shields.io/badge/License-MPL--2.0-2447D8"></a>
   <img alt="CI: Windows, macOS, Linux" src="https://img.shields.io/badge/CI-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-171920">
@@ -86,7 +86,7 @@ The local Tk desktop prototype includes two-player play with optional clocks, a 
 
 ## Technology direction (subject to decisions)
 
-Python desktop project with an original MPL-2.0 headless rules domain and a Tkinter/Tk desktop application built on **Glide Shell 0.6.2** (from Glide `1.0.2`, Git tag `v1.0.2`, Commit `7dcd8dc04366f88943fa17827882cef4d81421b8`, MPL-2.0) under `src/glide_shell/` (`AppHost`, `window_lifetime`, `modal_session`, `desktop_adapter`, `action_picker`, `window_geometry`, `system_appearance`, `motion`, `runtime_paths`, `command_history`, `text_fit`, `custom_controls`). The owner-approved original Connected System pieces render from SVG in Tk 9 and from a PNG atlas derived from those SVGs in older Tk versions. Light, dark, and system themes preserve WCAG 2.2 AA contrast. **Stockfish is GPLv3.** Bundling it with this app is gated by licensing review. See [License Strategy](docs/legal/LICENSE_STRATEGY.md).
+Python desktop project with an original MPL-2.0 headless rules domain and a Tkinter/Tk desktop application built on **Glide Shell 0.12.0 and Glide Bento 0.5.0** from the shared [E07 framework checkpoint](GLIDE_INTEGRATION_MANIFEST.json) (`AppHost`, `window_lifetime`, `modal_session`, `desktop_adapter`, `action_picker`, `window_geometry`, `system_appearance`, `motion`, `runtime_paths`, `command_history`, `text_fit`, `custom_controls`). The owner-approved original Connected System pieces render from SVG in Tk 9 and from a PNG atlas derived from those SVGs in older Tk versions. Light, dark, and system themes preserve WCAG 2.2 AA contrast. **Stockfish is GPLv3.** Bundling it with this app is gated by licensing review. See [License Strategy](docs/legal/LICENSE_STRATEGY.md).
 
 ## Quick start for contributors
 

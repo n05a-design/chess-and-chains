@@ -19,6 +19,7 @@ import inspect
 import tkinter as tk
 from typing import Callable
 
+from glide_shell.settings_registry import Setting, SettingsRegistry
 from glide_shell import modal_session
 from glide_shell.custom_controls import ThemedAutoScrollbar
 
@@ -265,13 +266,35 @@ class AppearanceDialog(tk.Toplevel):
         t = self.t
         is_de = self.locale_var.get() == "de"
 
-        theme_opts = [(item[0], item[1]) for item in THEME_OPTIONS]
-        accent_opts = [(item[0], item[1]) for item in ACCENT_CHOICES]
-        bg_opts = [(item[0], item[1]) for item in BACKGROUND_CHOICES]
-        radius_opts = [(item[0], item[1]) for item in RADIUS_CHOICES]
-        scale_opts = [(item[0], item[1]) for item in FONT_SCALE_CHOICES]
-        weight_opts = [(item[0], item[1]) for item in FONT_WEIGHT_CHOICES]
-        locale_opts = [("de", "Deutsch"), ("en", "English")]
+        # Existing persisted values remain the source of truth. The registry describes
+        # the choices presented by this settings surface, including their grouping.
+        appearance = "appearance"
+        options = {
+            "theme": [(item[0], item[1]) for item in THEME_OPTIONS],
+            "accent": ACCENT_CHOICES,
+            "background": BACKGROUND_CHOICES,
+            "radius": RADIUS_CHOICES,
+            "font_scale": FONT_SCALE_CHOICES,
+            "font_weight": FONT_WEIGHT_CHOICES,
+            "locale": [("de", "Deutsch"), ("en", "English")],
+        }
+        labels = {key: {item[0]: item[1] for item in items} for key, items in options.items()}
+        self.registry = SettingsRegistry(
+            Setting(key, "choice", items[0][0], "language" if key == "locale" else appearance,
+                    key, tuple(item[0] for item in items))
+            for key, items in options.items()
+        )
+
+        def choices(key):
+            return [(choice, labels[key][choice]) for choice in self.registry.get(key).choices]
+
+        theme_opts = choices("theme")
+        accent_opts = choices("accent")
+        bg_opts = choices("background")
+        radius_opts = choices("radius")
+        scale_opts = choices("font_scale")
+        weight_opts = choices("font_weight")
+        locale_opts = choices("locale")
 
         board_opts = [("standard", "Standard"), ("marble", "Marmor" if is_de else "Marble")]
         if self._has_custom_board:

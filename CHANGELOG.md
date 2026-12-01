@@ -1,5 +1,12 @@
 # Changelog
 
+## V.0.4.0 – Unveröffentlichter E07-B-Integrationsstand
+
+- Die reguläre Startseite nutzt Glide Bento. Der Arbeitsbereich wechselt zwischen Startseite und aktivem Brett.
+- Die lokale Softwareübersicht zeigt Glide, STEPS und Chess & Chains mit Originalmarken und zweisprachigen Beschreibungen.
+- Shell 0.12.0 und Bento 0.5.0 stammen aus dem gemeinsamen E07-Checkpoint.
+- Framework-Integrität, Lieferdaten und der SHAYE-Release-Entwurf haben überprüfbare lokale Einstiege.
+
 ## Unveröffentlicht – Masterprogramm II (2026-11-30)
 
 - Formatiere Repertoire-PGN mit kurzen Zugtextzeilen und standardnah platziertem Metadatenhinweis. Prüfe den vollständigen Variantenbaum mit zwei externen Lesern.

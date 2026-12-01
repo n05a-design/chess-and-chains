@@ -7,9 +7,10 @@ from __future__ import annotations
 
 import tkinter as tk
 from bisect import bisect_right
-from collections import OrderedDict
 from dataclasses import dataclass
 from importlib.resources import as_file, files
+
+from glide_shell.resources import BoundedCache
 from typing import Protocol
 from weakref import WeakValueDictionary
 
@@ -129,7 +130,7 @@ class OwnerSvgPieces:
         self._svg_sources = {name: self._assets.joinpath(name).read_bytes() for name in PIECE_FILE_NAMES}
         self._native_svg = True
         self._atlas: tk.PhotoImage | None = None
-        self._images: OrderedDict[tuple[str, str, str, int], tk.PhotoImage] = OrderedDict()
+        self._images = BoundedCache("chess-piece-images", _PIECE_CACHE_LIMIT)
 
     def set_piece_set(self, piece_set: str) -> None:
         """Switch active piece set and clear cached images cleanly."""
@@ -150,39 +151,35 @@ class OwnerSvgPieces:
 
     def draw(self, canvas, center_x: float, center_y: float, square_size: float,
              piece: Piece, *, lifted: bool = False) -> None:
-        name = f"{piece.color.value}{piece.kind.value.upper()}.svg"
         size = max(1, round(square_size * (1.08 if lifted else 1)))
-        image = self._load_image(canvas, name, size)
+        image = self.photo_image(canvas, piece, size)
         canvas.create_image(center_x, center_y, image=image, tags=("piece",))
 
-    def _load_image(self, canvas: tk.Canvas, name: str, size: int) -> tk.PhotoImage:
+    def photo_image(self, master: tk.Misc, piece: Piece, size: int) -> tk.PhotoImage:
+        """Return the active owner's artwork using the native SVG or the offline atlas."""
+        name = f"{piece.color.value}{piece.kind.value.upper()}.svg"
+        return self._load_image(master, name, size)
+
+    def _load_image(self, canvas: tk.Misc, name: str, size: int) -> tk.PhotoImage:
         key = (self.piece_set, self.asset_version, name, size)
         if self._native_svg:
-            if key not in self._images:
-                try:
-                    image = tk.PhotoImage(master=canvas, data=self._svg_sources[name],
-                                          format=("svg", "-scale", size / PIECE_SVG_SIZE))
-                except tk.TclError:
-                    self._native_svg = False
-                else:
-                    self._images[key] = image
-            if self._native_svg:
-                return self._use_cached(key)
+            cached = self._images.get(key)
+            if cached is not None:
+                return cached
+            try:
+                image = tk.PhotoImage(master=canvas, data=self._svg_sources[name],
+                                      format=("svg", "-scale", size / PIECE_SVG_SIZE))
+            except tk.TclError:
+                self._native_svg = False
+            else:
+                return self._images.put(key, image)
 
         band = max(0, bisect_right(PIECE_FALLBACK_SIZES, size) - 1)
         tile_size = PIECE_FALLBACK_SIZES[band]
         fallback_key = (self.piece_set, self.asset_version, name, tile_size)
-        if fallback_key not in self._images:
-            self._images[fallback_key] = self._copy_png_piece(canvas, name, band)
-        return self._use_cached(fallback_key)
+        return self._images.get_or_create(fallback_key, lambda: self._copy_png_piece(canvas, name, band))
 
-    def _use_cached(self, key: tuple[str, str, str, int]) -> tk.PhotoImage:
-        self._images.move_to_end(key)
-        if len(self._images) > _PIECE_CACHE_LIMIT:
-            self._images.popitem(last=False)
-        return self._images[key]
-
-    def _copy_png_piece(self, canvas: tk.Canvas, name: str, band: int) -> tk.PhotoImage:
+    def _copy_png_piece(self, canvas: tk.Misc, name: str, band: int) -> tk.PhotoImage:
         if self._atlas is None:
             root = canvas._root()
             atlases = getattr(root, "_chess_piece_atlases", None)
