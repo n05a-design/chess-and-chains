@@ -20,6 +20,21 @@
 | W11 | TESTED | PRs #12 bis #17 mit je 14/14 Jobs nach dem Merge in `main`, einschließlich nativer GUI-Tests auf Windows und macOS für Python 3.11 und 3.14. Native Installations-, Offline- und Artefaktabnahme stehen aus. [Merge-Lauf PR #17](https://github.com/n05a-design/chess-and-chains/actions/runs/44932980772) · [Ablageaudit](../reports/2026-11-21_W11-dokumentations-und-ablageaudit.md) |
 | W12 | BLOCKED | Öffentliche Distribution wartet auf ADR-001, ADR-005, ADR-006 und manuelle W11-Abnahme. [Vertriebsstrategie](../release/RELEASE_STRATEGY.md) |
 
+## E11-I – Integration Checkpoint
+
+**Status:** BLOCKED – E09–E11 are locally linear on `origin/main`, but the
+latest Main CI failed in the macOS Python 3.14 GUI integration job. Push and PR
+creation are authorized but not yet executed. E12 must not start until this
+gate passes.
+
+- Commit chain: E09 (3 commits) → E10 (2) → E11 (3); no duplicate integration
+  was identified.
+- Authorized integration: stacked PRs E09 → E10 → E11 using merge commits to
+  preserve ancestry; do not merge without a separate owner instruction.
+- Main CI run [46690050432](https://github.com/n05a-design/chess-and-chains/actions/runs/46690050432)
+  failed in `test_dialog_with_explain_callback_renders_button_and_appends_explanation`;
+  remote CI for the feature commits remains unverified. [Checkpointbericht](../reports/2026-12-02_E11I-integration-checkpoint.md)
+
 ## E11 – Local Chess Coach
 
 **Status:** IMPLEMENTED / TESTED locally; remote CI, real LM Studio model
