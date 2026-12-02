@@ -66,11 +66,33 @@ acceptance and release distribution remain NOT TESTED / BLOCKED as applicable.
 | Real Stockfish/local engine journey | NOT TESTED in this work | No new engine resources or license change |
 | Network isolation | NOT TESTED by live network probe | Policy check passes; existing app remains offline/local |
 
+## E09-0 macOS CI Follow-up (2026-12-02)
+
+The first E09 push run, [46775443198](https://github.com/n05a-design/chess-and-chains/actions/runs/46775443198),
+reproduced the known failure in
+`tests.test_analysis_explain_ui.AnalysisExplainUITests.test_dialog_with_explain_callback_renders_button_and_appends_explanation`.
+The runner was macOS/Aqua, Python 3.14.10, Tk 9.0.5. The fake worker ran, but
+the assertion did not observe the UI completion within the test's five-second
+manual nonblocking `dooneevent` loop. The run logged 106 GUI tests and one
+failure; this does not establish a production callback failure.
+
+The test now waits through Tk's native `wait_variable` event loop, with a
+bounded Tk timer, so the existing `AfterScope`/TaskQueue poll is serviced by a
+real Tcl event loop rather than repeated nonblocking event drains.
+
+| Exact command | Environment | Result |
+| --- | --- | --- |
+| `PYTHONPATH=src CHESS_AND_CHAINS_REQUIRE_DISPLAY=1 python3 -m unittest tests.test_analysis_explain_ui.AnalysisExplainUITests.test_dialog_with_explain_callback_renders_button_and_appends_explanation -q` (10 sequential isolated invocations) | macOS 27.2.1, Python 3.14.5 | PASS, each run 1 test, Exit 0 |
+| `PYTHONPATH=src CHESS_AND_CHAINS_REQUIRE_DISPLAY=1 python3 -m unittest tests.test_analysis_explain_ui -v` | macOS 27.2.1, Python 3.14.5 | PASS, 3 tests, Exit 0 |
+| Remote E09 CI after fix | pending new branch commit | NOT TESTED yet |
+
 ## Git and Commits
 
 - `805689e` – `fix(ci): stabilize local explanation UI lifecycle`
 - `7dd13a2` – `feat(workspace): consolidate product navigation`
 - `b91552a` – `fix(workspace): preserve home puzzle entry`
+- Follow-up test fix: native GUI tests now use a bounded Tcl event wait; remote
+  verification remains pending.
 
 ## Verbleibende Risiken
 
