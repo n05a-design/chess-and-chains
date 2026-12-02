@@ -8,6 +8,8 @@ Neue Berichte bitte in der passenden Gruppe ergänzen. `scripts/verify_document_
 
 ## Übergreifend (W00–W12)
 
+- 2026-12-02 · [E11-I – Integration Checkpoint](2026-12-02_E11I-integration-checkpoint.md)
+- 2026-12-01 · [E11 – Local Chess Coach](2026-12-01_E11-local-chess-coach.md)
 - 2026-12-01 · [E10 – Analysis Studio & Intelligent Game Review](2026-12-01_E10-analysis-studio.md)
 - 2026-12-01 · [E09 – Product Workspace & Connected Learning](2026-12-01_E09-connected-learning-workspace.md)
 - 2026-12-01 · [E08-C.2 – Git Hygiene & Final Closure](2026-12-01_E08C2-git-hygiene-final-closure.md)

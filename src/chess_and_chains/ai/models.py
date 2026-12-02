@@ -56,14 +56,28 @@ TIMEOUT_PROFILES: dict[TimeoutProfile, tuple[float, float]] = {
 @dataclass(frozen=True, slots=True)
 class AIConfig:
     base_url: str = "http://127.0.0.1:1234"
-    model: str = "qwen/qwen3.8-27b"
+    model: str = ""
     timeout_seconds: float = 60.0
     timeout_profile: TimeoutProfile = TimeoutProfile.STANDARD
     reasoning: str | None = None
     max_tokens: int = 512
     max_response_bytes: int = 2 * 1024 * 1024
     temperature: float = 0.2
-    enabled: bool = True
+    enabled: bool = False
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.model, str) or len(self.model) > 256 or any(c in self.model for c in "\r\n\0"):
+            raise ValueError("Invalid local model identifier.")
+        if not isinstance(self.timeout_profile, TimeoutProfile):
+            raise ValueError("Unsupported local AI timeout profile.")
+        if type(self.enabled) is not bool:
+            raise ValueError("AI enabled must be a boolean.")
+        if type(self.max_tokens) is not int or not 1 <= self.max_tokens <= 8192:
+            raise ValueError("AI max_tokens must be between 1 and 8192.")
+        if type(self.max_response_bytes) is not int or not 1 <= self.max_response_bytes <= 8 * 1024 * 1024:
+            raise ValueError("AI response limit must be between 1 byte and 8 MiB.")
+        if not 0.0 <= self.temperature <= 2.0:
+            raise ValueError("AI temperature must be between 0 and 2.")
 
     def effective_timeouts(self) -> tuple[float, float]:
         conn_t, read_t = TIMEOUT_PROFILES[self.timeout_profile]
@@ -81,11 +95,19 @@ class ChessContextPacket:
     material_summary: str = ""
     game_status: str = "active"
     engine_name: str | None = None
+    engine_version: str | None = None
     engine_eval_text: str | None = None
+    engine_score_kind: str | None = None
+    engine_score_value: int | None = None
+    engine_score_bound: str | None = None
+    engine_score_perspective: str | None = None
+    engine_depth: int | None = None
     best_move_san: str | None = None
     principal_variation_san: tuple[str, ...] = ()
     candidate_lines: tuple[str, ...] = ()
     puzzle_themes: tuple[str, ...] = ()
+    puzzle_start_fen: str | None = None
+    puzzle_solution_san: tuple[str, ...] = ()
     knowledge_facts: tuple[str, ...] = ()
     user_move_san: str | None = None
     untrusted_pgn_comment: str | None = None
@@ -118,13 +140,19 @@ class ValidatedExplanation:
     key_idea: str = ""
     referenced_moves_san: tuple[str, ...] = ()
     tactical_motifs: tuple[str, ...] = ()
-    confidence: str = "low"
+    confidence: str = "unrated"
     caveats: tuple[str, ...] = ()
     illegal_moves_blocked: tuple[str, ...] = ()
     factual_warnings: tuple[str, ...] = ()
     raw_text: str = ""
     latency_ms: int = 0
     error: str | None = None
+    source: str = "model"
+    engine_facts: tuple[str, ...] = ()
+    calculated_alternative: tuple[str, ...] = ()
+    learning_prompt: str = ""
+    knowledge_facts: tuple[str, ...] = ()
+    verified_solution_san: tuple[str, ...] = ()
 
 
 class AIProvider(Protocol):

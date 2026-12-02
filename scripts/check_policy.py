@@ -31,7 +31,7 @@ def _lm_studio_ast_ok(text: str) -> bool:
         tree = ast.parse(text)
     except SyntaxError:
         return False
-    allowed_imports = {"http.client", "urllib.parse"}
+    allowed_imports = {"http.client", "urllib.parse", "socket"}
     has_loopback = False
     has_validator = False
     for node in ast.walk(tree):
@@ -63,7 +63,7 @@ def check() -> list[str]:
         for match in IMPORT_RE.finditer(text):
             mod = match.group(1)
             # Narrow AST-verified allowlist: loopback-only local LM Studio adapter
-            if rel_posix == "src/chess_and_chains/ai/lm_studio.py" and mod in ("http", "urllib"):
+            if rel_posix == "src/chess_and_chains/ai/lm_studio.py" and mod in ("http", "urllib", "socket"):
                 if _lm_studio_ast_ok(text):
                     continue
             problems.append(f"{rel}: network module import '{mod}' is forbidden (local-first)")

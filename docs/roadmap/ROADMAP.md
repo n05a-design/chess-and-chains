@@ -1,17 +1,14 @@
 # Chess & Chains – Roadmap
 
-**Lokaler E10-Stand:** 01.12.2026. Branch
-`feat/e10-analysis-studio` basiert auf dem E09-Abschlusscommit `78345c2`.
-Das Analysis Studio implementiert gespeicherte Partien, synchronisierten
-Brett-/Zug-/Bewertungsverlauf, Critical Moments und Variantenvorschau.
-610 lokale Regressionstests bestehen. Remote-CI und native Plattformnachweise
-bleiben offen.
-
-**Aktueller lokaler E09-Stand:** 01.12.2026. Der Main-Abgleich blieb auf `b0d063a`
-stehen. Lokal implementiert sind die Glide-Workspace-Navigation und ein
-Connected-Learning-Trainingworkspace mit realen Due-, Chain-, Personal-Exercise-
-und Lernstatistikdaten. 609 lokale Tests bestehen. Remote-CI, native
-Screenreader-/Brettsichtprüfung und reale Engine-/Platformnachweise bleiben offen.
+**Aktueller E11-I-Stand:** 02.12.2026. `origin/main` ist `ab9d6df` und enthält
+E09/E10. PR #36 wurde in den E09-Branch gemergt und dieser Stand anschließend
+mit PR #38 nach `main` integriert. PR #37 wurde in `feat/e10-analysis-studio`
+gemergt, nachdem E10 bereits in den E09-Branch integriert war; dadurch ist E11
+noch nicht in `main`. E10 (`a5e8922`) trägt den E11-Code; [PR #39](https://github.com/n05a-design/chess-and-chains/pull/39)
+nach `main` ist geöffnet, seine Plattform-CI läuft noch. Die lokale Vollsuite
+bestand mit 621 Tests auf macOS 27.2.1 / Python 3.14.5. E12 bleibt bis zur
+erfolgreichen E11-PR-CI und Integration gesperrt.
+[E11-I-Bericht](../reports/2026-12-02_E11I-integration-checkpoint.md)
 
 **V.0.4.0 · Stand 29.11.2026 (Pre-Glide Integrity Gate VII+).** GitHub-`main` (`29bea40`) integriert Orders I–VII. Im Pre-Glide-Audit VII+ (`codex/product-integrity-pre-glide`) wurden die festgestellten Produkt-, UI-, Bus-, Navigations-, Annotations- und E2E-Lücken (`PI-01`–`PI-07`) behoben, 103 Original-IDs in [PRODUCT_INTEGRITY_MATRIX.md](../qa/PRODUCT_INTEGRITY_MATRIX.md) abgeglichen sowie 16 Prüfpunkte übergreifender Benutzerreisen ([PRODUCT_WORKFLOW_ACCEPTANCE.md](../qa/PRODUCT_WORKFLOW_ACCEPTANCE.md)) offline mit Stockfish 19 und `lichess-core-20k` nachgewiesen. Externe Plattform-, Lizenz- und Owner-Gates bleiben ausdrücklich offen.
 [Funktionsinventar F01–F26](FUNCTIONAL_CORE.md) ·

@@ -100,6 +100,7 @@ from .board import BoardCanvas, Orientation
 from .board_artwork import BoardArtwork, BoardArtworkError, BoardDesign
 from .branding import apply_window_icon, draw_signet_canvas, emblem_image
 from .captured_material import CapturedMaterialBar
+from .coach_setup_dialog import CoachSetupDialog
 from .dashboard_dialog import DashboardDialog
 from .glide_views import AnalysisStudio, ChessHome, ConnectedLearningWorkspace, component_gallery, shell_roles, software_view
 from .dialogs import (
@@ -377,6 +378,12 @@ class ChessApp:
             engine_warning = str(error)
         self._analysis: tuple[str, AnalysisService] | None = None
         self._last_analysis_progress: AnalysisProgress | None = None
+        from ..ai import ExplanationSessionCache
+        self._coach_cache = ExplanationSessionCache(maximum_entries=32)
+        self._puzzle_coach_queue: background.TaskQueue | None = None
+        self._puzzle_coach_job = None
+        self._puzzle_coach_generation = 0
+        self._puzzle_coach_cancel_event: threading.Event | None = None
         self._exercise_job: AnalysisJob | None = None
         self._exercise_generation = 0
         self.controller = GameController()
@@ -419,6 +426,7 @@ class ChessApp:
         self.puzzle_title_text = tk.StringVar(root)
         self.puzzle_meta_text = tk.StringVar(root)
         self.puzzle_feedback_text = tk.StringVar(root)
+        self.puzzle_coach_text = tk.StringVar(root)
         self.puzzle_progress_text = tk.StringVar(root)
         self.puzzle_history_text = tk.StringVar(root)
         self.puzzle_pack_text = tk.StringVar(root)
@@ -2202,12 +2210,19 @@ class ChessApp:
         self.hint_button.grid(row=4, column=0, sticky="ew", pady=3)
         self.solution_button = self._button(panel, t("button.solution"), self._puzzle_reveal)
         self.solution_button.grid(row=5, column=0, sticky="ew", pady=3)
+        self.explain_solution_button = self._button(
+            panel, t("puzzle.explain_solution"), self._explain_puzzle_solution,
+        )
+        self.explain_solution_button.grid(row=6, column=0, sticky="ew", pady=3)
+        self.puzzle_coach_label = self._label(panel, var=self.puzzle_coach_text, role="body")
+        self.puzzle_coach_label.grid(row=7, column=0, sticky="ew", pady=(4, 8))
+        self.puzzle_coach_label.grid_remove()
         self.next_puzzle_button = self._button(panel, t("button.next_puzzle"), self._next_puzzle, role="new")
-        self.next_puzzle_button.grid(row=6, column=0, sticky="ew", pady=3)
+        self.next_puzzle_button.grid(row=8, column=0, sticky="ew", pady=3)
         self.retry_puzzle_button = self._button(panel, t("puzzle.retry"), self._retry_puzzle)
-        self.retry_puzzle_button.grid(row=7, column=0, sticky="ew", pady=3)
+        self.retry_puzzle_button.grid(row=9, column=0, sticky="ew", pady=3)
         filters = tk.Frame(panel, background=theme.acetate)
-        filters.grid(row=9, column=0, sticky="ew", pady=(8, 0))
+        filters.grid(row=10, column=0, sticky="ew", pady=(8, 0))
         filters.grid_columnconfigure(1, weight=1)
         self._label(filters, text=t("puzzle.filter_theme"), role="caption").grid(row=0, column=0, sticky="w")
         self._label(filters, text=t("puzzle.filter_rating"), role="caption").grid(row=1, column=0, sticky="w")
@@ -2244,7 +2259,7 @@ class ChessApp:
             padding=6,
             auto_height=True,
         )
-        self.atlas_section.grid(row=10, column=0, sticky="ew", pady=(12, 0))
+        self.atlas_section.grid(row=11, column=0, sticky="ew", pady=(12, 0))
         atlas_title_lbl = tk.Label(
             self.atlas_section.inner, text="Atlas of Moves", background=theme.paper, foreground=theme.ink, anchor="w",
             font=font_spec("caption", "bold", scale_choice=self.settings.font_scale_choice, weight_choice=self.settings.font_weight_choice),
@@ -2267,16 +2282,16 @@ class ChessApp:
         ))
         if self.db is not None:
             self._label(panel, var=self.puzzle_progress_text, role="caption", muted=True).grid(
-                row=11, column=0, sticky="ew", pady=(6, 0),
+                row=13, column=0, sticky="ew", pady=(6, 0),
             )
             self.puzzle_history_label = self._label(panel, var=self.puzzle_history_text, role="caption", muted=True)
-            self.puzzle_history_label.grid(row=8, column=0, sticky="ew", pady=(6, 0))
+            self.puzzle_history_label.grid(row=12, column=0, sticky="ew", pady=(6, 0))
             self.puzzle_history_label.grid_remove()
         self._label(panel, var=self.puzzle_pack_text, role="caption", muted=True).grid(
-            row=12, column=0, sticky="ew", pady=(8, 0),
+            row=14, column=0, sticky="ew", pady=(8, 0),
         )
         buttons = (self.puzzle_pack_button, self.hint_button, self.solution_button,
-                   self.next_puzzle_button, self.retry_puzzle_button)
+                   self.explain_solution_button, self.next_puzzle_button, self.retry_puzzle_button)
         controls = (*buttons, *dropdowns)
 
         def resize_buttons(width: int) -> None:
@@ -4109,6 +4124,10 @@ class ChessApp:
         dialog = ResourcesDialog(self)
         modal_session.wait_modal(self.root, dialog.window)
 
+    def _open_coach_setup(self) -> None:
+        dialog = CoachSetupDialog(self)
+        modal_session.wait_modal(self.root, dialog.window)
+
     def _open_unified_library(self) -> bool:
         if self.db is None:
             self.interaction_text.set(self.t("editor.profile"))
@@ -4498,11 +4517,14 @@ class ChessApp:
         self._start_puzzle(0)
 
     def _start_puzzle(self, index: int) -> None:
+        self._invalidate_puzzle_coach()
         self._puzzle_attempt_id = str(uuid4())
         self._puzzle_attempt_finished_at = None
         self._puzzle_recorded = False
         self._puzzle_hint_stage = 0
         self.puzzle_feedback_text.set("")
+        self.puzzle_coach_text.set("")
+        self.puzzle_coach_label.grid_remove()
         if self._puzzle_selection:
             self.puzzle_index = index % len(self._puzzle_selection)
             self.puzzle = PuzzleSession(self._puzzle_selection[self.puzzle_index])
@@ -4659,6 +4681,144 @@ class ChessApp:
         self._record_puzzle()
         self._refresh()
 
+    def _invalidate_puzzle_coach(self) -> None:
+        self._puzzle_coach_generation += 1
+        if self._puzzle_coach_cancel_event is not None:
+            self._puzzle_coach_cancel_event.set()
+            self._puzzle_coach_cancel_event = None
+        if self._puzzle_coach_queue is not None:
+            if self._puzzle_coach_job is not None:
+                self._puzzle_coach_queue.cancel(self._puzzle_coach_job)
+            self._puzzle_coach_queue.cancel_key("puzzle-solution-explanation")
+        self._puzzle_coach_job = None
+        if hasattr(self, "explain_solution_button"):
+            self.explain_solution_button.configure(state=tk.NORMAL)
+
+    def _explain_puzzle_solution(self) -> None:
+        session = self.puzzle
+        if session is None or not session.finished or self._chain is not None:
+            return
+        if self._puzzle_coach_job is not None and self._puzzle_coach_job.state in ("queued", "running"):
+            return
+        from ..ai import PromptTemplateId
+
+        puzzle = session.puzzle
+        try:
+            position = ChessGame(
+                session.game.initial_state,
+                rules=session.game.rules,
+                adjudicate_forced_capture_draws=False,
+            )
+            for move in tuple(session.game.moves):
+                position.play(move)
+            if isinstance(puzzle, Puzzle):
+                solution_start = ChessGame(
+                    puzzle.initial_state(),
+                    rules=session.game.rules,
+                    adjudicate_forced_capture_draws=False,
+                )
+                solution_start.play(puzzle.setup_move)
+            else:
+                solution_start = puzzle.new_game()
+            solution_start_fen = to_fen(solution_start.state)
+            solution_san = []
+            for move in puzzle.solution:
+                solution_san.append(to_san(solution_start.state, move, solution_start.rules))
+                solution_start.play(move)
+        except (ChessError, ValueError):
+            self.puzzle_feedback_text.set(self.t("puzzle.coach_invalid"))
+            return
+
+        self._invalidate_puzzle_coach()
+        generation = self._puzzle_coach_generation
+        cancel_event = self._puzzle_coach_cancel_event = threading.Event()
+        if self._puzzle_coach_queue is None:
+            self._puzzle_coach_queue = background.TaskQueue(self.root, workers=1, max_pending=1, poll_ms=30)
+        queue = self._puzzle_coach_queue
+        settings = self.settings
+        language = self.t.locale
+        themes = tuple(puzzle.themes)
+        solution_line = tuple(solution_san)
+        context_identity = (
+            f"puzzle:{puzzle.puzzle_id}:attempt:{self._puzzle_attempt_id}:"
+            f"solved:{session.solved}:revealed:{session.revealed}:"
+            f"mistakes:{session.mistakes}:hints:{session.hints_used}"
+        )
+        self.explain_solution_button.configure(state=tk.DISABLED)
+        self.puzzle_feedback_text.set(self.t("puzzle.coach_working"))
+
+        def work():
+            return self._explain_game_position(
+                position,
+                None,
+                settings=settings,
+                language=language,
+                context_identity=context_identity,
+                cancel_event=cancel_event,
+                template_id=PromptTemplateId.PUZZLE_SOLUTION,
+                puzzle_themes=themes,
+                puzzle_start_fen=solution_start_fen,
+                puzzle_solution_san=solution_line,
+            )
+
+        def done(explanation) -> None:
+            if generation != self._puzzle_coach_generation:
+                return
+            self._puzzle_coach_job = None
+            self._puzzle_coach_cancel_event = None
+            self.explain_solution_button.configure(state=tk.NORMAL)
+            if not explanation.ok:
+                self.puzzle_feedback_text.set(self.t("puzzle.coach_error"))
+                return
+            source_key = (
+                "coach.inspector.source_model"
+                if explanation.source == "model"
+                else "coach.inspector.source_deterministic"
+            )
+            lines = [
+                self.t(source_key),
+                "",
+                self.t("coach.inspector.summary"),
+                explanation.summary,
+            ]
+            if explanation.key_idea:
+                lines.extend(("", self.t("coach.inspector.key_idea"), explanation.key_idea))
+            if explanation.verified_solution_san:
+                lines.extend((
+                    "",
+                    self.t("puzzle.coach_verified_line"),
+                    " ".join(explanation.verified_solution_san),
+                ))
+            if explanation.knowledge_facts:
+                lines.extend(("", self.t("coach.inspector.knowledge"), *explanation.knowledge_facts))
+            if explanation.learning_prompt:
+                lines.extend(("", self.t("coach.inspector.learning_prompt"), explanation.learning_prompt))
+            if explanation.caveats:
+                lines.extend(("", self.t("coach.inspector.caveats"), *explanation.caveats))
+            self.puzzle_coach_text.set("\n".join(lines))
+            self.puzzle_coach_label.grid()
+            self.puzzle_feedback_text.set(self.t(f"coach.status.{explanation.status.value}"))
+
+        def failed(_error: BaseException) -> None:
+            if generation != self._puzzle_coach_generation:
+                return
+            self._puzzle_coach_job = None
+            self._puzzle_coach_cancel_event = None
+            self.explain_solution_button.configure(state=tk.NORMAL)
+            self.puzzle_feedback_text.set(self.t("puzzle.coach_error"))
+
+        self._puzzle_coach_job = queue.submit(
+            work,
+            on_done=done,
+            on_error=failed,
+            priority=10,
+            key="puzzle-solution-explanation",
+        )
+        if self._puzzle_coach_job is None:
+            self._puzzle_coach_cancel_event = None
+            self.explain_solution_button.configure(state=tk.NORMAL)
+            self.puzzle_feedback_text.set(self.t("coach.inspector.busy"))
+
     def _record_puzzle(self) -> None:
         session = self.puzzle
         if session is None or self._puzzle_recorded or self.db is None:
@@ -4772,27 +4932,146 @@ class ChessApp:
         modal_session.wait_modal(self.root, dialog.window)
 
     def _explain_analysis_result(self, result: AnalysisResult):
-        from ..ai import AIConfig, AIStatus, LMStudioProvider, LMStudioSecurityError, LocalChessCoach, ValidatedExplanation
-        from ..chess import ChessGame, parse_fen
-        from ..resources import ResourceManager
-
-        desc = ResourceManager().resolve_ai_provider()
-        if not desc.endpoint:
-            return ValidatedExplanation(
-                ok=False, status=AIStatus.UNREACHABLE,
-                error="LM Studio endpoint not configured (set CHESS_AND_CHAINS_LM_STUDIO_URL or CHESS_AND_CHAINS_RESOURCES_DIR).",
-            )
-        cfg = AIConfig(
-            base_url=desc.endpoint,
-            model=desc.model or "qwen/qwen3.8-27b",
-        )
+        from ..ai import AIStatus, ExplanationLevel, ValidatedExplanation
+        from ..chess import ChessError, ChessGame, parse_fen, to_fen
         try:
-            provider = LMStudioProvider(cfg)
-        except LMStudioSecurityError as exc:
-            return ValidatedExplanation(ok=False, status=AIStatus.ERROR, error=str(exc))
-        game = ChessGame(parse_fen(result.fen))
+            game = ChessGame(parse_fen(result.initial_fen))
+            for move in result.history:
+                game.play(move)
+        except (ChessError, ValueError):
+            return ValidatedExplanation(
+                ok=False,
+                status=AIStatus.ERROR,
+                error="The recorded analysis history could not be validated.",
+                factual_warnings=("invalid_analysis_history",),
+            )
+        if to_fen(game.state) != result.fen:
+            return ValidatedExplanation(
+                ok=False,
+                status=AIStatus.ERROR,
+                error="The recorded analysis position does not match its move history.",
+                factual_warnings=("analysis_position_mismatch",),
+            )
         lang = getattr(self.t, "locale", None) or "en"
-        return LocalChessCoach(provider, cfg).explain(game, result, language=lang)
+        return self._explain_game_position(
+            game,
+            result,
+            settings=self.settings,
+            language=lang,
+            context_identity=f"analysis:{result.initial_fen}:{result.fen}",
+            level=ExplanationLevel(self.settings.coach_explanation_level),
+        )
+
+    def _explain_game_position(
+        self,
+        game: ChessGame,
+        result: AnalysisResult | None,
+        *,
+        settings: Settings,
+        language: str,
+        context_identity: str,
+        level=None,
+        cancel_event: threading.Event | None = None,
+        template_id=None,
+        puzzle_themes: tuple[str, ...] = (),
+        puzzle_start_fen: str | None = None,
+        puzzle_solution_san: tuple[str, ...] = (),
+    ):
+        from ..ai import (
+            AIConfig,
+            AIStatus,
+            ExplanationLevel,
+            LMStudioProvider,
+            LocalChessCoach,
+            PromptTemplateId,
+            TimeoutProfile,
+            build_deterministic_explanation,
+            explanation_cache_key,
+        )
+        from ..i18n import Translator
+
+        selected_level = level or ExplanationLevel(settings.coach_explanation_level)
+        selected_template = template_id or PromptTemplateId.POSITION_ANALYSIS
+        translate = Translator(language)
+        config = AIConfig(
+            base_url=settings.coach_endpoint,
+            model=settings.coach_model,
+            enabled=settings.coach_enabled,
+            timeout_profile=TimeoutProfile(settings.coach_timeout_profile),
+        )
+        key = explanation_cache_key(
+            game,
+            result,
+            config,
+            template_id=selected_template,
+            language=language,
+            level=selected_level,
+            puzzle_themes=puzzle_themes,
+            puzzle_start_fen=puzzle_start_fen,
+            puzzle_solution_san=puzzle_solution_san,
+            context_identity=context_identity,
+        )
+        cached = self._coach_cache.get(key)
+        if cached is not None:
+            return cached
+        if not settings.coach_enabled:
+            fallback = build_deterministic_explanation(
+                game, result, language=language, puzzle_themes=puzzle_themes,
+                puzzle_start_fen=puzzle_start_fen,
+                puzzle_solution_san=puzzle_solution_san,
+            )
+            return replace(
+                fallback,
+                status=AIStatus.DISABLED,
+                caveats=fallback.caveats + (
+                    translate("coach.fallback.disabled"),
+                ),
+            )
+        if not settings.coach_model:
+            failed_status = AIStatus.MODEL_NOT_LOADED
+            explanation = None
+        else:
+            provider_invalid = False
+            try:
+                provider = LMStudioProvider(config)
+            except ValueError:
+                failed_status = AIStatus.ERROR
+                explanation = None
+                provider_invalid = True
+            else:
+                explanation = LocalChessCoach(provider, config).explain(
+                    game,
+                    result,
+                    template_id=selected_template,
+                    puzzle_themes=puzzle_themes,
+                    puzzle_start_fen=puzzle_start_fen,
+                    puzzle_solution_san=puzzle_solution_san,
+                    language=language,
+                    level=selected_level,
+                    cancel_event=cancel_event,
+                )
+                failed_status = explanation.status
+        if explanation is not None and explanation.ok:
+            self._coach_cache.put(key, explanation)
+            return explanation
+        fallback = build_deterministic_explanation(
+            game, result, language=language, puzzle_themes=puzzle_themes,
+            puzzle_start_fen=puzzle_start_fen,
+            puzzle_solution_san=puzzle_solution_san,
+        )
+        caveat = translate("coach.fallback.unavailable", status=failed_status.value)
+        if not settings.coach_model:
+            caveat = translate("coach.fallback.no_model")
+        elif provider_invalid:
+            caveat = translate("coach.fallback.invalid_endpoint")
+        return replace(
+            fallback,
+            status=failed_status,
+            caveats=fallback.caveats + (caveat,),
+            factual_warnings=explanation.factual_warnings if explanation is not None else (),
+            latency_ms=explanation.latency_ms if explanation is not None else 0,
+            error=explanation.error if explanation is not None else None,
+        )
 
     def _save_training_position(self, report_id: str, result: AnalysisResult) -> str:
         if self.db is None:
@@ -5496,6 +5775,7 @@ class ChessApp:
                 self._text_board.show_position(None, (), self.panel_text.get())
             self.hint_button.configure(state=tk.DISABLED)
             self.solution_button.configure(state=tk.DISABLED)
+            self.explain_solution_button.configure(state=tk.DISABLED)
             return
         self.atlas_section.grid()
         key = "training.chain.progress" if self._chain is not None else "puzzle.title"
@@ -5523,6 +5803,8 @@ class ChessApp:
         hint_label = self.t("puzzle.hint_target_button" if self._puzzle_hint_stage else "button.hint")
         self.hint_button.configure(text=hint_label, state=state if self._puzzle_hint_stage < 2 else tk.DISABLED)
         self.solution_button.configure(state=state)
+        can_explain_solution = session.finished and self._chain is None
+        self.explain_solution_button.configure(state=tk.NORMAL if can_explain_solution else tk.DISABLED)
 
     def _refresh_game(self, view: GameView) -> None:
         t = self.t
@@ -5671,6 +5953,10 @@ class ChessApp:
         del self._unsubscribe_view
         if self._pack_queue is not None:
             self._pack_queue.close()
+        if self._puzzle_coach_cancel_event is not None:
+            self._puzzle_coach_cancel_event.set()
+        if self._puzzle_coach_queue is not None:
+            self._puzzle_coach_queue.close(wait=False)
         self.transitions.close()
         self.scope.close()
         self._poll_job = None
