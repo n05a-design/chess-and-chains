@@ -1,5 +1,17 @@
 # Changelog
 
+## Unveröffentlicht – E12 Opening, Endgame & Position Studios (2026-12-02)
+
+- Added first-class WorkspaceHost views for Opening Lab, Endgame Lab and saved
+  positions, reusing the existing Explorer, repertoire, endgame-evidence and
+  PositionEditor contracts.
+- Opening and endgame handoffs now retain WorkspaceHost context; endgame
+  positions from the editor are inspected without changing the source position.
+- Added a saved-position workspace list that opens the existing editor for
+  create, import, validation, save, play, analysis, study and exercise actions.
+- Native visual/accessibility and cross-platform acceptance remain open; see
+  the [E12 final studio integration report](docs/reports/2026-12-02_E12-opening-study-studio.md).
+
 ## Unveröffentlicht – E12-B Integrated Study Editor (2026-12-02)
 
 - Embedded the existing study editor in the Study Workspace with a synchronized

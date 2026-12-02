@@ -48,8 +48,9 @@ See ADR-001 for the still-open distribution decision.
   including current-position and declared-move draw claims. The local game library reopens
   games for two-player play or review, preserving the recorded result. Evidence and limits
   are in `docs/reports/2026-11-20_N02-follow-up.md`.
-- The Tk board runs on the approved Glide Shell 0.6.2 per
-  [ADR-002](docs/decisions/ADR-002_SHELL_REUSE.md).
+- The Tk board runs on the pinned Glide Shell 0.12.0 and Glide Bento 0.5.1
+  ([integration manifest](GLIDE_INTEGRATION_MANIFEST.json)); ADR-002 records
+  the earlier Shell reuse decision.
 - Stockfish/GPL distribution is unresolved. No automatic network access or
   engine installation.
 - Connected System is the owner-selected brand direction. The board uses
@@ -106,6 +107,17 @@ Manual accessibility, native installer and real-engine acceptance remain open.
 - Completed puzzle solutions expose only the verified solution line and existing
   offline knowledge facts. Hint levels remain deterministic.
 - Real model acceptance and remote CI acceptance remain separate gates.
+
+## E12 Opening, Study, Endgame & Position Studios
+
+- The Study Workspace contains the existing integrated study editor and
+  selected-position handoffs to Analysis Studio and Connected Learning.
+- Opening, Endgame and saved Position tools are available as WorkspaceHost
+  views, reusing local game/study/repertoire data and the existing domain,
+  storage, editor, evidence and training contracts.
+- The current E12 branch implementation is locally tested; native visual and
+  accessibility review, target-platform validation and release approval remain
+  separate gates. See the [E12 report](docs/reports/2026-12-02_E12-opening-study-studio.md).
 
 ## Product Principles
 

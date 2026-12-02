@@ -2,14 +2,14 @@
 
 **Aktueller E12-Stand:** 02.12.2026. Der integrierte Stand `origin/main`
 `68a6654` enthält E11; PR #39 ist gemergt, seine PR-CI bestand 20/20 Jobs und
-Main-CI ist erfolgreich. Die lokale E11-Regression hatte 621 Tests bestanden.
-Die E11-Integration ist abgeschlossen. E12 wird lokal auf
-`feat/e12-opening-study-studio` umgesetzt. E12-A liefert eine durchsuchbare
-Studienübersicht; E12-B ergänzt den integrierten Studieneditor mit
-synchronisiertem Brett und Variantenbaum sowie Übergaben an Analyse und
-Connected Learning. Die lokale Vollregression besteht mit 625 Tests; native
-Sicht-/Barrierefreiheitsprüfung, Plattformabnahme und die vollständige
-E12-Abnahme sind noch offen.
+Main-CI ist erfolgreich. Die E11-Integration ist abgeschlossen. E12 wird lokal
+auf `feat/e12-opening-study-studio` umgesetzt: E12-A liefert die durchsuchbare
+Studienübersicht; E12-B integriert den Studieneditor und Übergaben an Analyse
+und Connected Learning; der aktuelle Abschluss ergänzt WorkspaceHost-Einstiege
+für Opening Lab, Endgame Lab und gespeicherte Positionen. Die lokale
+Vollregression und übrigen Foundation-Checks werden im datierten E12-Abschluss-
+und Abnahmebericht protokolliert. Native Sicht-/Barrierefreiheitsprüfung,
+Plattformabnahme und weitere ausdrücklich offene E12-Kriterien bleiben offen.
 [E11-I-Bericht](../reports/2026-12-02_E11I-integration-checkpoint.md) ·
 [E12-A-Bericht](../reports/2026-12-02_E12-study-workspace.md) ·
 [E12-B-Bericht](../reports/2026-12-02_E12B-integrated-study-editor.md)
@@ -30,7 +30,7 @@ E12-Abnahme sind noch offen.
 | Rätsel (W08) | Lokal verarbeitetes `lichess-core-20k` mit Seed, Ratingbändern bis 3000+ und SQLite-Index | Bündelung und Vertriebsweg separat freigeben. [IV-B](../reports/2026-11-28_W08-IV-B-lichess-produktdaten.md) |
 | Daten (W09) | SQLite v8 in Main, archivierte Uhrdaten, automatische Restore-Recovery und eigenständige Trainingskandidaten | Profile (Q-012), ADR-004, native Dialoge macOS/Linux |
 | Bedienung (W10) | DE/EN, Tastaturwege, Brett als Text, Fokusrückgabe | Native Skalierung 150/200 %, Screenreader, Ziffernblock |
-| Studien, Eröffnungen und Stellungen (E12) | Suchbare Studienbibliothek und integrierter Varianteneditor mit synchronisiertem Brett, Kommentaren, Annotationen sowie kontextgebundener Analyse- und Lernübergabe | Native Sicht-/Barrierefreiheitsprüfung, Plattformabnahme und vollständige Akzeptanz der E12-Arbeitsbereiche |
+| Studios (E12) | Suchbare Studienbibliothek und integrierter Varianteneditor; WorkspaceHost-Einstiege für Opening Explorer/Repertoire, Endgame Lab und gespeicherte Positionen. Bestehende Daten-, Analyse- und Lernverträge bleiben maßgeblich. | Native Sicht-/Barrierefreiheitsprüfung, Plattformabnahme und die im E12-Abschlussbericht als PARTIAL oder NOT TESTED geführten Szenarien |
 | Qualität (W11) | 14-Job-Matrix nach jedem Merge, Policy-, Link- und Manifestprüfung | Installations-, Offline- und Artefaktabnahme |
 | Vertrieb (W12) | Strategie dokumentiert | BLOCKED durch ADR-001, ADR-005, ADR-006 |
 

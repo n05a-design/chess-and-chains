@@ -32,26 +32,31 @@ pre-integration state and is retained as historical evidence.
 - The E12 branch is based directly on the verified integrated main.
 - [E11-I checkpoint and handoff](../reports/2026-12-02_E11I-integration-checkpoint.md)
 
-## E12 – Opening & Study Studio
+## E12 – Opening, Study, Endgame & Position Studios
 
-**Status:** IN_PROGRESS. E12-A's searchable local library is preserved. E12-B
-embeds the existing StudyDialog editor in the Study Workspace, with a
-synchronized BoardCanvas and interactive variation tree. Existing study
-storage/CAS, PGN, analysis validation, and learning contracts remain
-authoritative; no parallel chess, study, or learning logic was added.
+**Status:** IMPLEMENTED LOCALLY / ACCEPTANCE IN_PROGRESS. E12-A's searchable
+local study library and E12-B's embedded editor, synchronized BoardCanvas,
+interactive variation tree, analysis handoff and validated Connected Learning
+handoff are preserved. The final integration adds WorkspaceHost views for
+Opening Lab, Endgame Lab and saved positions. Existing domain repositories,
+CAS, PGN, evidence, analysis validation and learning contracts remain
+authoritative; no parallel chess or storage implementation was added.
 
-- E12-A: implemented and preserved in its own local commit; its original report
+- E12-A: implemented and preserved in its own local commit; original report
   remains unchanged.
-- E12-B: integrated study editing, selected-position Analysis Studio handoff,
-  return navigation, and validated study-position exercise handoff implemented
-  and locally committed.
-- Final full local regression: 625 tests passed. Framework self-tests,
-  repository checks, compilation, CLI checks, and an isolated AppHost
-  Study-Workspace launch passed.
-- Native visual/accessibility acceptance at 860×700 and 1280×800, Windows/Linux
-  platform validation, and the full E12 gate remain open. The next E12-C phase
-  has not started. See the [E12-A report](../reports/2026-12-02_E12-study-workspace.md)
-  and [E12-B report](../reports/2026-12-02_E12B-integrated-study-editor.md).
+- E12-B: study editing and context-preserving Analysis/Connected Learning
+  handoffs implemented and locally committed.
+- E12-C/D: Opening, Endgame and Position Studio routes reuse existing local
+  data, dialogs and editor contracts; no new dependencies or schema.
+- E12-E: cross-studio journeys retain the existing study/repertoire/endgame
+  identities and offline behavior. The final report records individual gate
+  statuses and exact verification evidence.
+- Native visual/accessibility acceptance at 860×700 and 1280×800, theme and
+  keyboard/focus review, Windows/Linux validation, runtime network trace and
+  the remaining scenario-specific checks stay open unless the final report
+  records direct evidence. See [E12-A](../reports/2026-12-02_E12-study-workspace.md),
+  [E12-B](../reports/2026-12-02_E12B-integrated-study-editor.md) and the E12
+  final integration report.
 
 ## E11 – Local Chess Coach
 

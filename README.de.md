@@ -41,8 +41,14 @@ Sie durchsucht lokale Studien, filtert Favoriten und archivierte Inhalte und
 bearbeitet ausgewählte Studien direkt im integrierten Arbeitsbereich. Brett und
 Variantenbaum bleiben synchron; der vorhandene Editor verarbeitet Kommentare
 und Annotationen. Analyse und validierte persönliche Übungen übernehmen den
-Kontext der gewählten Studienstellung. Import/Export und spezielle Werkzeuge
-können weiterhin eigene Dialoge öffnen; Studiendaten bleiben lokal.
+Kontext der gewählten Studienstellung. Die Arbeitsbereichsleiste bietet
+außerdem **Eröffnungen**, **Endspiele** und **Stellungen**: Der Opening
+Explorer verwendet ausschließlich vorhandene lokale Partien, Studien und
+Repertoires; das Endgame Lab unterscheidet Regelbeweis, Engine-Analyse und
+dokumentierte Theorie; gespeicherte Stellungen lassen sich im vorhandenen
+Editor prüfen, speichern, analysieren, spielen und als Übung verwenden.
+Import/Export und spezielle Werkzeuge können weiterhin eigene Dialoge öffnen;
+alle Daten bleiben lokal.
 
 ## Bildschirmfotos
 
@@ -111,6 +117,8 @@ ein und aus. Beide Ansichten spielen dieselbe Partie. Die Ansicht
 ## Anwendung bedienen
 
 Die Bento-Startseite führt zum Brett, zum Archiv, zu Studien und zum Training.
+Die Studienwerkstatt bündelt Studien, Eröffnungen, Endspiele und gespeicherte
+Stellungen in eigenen Arbeitsbereichen.
 Öffne das Brett, um zu spielen oder zur laufenden Partie zurückzukehren.
 Über **Startseite** im Spielmenü wechselst du zurück zur Übersicht.
 **Weitere Programme** und **Systeminformationen** zeigen den mitgelieferten

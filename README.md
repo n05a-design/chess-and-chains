@@ -41,7 +41,12 @@ filter favorites or archived work, and edit a selected study in the integrated
 workspace. The synchronized board and variation tree reuse the existing study
 editor, including comments and annotations. Analysis and validated personal
 exercise actions carry the selected study context; study data stays local.
-Import/export and specialized detail tools may still open focused dialogs.
+The same workspace host now exposes **Openings**, **Endgames** and
+**Positions**: the Opening Explorer uses only available local game, study and
+repertoire data; the Endgame Lab distinguishes rule proof, engine analysis and
+documented theory; and saved positions open in the existing editor for
+validation, study, analysis, play and exercise actions. Import/export and
+specialized detail tools may still open focused dialogs.
 
 ## Screenshots
 
@@ -97,8 +102,10 @@ The local Tk desktop prototype includes two-player play with optional clocks, a 
 ## Using the application
 
 Start on the Bento home page. Open the board to play or return to your active game.
-Use the Study Workspace to find a study or launch the existing opening,
-repertoire, analysis, learning, endgame and position tools.
+Use the Study Workspace to find and edit studies. Openings, endgames and
+positions have dedicated workspaces; existing analysis, learning, repertoire
+and specialized detail tools remain connected through their existing
+contracts.
 The **Home** item in the Game menu returns from the board to the dashboard.
 **More software** and **System information** show the bundled catalog offline.
 A link opens in your browser when you choose it.
