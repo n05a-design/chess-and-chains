@@ -110,6 +110,11 @@ class NavigationState:
                 del self._stack[:-self.MAX_HISTORY]
         return route
 
+    def replace_current(self, route: AppRoute) -> AppRoute:
+        self.stale_notice = None
+        self._stack[-1] = route
+        return route
+
     def back(self) -> AppRoute:
         if len(self._stack) > 1:
             self._stack.pop()

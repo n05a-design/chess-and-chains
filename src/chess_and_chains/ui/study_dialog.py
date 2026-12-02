@@ -15,8 +15,10 @@ from uuid import uuid4
 
 from glide_shell import modal_session, window_lifetime
 
-from ..chess import GameStatus, square_name
+from ..application.navigation import AppRoute, OpenIntent, WorkspaceArea
+from ..chess import Color, GameStatus, square_name, to_san
 from ..chess.annotations import ArrowMark, MarkColor, SquareMark, parse_board_marks, update_board_marks
+from ..chess.game import ChessGame
 from ..chess.studies import AnnotationAnchor, StudyAnnotation, StudyGame, StudyNode
 from ..chess.study_pgn import export_study_pgn, parse_study_pgn, read_study_pgn
 from ..engines.analysis import AnalysisProgress, AnalysisRequest, JobStatus
@@ -32,14 +34,27 @@ _LOCAL_ERRORS = (ValueError, StorageError, sqlite3.Error, RuntimeError, OSError,
 
 
 class StudyDialog:
-    VIEW_LIMIT = 600
-
-    def __init__(self, app, incoming: StudyGame | None = None, origin: str = "position", *, study_id: str | None = None, game_id: str | None = None):
+    def __init__(
+        self,
+        app,
+        incoming: StudyGame | None = None,
+        origin: str = "position",
+        *,
+        study_id: str | None = None,
+        game_id: str | None = None,
+        parent: tk.Misc | None = None,
+        embedded: bool = False,
+        show_catalog: bool = True,
+        on_library_change=None,
+    ):
         self.app = app
         self.t = app.t
         self.store = app.db.studies
         self.origin = origin
         self.incoming = incoming
+        self.embedded = embedded
+        self.show_catalog = show_catalog
+        self.on_library_change = on_library_change
         self._initial_study_id = study_id
         self._initial_game_id = game_id
         self.study = None
@@ -49,23 +64,42 @@ class StudyDialog:
         self._job = None
         self._import_stop = None
         self._rendered_game = None
+        self._tree_structure = None
+        self._tree_state_cache = {}
+        self._tree_rules = None
         self._notation = {}
-        w = self.window = modal_session.create_dialog(
-            app.root, self.t("study.title"), background=app.theme.acetate, transient=bool(app.root.winfo_viewable()),
-        )
-        self.scope = window_lifetime.scope_for(w)
-        w.columnconfigure(0, weight=1)
-        w.rowconfigure(0, weight=1)
-        frame = ttk.Frame(w, padding=10, style="Glide.TFrame")
-        frame.grid(sticky="nsew")
-        frame.rowconfigure(2, weight=1)
+        if embedded:
+            if parent is None:
+                raise ValueError("An embedded study editor requires a parent widget.")
+            self.window = app.root
+            self._lifecycle_widget = parent
+            self.scope = window_lifetime.scope_for(parent)
+            frame = ttk.Frame(parent, padding=8, style="Glide.TFrame")
+            frame.pack(fill="both", expand=True)
+        else:
+            w = self.window = modal_session.create_dialog(
+                app.root, self.t("study.title"), background=app.theme.acetate,
+                transient=bool(app.root.winfo_viewable()),
+            )
+            self._lifecycle_widget = w
+            self.scope = window_lifetime.scope_for(w)
+            w.columnconfigure(0, weight=1)
+            w.rowconfigure(0, weight=1)
+            frame = ttk.Frame(w, padding=10, style="Glide.TFrame")
+            frame.grid(sticky="nsew")
+        self.frame = frame
+        editor_row = 2 if show_catalog else 0
+        frame.rowconfigure(editor_row, weight=1)
         frame.columnconfigure(0, weight=2)
         frame.columnconfigure(1, weight=1)
-        self.query = tk.StringVar(w)
-        self.archived = tk.BooleanVar(w, value=self.store.get(study_id).archived if study_id else False)
-        self.favorites = tk.BooleanVar(w)
+        self.query = tk.StringVar(frame)
+        self.archived = tk.BooleanVar(
+            frame, value=self.store.get(study_id).archived if study_id else False,
+        )
+        self.favorites = tk.BooleanVar(frame)
         catalog = ttk.Frame(frame, style="Glide.TFrame")
-        catalog.grid(row=0, column=0, columnspan=2, sticky="ew")
+        if show_catalog:
+            catalog.grid(row=0, column=0, columnspan=2, sticky="ew")
         entry = ttk.Entry(catalog, textvariable=self.query, width=24, style="Glide.TEntry")
         entry.pack(side="left")
         entry.bind("<Return>", lambda _: self._library())
@@ -80,7 +114,8 @@ class StudyDialog:
         self.study_picker.bind("<<ComboboxSelected>>", lambda _: self._open_study())
 
         library_actions = ttk.Frame(frame, style="Glide.TFrame")
-        library_actions.grid(row=1, column=0, columnspan=2, sticky="ew", pady=4)
+        if show_catalog:
+            library_actions.grid(row=1, column=0, columnspan=2, sticky="ew", pady=4)
         self._buttons(library_actions, (
             ("new", self._new), ("details", self._details), ("favorite", self._favorite),
             ("archive", self._archive), ("duplicate", self._duplicate), ("delete", self._delete),
@@ -89,12 +124,12 @@ class StudyDialog:
         ), columns=5)
         self.board = BoardCanvas(frame, self._play, renderer=OwnerSvgPieces(piece_set=app.board.piece_set),
                                  artwork=app.board._artwork, translator=self.t, theme=app.theme)
-        self.board.configure(width=390, height=390)
+        self.board.configure(width=440, height=440)
         self.board.set_orientation(app.orientation)
         self.board.set_mark_handler(self._on_board_mark)
-        self.board.grid(row=2, column=0, sticky="nsew", padx=(0, 8))
+        self.board.grid(row=editor_row, column=0, sticky="nsew", padx=(0, 8))
         sidebar = ttk.Frame(frame, style="Glide.TFrame")
-        sidebar.grid(row=2, column=1, sticky="nsew")
+        sidebar.grid(row=editor_row, column=1, sticky="nsew")
         sidebar.columnconfigure(0, weight=1)
         sidebar.rowconfigure(2, weight=1)
         self.game_picker = ttk.Combobox(sidebar, state="readonly", width=38, style="Glide.TCombobox")
@@ -115,22 +150,23 @@ class StudyDialog:
         self.notes = ttk.Label(sidebar, style="Glide.TLabel", wraplength=340)
         self.notes.grid(row=3, column=0, sticky="ew")
         tools = ttk.Frame(frame, style="Glide.TFrame")
-        tools.grid(row=3, column=0, columnspan=2, sticky="ew")
+        tools.grid(row=editor_row + 1, column=0, columnspan=2, sticky="ew")
         self._buttons(tools, (
             ("main", self._promote), ("branch_delete", self._delete_branch), ("undo", self._recover_edit),
             ("comment", self._comment), ("nag", self._nag), ("marks", self._edit_marks), ("editor", self._position_editor),
-            ("analyze", self._analyze), ("analysis_open", self._saved_analysis), ("analysis_cancel", self._cancel_analysis),
+            ("analyze", self._analyze), ("analysis_workspace", self._analysis_workspace),
+            ("analysis_open", self._saved_analysis), ("analysis_cancel", self._cancel_analysis),
             ("use_pv", self._use_pv), ("learn", self._learn),
         ), columns=4)
         marks_bar = ttk.Frame(frame, style="Glide.TFrame")
-        marks_bar.grid(row=4, column=0, columnspan=2, sticky="ew", pady=(4, 0))
-        self.mark_color_var = tk.StringVar(w, value=MarkColor.GREEN.value)
+        marks_bar.grid(row=editor_row + 2, column=0, columnspan=2, sticky="ew", pady=(4, 0))
+        self.mark_color_var = tk.StringVar(frame, value=MarkColor.GREEN.value)
         self.mark_color_picker = ttk.Combobox(
             marks_bar, state="readonly", width=6, textvariable=self.mark_color_var,
             values=tuple(c.value for c in MarkColor), style="Glide.TCombobox",
         )
         self.mark_color_picker.pack(side="left", padx=(0, 4))
-        self.mark_mode_var = tk.BooleanVar(w, value=False)
+        self.mark_mode_var = tk.BooleanVar(frame, value=False)
         ttk.Checkbutton(
             marks_bar, text=self.t("study.marks"), variable=self.mark_mode_var,
             command=self._toggle_mark_mode,
@@ -138,9 +174,10 @@ class StudyDialog:
         ttk.Button(marks_bar, text=self.t("editor.clear"), command=self._clear_marks, style="Glide.TButton").pack(side="left", padx=(0, 4))
         ttk.Button(marks_bar, text=self.t("editor.flip"), command=self._flip_board, style="Glide.TButton").pack(side="left")
         self.status = ttk.Label(frame, style="Glide.TLabel", wraplength=660)
-        self.status.grid(row=5, column=0, columnspan=2, sticky="ew", pady=5)
-        w.bind("<Destroy>", self._destroyed, add="+")
-        w.bind("<Escape>", lambda _: w.destroy())
+        self.status.grid(row=editor_row + 3, column=0, columnspan=2, sticky="ew", pady=5)
+        self._lifecycle_widget.bind("<Destroy>", self._destroyed, add="+")
+        if not embedded:
+            self.window.bind("<Escape>", lambda _: self.window.destroy())
         self._library()
 
     def _buttons(self, frame, actions, *, columns):
@@ -150,8 +187,12 @@ class StudyDialog:
             )
 
     def _message(self, text):
-        if self.window.winfo_exists():
+        if self.status.winfo_exists():
             self.status.configure(text=str(text))
+
+    def _notify_library_change(self) -> None:
+        if self.on_library_change is not None:
+            self.on_library_change()
 
     def _library(self):
         try:
@@ -160,7 +201,7 @@ class StudyDialog:
             if self._initial_study_id and all(item.study_id != self._initial_study_id for item in self.studies):
                 self.studies = (self.store.get(self._initial_study_id), *self.studies)
             self.study_picker.configure(values=[("★ " if item.favorite else "") + item.title for item in self.studies])
-            target_id = (self.study.study_id if self.study else None) or self._initial_study_id
+            target_id = self._initial_study_id or (self.study.study_id if self.study else None)
             index = next((i for i, item in enumerate(self.studies) if target_id and item.study_id == target_id), 0)
             self._initial_study_id = None
             if self.studies:
@@ -172,6 +213,31 @@ class StudyDialog:
                 self._refresh_games()
         except _LOCAL_ERRORS as error:
             self._message(error)
+
+    def open_study(
+        self,
+        study_id: str | None = None,
+        *,
+        game_id: str | None = None,
+        node_id: str | None = None,
+        incoming: StudyGame | None = None,
+        origin: str | None = None,
+    ) -> None:
+        if incoming is not None:
+            self.incoming = incoming
+        if origin is not None:
+            self.origin = origin
+        if (study_id is not None and self.study is not None
+                and self.study.study_id == study_id
+                and (game_id is None or self.game is not None and self.game.game_id == game_id)):
+            if node_id and self.game and any(node.node_id == node_id for node in self.game.nodes):
+                self._select(node_id)
+            return
+        self._initial_study_id = study_id
+        self._initial_game_id = game_id
+        self._library()
+        if node_id and self.game and any(node.node_id == node_id for node in self.game.nodes):
+            self._select(node_id)
 
     def _open_study(self):
         index = self.study_picker.current()
@@ -193,8 +259,10 @@ class StudyDialog:
                 self.study = self.store.create(name)
                 self.query.set("")
                 self._library()
+                self._sync_navigation_route()
                 if self.incoming:
                     self._accept_incoming()
+                self._notify_library_change()
             except _LOCAL_ERRORS as error:
                 self._message(error)
 
@@ -227,6 +295,7 @@ class StudyDialog:
         try:
             self.study = self.store.update(self.study, **changes)
             self._library()
+            self._notify_library_change()
         except _LOCAL_ERRORS as error:
             self._message(error)
 
@@ -239,6 +308,8 @@ class StudyDialog:
                 self.study = None
                 self.app.navigation.invalidate_entity("study", deleted_id)
                 self._library()
+                self._sync_navigation_route()
+                self._notify_library_change()
             except _LOCAL_ERRORS as error:
                 self._message(error)
 
@@ -251,6 +322,7 @@ class StudyDialog:
             try:
                 self.study = self.store.duplicate(self.study, title)
                 self._library()
+                self._notify_library_change()
             except _LOCAL_ERRORS as error:
                 self._message(error)
 
@@ -326,6 +398,7 @@ class StudyDialog:
             self.study, added = self.store.import_games(target, games, origin=origin)
             self._refresh_games(wanted=added[0] if added else None)
             self._message(self.t("study.import_count", count=len(added)))
+            self._notify_library_change()
         except _LOCAL_ERRORS as error:
             self._message(error)
 
@@ -364,6 +437,7 @@ class StudyDialog:
             self._cancel_analysis()
         self.node_id = node
         self.store.select(self.study.study_id, self.game.game_id, node)
+        self._sync_navigation_route()
         self._render()
 
     def _tree_selected(self, _event):
@@ -374,16 +448,109 @@ class StudyDialog:
             except _LOCAL_ERRORS as error:
                 self._message(error)
 
-    def _render(self):
-        if self.game is not self._rendered_game or not self.tree.get_children():
+    def navigation_route(self):
+        if self.study is None:
+            return AppRoute(
+                WorkspaceArea.STUDY, OpenIntent.INSPECT,
+                entity_kind="study-editor", entity_id="library",
+            )
+        anchor = None
+        if self.game is not None and self.node_id is not None:
+            anchor = f"{self.game.game_id}/{self.node_id}"
+        return AppRoute(
+            WorkspaceArea.STUDY, OpenIntent.INSPECT, "study", self.study.study_id,
+            anchor, self.study.revision,
+        )
+
+    def _sync_navigation_route(self) -> None:
+        if not self.embedded:
+            return
+        route = self.navigation_route()
+        current = self.app.navigation.current
+        if current.area is WorkspaceArea.STUDY and current.entity_id == route.entity_id:
+            self.app.navigation.replace_current(route)
+        else:
+            self.app.navigation.open(route)
+
+    def _sync_tree(self) -> None:
+        game = self.game
+        previous = self._rendered_game
+        if game is None:
             if self.tree.get_children():
                 self.tree.delete(*self.tree.get_children())
-            if self.game is not None:
-                self._notation = self.game.notation()
-                for node in self.game.nodes[:self.VIEW_LIMIT]:
-                    san = " ".join(self._notation.get(node.node_id, ("", self.t("study.root"))))
-                    self.tree.insert(node.parent_id or "", "end", iid=node.node_id, text=san, open=True)
-            self._rendered_game = self.game
+            self._notation = {}
+            self._tree_structure = None
+            self._tree_state_cache.clear()
+            self._tree_rules = None
+            self._rendered_game = None
+            return
+
+        if previous is None or previous.game_id != game.game_id:
+            if self.tree.get_children():
+                self.tree.delete(*self.tree.get_children())
+            self._notation = game.notation()
+            self._tree_structure = tuple((node.node_id, node.parent_id, node.move) for node in game.nodes)
+            self._tree_state_cache.clear()
+            self._tree_rules = game.path(game.root.node_id).replay(historical=True).rules
+            for node in game.nodes:
+                move_label = " ".join(self._notation.get(node.node_id, ()))
+                if node.parent_id is None:
+                    move_label = self.t("study.root")
+                self.tree.insert(node.parent_id or "", "end", iid=node.node_id, text=move_label, open=False)
+            self._rendered_game = game
+            return
+
+        structure = tuple((node.node_id, node.parent_id, node.move) for node in game.nodes)
+        if structure == self._tree_structure:
+            self._rendered_game = game
+            return
+
+        previous_nodes = {node.node_id: node for node in previous.nodes}
+        current_ids = {node.node_id for node in game.nodes}
+        previous_ids = set(previous_nodes)
+        removed = previous_ids - current_ids
+        for node_id in removed:
+            parent_id = previous_nodes[node_id].parent_id
+            if parent_id not in removed:
+                self.tree.delete(node_id)
+        for node_id in removed:
+            self._notation.pop(node_id, None)
+            self._tree_state_cache.pop(node_id, None)
+
+        added = current_ids - previous_ids
+        if added:
+            for node in game.nodes:
+                if node.node_id not in added:
+                    continue
+                if node.parent_id is None:
+                    label = self.t("study.root")
+                else:
+                    position = self._tree_state_cache.get(node.parent_id)
+                    if position is None:
+                        position = game.path(node.parent_id).replay(historical=True)
+                    else:
+                        position = ChessGame(
+                            position, rules=self._tree_rules,
+                            adjudicate_forced_capture_draws=False,
+                        )
+                    state = position.state
+                    label = f"{state.fullmove_number}{'.' if state.turn is Color.WHITE else '...'} "
+                    label += to_san(state, node.move, position.rules)
+                    position.play(node.move)
+                    self._tree_state_cache[node.node_id] = position.state
+                self._notation[node.node_id] = (label,)
+                self.tree.insert(node.parent_id or "", "end", iid=node.node_id, text=label, open=False)
+
+        for parent_id, children in game.children().items():
+            for index, child in enumerate(children):
+                if (self.tree.parent(child.node_id) != parent_id
+                        or self.tree.index(child.node_id) != index):
+                    self.tree.move(child.node_id, parent_id, index)
+        self._tree_structure = structure
+        self._rendered_game = game
+
+    def _render(self):
+        self._sync_tree()
         if self.game is None:
             self.board.set_position(None, (), None, False)
             self.notes.configure(text=self.t("study.empty"))
@@ -435,6 +602,7 @@ class StudyDialog:
             self.game = game
             self._undo = (old, old_node) if recoverable else None
             self._select(node_id)
+            self._notify_library_change()
         except _LOCAL_ERRORS as error:
             self._message(error)
 
@@ -459,14 +627,22 @@ class StudyDialog:
         node = self._node()
         anchor = AnnotationAnchor.ROOT if node.parent_id is None else AnnotationAnchor.AFTER
         index = next((i for i, note in enumerate(node.annotations) if note.anchor is anchor and note.text is not None), None)
-        text = simpledialog.askstring(self.t("study.comment"), self.t("editor.note"), parent=self.window,
-                                      initialvalue=node.annotations[index].text if index is not None else "")
+        existing = node.annotations[index].text if index is not None else ""
+        marks = parse_board_marks(existing or "")
+        initial = update_board_marks(existing or "", (), ())
+        text = simpledialog.askstring(
+            self.t("study.comment"), self.t("editor.note"), parent=self.window, initialvalue=initial,
+        )
         if text is not None:
             notes = list(node.annotations)
             if index is not None:
                 notes.pop(index)
-            if text:
-                notes.insert(index if index is not None else len(notes), StudyAnnotation(anchor, text))
+            updated = update_board_marks(text, marks.arrows, marks.squares)
+            if updated:
+                notes.insert(
+                    index if index is not None else len(notes),
+                    StudyAnnotation(anchor, updated),
+                )
             self._edit(self.game.annotate(node.node_id, tuple(notes)), node.node_id)
 
     def _edit_marks(self):
@@ -572,6 +748,7 @@ class StudyDialog:
             try:
                 self.study = self.store.order_game(self.study, self.game.game_id, delta)
                 self._refresh_games(wanted=self.game.game_id)
+                self._notify_library_change()
             except _LOCAL_ERRORS as error:
                 self._message(error)
 
@@ -581,6 +758,7 @@ class StudyDialog:
             try:
                 self.study = self.store.remove_game(self.study, self.game.game_id)
                 self._refresh_games()
+                self._notify_library_change()
             except _LOCAL_ERRORS as error:
                 self._message(error)
 
@@ -599,7 +777,36 @@ class StudyDialog:
     def _position_editor(self):
         if self.game is not None:
             game = self.game.path(self.node_id).replay(historical=True)
-            self.app._open_position_editor(game, source=f"study:{self.game.game_id}:{self.node_id}")
+            self.app._open_position_editor(
+                game, source=f"study:{self.study.study_id}:{self.game.game_id}:{self.node_id}",
+            )
+
+    def _analysis_workspace(self):
+        if self.study is None or self.game is None:
+            return
+        try:
+            position = self.game.path(self.node_id).replay(historical=True)
+            saved = self.store.analyses(self.game, self.node_id)
+            progress = None
+            if saved:
+                latest = saved[0]
+                progress = AnalysisProgress(
+                    latest.run_id, JobStatus.COMPLETED, 1, (latest.result,), None,
+                )
+            view = self.app._desktop.show("analysis")
+            if view is None:
+                raise RuntimeError("Analysis workspace is unavailable.")
+            view.set_study_position(
+                position,
+                study_id=self.study.study_id,
+                study_title=self.study.title,
+                game_id=self.game.game_id,
+                node_id=self.node_id,
+                revision=self.study.revision,
+                progress=progress,
+            )
+        except _LOCAL_ERRORS as error:
+            self._message(error)
 
     def _analyze(self):
         if self.game is None or self._job is not None:
@@ -673,7 +880,11 @@ class StudyDialog:
     def _learn(self):
         if self.game:
             self.app._create_position_mate(self.game.path(self.node_id),
-                                          ExerciseSource("study", self.game.game_id, self.node_id, self.study.revision))
+                                          ExerciseSource(
+                                              "study", self.game.game_id, self.node_id,
+                                              self.study.revision,
+                                          ),
+                                          on_saved=self.app.open_training)
 
     def _cancel_analysis(self):
         if self._job is not None:
@@ -681,7 +892,7 @@ class StudyDialog:
             self._job = None
 
     def _destroyed(self, event):
-        if event.widget is self.window:
+        if event.widget is self._lifecycle_widget:
             if self._import_stop is not None:
                 self._import_stop.set()
             self._cancel_analysis()

@@ -2232,6 +2232,44 @@ class NativeStudyTests(AppTestCase):
         self.assertEqual(app.game.moves, [])
         dialog.window.destroy()
 
+    def test_study_tree_shows_more_than_previous_display_limit(self):
+        from chess_and_chains.chess import ChessGame, to_fen
+        from chess_and_chains.chess.position_identity import PositionPath
+        from chess_and_chains.chess.studies import StudyGame
+        from chess_and_chains.ui.study_dialog import StudyDialog
+
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        app = self.make_app(data_layout=DataLayout(Path(directory.name) / "data"))
+        game = StudyGame.from_path(PositionPath(to_fen(ChessGame().state), ()))
+        root_id = game.root.node_id
+        first_moves = ChessGame().rules.legal_moves(ChessGame().state)
+        for index, first in enumerate(first_moves):
+            position = ChessGame()
+            position.play(first)
+            for second in position.rules.legal_moves(position.state):
+                game, _ = game.insert_line(root_id, (first, second))
+                if index >= 10:
+                    continue
+                branch = ChessGame(position.state, rules=position.rules)
+                branch.play(second)
+                for third in branch.rules.legal_moves(branch.state):
+                    game, _ = game.insert_line(root_id, (first, second, third))
+        self.assertGreater(len(game.nodes), 600)
+        study = app.db.studies.create("Large branch tree")
+        study, _ = app.db.studies.import_games(study, (game,))
+
+        dialog = StudyDialog(app, study_id=study.study_id)
+        self.assertEqual(len(dialog.game.nodes), len(game.nodes))
+        self.assertTrue(all(dialog.tree.exists(node.node_id) for node in game.nodes))
+        target = game.nodes[-1]
+        dialog._select(target.node_id)
+        self.assertEqual(
+            dialog.board._state,
+            game.path(target.node_id).replay(historical=True).state,
+        )
+        dialog.window.destroy()
+
 
 class NativeOpeningLabTests(AppTestCase):
     def test_opening_lab_explores_played_game_and_creates_repertoire_exercise(self):
@@ -2383,7 +2421,7 @@ class NativeEndgameLabTests(AppTestCase):
 
 class NativeBoardAnnotationsTests(AppTestCase):
     def test_study_dialog_renders_and_updates_board_annotations(self):
-        from chess_and_chains.chess.annotations import ArrowMark, MarkColor, SquareMark
+        from chess_and_chains.chess.annotations import ArrowMark, MarkColor, SquareMark, parse_board_marks
         from chess_and_chains.chess.study_pgn import parse_study_pgn
         from chess_and_chains.ui.study_dialog import StudyDialog
 
@@ -2407,6 +2445,19 @@ class NativeBoardAnnotationsTests(AppTestCase):
             self.assertEqual(dialog.board._arrows, (ArrowMark(MarkColor.GREEN, "e2", "e4"),))
             self.assertEqual(dialog.board._squares, (SquareMark(MarkColor.RED, "d4"),))
             self.assertTrue(dialog.board.find_withtag("annotation_overlay"))
+        with patch("chess_and_chains.ui.study_dialog.simpledialog.askstring", return_value="Updated note"):
+            dialog._comment()
+        stored = app.db.studies.load_game(dialog.game.game_id)
+        updated_node = next(node for node in stored.nodes if node.node_id == child.node_id)
+        self.assertIn("Updated note", updated_node.annotations[0].text)
+        self.assertEqual(
+            parse_board_marks(updated_node.annotations[0].text).arrows,
+            (ArrowMark(MarkColor.GREEN, "e2", "e4"),),
+        )
+        self.assertEqual(
+            parse_board_marks(updated_node.annotations[0].text).squares,
+            (SquareMark(MarkColor.RED, "d4"),),
+        )
         dialog.window.destroy()
 
 
@@ -2636,11 +2687,11 @@ class ProductIntegrityUiTests(AppTestCase):
         self.assertEqual(workspace.tree.item(study.study_id, "text"), "★ Opening Preparation")
         self.assertIn("1 games", workspace.detail.cget("text"))
 
-        opened = []
-        with patch.object(app, "_open_studies", side_effect=lambda **kwargs: opened.append(kwargs)):
-            workspace.tree.selection_set(study.study_id)
-            workspace._open_selected()
-        self.assertEqual(opened, [{"study_id": study.study_id, "origin": "workspace"}])
+        workspace.tree.selection_set(study.study_id)
+        workspace._open_selected()
+        self.assertTrue(workspace.editor.embedded)
+        self.assertEqual(workspace.editor.study.study_id, study.study_id)
+        self.assertEqual(app.navigation.current.entity_id, study.study_id)
 
         workspace.favorites.set(True)
         workspace.refresh()
@@ -2653,6 +2704,91 @@ class ProductIntegrityUiTests(AppTestCase):
         workspace.archived.set(False)
         workspace.refresh()
         self.assertEqual(workspace.tree.get_children(), (study.study_id,))
+
+    def test_integrated_study_editor_syncs_board_navigation_and_analysis_context(self):
+        from unittest.mock import patch
+        from chess_and_chains.application.commands import CommandContext, CommandId, CommandStatus
+        from chess_and_chains.chess import Move
+        from chess_and_chains.chess.study_pgn import parse_study_pgn
+
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        app = self.make_app(data_layout=DataLayout(Path(directory.name) / "data"))
+        app._play_move(Move.from_uci("e2e4"))
+        live_game = app.game
+        live_moves = tuple(live_game.moves)
+        study = app.db.studies.create("Integrated editor")
+        study, added = app.db.studies.import_games(
+            study, parse_study_pgn("1. e4 e5 2. Nf3 *").games,
+        )
+
+        app.open_study_workspace(study.study_id)
+        workspace = app._desktop.view("studies")
+        editor = workspace.editor
+        self.assertTrue(editor.embedded)
+        self.assertIs(editor.window, app.root)
+        game = editor.game
+        root = game.root
+        move_d4 = next(move for move in game.path(root.node_id).replay().rules.legal_moves(
+            game.path(root.node_id).replay().state,
+        ) if move.to_uci() == "d2d4")
+        editor._select(root.node_id)
+        editor._play((move_d4,))
+        self.assertTrue(editor.tree.exists(editor.node_id))
+        self.assertIn(editor.node_id, tuple(node.node_id for node in editor.game.children()[root.node_id]))
+
+        mainline_node = editor.game.mainline()[0]
+        editor._select(mainline_node.node_id)
+        with patch("chess_and_chains.ui.study_dialog.simpledialog.askstring", return_value="Study comment"):
+            editor._comment()
+        persisted_game = app.db.studies.load_game(added[0])
+        persisted_node = next(node for node in persisted_game.nodes if node.node_id == mainline_node.node_id)
+        self.assertIn("Study comment", persisted_node.annotations[0].text)
+        expected_position = editor.game.path(mainline_node.node_id).replay(historical=True)
+        self.assertEqual(editor.board._state, expected_position.state)
+        self.assertEqual(tuple(live_game.moves), live_moves)
+        self.assertIs(app.game, live_game)
+
+        editor._analysis_workspace()
+        analysis = app._desktop.view("analysis")
+        self.assertEqual(tuple(analysis.game.moves), tuple(expected_position.moves))
+        self.assertEqual(analysis.study_context["study_id"], study.study_id)
+        self.assertEqual(analysis.study_context["game_id"], added[0])
+        self.assertEqual(analysis.study_context["node_id"], mainline_node.node_id)
+        self.assertEqual(analysis.study_context["revision"], app.db.studies.get(study.study_id).revision)
+        returned = app.command_bus.dispatch(CommandId.NAVIGATE_BACK, CommandContext())
+        self.assertEqual(returned.status, CommandStatus.OK, returned.error)
+        self.assertEqual(app._desktop.current, "studies")
+        self.assertEqual(workspace.editor.node_id, mainline_node.node_id)
+        self.assertEqual(tuple(live_game.moves), live_moves)
+
+    def test_study_mate_exercise_opens_connected_learning_after_validated_save(self):
+        from unittest.mock import patch
+        from chess_and_chains.chess.study_pgn import parse_study_pgn
+
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        app = self.make_app(data_layout=DataLayout(Path(directory.name) / "data"))
+        study = app.db.studies.create("Study mate")
+        study, _ = app.db.studies.import_games(
+            study,
+            parse_study_pgn(
+                '[SetUp "1"]\n[FEN "k7/3Q4/8/K7/8/8/8/8 w - - 0 1"]\n\n*',
+            ).games,
+        )
+        app.open_study_workspace(study.study_id)
+        workspace = app._desktop.view("studies")
+
+        with patch("chess_and_chains.ui.app.messagebox.askyesno", return_value=True):
+            workspace.editor._learn()
+            self.pump_until(lambda: bool(app.db.personal_exercises()))
+
+        exercise = app.db.personal_exercises()[0].exercise
+        self.assertEqual(exercise.source.kind, "study")
+        self.assertEqual(exercise.source.source_id, workspace.editor.game.game_id)
+        self.assertEqual(app._desktop.current, "training")
+        learning = app._desktop.view("training")
+        self.assertIn("1", learning.personal_label.cget("text"))
 
     def test_study_commands_import_atomically_and_check_annotation_revision(self):
         from chess_and_chains.application.commands import CommandContext, CommandId, CommandStatus

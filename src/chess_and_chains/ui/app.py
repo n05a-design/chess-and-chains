@@ -118,7 +118,6 @@ from .opening_dialog import OpeningLabDialog
 from .pieces import OwnerSvgPieces, PieceRenderer, get_piece_set
 from .position_editor import PositionEditorDialog, position_outcome_label
 from .replay import ReplayDialog
-from .study_dialog import StudyDialog
 from .text_board import TextBoardDialog
 from .theme import (
     ACCENT_CHOICES,
@@ -1212,6 +1211,10 @@ class ChessApp:
         }
         if workspace_id in area_map:
             route = AppRoute(area_map[workspace_id], OpenIntent.INSPECT)
+            if workspace_id == "studies":
+                view = self._desktop.view("studies")
+                if view is not None and view.navigation_route() is not None:
+                    route = view.navigation_route()
             if self.navigation.current != route:
                 self.navigation.open(route)
 
@@ -1249,10 +1252,23 @@ class ChessApp:
         if view is not None:
             view.refresh()
 
-    def open_study_workspace(self) -> None:
+    def open_study_workspace(
+        self,
+        study_id: str | None = None,
+        *,
+        game_id: str | None = None,
+        node_id: str | None = None,
+        incoming: StudyGame | None = None,
+        origin: str = "workspace",
+    ):
         view = self._desktop.show("studies")
         if view is not None:
+            if study_id is not None or game_id is not None or node_id is not None or incoming is not None:
+                view.open_study(
+                    study_id, game_id=game_id, node_id=node_id, incoming=incoming, origin=origin,
+                )
             view.refresh()
+        return view
 
     def open_puzzle_lab(self) -> None:
         self.show_board()
@@ -3897,12 +3913,25 @@ class ChessApp:
             WorkspaceArea.PUZZLE: "puzzles",
         }
 
-        def cmd_navigate_open(_ctx: CommandContext, payload) -> CommandResult:
-            route = payload.get("route")
-            if not isinstance(route, AppRoute):
-                raise CommandInputError("Invalid workspace route.")
-            if route.area not in panels or route != AppRoute(route.area):
-                return blocked(CommandId.NAVIGATE_OPEN, "workspace-needs-domain-command", "error.workspace_route")
+        def supports_workspace_route(route: AppRoute) -> bool:
+            if route.area not in panels:
+                return False
+            if route == AppRoute(route.area):
+                return True
+            if (
+                route.area is WorkspaceArea.STUDY
+                and (
+                    route.entity_kind == "study" and route.entity_id is not None
+                    or route.entity_kind == "study-editor" and route.entity_id == "library"
+                )
+            ):
+                return route.anchor is None or (
+                    len(route.anchor.split("/", 1)) == 2
+                    and all(route.anchor.split("/", 1))
+                )
+            return False
+
+        def open_workspace_route(route: AppRoute) -> None:
             target = panels[route.area]
             if target == "home":
                 self.show_home()
@@ -3911,9 +3940,28 @@ class ChessApp:
             elif target == "analysis":
                 self.open_analysis()
             elif target == "studies":
-                self.open_study_workspace()
+                game_id = node_id = None
+                if route.entity_kind == "study" and route.anchor:
+                    parts = route.anchor.split("/", 1)
+                    if len(parts) == 2:
+                        game_id, node_id = parts
+                self.open_study_workspace(
+                    route.entity_id if route.entity_kind == "study" else None,
+                    game_id=game_id,
+                    node_id=node_id,
+                )
+                if route == AppRoute(WorkspaceArea.STUDY):
+                    self.navigation.open(route)
             else:
                 self.tab_rail.set_active(target)
+
+        def cmd_navigate_open(_ctx: CommandContext, payload) -> CommandResult:
+            route = payload.get("route")
+            if not isinstance(route, AppRoute):
+                raise CommandInputError("Invalid workspace route.")
+            if not supports_workspace_route(route):
+                return blocked(CommandId.NAVIGATE_OPEN, "workspace-needs-domain-command", "error.workspace_route")
+            open_workspace_route(route)
             return ok(CommandId.NAVIGATE_OPEN, data=self.navigation.current)
 
         def cmd_navigate_back(_ctx: CommandContext, _payload) -> CommandResult:
@@ -3921,20 +3969,11 @@ class ChessApp:
             if len(history) < 2:
                 return blocked(CommandId.NAVIGATE_BACK, "no-previous-workspace", "error.workspace_route")
             route = history[-2]
-            if self.navigation.current.area not in panels or route.area not in panels or route != AppRoute(route.area):
+            if (self.navigation.current.area not in panels
+                    or not supports_workspace_route(route)):
                 return blocked(CommandId.NAVIGATE_BACK, "workspace-needs-domain-command", "error.workspace_route")
             self.navigation.back()
-            target = panels[route.area]
-            if target == "home":
-                self.show_home()
-            elif target == "training":
-                self.open_training()
-            elif target == "analysis":
-                self.open_analysis()
-            elif target == "studies":
-                self.open_study_workspace()
-            else:
-                self.tab_rail.set_active(target)
+            open_workspace_route(route)
             return ok(CommandId.NAVIGATE_BACK, data=self.navigation.current)
 
         bus.register(CommandId.PLAY_NEW, cmd_play_new)
@@ -4045,18 +4084,10 @@ class ChessApp:
         if self.db is None:
             self.interaction_text.set(self.t("editor.profile"))
             return False
-        self.navigation.open(AppRoute(
-            WorkspaceArea.STUDY,
-            OpenIntent.INSPECT,
-            entity_kind="study" if study_id else "study-editor",
-            entity_id=study_id if study_id else "library",
-        ))
-        try:
-            dialog = StudyDialog(self, game, origin, study_id=study_id, game_id=game_id)
-            modal_session.wait_modal(self.root, dialog.window)
-            return True
-        finally:
-            self.navigation.back()
+        view = self.open_study_workspace(
+            study_id, game_id=game_id, incoming=game, origin=origin,
+        )
+        return view is not None
 
     def _open_opening_lab(
         self,
@@ -4237,7 +4268,13 @@ class ChessApp:
         board.focus_set()
         modal_session.wait_modal(self.root, game_view)
 
-    def _create_position_mate(self, path: PositionPath, source: ExerciseSource) -> bool:
+    def _create_position_mate(
+        self,
+        path: PositionPath,
+        source: ExerciseSource,
+        *,
+        on_saved=None,
+    ) -> bool:
         if self.db is None:
             self.interaction_text.set(self.t("editor.profile"))
             return False
@@ -4272,6 +4309,8 @@ class ChessApp:
                 try:
                     self.db.save_personal_exercise(exercise)
                     self.interaction_text.set(self.t("learning.saved"))
+                    if on_saved is not None:
+                        on_saved()
                 except (StorageError, sqlite3.Error, ValueError) as error:
                     self.interaction_text.set(self.t("learning.error", error=error))
 
