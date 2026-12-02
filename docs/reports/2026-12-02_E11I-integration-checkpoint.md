@@ -4,10 +4,12 @@
 **Repository:** `n05a-design/chess-and-chains`
 **Arbeitsbranch:** `feat/e11-local-chess-coach`
 **Ausgangs-HEAD:** `2c50d50a81be0642c8abc945738462b888d1bc1a`
-**E09–E11 Feature-Endpunkt:** `2c50d50a81be0642c8abc945738462b888d1bc1a`
+**Ursprünglicher E09–E11 Feature-Endpunkt:** `2c50d50a81be0642c8abc945738462b888d1bc1a`
+**E11-Code-Stack-Stand vor diesem Bericht-Follow-up:** `cc99d99`
 **Remote Main:** `b0d063a8eab7cd09919e4011ebadd5fd9e38b8f2`
-**Status:** BLOCKED – Main-CI fehlgeschlagen; Push und PRs ausdrücklich
-freigegeben, Feature-Branch-CI noch ausstehend.
+**Status:** BLOCKED – die E09- und E11-PR-Matrizen bestehen; die E10-PR-Matrix
+wartet noch auf einen macOS-Core-Job.
+Pushes und PR-Erstellung wurden ausdrücklich freigegeben; kein PR wurde gemergt.
 
 ## GitHub- und Arbeitsbaumabgleich
 
@@ -15,13 +17,14 @@ freigegeben, Feature-Branch-CI noch ausstehend.
 | --- | --- |
 | Repository-Root | `.../it568-jubilant-waffle` |
 | Remote | `origin` → `n05a-design/chess-and-chains` |
-| Arbeitsbaum vor Bericht | sauber |
 | Branch | `feat/e11-local-chess-coach` |
 | `origin/main` | `b0d063a8eab7cd09919e4011ebadd5fd9e38b8f2` |
-| Ahead/behind gegen Main | 0 behind, 9 ahead |
-| Umfang gegen Main | 33 Dateien, +3433 / -221 Zeilen |
+| Ahead/behind gegen Main | 0 behind, 15 ahead |
+| Umfang gegen Main | 34 Dateien, +3644 / -230 Zeilen |
 | Framework-Code | keine Änderungen unter `src/glide_shell/` oder `src/glide_bento/` |
 | Modusänderungen | keine; nur erwartete neue Dateien |
+| Remote-Feature-Tips | E09 `45fd4dc`; E10 `f80b792`; E11 `cc99d99` |
+| Arbeitsbaum nach Stack-Merges, vor diesem Bericht-Follow-up | sauber |
 
 `git fetch origin --prune` wurde ausgeführt. Der Remote-Main blieb auf dem
 bekannten Merge von PR #35. Die lokale `main`-Referenz ist separat divergent
@@ -30,7 +33,7 @@ Arbeitsbranch basiert direkt auf dem integrierten `origin/main`.
 
 ## E09–E11-Abstammung
 
-Die neun lokalen Feature-Commits bilden eine lineare, fachlich geordnete Kette:
+Die ursprünglichen neun Feature-Commits bilden eine fachlich geordnete Kette:
 
 | Phase | Commits |
 | --- | --- |
@@ -38,17 +41,21 @@ Die neun lokalen Feature-Commits bilden eine lineare, fachlich geordnete Kette:
 | E10 Analysis Studio | `4af2230` Analysis Workspace; `8697a79` E10-Nachweis |
 | E11 Local Chess Coach | `f80afe2` Coach-Validierung; `0fa4ac2` Provider- und UI-Integration; `2c50d50` E11-Nachweis |
 
-Abstammung: `origin/main` → E09 → E10 → E11. Die Phasegrenzen sind durch
-Commits erkennbar. E10- und E11-Commits sind derzeit von ihren jeweiligen
-Vorgängercommits abhängig. Es wurden keine vorhandenen E09/E10/E11-PRs oder
-Remote-Feature-Branches gefunden; PR #35 betrifft E08 und ist bereits gemergt.
+Abstammung: `origin/main` → E09 → E10 → E11. Nach dem initialen Branch-Abgleich
+wurde die E09-Regression in `4fec02e` repariert und der E09-Nachweis in
+`45fd4dc` aktualisiert. Der E09-Branch wurde per Merge-Commit `f80b792` in E10
+und E10 per Merge-Commit `cc99d99` in E11 übernommen. Die Feature-Commits
+blieben erhalten; es gab keine Rebase- oder Force-Push-Operation.
+PR #35 betrifft E08 und ist bereits gemergt.
 Die lokale Recovery-Branch `backup/e08c2-pre-rewrite-20261201` ist kein Vorfahre
 des E11-Branches und liegt außerhalb dieses Commitbereichs.
 
 ## Historien- und Datenschutzprüfung
 
-Untersucht wurden alle 9 Commits seit `origin/main`, Dateipfade, Diffs,
-Dateimodi und die E11-Rohtext-Erwähnungen. Ein einfacher Marker-Scan fand:
+Die initiale Prüfung untersuchte die ursprünglichen 9 Feature-Commits seit
+`origin/main`, Dateipfade, Diffs, Dateimodi und die E11-Rohtext-Erwähnungen.
+Der zusätzliche E09-Follow-up-Diff wurde separat geprüft; er ändert nur den
+Tk-Test und dessen Bericht. Ein einfacher Marker-Scan fand:
 
 - Keine Treffer für private Schlüssel, Credentials, absolute lokale
   Benutzerpfade oder Modellantwort-Inhalte.
@@ -81,63 +88,87 @@ Commit `b0d063a8`, **FAIL**.
   innerhalb des Tests angezeigt; 105 Tests, 1 Fehler.
 - Fünf macOS-Jobs wurden abgebrochen. Linux- und Windows-Jobs sowie statische
   Prüfungen in diesem Lauf bestanden.
-- Dies ist der Lauf auf Main vor den E09 TaskQueue-Commits. Die lokale E09-
-  Änderung und gezielten Folge-Regressionen sind kein Beleg für erfolgreiche
-  Remote-CI auf E09–E11. Es gibt keinen CI-Lauf für diese noch unveröffentlichten
-  Branches.
+- Dies ist der Lauf auf Main vor den E09 TaskQueue-Commits.
+
+Der erste E09-Push-Lauf [46775443198](https://github.com/n05a-design/chess-and-chains/actions/runs/46775443198)
+reproduzierte denselben GUI-Testfehler auf macOS/Aqua, Python 3.14.10 und Tk
+9.0.5. Im neuen E09-PR-Lauf
+[46776773230](https://github.com/n05a-design/chess-and-chains/actions/runs/46776773230)
+bestand der native macOS/Python-3.14-Integrationsjob (`143104276701`),
+einschließlich des betroffenen Regressionstests. Zum letzten Statusabruf waren
+alle 20 Jobs abgeschlossen. Der macOS/Python-3.14-Integrationsjob und damit
+der betroffene Regressionstest bestanden.
+
+Die PR-Läufe stehen derzeit wie folgt:
+
+| PR | Lauf | Zuletzt beobachteter Stand |
+| --- | --- | --- |
+| #38 E09 | `46776773230` | PASS, 20/20 abgeschlossen; keine Fehler/Abbrüche |
+| #36 E10 | `46776828360` | 19/20 abgeschlossen, `Core / UCI / Puzzle / Storage (macos-latest, py3.11)` wartend; keine Fehler/Abbrüche |
+| #37 E11 | `46776839331` | PASS, 20/20 abgeschlossen; keine Fehler/Abbrüche |
+
+Die parallelen Push-Event-Läufe sind
+`46776765214` (E09), `46776806748` (E10) und `46776827485` (E11); sie
+erzeugten zusätzliche Warteschlangen. Ein Workflowstatus `queued` bei bereits
+laufenden Jobs wird als „noch nicht abgeschlossen“ gewertet, nicht als Erfolg.
+Native Windows-/macOS- sowie Linux/Xvfb-Matrixresultate sind getrennt zu
+bewerten, sobald alle PR-Läufe abgeschlossen sind.
 
 ## Vorgeschlagene kontrollierte Integration
 
-**PROPOSED:** drei gestapelte Pull Requests in Reihenfolge E09 → E10 → E11.
-Das Repository erlaubt Merge-Commit-, Squash- und Rebase-Merges. Um die
-vorhandenen unveränderten Commits und deren Abstammung zu erhalten, sollte für
-diese gestapelte Integration die Merge-Commit-Methode verwendet werden.
+Die drei gestapelten Pull Requests wurden nach ausdrücklicher Nutzerfreigabe
+erstellt. E09→E10→E11 ist weiterhin die vorgesehene Integrationsreihenfolge.
+Merge-Commits erhalten die Feature-Abstammung; PR-Merges selbst sind nicht
+freigegeben und wurden nicht ausgeführt.
 
-| PR | Head | Zielbasis | Enthaltene Phase |
+| PR | Head → Zielbasis | URL | Status |
 | --- | --- | --- | --- |
-| 1 | `it568-feat-e09-connected-learning-workspace` | `main` | E09 (3 Commits) |
-| 2 | `feat/e10-analysis-studio` | E09-Branch | E10 (2 Commits zusätzlich) |
-| 3 | `feat/e11-local-chess-coach` | E10-Branch | E11 (3 Commits zusätzlich) |
+| #38 | `it568-feat-e09-connected-learning-workspace` → `main` | https://github.com/n05a-design/chess-and-chains/pull/38 | OPEN; CI PASS |
+| #36 | `feat/e10-analysis-studio` → E09-Branch | https://github.com/n05a-design/chess-and-chains/pull/36 | OPEN; CI pending one macOS job |
+| #37 | `feat/e11-local-chess-coach` → E10-Branch | https://github.com/n05a-design/chess-and-chains/pull/37 | OPEN; CI PASS |
 
-Nach Merge jedes Vorgängers wird die Basis des Folge-PR auf die integrierte
-`main` umgestellt, bevor die nächste Phase gemergt wird. Falls GitHub-Branch-
-Policy oder tatsächlicher Mergezustand dies nicht zulassen, vorab stoppen und
-die Merge-Strategie neu abstimmen. Keine PR-Erstellung, Pushes, Merges,
-Branch-Umschreibungen oder Force-Operationen erfolgten.
+Nach Merge jedes Vorgängers muss die Basis des Folge-PR auf die integrierte
+`main` umgestellt werden, bevor die nächste Phase gemergt wird. Falls GitHub-
+Branch-Policy oder tatsächlicher Mergezustand dies nicht zulassen, vorab
+stoppen und die Merge-Strategie neu abstimmen. Bislang wurden keine PRs
+gemergt, Branches umgeschrieben oder Force-Operationen ausgeführt.
 
 ## Prüfnachweise und offene Gates
 
-Am 2026-12-02 lief der konkrete Main-CI-Regressionsfall zusätzlich lokal auf
-macOS 27.2.1 mit Python 3.14.5:
+Am 2026-12-02 liefen die gezielten E09-Erklärungstests lokal auf macOS 27.2.1
+mit Python 3.14.5:
 
 | Exakter Befehl | Ergebnis |
 | --- | --- |
-| `PYTHONPATH=src CHESS_AND_CHAINS_REQUIRE_DISPLAY=1 python3 -m unittest tests.test_analysis_explain_ui.AnalysisExplainUITests.test_dialog_with_explain_callback_renders_button_and_appends_explanation -v` | PASS, 1 Test, 0.880 s, Exit 0 |
+| `PYTHONPATH=src CHESS_AND_CHAINS_REQUIRE_DISPLAY=1 python3 -m unittest tests.test_analysis_explain_ui.AnalysisExplainUITests.test_dialog_with_explain_callback_renders_button_and_appends_explanation -q` | PASS, 10 getrennte sequenzielle Läufe, je 1 Test, Exit 0 |
+| `PYTHONPATH=src CHESS_AND_CHAINS_REQUIRE_DISPLAY=1 python3 -m unittest tests.test_analysis_explain_ui -v` | PASS, 3 Tests, Exit 0 |
 
-Der lokale Erfolg widerlegt den Remote-Fehler nicht; die plattformspezifische
-Abweichung muss mit Branch-CI untersucht werden.
+Der E09-PR-Lauf bestätigte inzwischen den nativen macOS/Python-3.14-
+Integrationsjob. Weitere Plattformmatrizen bleiben ausstehend.
 
-Nach Erstellung des Berichts wurden folgende Dokumentations-/Foundation-
-Prüfungen auf macOS 27.2.1 mit Python 3.14.5 ausgeführt:
+Folgende Foundation-/Syntaxprüfungen liefen lokal auf macOS 27.2.1 mit
+Python 3.14.5:
 
 | Exakter Befehl | Ergebnis |
 | --- | --- |
 | `python3 scripts/verify_document_links.py` | PASS, Exit 0 |
 | `python3 scripts/verify_starter.py` | PASS, Exit 0 |
 | `python3 scripts/check_policy.py` | PASS, Exit 0 |
+| `python3 -m compileall -q tests/test_analysis_explain_ui.py` | PASS, Exit 0 |
 | `git diff --check` | PASS, Exit 0 |
-| Vollständige Code-/GUI-Tests | NOT RUN – nur Dokumentation angepasst; E11-Lauf siehe E11-Bericht |
+| Vollständige Code-/GUI-Tests nach Regressionstest-Änderung | NOT RUN – E11-Baseline siehe E11-Bericht |
 
 | Prüfung | Status |
 | --- | --- |
 | E11 lokale Vollsuite | PASS – 620 Tests, dokumentiert im E11-Bericht |
+| E09 gezielte GUI-Regression | PASS lokal, 10 Wiederholungen plus 3 GUI-Tests; PASS auf E09-PR macOS/Python 3.14 Integrationsjob |
 | Lokale Foundation-/Framework-/Policy-Prüfungen | PASS – dokumentiert im E11-Bericht |
-| Remote-CI E09–E11 | BLOCKED – Branches nicht veröffentlicht |
+| Remote-CI E09–E11 | BLOCKED – E09/E11 PASS; E10 wartet auf einen macOS-Core-Job; keine Fehler zum letzten Statusabruf |
 | Aktueller Main-CI-Lauf | FAIL – macOS GUI-Integration |
 | Native Sicht-/Bedienabnahme | NOT TESTED |
 | Reales LM-Studio-Modell | NOT TESTED |
 | Engine-/Puzzle-Distribution | NOT APPLICABLE für diesen Checkpoint; bestehende Lizenz-Gates bleiben offen |
-| Push / PR | AUTHORIZED – noch nicht ausgeführt |
+| Push / PR | PASS – drei Branches gepusht, PRs #38/#36/#37 offen |
 | Merge | BLOCKED – keine Merge-Freigabe; CI-Gate offen |
 | E12-Implementierung | BLOCKED – E11-I-Integrationsgate noch nicht erreicht |
 
@@ -145,16 +176,15 @@ Prüfungen auf macOS 27.2.1 mit Python 3.14.5 ausgeführt:
 
 Die E09–E11-Featurekette liegt vollständig auf dem lokalen E11-Branch. E12
 wurde nicht begonnen; es wurde kein neuer E12-Branch erstellt.
-Bericht, Berichtsindex und Work-Package-Status sind lokale Änderungen. Owner-
-Freigabe für Push der drei Branches und gestapelte PR-Erstellung wurde am
-2026-12-02 erteilt. Noch keine Pushes, PRs oder Merges wurden ausgeführt.
-E12 bleibt bis zum bestandenen Integrationsgate gesperrt.
+Die drei Branches sind gepusht; PRs #38, #36 und #37 sind offen. Die ursprüngliche
+Nutzerfreigabe deckt Push und PR-Erstellung ab, nicht das Mergen. E12 wurde
+nicht begonnen und bleibt bis zum vollständig bestandenen Integrationsgate
+gesperrt.
 
-1. Bericht und Dokumentationsupdates lokal committen.
-2. E09, E10 und E11 in der dokumentierten Reihenfolge pushen und gestapelte PRs
-   eröffnen; keine Merges ausführen.
-3. Remote-CI einschließlich macOS-Regression und native Plattform-Jobs
-   auswerten. Fehlgeschlagene oder abgebrochene Jobs getrennt dokumentieren.
-4. E12 erst nach bestandenem Integrationsgate und auf einer sauberen integrierten
+1. Ausstehende PR-Matrixjobs beenden lassen; fehlgeschlagene, abgebrochene,
+   übersprungene und erfolgreiche Jobs je Plattform getrennt erfassen.
+2. E09–E11-Berichte und Work-Package-Status anhand der endgültigen CI-Ergebnisse
+   synchronisieren, ohne E12 zu beginnen.
+3. E12 erst nach bestandenem Integrationsgate und auf einer sauberen integrierten
    Basis beginnen. Reale Modell-, Lizenz- und native Sichtabnahmen separat offen
    halten.
