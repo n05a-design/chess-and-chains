@@ -84,3 +84,11 @@ Connected Learning ergänzt die Tk-freie Anwendungsschicht
 Statistik verwenden die vorhandenen Puzzle-, Trainings- und
 SQLite-Verträge. Die Tk-App bindet diese Dienste über vorhandene
 Menüs und Dialoge ein. [Lernsystemvertrag](CONNECTED_LEARNING_CONTRACT.md)
+
+Das E10 Analysis Studio läuft als zusätzlicher `WorkspaceHost`-Arbeitbereich.
+Sein Tk-freies Readmodel kombiniert bestehende `AnalysisProgress`-, Varianten-
+und Critical-Moment-Daten. Das visuelle Host-Widget besitzt keinen eigenen
+Schachzustand: Originalstellungen und Engine-Varianten werden aus den
+`ChessGame`-/`AnalysisResult`-Verträgen projektiert. Keine Engine-Suche,
+Bewertungsumrechnung oder Trainingsvalidierung wird im Präsentationscode
+dupliziert.

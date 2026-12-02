@@ -71,6 +71,28 @@ The rules, mock UCI, puzzle fixtures, storage and GUI have automated test
 evidence. PR #7 passed the GitHub Actions matrix on Windows, macOS and Linux.
 Manual accessibility, native installer and real-engine acceptance remain open.
 
+## E09 Local Product Workspace
+
+- Home remains the initial workspace; Play, Training and existing board views
+  share one WorkspaceHost and preserve their active state.
+- Training uses verified local attempts and SQLite checkpoints for due reviews,
+  personal exercises, chain continuation, weaknesses and activity. It does not
+  invent Elo, streak, badge or strength values.
+- Saved games can feed validated personal exercises through the existing
+  analysis and learning contracts. Personal exercises can resume from storage
+  and count once in learning statistics.
+
+## E10 Analysis Studio
+
+- Saved games and existing analysis reports open in a dedicated workspace.
+- The board, move list and evaluation graph share the selected half-move.
+- Engine MultiPV lines are displayed in the inspector and can be previewed
+  without mutating the original saved game.
+- Critical moments use the existing domain thresholds and remain distinct from
+  unmatched or unavailable evaluations.
+- Personal training conversion continues to use the existing candidate,
+  validation and SQLite contracts.
+
 ## Product Principles
 
 - Offline behavior is a product requirement, not a marketing claim before

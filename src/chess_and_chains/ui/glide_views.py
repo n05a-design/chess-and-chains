@@ -6,9 +6,11 @@ import sqlite3
 import tkinter as tk
 from tkinter import ttk
 from webbrowser import open_new_tab
+from datetime import datetime
 
 from glide_bento.card import BentoCard
-from glide_bento.charts import ProgressBar
+from glide_bento.charts import LineChart, ProgressBar
+from glide_bento.data import Point, Series, series
 from glide_bento.components import BentoMetric
 from glide_bento.context import BentoContext
 from glide_bento.grid import BentoGrid
@@ -21,9 +23,15 @@ from glide_shell.controls import ShellButton
 from glide_shell.showcase import ShowcaseEnv, ShowcaseRegistry, shell_entries
 
 from ..application.viewmodels import build_dashboard_view
+from ..application.learning_analytics import learning_statistics, review_summary, weakness_profile
+from ..application.analysis import build_analysis_studio_view
+from ..chess import ChessGame, Color, Move, to_san
 from ..engines.bot import EngineConfigError
+from ..engines.analysis import AnalysisProgress, AnalysisResult, critical_moments
+from ..puzzles.training import ChainKind
 from ..storage import StorageError
 from .board import screen_cell
+from .board import BoardCanvas
 from .theme import font_spec
 
 
@@ -318,7 +326,7 @@ class ChessHome(ScrollPane):
         self.analysis_description = self._label(body, "home.analysis.description", "text_muted", 10)
         self.analysis_description.pack(fill="x", pady=(0, 8))
         action = self._button(
-            body, "analysis.position", self.app._analyse_position, "accent",
+            body, "analysis.workspace.open", self.app.open_analysis, "accent",
         )
         action.pack(anchor="w")
 
@@ -529,6 +537,689 @@ class ChessHome(ScrollPane):
             self.metrics_container.pack_forget()
             self.progress_empty.pack(fill="x")
 
+
+class ConnectedLearningWorkspace(ScrollPane):
+    """Real local training overview backed by the existing learning aggregates."""
+
+    def __init__(self, master, app):
+        super().__init__(master, app.theme.window)
+        self.app = app
+        self._themed_labels = []
+        self._themed_frames = []
+        self._themed_buttons = []
+        self._cards = {}
+        self._build()
+
+    def _build(self):
+        app = self.app
+        context = bento_context(app, self)
+        self.context = context
+
+        header = tk.Frame(self.content, bg=app.theme.window)
+        header.pack(fill="x", padx=20, pady=(20, 14))
+        eyebrow = tk.Label(
+            header, text=app.t("learning.workspace.eyebrow"), anchor="w",
+            bg=app.theme.window, fg=context.resolve_color("text_muted"),
+            font=context.resolve_font(9, "bold"),
+        )
+        eyebrow.pack(anchor="w")
+        title = tk.Label(
+            header, text=app.t("learning.workspace.title"), anchor="w",
+            bg=app.theme.window, fg=context.resolve_color("text_primary"),
+            font=context.resolve_font(28, "bold"),
+        )
+        title.pack(anchor="w", pady=(3, 0))
+        intro = tk.Label(
+            header, text=app.t("learning.workspace.intro"), anchor="w",
+            bg=app.theme.window, fg=context.resolve_color("text_muted"),
+            font=context.resolve_font(11),
+            wraplength=760,
+        )
+        intro.pack(anchor="w", pady=(3, 0))
+        self.header_labels = ((eyebrow, "learning.workspace.eyebrow"), (title, "learning.workspace.title"),
+                              (intro, "learning.workspace.intro"))
+
+        grid = BentoGrid(self.content, context)
+        grid.pack(fill="x", padx=20, pady=(0, 20))
+        card_specs = (
+            ("continue", "learning.workspace.continue", "featured", 2, 4),
+            ("progress", "learning.workspace.progress", "standard", 1, 2),
+            ("due", "learning.workspace.due", "standard", 1, 2),
+            ("personal", "learning.workspace.personal", "standard", 1, 2),
+            ("explore", "learning.workspace.explore", "standard", 2, 4),
+            ("activity", "learning.workspace.activity", "standard", 1, 2),
+        )
+        for order, (key, title_key, variant, span, weight) in enumerate(card_specs):
+            card = BentoCard(
+                grid,
+                context,
+                spec=BentoCardSpec(key, title=app.t(title_key), variant=variant,
+                                   span=span, order=order, weight=weight),
+            )
+            self._cards[key] = card
+            grid.add_card(card)
+
+        self.continue_label = self._label(self._cards["continue"].body, "learning.workspace.empty_chain")
+        self.continue_button = self._button(
+            self._cards["continue"].body, "learning.workspace.continue_action",
+            self._continue_training, "accent",
+        )
+
+        progress_body = self._cards["progress"].body
+        progress_row = tk.Frame(progress_body, bg=context.resolve_color("card_bg"))
+        progress_row.pack(fill="x")
+        progress_row.columnconfigure((0, 1), weight=1, uniform="learning-progress")
+        self.progress_solved = BentoMetric(progress_row, context, value="0",
+                                           label=app.t("learning.workspace.solved"))
+        self.progress_solved.grid(row=0, column=0, sticky="ew", padx=(0, 8))
+        self.progress_due = BentoMetric(progress_row, context, value="0",
+                                        label=app.t("learning.workspace.due_count"))
+        self.progress_due.grid(row=0, column=1, sticky="ew", padx=(8, 0))
+
+        due_body = self._cards["due"].body
+        self.due_label = self._label(due_body, "learning.workspace.due_empty")
+        self.due_button = self._button(
+            due_body, "learning.review", lambda: app._create_learning_chain(ChainKind.REVIEW), "accent",
+        )
+
+        personal_body = self._cards["personal"].body
+        self.personal_label = self._label(personal_body, "learning.workspace.personal_empty")
+        self.personal_button = self._button(
+            personal_body, "learning.collection", app._open_personal_collection,
+        )
+
+        explore_body = self._cards["explore"].body
+        explore_row = tk.Frame(explore_body, bg=context.resolve_color("card_bg"))
+        explore_row.pack(fill="x")
+        for column, (key, callback) in enumerate((
+            ("learning.daily", lambda: app._create_learning_chain(ChainKind.MIXED)),
+            ("learning.collection", app._open_personal_collection),
+            ("learning.puzzle_lab", app.open_puzzle_lab),
+            ("learning.endgames", app._open_endgame_lab),
+            ("learning.openings", app._open_opening_lab),
+        )):
+            button = self._button(explore_row, key, callback, pack=False)
+            button.grid(row=0, column=column, sticky="ew", padx=(0, 8), pady=4)
+            explore_row.columnconfigure(column, weight=1)
+
+        activity_body = self._cards["activity"].body
+        self.activity_label = self._label(activity_body, "learning.workspace.activity_empty")
+
+        self.refresh()
+
+    def _label(self, master, key):
+        label = tk.Label(
+            master, text=self.app.t(key), justify="left", anchor="w", wraplength=420,
+            bg=self.context.resolve_color("card_bg"), fg=self.context.resolve_color("text_muted"),
+            font=self.context.resolve_font(10),
+        )
+        label.pack(fill="x", pady=(0, 8))
+        self._themed_labels.append((label, key))
+        return label
+
+    def _button(self, parent, key, callback, role="neutral", *, pack=True):
+        button = self.context.make_button(parent, self.app.t(key), callback, role)
+        if pack:
+            button.pack(anchor="w", pady=(4, 0))
+        self._themed_buttons.append((button, key))
+        return button
+
+    def _continue_training(self):
+        app = self.app
+        if app.db is None:
+            return
+        if app._chain is not None:
+            chain_id = app._chain.checkpoint().chain_id
+            chain = next((item for item in app.db.training_chains() if item.chain_id == chain_id), None)
+            if chain is not None and app._activate_learning_chain(chain):
+                return
+        for chain in app.db.training_chains():
+            if app.db.load_training_checkpoint(chain.chain_id) is not None:
+                if app._activate_learning_chain(chain):
+                    return
+        app._create_learning_chain(ChainKind.MIXED)
+
+    def set_theme(self, roles):
+        context = bento_context(self.app, self)
+        self.context = context
+        self.configure(bg=roles["bg"])
+        self.canvas.configure(bg=roles["bg"])
+        self.content.configure(bg=roles["bg"])
+        for label, _key in self.header_labels:
+            label.configure(bg=context.resolve_color("canvas_bg"))
+        for label, _key in self._themed_labels:
+            label.configure(
+                bg=context.resolve_color("card_bg"),
+                fg=context.resolve_color("text_muted"),
+                font=context.resolve_font(10),
+            )
+        for button, _key in self._themed_buttons:
+            button.set_theme(roles)
+        self.refresh()
+
+    def refresh(self):
+        app = self.app
+        for label, key in self.header_labels:
+            label.configure(text=app.t(key))
+        for label, key in self._themed_labels:
+            label.configure(text=app.t(key))
+        for button, key in self._themed_buttons:
+            button.set_text(app.t(key))
+
+        if app.db is None:
+            self.continue_label.configure(text=app.t("learning.workspace.data_unavailable"))
+            self.due_label.configure(text=app.t("learning.workspace.data_unavailable"))
+            self.personal_label.configure(text=app.t("learning.workspace.data_unavailable"))
+            self.activity_label.configure(text=app.t("learning.workspace.data_unavailable"))
+            return
+
+        history = tuple(app.db.training_attempts())
+        stats = learning_statistics(history)
+        review = review_summary(history, now=datetime.now().astimezone())
+        personal_count = len(tuple(app.db.personal_exercises(include_archived=False)))
+        due_count = len(review.now)
+        chains = tuple(app.db.training_chains())
+
+        self.progress_solved.update_value(stats.overall.solved)
+        self.progress_due.update_value(due_count)
+        self.due_label.configure(
+            text=app.t("learning.workspace.due_count_text", count=due_count)
+            if due_count else app.t("learning.workspace.due_empty"),
+        )
+        self.personal_label.configure(
+            text=app.t("learning.workspace.personal_count", count=personal_count)
+            if personal_count else app.t("learning.workspace.personal_empty"),
+        )
+
+        chain_name = None
+        if app._chain is not None:
+            chain_id = app._chain.checkpoint().chain_id
+            chain_name = next((chain.name_key for chain in chains if chain.chain_id == chain_id), None)
+        if chain_name is None:
+            for chain in chains:
+                if app.db.load_training_checkpoint(chain.chain_id) is not None:
+                    chain_name = chain.name_key
+                    break
+        self.continue_label.configure(
+            text=chain_name or app.t("learning.workspace.empty_chain"),
+        )
+
+        weaknesses = weakness_profile(stats)
+        priorities = tuple(item.theme for item in weaknesses if item.priority in {"high", "observe"})
+        if priorities:
+            self.activity_label.configure(
+                text=app.t(
+                    "learning.workspace.priority_text",
+                    themes=", ".join(app.t.puzzle_theme_label(theme) for theme in priorities[:3]),
+                )
+            )
+        elif history:
+            latest = max(history, key=lambda attempt: attempt.recorded_at)
+            self.activity_label.configure(
+                text=app.t(
+                    "learning.workspace.recent_activity",
+                    date=latest.recorded_at.date().isoformat(),
+                    status=latest.status.value,
+                )
+            )
+        else:
+            self.activity_label.configure(text=app.t("learning.workspace.activity_empty"))
+
+    def on_show(self):
+        self.refresh()
+
+
+class AnalysisStudio(ScrollPane):
+    """Synchronized saved-game, position, evaluation and critical-moment workspace."""
+
+    def __init__(self, master, app):
+        super().__init__(master, app.theme.window)
+        self.app = app
+        self.game = None
+        self.progress = None
+        self.source_game_id = None
+        self.report_job_id = None
+        self.index = 0
+        self.positions = ()
+        self._build()
+
+    def _build(self):
+        app = self.app
+        context = bento_context(app, self)
+        self.context = context
+
+        header = tk.Frame(self.content, bg=app.theme.window)
+        header.pack(fill="x", padx=20, pady=(20, 14))
+        self.eyebrow = tk.Label(
+            header, text=app.t("analysis.workspace.eyebrow"), anchor="w",
+            bg=app.theme.window, fg=context.resolve_color("text_muted"),
+            font=context.resolve_font(9, "bold"),
+        )
+        self.eyebrow.pack(anchor="w")
+        self.title = tk.Label(
+            header, text=app.t("analysis.workspace.title"), anchor="w",
+            bg=app.theme.window, fg=context.resolve_color("text_primary"),
+            font=context.resolve_font(28, "bold"),
+        )
+        self.title.pack(anchor="w", pady=(3, 0))
+        self.intro = tk.Label(
+            header, text=app.t("analysis.workspace.intro"), anchor="w",
+            bg=app.theme.window, fg=context.resolve_color("text_muted"),
+            font=context.resolve_font(11),
+            wraplength=760,
+        )
+        self.intro.pack(anchor="w", pady=(3, 0))
+
+        actions = tk.Frame(header, bg=app.theme.window)
+        actions.pack(fill="x", pady=(10, 0))
+        self.saved_button = context.make_button(
+            actions, app.t("analysis.workspace.saved_game"), self.open_saved_game, "primary",
+        )
+        self.saved_button.pack(side="left", padx=(0, 8))
+        self.archive_button = context.make_button(
+            actions, app.t("analysis.archive"), self.open_saved_analysis, "secondary",
+        )
+        self.archive_button.pack(side="left", padx=(0, 8))
+        self.current_button = context.make_button(
+            actions, app.t("analysis.workspace.current_game"), self.open_current_game, "neutral",
+        )
+        self.current_button.pack(side="left", padx=(0, 8))
+        self.position_button = context.make_button(
+            actions, app.t("analysis.position"), app._analyse_position, "neutral",
+        )
+        self.position_button.pack(side="left")
+
+        grid = BentoGrid(self.content, context)
+        grid.pack(fill="x", padx=20, pady=(0, 20))
+        specs = (
+            ("board", "analysis.workspace.board", "featured", 2, 4),
+            ("inspector", "analysis.workspace.inspector", "standard", 1, 2),
+            ("graph", "analysis.workspace.graph", "standard", 2, 4),
+        )
+        self.cards = {}
+        for order, (key, title_key, variant, span, weight) in enumerate(specs):
+            card = BentoCard(
+                grid, context,
+                spec=BentoCardSpec(
+                    key, title=app.t(title_key), variant=variant,
+                    span=span, order=order, weight=weight,
+                ),
+            )
+            self.cards[key] = card
+            grid.add_card(card)
+
+        board_body = self.cards["board"].body
+        board_body.grid_columnconfigure(0, weight=3)
+        board_body.grid_columnconfigure(1, weight=1)
+        board_body.grid_rowconfigure(0, weight=1)
+        board_frame = tk.Frame(board_body, bg=context.resolve_color("card_bg"))
+        board_frame.grid(row=0, column=0, sticky="nsew")
+        board_frame.grid_rowconfigure(0, weight=1)
+        board_frame.grid_columnconfigure(0, weight=1)
+        self.board = BoardCanvas(
+            board_frame, lambda _moves: None, renderer=app.board.renderer,
+            artwork=app._board_artwork, translator=app.t, theme=app.theme,
+        )
+        self.board.configure(width=440, height=440)
+        self.board.grid(row=0, column=0, sticky="nsew")
+
+        move_frame = tk.Frame(board_body, bg=context.resolve_color("card_bg"))
+        move_frame.grid(row=0, column=1, sticky="nsew", padx=(12, 0))
+        move_frame.grid_rowconfigure(1, weight=1)
+        move_frame.grid_columnconfigure(0, weight=1)
+        move_label = tk.Label(
+            move_frame, text=app.t("analysis.workspace.moves"), anchor="w",
+            bg=context.resolve_color("card_bg"), fg=context.resolve_color("text_muted"),
+            font=context.resolve_font(10, "bold"),
+        )
+        move_label.grid(row=0, column=0, sticky="ew")
+        self.move_list = tk.Listbox(
+            move_frame, exportselection=False, selectmode=tk.BROWSE,
+            background=app.theme.paper, foreground=app.theme.ink,
+            selectbackground=app.theme.selection, selectforeground=app.theme.selection_text,
+            highlightthickness=1, highlightbackground=app.theme.line,
+            font=context.resolve_font(10),
+        )
+        self.move_list.grid(row=1, column=0, sticky="nsew", pady=(4, 0))
+        scrollbar = ttk.Scrollbar(move_frame, orient="vertical", command=self.move_list.yview)
+        scrollbar.grid(row=1, column=1, sticky="ns", pady=(4, 0))
+        self.move_list.configure(yscrollcommand=scrollbar.set)
+        self.move_list.bind("<<ListboxSelect>>", self._select_move)
+
+        nav = tk.Frame(move_frame, bg=context.resolve_color("card_bg"))
+        nav.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(8, 0))
+        for column in (0, 1, 2):
+            nav.grid_columnconfigure(column, weight=1)
+        self.first_button = context.make_button(nav, app.t("replay.start"), lambda: self.show_ply(0), "neutral")
+        self.previous_button = context.make_button(nav, app.t("replay.previous"), lambda: self.show_ply(self.index - 1), "neutral")
+        self.next_button = context.make_button(nav, app.t("replay.next"), lambda: self.show_ply(self.index + 1), "neutral")
+        self.first_button.grid(row=0, column=0, sticky="ew", padx=(0, 4))
+        self.previous_button.grid(row=0, column=1, sticky="ew", padx=4)
+        self.next_button.grid(row=0, column=2, sticky="ew", padx=(4, 0))
+        self.move_label = move_label
+
+        inspector = self.cards["inspector"].body
+        self.engine_label = tk.Label(
+            inspector, text=app.t("analysis.workspace.no_engine"),
+            justify="left", anchor="w", wraplength=420,
+            bg=context.resolve_color("card_bg"), fg=context.resolve_color("text_muted"),
+            font=context.resolve_font(10),
+        )
+        self.engine_label.pack(fill="x", pady=(0, 8))
+        self.moment_label = tk.Label(
+            inspector, text=app.t("analysis.workspace.no_moments"),
+            justify="left", anchor="w", wraplength=420,
+            bg=context.resolve_color("card_bg"), fg=context.resolve_color("text_muted"),
+            font=context.resolve_font(10),
+        )
+        self.moment_label.pack(fill="x", pady=(0, 8))
+        self.variant_label = tk.Label(
+            inspector, text=app.t("analysis.workspace.no_variants"),
+            justify="left", anchor="w", wraplength=420,
+            bg=context.resolve_color("card_bg"), fg=context.resolve_color("text_muted"),
+            font=context.resolve_font(10),
+        )
+        self.variant_label.pack(fill="x", pady=(0, 8))
+        self.variant_choice = ttk.Combobox(
+            inspector,
+            state="readonly",
+            values=(),
+            textvariable=tk.StringVar(inspector),
+        )
+        self.variant_choice.pack(fill="x", pady=(0, 8))
+        self.variant_choice.bind("<<ComboboxSelected>>", self._select_variant)
+        self.original_button = context.make_button(
+            inspector, app.t("analysis.workspace.original_position"),
+            lambda: self.show_ply(self.index), "neutral",
+        )
+        self.original_button.pack(anchor="w", pady=(0, 8))
+        self.train_button = context.make_button(
+            inspector, app.t("analysis.workspace.save_training"), self.save_critical_position,
+            "accent",
+        )
+        self.train_button.pack(anchor="w")
+
+        graph_body = self.cards["graph"].body
+        self.graph_status = tk.Label(
+            graph_body, text=app.t("analysis.workspace.graph_empty"),
+            anchor="w",
+            bg=context.resolve_color("card_bg"), fg=context.resolve_color("text_muted"),
+            font=context.resolve_font(10),
+        )
+        self.graph_status.pack(fill="x", pady=(0, 8))
+        self.graph = LineChart(
+            graph_body, [series("evaluation", app.t("analysis.workspace.evaluation"), [], unit="cp")],
+            context=context, height=190, on_select=self._select_graph_point,
+        )
+        self.graph.pack(fill="x")
+        self.refresh()
+
+    def set_theme(self, roles):
+        context = bento_context(self.app, self)
+        self.context = context
+        self.configure(bg=roles["bg"])
+        self.canvas.configure(bg=roles["bg"])
+        self.content.configure(bg=roles["bg"])
+        self.board.set_theme(self.app.theme)
+        self.graph.update_theme(context)
+        self.refresh()
+
+    def refresh(self):
+        app = self.app
+        self.eyebrow.configure(text=app.t("analysis.workspace.eyebrow"))
+        self.title.configure(text=app.t("analysis.workspace.title"))
+        self.intro.configure(text=app.t("analysis.workspace.intro"))
+        self.saved_button.set_text(app.t("analysis.workspace.saved_game"))
+        self.archive_button.set_text(app.t("analysis.archive"))
+        self.current_button.set_text(app.t("analysis.workspace.current_game"))
+        self.position_button.set_text(app.t("analysis.position"))
+        self.original_button.set_text(app.t("analysis.workspace.original_position"))
+        self._refresh_empty_position()
+
+    def open_saved_game(self):
+        app = self.app
+        if app.db is None:
+            self.graph_status.configure(text=app.t("save.unavailable"))
+            return
+        rows = app.db.game_summaries(limit=50)
+        if not rows:
+            self.graph_status.configure(text=app.t("analysis.workspace.no_saved_games"))
+            return
+        labels = [f"#{row.id} · {row.white}–{row.black} · {row.result}" for row in rows]
+        selected = app._choose_item(app.t("library.games"), labels, app.t("library.open"), searchable=True)
+        if selected is None:
+            return
+        saved = app.db.load_game(rows[selected].id)
+        self.source_game_id = saved.id
+        self.set_game(saved.to_game())
+
+    def open_saved_analysis(self):
+        app = self.app
+        if app.db is None:
+            return
+        reports = app.db.analysis_reports()
+        if not reports:
+            self.graph_status.configure(text=app.t("analysis.archive_empty"))
+            return
+        labels = [
+            app.t(
+                "analysis.archive_entry",
+                id=item.source_game_id,
+                date=item.created_utc[:16].replace("T", " "),
+                engine=item.engine_name,
+                count=item.position_count,
+            )
+            for item in reports
+        ]
+        selected = app._choose_item(app.t("analysis.archive"), labels, app.t("analysis.archive_open"), searchable=True)
+        if selected is None:
+            return
+        game_id, progress = app.db.load_analysis_report(reports[selected].run_id)
+        self.source_game_id = game_id
+        self.report_job_id = progress.job_id
+        self.set_game(app.db.load_game(game_id).to_game(), progress)
+
+    def open_current_game(self):
+        app = self.app
+        from ..engines.analysis import AnalysisMode
+        game = app.game
+        if app._analyse_game(game, AnalysisMode.GAME):
+            progress = app._last_analysis_progress
+            if progress is not None:
+                self.set_game(game, progress)
+
+    def set_game(self, game: ChessGame, progress: AnalysisProgress | None = None):
+        self.game = game
+        self.progress = progress
+        self.positions = game.played_positions()
+        self.index = 0
+        self.move_list.delete(0, tk.END)
+        self.move_list.insert(tk.END, self.app.t("replay.start"))
+        rules = game.rules
+        for position, move in zip(self.positions[:-1], tuple(game.moves), strict=True):
+            mark = "." if position.turn is Color.WHITE else "…"
+            self.move_list.insert(tk.END, f"{position.fullmove_number}{mark} {to_san(position, move, rules)}")
+        self.show_ply(0)
+        if progress is not None:
+            self._set_progress(progress)
+        else:
+            self._refresh_empty_position()
+
+    def show_ply(self, index: int):
+        if not self.game:
+            return
+        self.index = min(max(0, index), len(self.game.moves))
+        state = self.positions[self.index]
+        move = tuple(self.game.moves)[self.index - 1] if self.index else None
+        self.board.set_position(state, (), move, self.game.rules.is_in_check(state))
+        self.move_list.selection_clear(0, tk.END)
+        self.move_list.selection_set(self.index)
+        self.move_list.see(self.index)
+        self.first_button.configure(state="normal" if self.index else "disabled")
+        self.previous_button.configure(state="normal" if self.index else "disabled")
+        self.next_button.configure(state="normal" if self.index < len(self.game.moves) else "disabled")
+        if self.progress is not None:
+            self.graph.select(f"ply:{self.index}", notify=False)
+            result = next(
+                (item for item in self.progress.results if len(item.history) == self.index),
+                None,
+            )
+            if result is not None and result.lines:
+                lines = []
+                choices = []
+                for line in result.lines:
+                    score = line.evaluation
+                    display = "?"
+                    if score is not None:
+                        bound = "≥" if score.bound.value == "lower" else "≤" if score.bound.value == "upper" else ""
+                        display = (
+                            f"M{score.value:+d}" if score.kind.value == "mate"
+                            else f"{bound}{score.value / 100:+.2f}"
+                        )
+                    moves = " ".join(move.to_uci() for move in line.moves)
+                    lines.append(f"#{line.rank} · {display} · {moves}")
+                    choices.append(f"#{line.rank} · {display}")
+                self.variant_label.configure(text="\n".join(lines))
+                self.variant_choice.configure(values=tuple(choices))
+                if self.variant_choice.current() < 0:
+                    self.variant_choice.current(0)
+            else:
+                self.variant_choice.configure(values=())
+
+    def _select_move(self, _event=None):
+        selected = self.move_list.curselection()
+        if selected:
+            self.show_ply(selected[0])
+
+    def _select_graph_point(self, element_id: str):
+        if element_id.startswith("ply:"):
+            try:
+                self.show_ply(int(element_id.split(":", 1)[1]))
+            except ValueError:
+                return
+
+    def _select_variant(self, _event=None):
+        if self.game is None or self.progress is None:
+            return
+        index = self.variant_choice.current()
+        result = next(
+            (item for item in self.progress.results if len(item.history) == self.index),
+            None,
+        )
+        if result is None or index < 0 or index >= len(result.lines):
+            return
+        line = result.lines[index]
+        preview = ChessGame(self.game.initial_state)
+        try:
+            for move in tuple(self.game.moves[:self.index]):
+                preview.play(move)
+            last_move = None
+            for move in line.moves:
+                preview.play(move)
+                last_move = move
+        except Exception:
+            return
+        self.board.set_position(
+            preview.state,
+            (),
+            last_move,
+            preview.rules.is_in_check(preview.state),
+        )
+
+    def _set_progress(self, progress: AnalysisProgress):
+        view = build_analysis_studio_view(progress)
+        engine_version = f" · {view.engine_version}" if view.engine_version else ""
+        cached = f" · {view.cached_positions} cached" if view.cached_positions else ""
+        self.engine_label.configure(
+            text=f"{view.engine_name}{engine_version}{cached}",
+        )
+        points = []
+        mate_labels = []
+        for point in view.points:
+            if point.centipawns is not None:
+                bound = "≥" if point.bound is not None and point.bound.value == "lower" else "≤" if point.bound is not None and point.bound.value == "upper" else ""
+                label = f"ply {point.ply}"
+                points.append(Point(f"ply:{point.ply}", label, point.centipawns / 100,
+                                    meta={"bound": bound}))
+            elif point.mate is not None:
+                mate_labels.append(f"ply {point.ply}: M{point.mate:+d}")
+                points.append(Point(f"ply:{point.ply}", f"ply {point.ply}", None,
+                                    meta={"mate": point.mate}))
+            else:
+                points.append(Point(f"ply:{point.ply}", f"ply {point.ply}", None,
+                                    meta={"missing": True}))
+        evaluation_series = Series(
+            "evaluation",
+            self.app.t("analysis.workspace.evaluation"),
+            points,
+            unit="",
+        )
+        self.graph.set_data([evaluation_series])
+        if mate_labels:
+            existing = self.graph_status.cget("text")
+            self.graph_status.configure(
+                text=f"{existing} · {' · '.join(mate_labels)}"
+                if existing else " · ".join(mate_labels)
+            )
+        if view.critical_moments:
+            lines = []
+            for moment in view.critical_moments:
+                loss = f"{moment.centipawn_loss} cp" if moment.centipawn_loss is not None else moment.category
+                lines.append(
+                    f"Ply {moment.ply} · {moment.played_move.to_uci()} / "
+                    f"{moment.alternative.to_uci()} · {loss}"
+                )
+            self.moment_label.configure(text="\n".join(lines))
+        else:
+            self.moment_label.configure(text=self.app.t("analysis.workspace.no_moments"))
+        result = progress.results[self.index] if self.index < len(progress.results) else None
+        if result is not None and result.lines:
+            lines = []
+            for line in result.lines:
+                score = line.evaluation
+                display = "?"
+                if score is not None:
+                    bound = "≥" if score.bound.value == "lower" else "≤" if score.bound.value == "upper" else ""
+                    display = (
+                        f"M{score.value:+d}" if score.kind.value == "mate"
+                        else f"{bound}{score.value / 100:+.2f}"
+                    )
+                moves = " ".join(move.to_uci() for move in line.moves)
+                lines.append(f"#{line.rank} · {display} · {moves}")
+            self.variant_label.configure(text="\n".join(lines))
+        else:
+            self.variant_label.configure(text=self.app.t("analysis.workspace.no_variants"))
+        self.report_job_id = progress.job_id
+        self.graph_status.configure(
+            text=self.app.t("analysis.workspace.graph_ready", positions=len(progress.results))
+        )
+
+    def _refresh_empty_position(self):
+        app = self.app
+        if not self.game:
+            self.engine_label.configure(text=app.t("analysis.workspace.no_engine"))
+            self.moment_label.configure(text=app.t("analysis.workspace.no_moments"))
+            self.variant_label.configure(text=app.t("analysis.workspace.no_variants"))
+            self.graph_status.configure(text=app.t("analysis.workspace.graph_empty"))
+        self.first_button.configure(state="normal")
+        self.previous_button.configure(state="disabled")
+        self.next_button.configure(state="disabled")
+
+    def save_critical_position(self):
+        app = self.app
+        if app.db is None or self.progress is None or self.report_job_id is None:
+            app.interaction_text.set(app.t("analysis.workspace.select_moment"))
+            return
+        moments = critical_moments(self.progress.results)
+        if not moments:
+            app.interaction_text.set(app.t("analysis.workspace.no_moments"))
+            return
+        moment = next((item for item in moments if item.ply == self.index), moments[0])
+        result = next((item for item in self.progress.results if len(item.history) == moment.ply), None)
+        if result is None:
+            app.interaction_text.set(app.t("analysis.workspace.position_unavailable"))
+            return
+        app.interaction_text.set(app._save_training_position(self.report_job_id, result))
 
 def get_statistics(database):
     if database is None:

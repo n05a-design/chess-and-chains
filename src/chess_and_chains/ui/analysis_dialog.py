@@ -5,11 +5,10 @@ SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
 from collections.abc import Callable
-import threading
 import tkinter as tk
 from tkinter import ttk
 
-from glide_shell import modal_session, window_lifetime
+from glide_shell import background as glide_background, modal_session, window_lifetime
 
 from ..ai.models import ValidatedExplanation
 from ..engines.analysis import AnalysisJob, AnalysisProgress, AnalysisResult, CriticalMoment, EvaluationKind, JobStatus, ScoreBound, critical_moments
@@ -29,12 +28,14 @@ class AnalysisDialog:
         self.save_position = save_position
         self.explain_position = explain_position
         self._last_results: tuple[AnalysisResult, ...] = ()
-        self._explain_cancel = threading.Event()
+        self._explain_job = None
+        self._explain_generation = 0
         self._explain_done = False
         self._explain_result: ValidatedExplanation | None = None
         self._explain_error: str | None = None
         self.explain_button: ttk.Button | None = None
         self.window = modal_session.create_dialog(root, translate("analysis.title"), background=background)
+        self._explain_queue = glide_background.TaskQueue(self.window, workers=1, max_pending=1, poll_ms=30)
         self.scope = window_lifetime.scope_for(self.window)
         content = ttk.Frame(self.window, padding=12, style="Glide.TFrame")
         content.pack(fill="both", expand=True)
@@ -68,7 +69,7 @@ class AnalysisDialog:
 
     def _on_destroy(self, event: tk.Event) -> None:
         if event.widget is self.window:
-            self._explain_cancel.set()
+            self._explain_queue.close(wait=False)
             if self.job is not None:
                 self.job.cancel()
 
@@ -133,6 +134,8 @@ class AnalysisDialog:
     def _start_explain(self) -> None:
         if self.explain_position is None or not self._last_results or self.explain_button is None:
             return
+        if self._explain_job is not None and self._explain_job.state in ("queued", "running"):
+            return
         self.explain_button.state(["disabled"])
         self.status.set(self.t("analysis.explain_running"))
         self._explain_done = False
@@ -140,24 +143,38 @@ class AnalysisDialog:
         self._explain_error = None
         target = self._last_results[-1]
         explain_fn = self.explain_position
+        self._explain_generation += 1
+        generation = self._explain_generation
+        key = ("analysis-explanation", generation)
 
-        def worker() -> None:
-            try:
-                self._explain_result = explain_fn(target)
-            except Exception as exc:
-                self._explain_error = str(exc)
-            finally:
-                self._explain_done = True
+        def on_done(res: ValidatedExplanation) -> None:
+            if generation != self._explain_generation:
+                return
+            self._explain_done = True
+            self._explain_result = res
+            self._finish_explain()
 
-        threading.Thread(target=worker, daemon=True, name="ai-explain").start()
-        self.scope.after(100, self._poll_explain)
+        def on_error(exc: BaseException) -> None:
+            if generation != self._explain_generation:
+                return
+            self._explain_done = True
+            self._explain_error = str(exc)
+            self._finish_explain()
 
-    def _poll_explain(self) -> None:
-        if self._explain_cancel.is_set():
-            return
-        if not self._explain_done:
-            self.scope.after(100, self._poll_explain)
-            return
+        self._explain_job = self._explain_queue.submit(
+            explain_fn,
+            target,
+            on_done=on_done,
+            on_error=on_error,
+            priority=10,
+            key=key,
+        )
+        if self._explain_job is None:
+            self._explain_done = True
+            self._explain_error = "task queue unavailable"
+            self._finish_explain()
+
+    def _finish_explain(self) -> None:
         if self.explain_button is not None:
             self.explain_button.state(["!disabled"])
         if self._explain_error is not None:

@@ -20,6 +20,40 @@
 | W11 | TESTED | PRs #12 bis #17 mit je 14/14 Jobs nach dem Merge in `main`, einschließlich nativer GUI-Tests auf Windows und macOS für Python 3.11 und 3.14. Native Installations-, Offline- und Artefaktabnahme stehen aus. [Merge-Lauf PR #17](https://github.com/n05a-design/chess-and-chains/actions/runs/44932980772) · [Ablageaudit](../reports/2026-11-21_W11-dokumentations-und-ablageaudit.md) |
 | W12 | BLOCKED | Öffentliche Distribution wartet auf ADR-001, ADR-005, ADR-006 und manuelle W11-Abnahme. [Vertriebsstrategie](../release/RELEASE_STRATEGY.md) |
 
+## E10 – Analysis Studio
+
+**Status:** IMPLEMENTED / TESTED locally; remote CI and native platform
+acceptance remain open.
+
+- E10-A: dedicated `WorkspaceHost` view for saved games, saved reports and the
+  current game.
+- E10-B: synchronized board, SAN move list, first/end/previous/next navigation
+  and variant preview.
+- E10-C: Tk/Bento line graph with real CP, mate and missing-value semantics.
+- E10-D: existing `critical_moments` categories and thresholds feed the inspector.
+- E10-E: existing MultiPV/Cache/Registry/AnalysisService contracts remain the only
+  engine and variation source.
+- E10-F: critical-position candidate saving reuses `_save_training_position`.
+- E10-G: existing optional local coach remains unchanged and is not opened automatically.
+- E10-H: saved `analysis_reports` and cache entries are the archive source;
+  no migration was required.
+
+## E09 – Product Workspace & Connected Learning
+
+**Status:** IMPLEMENTED / TESTED locally; not remote-CI or release validated.
+
+- E09-0: Explanation UI migrated to the canonical Glide `TaskQueue`; 10 isolated
+  runs and the targeted GUI tests passed.
+- E09-A: Existing `WorkspaceHost`, `NavigationState` and command IDs now include
+  Home, Play and Training entry points without replacing an active game.
+- E09-B: Connected Learning workspace is connected to real due reviews,
+  personal exercises, active checkpoints, Puzzle Lab, Endgame Lab and openings.
+- E09-C: Existing saved-game → analysis → candidate → personal exercise →
+  resume/train UI journey remains implemented and covered by local integration tests.
+- E09-D: Coach behavior remains optional/offline; no new provider or network dependency.
+- E09-E: Workspace progress uses existing learning aggregates and explicit
+  small-sample/empty states; no invented Elo, streak or gamification metrics.
+
 | ID | Workstream | Prompt | Prerequisite | Verbindliches Gate | Zielphase |
 | --- | --- | --- | --- | --- | --- |
 | W00 | Repo-/Starter-Inventar & Dokumentations-SSOT | [`prompts/00_MASTER_BOOTSTRAP.md`](../../prompts/00_MASTER_BOOTSTRAP.md) | keine | Clone/HEAD, F0-Struktur, README/MANIFEST/AGENTS, Link- und Manifestprüfung protokolliert | F0 |

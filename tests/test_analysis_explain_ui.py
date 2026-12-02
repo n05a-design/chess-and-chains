@@ -5,9 +5,8 @@
 
 from __future__ import annotations
 
-import os
+from collections.abc import Callable
 import time
-import _tkinter
 import tkinter as tk
 import unittest
 
@@ -41,6 +40,24 @@ def _sample_progress() -> AnalysisProgress:
         elapsed_ms=20,
     )
     return AnalysisProgress("job-1", JobStatus.COMPLETED, 1, (res,))
+
+
+def _wait_for_tk(
+    root: tk.Tk, predicate: Callable[[], bool], timeout: float = 10.0
+) -> bool:
+    completed = tk.BooleanVar(root, False)
+    deadline = time.monotonic() + timeout
+
+    def check() -> None:
+        if predicate() or time.monotonic() >= deadline:
+            completed.set(True)
+        else:
+            root.after(10, check)
+
+    # Run a real Tcl wait loop so native Tk timers get serviced consistently.
+    root.after_idle(check)
+    root.wait_variable(completed)
+    return predicate()
 
 
 class AnalysisExplainUITests(unittest.TestCase):
@@ -79,17 +96,33 @@ class AnalysisExplainUITests(unittest.TestCase):
         )
         self.assertIsNotNone(dlg.explain_button)
         dlg._start_explain()
-        deadline = time.monotonic() + 5.0
-        while time.monotonic() < deadline:
-            # update() can drain the repeating poll timer indefinitely.
-            self.root.tk.dooneevent(_tkinter.ALL_EVENTS | _tkinter.DONT_WAIT)
-            if "e4 kontrolliert das Zentrum." in dlg.output.get("1.0", "end"):
-                break
-            time.sleep(0.01)
+        self.assertTrue(
+            _wait_for_tk(self.root, lambda: "e4 kontrolliert das Zentrum." in dlg.output.get("1.0", "end"))
+        )
         text = dlg.output.get("1.0", "end")
         self.assertEqual(len(called), 1)
         self.assertIn("e4 kontrolliert das Zentrum.", text)
         self.assertIn("Qh9", text)
+        dlg.window.destroy()
+
+    def test_second_explanation_request_is_not_started_concurrently(self) -> None:
+        called = []
+
+        def fake_explain(res: AnalysisResult) -> ValidatedExplanation:
+            called.append(res.fen)
+            return ValidatedExplanation(
+                ok=True,
+                status=AIStatus.AVAILABLE,
+                summary="e4 kontrolliert das Zentrum.",
+            )
+
+        dlg = AnalysisDialog(
+            self.root, Translator("de"), _sample_progress(), "#111111", explain_position=fake_explain
+        )
+        dlg._start_explain()
+        dlg._start_explain()
+        self.assertTrue(_wait_for_tk(self.root, lambda: dlg._explain_done))
+        self.assertEqual(len(called), 1)
         dlg.window.destroy()
 
 
