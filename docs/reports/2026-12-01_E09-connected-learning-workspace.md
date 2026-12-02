@@ -84,7 +84,7 @@ real Tcl event loop rather than repeated nonblocking event drains.
 | --- | --- | --- |
 | `PYTHONPATH=src CHESS_AND_CHAINS_REQUIRE_DISPLAY=1 python3 -m unittest tests.test_analysis_explain_ui.AnalysisExplainUITests.test_dialog_with_explain_callback_renders_button_and_appends_explanation -q` (10 sequential isolated invocations) | macOS 27.2.1, Python 3.14.5 | PASS, each run 1 test, Exit 0 |
 | `PYTHONPATH=src CHESS_AND_CHAINS_REQUIRE_DISPLAY=1 python3 -m unittest tests.test_analysis_explain_ui -v` | macOS 27.2.1, Python 3.14.5 | PASS, 3 tests, Exit 0 |
-| Remote E09 CI after fix | pending new branch commit | NOT TESTED yet |
+| Remote E09 PR CI | [run 46776773230](https://github.com/n05a-design/chess-and-chains/actions/runs/46776773230), native macOS/Python 3.14 integration job `143104276701` | PASS, full PR matrix 20/20 jobs completed; no failures or cancellations |
 
 ## Git and Commits
 
