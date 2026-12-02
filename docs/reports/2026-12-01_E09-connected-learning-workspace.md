@@ -91,8 +91,8 @@ real Tcl event loop rather than repeated nonblocking event drains.
 - `805689e` – `fix(ci): stabilize local explanation UI lifecycle`
 - `7dd13a2` – `feat(workspace): consolidate product navigation`
 - `b91552a` – `fix(workspace): preserve home puzzle entry`
-- Follow-up test fix: native GUI tests now use a bounded Tcl event wait; remote
-  verification remains pending.
+- `4fec02e` – `test(analysis): use native Tk wait loop`; remote verification
+  remains pending.
 
 ## Verbleibende Risiken
 
