@@ -5,12 +5,13 @@
 **Arbeitsbranch:** `feat/e10-analysis-studio`
 **E11-Code-Stack vor dem aktuellen Validierungsfix:** `71373b3b5d91d022e97d8043d50ff209571b2eaa`
 **Lokaler Validierungsfix:** `ca1be9f`
+**Dokumentations-Follow-up:** `a5e8922`
 **Ursprünglicher E09–E11 Feature-Endpunkt:** `2c50d50a81be0642c8abc945738462b888d1bc1a`
 **Remote Main:** `ab9d6df58b835e713af3391457a23f67c9af162b`
 **Status:** E09/E10 integriert; E11 ist im E10-Branch enthalten, aber noch nicht
 in `main`. PR #37 wurde in E10 gemergt, nicht in `main`. Lokale E11-Prüfungen
-bestanden; ein neuer PR zu `main` wird nach Korrektur des Providerfehlers erstellt.
-Merge in `main` bleibt ausschließlich Owner-Entscheidung.
+bestanden; [PR #39](https://github.com/n05a-design/chess-and-chains/pull/39)
+ist gegen `main` geöffnet und die plattformübergreifende CI läuft. Kein Merge.
 
 ## GitHub- und Arbeitsbaumabgleich
 
@@ -21,12 +22,13 @@ Merge in `main` bleibt ausschließlich Owner-Entscheidung.
 | Branch | `feat/e10-analysis-studio` |
 | `origin/main` | `ab9d6df58b835e713af3391457a23f67c9af162b` |
 | E10-Branch vor aktuellem Fix | `71373b3b5d91d022e97d8043d50ff209571b2eaa` |
-| Ahead/behind gegen Main (vor aktuellem Fix) | 2 behind, 9 ahead |
+| E10-Branch nach Fix und Bericht | `a5e892212ae0d0b1428851bbdd83116f0d04e1fe` |
+| Ahead/behind gegen Main | 2 behind, 11 ahead |
 | Umfang gegen Main (vor aktuellem Fix) | 27 Dateien, +2342 / -206 Zeilen |
 | Framework-Code | keine Änderungen unter `src/glide_shell/` oder `src/glide_bento/` |
 | Modusänderungen | keine; nur erwartete neue Dateien |
-| Remote-Feature-Tips | E10 `71373b3`; E09/E11-Branches nach Nutzerbereinigung gelöscht |
-| Änderungen dieses Follow-ups | `ca1be9f` (Provider-Antwortvalidierung); Bericht-/Roadmap-Anpassungen in Arbeit |
+| Remote-Feature-Tips | E10 `a5e8922`; E09/E11-Branches nach Nutzerbereinigung gelöscht |
+| Änderungen dieses Follow-ups | `ca1be9f` (Provider-Antwortvalidierung), `a5e8922` (Nachweise/Roadmap) |
 
 `git fetch origin --prune` wurde ausgeführt. Der Remote-Main ist jetzt
 `ab9d6df`, Merge von PR #38. Die lokale `main`-Referenz ist separat divergent
@@ -90,14 +92,15 @@ Lizenzprüfung.
 
 Die früheren PR-Checks für #36, #37 und #38 waren grün und alle drei PRs sind
 inzwischen gemergt. #38 brachte E09/E10 nach `main`; #37 brachte den danach
-gemergten E11-Stand nur in den E10-Branch. Der letzte abgefragte Check-Lauf
+gemergten E11-Stand nur in den E10-Branch. Der letzte Check-Lauf vor dem lokalen Fix
 [46823691211](https://github.com/n05a-design/chess-and-chains/actions/runs/46823691211)
 bezieht sich auf den E10-Branch-Head `71373b3`, also vor dem lokalen
-Providervalidierungsfix `ca1be9f`. Beim letzten Statusabruf waren 19 von 20
-Jobs erfolgreich; `Core / UCI / Puzzle / Storage (windows-latest, py3.14)` war
-noch in Bearbeitung. Es gab zu diesem Zeitpunkt keine fehlgeschlagenen Jobs.
-Dieser Lauf bestätigt den lokalen Fix nicht; maßgeblich ist der CI-Lauf des
-neuen PRs gegen `main`.
+Providervalidierungsfix `ca1be9f`; der Lauf wurde später **CANCELLED** und ist
+kein Validierungsnachweis. [PR #39](https://github.com/n05a-design/chess-and-chains/pull/39)
+ist geöffnet. Im letzten Abruf waren Foundation-, Policy-, Linux/Xvfb-,
+Windows- und macOS-Checks teils erfolgreich, während übrige Plattformchecks
+noch queued/in progress waren; keine fehlgeschlagenen Checks waren sichtbar.
+Maßgeblich ist der vollständige CI-Lauf des PRs gegen `main`.
 
 Der ältere Main-Lauf [46690050432](https://github.com/n05a-design/chess-and-chains/actions/runs/46690050432)
 auf `b0d063a8` schlug im macOS/Python-3.14-GUI-Test
@@ -116,10 +119,11 @@ Integration:
 | #38 | `it568-feat-e09-connected-learning-workspace` → `main` | MERGED |
 | #36 | `feat/e10-analysis-studio` → E09-Branch | MERGED |
 | #37 | `feat/e11-local-chess-coach` → E10-Branch | MERGED, aber E11 dadurch nicht in `main` |
+| #39 | `feat/e10-analysis-studio` → `main` | OPEN; CI queued/in progress, kein Merge |
 
 Der verbliebene Branch `feat/e10-analysis-studio` enthält E10 und E11. Der
-neue PR wird direkt von diesem Branch nach `main` erstellt; kein Rebase oder
-Force-Push ist dafür vorgesehen. PR-Erstellung und Push sind vom Nutzer
+PR #39 wurde direkt von diesem Branch nach `main` erstellt; kein Rebase oder
+Force-Push wurde ausgeführt. Push und PR-Erstellung waren vom Nutzer
 autorisiert. Merge bleibt nicht autorisiert und wird nicht ausgeführt.
 
 ## Prüfnachweise und offene Gates
@@ -151,26 +155,26 @@ Antwortformen als `AIStatus.ERROR`; unbrauchbare Token-Metadaten werden nicht
 | --- | --- |
 | E11 lokale Vollsuite und Providerregression | PASS – 621 Tests; 21 Coach-Tests |
 | Lokale Foundation-/Framework-/Policy-Prüfungen | PASS – Befehle oben |
-| CI auf E10-Branch `71373b3` | IN_PROGRESS zum letzten Abruf – 19/20 erfolgreich, 1 Windows/Python-3.14-Core-Job lief; bezieht sich nicht auf `ca1be9f` |
-| CI für neuen E11-zu-main-PR | NOT RUN – PR noch nicht erstellt |
+| CI auf E10-Branch `71373b3` | CANCELLED – vor dem Providerfix; kein Validierungsnachweis |
+| CI für E11-zu-main-PR #39 | IN PROGRESS – mehrere Plattformchecks abgeschlossen, übrige warten/laufen |
 | Historischer Main-CI-Lauf | FAIL auf altem Main-Stand `b0d063a8`; E09-Fix seither durch CI geprüft |
 | Native Sicht-/Bedienabnahme | NOT TESTED |
 | Reales LM-Studio-Modell | NOT TESTED |
 | Engine-/Puzzle-Distribution | NOT APPLICABLE für diesen Checkpoint; bestehende Lizenz-Gates bleiben offen |
-| Push / PR | IN_PROGRESS – neuer PR nach `main` autorisiert; aktueller Fix und Abschlussnachweise lokal |
+| Push / PR | PASS – Branch gepusht; PR #39 nach `main` geöffnet |
 | Merge | BLOCKED – nicht angefragt; CI-/Review-Gate bleibt ausstehend |
 | E12-Implementierung | BLOCKED – E11-I-Integrationsgate noch nicht erreicht |
 
 ## Abschlusszustand und nächste Aktionen
 
-E09/E10 sind in `main`; E11 ist auf dem E10-Branch und wartet auf die
-Integration über einen separaten PR nach `main`. Der lokale Parserfix besteht
-die vollständige Suite, ist aber noch nicht durch Remote-CI geprüft. E12 wurde
-nicht begonnen und bleibt bis zum integrierten E11-PR und bestandenen
+E09/E10 sind in `main`; E11 ist in PR #39 vorgeschlagen. Der lokale Parserfix
+besteht die vollständige Suite. Die Remote-CI für PR #39 läuft noch; Merge wurde
+nicht ausgeführt. E12 wurde nicht begonnen und bleibt bis zum bestandenen
 Integrationsgate gesperrt. Reale Modell-, Lizenz- und native Sichtabnahmen
 bleiben unabhängig davon offene Gates.
 
-1. Abschluss des E10-Branch-Push-Laufs und CI des neuen E11-PRs abwarten; Jobs
-   pro Plattform differenziert bewerten.
-2. E11-Bericht, Work Packages und Roadmap mit dem PR-Ergebnis aktualisieren.
+1. PR #39 CI abschließen lassen; erfolgreiche, fehlgeschlagene, abgebrochene
+   und übersprungene Jobs pro Plattform getrennt bewerten.
+2. E11-Bericht, Work Packages und Roadmap mit dem endgültigen PR-Ergebnis
+   aktualisieren.
 3. E12 erst nach bestandenem Integrationsgate beginnen.

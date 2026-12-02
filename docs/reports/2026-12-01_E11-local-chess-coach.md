@@ -77,7 +77,8 @@
 - **Remote-CI:** Der Main-CI-Lauf `46690050432` auf `b0d063a8` ist ein
   historischer, inzwischen durch E09-Follow-up adressierter GUI-Fehler. Die
   E11-Feature-Matrix von PR #37 bestand, aber dessen Ziel war E10 und nicht
-  `main`. Der E11-zu-main-PR und seine CI stehen noch aus.
+  `main`. PR #39 wurde inzwischen nach `main` geöffnet; seine vollständige
+  Plattform-CI läuft noch.
 - **Native Sicht-/Tastatur-/Themeprüfung:** nicht als reale Plattformabnahme
   ausgeführt; keine Screenshots oder UI-Behauptungen als Ersatz.
 - **Live-Provider-Fixture:** Implementierung ist fixture-/loopback-abgedeckt,
@@ -109,8 +110,9 @@ Die aktualisierte lokale Regression auf macOS 27.2.1 / Python 3.14.5 bestand:
 | `PYTHONPATH=src python3 -m unittest tests.test_ai_coach -v` | PASS, 21 Tests, Exit 0 |
 | `PYTHONPATH=src CHESS_AND_CHAINS_REQUIRE_DISPLAY=1 python3 -m unittest discover -s tests -v` | PASS, 621 Tests, 165.658 s, Exit 0 |
 
-Der GitHub-Checks-Lauf `46823691211` auf Branch-Head `71373b3` war beim
-letzten Statusabruf 19/20 erfolgreich; Windows/Python 3.14 Core lief noch.
-Dieser Lauf ging dem lokalen Fix voraus. Der PR gegen `main` und Remote-CI für
-`ca1be9f` sind damit noch **NOT TESTED**. Reales Modell, native
-Sichtabnahme und separate Lizenz-/Release-Gates bleiben offen.
+Der GitHub-Checks-Lauf `46823691211` auf Branch-Head `71373b3` wurde abgebrochen
+und ging dem lokalen Fix voraus. PR #39 gegen `main` ist geöffnet; seine
+Remote-CI war beim letzten Abruf noch teilweise queued/in progress. Der
+Providerfix `ca1be9f` ist damit noch nicht vollständig remote validiert.
+Reales Modell, native Sichtabnahme und separate Lizenz-/Release-Gates bleiben
+offen.

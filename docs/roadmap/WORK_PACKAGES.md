@@ -25,16 +25,18 @@
 **Status:** IN_PROGRESS – E09/E10 are integrated in `main`; E11 is present on
 `feat/e10-analysis-studio` but not yet in `main`. PRs #36, #37, and #38 are
 merged, but #37 targeted the E10 branch after E10 had already been merged into
-E09. A separate E11-to-main PR is being prepared. E12 remains blocked until
-that PR's CI and integration gate pass.
+E09. [PR #39](https://github.com/n05a-design/chess-and-chains/pull/39) is open
+to `main`; its platform CI is running. E12 remains blocked until that PR's CI
+and integration gate pass.
 
 - Current refs: `origin/main` `ab9d6df`; `feat/e10-analysis-studio`
-  `71373b3` before the current local verification fix.
+  `a5e8922` (E11 provider fix and current handoff docs included).
 - The merged main history contains E09 and E10. The E10 branch contains E11;
   its E11 commits are not ancestors of `origin/main`.
 - CI for earlier merged commits passed: E09 20/20, E10 20/20, E11 20/20.
-  The current E10 merge commit's push run was still running during this
-  checkpoint; the final PR-to-main CI remains pending.
+  The pre-fix E10 push run `46823691211` was cancelled. PR #39 is open; its
+  CI has some checks passing and the remaining cross-platform checks running
+  or queued, with no failures observed in the latest snapshot.
 - Local full suite on macOS 27.2.1 / Python 3.14.5: 621 tests passed in an
   isolated data directory. Shell/Bento selftests and Foundation checks passed.
 - [E11-I checkpoint and current handoff](../reports/2026-12-02_E11I-integration-checkpoint.md)
@@ -42,8 +44,8 @@ that PR's CI and integration gate pass.
 ## E11 – Local Chess Coach
 
 **Status:** IMPLEMENTED / TESTED locally; earlier feature PR matrix passed.
-CI for the current E10 merge tip and the new main-target PR remains to be
-confirmed. Real LM Studio model and native platform acceptance remain open.
+CI for PR #39 is running and must pass before integration. Real LM Studio
+model and native platform acceptance remain open.
 
 - E11-A: strict schema, move, engine, mate and best-move validation plus
   deterministic fallback and bounded session cache.
