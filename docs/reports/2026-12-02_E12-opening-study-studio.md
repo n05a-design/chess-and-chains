@@ -14,6 +14,9 @@ native acceptance, integration to `main`, and release approval.
   [46826351362](https://github.com/n05a-design/chess-and-chains/actions/runs/46826351362)
   succeeded. No E11 reimplementation was made.
 - E12-A (`94d5bbf`) and E12-B (`d392c14`) are preserved on the branch.
+- The integrated E09–E11 local baseline is 621 tests in the E11-I checkpoint;
+  the historical E12-B report records 625. The final E12 run below is 626.
+  These counts refer to different tested commits and are not interchangeable.
 - The new workspace implementation is commit
   `bb8b654fc72e15529cdf2283173f4796edf7ef23`; the documentation/report commit
   follows it. The branch was four commits ahead of `origin/main` after the
