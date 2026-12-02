@@ -1,13 +1,14 @@
 # Chess & Chains – Roadmap
 
-**Aktueller lokaler E11-I-Stand:** 02.12.2026. E09 → E10 → E11 bilden die
-lokale lineare Kette auf `origin/main` `b0d063a`; Feature-Endpunkt vor dem
-Checkpoint-Bericht ist `2c50d50`. Die lokale E11-Vollsuite dokumentiert 620
-bestandene Tests. Der bekannte Main-CI-Fehler im macOS-Python-3.14-GUI-Test
-bleibt remote unbehoben bestätigt; der Regressionstest besteht lokal auf
-macOS/Python 3.14.5. Push und gestapelte PR-Erstellung sind autorisiert, aber
-noch nicht abgeschlossen. E12 bleibt bis zu erfolgreicher Feature-Branch-CI
-und Integration gesperrt. [E11-I-Bericht](../reports/2026-12-02_E11I-integration-checkpoint.md)
+**Aktueller E11-I-Stand:** 02.12.2026. `origin/main` ist `ab9d6df` und enthält
+E09/E10. PR #36 wurde in den E09-Branch gemergt und dieser Stand anschließend
+mit PR #38 nach `main` integriert. PR #37 wurde in `feat/e10-analysis-studio`
+gemergt, nachdem E10 bereits in den E09-Branch integriert war; dadurch ist E11
+noch nicht in `main`. E10 (`71373b3`) trägt aktuell den E11-Code; ein separater
+PR von E10 nach `main` wird vorbereitet. Die lokale Vollsuite bestand mit 621
+Tests auf macOS 27.2.1 / Python 3.14.5. E12 bleibt bis zur erfolgreichen
+E11-PR-CI und Integration gesperrt.
+[E11-I-Bericht](../reports/2026-12-02_E11I-integration-checkpoint.md)
 
 **V.0.4.0 · Stand 29.11.2026 (Pre-Glide Integrity Gate VII+).** GitHub-`main` (`29bea40`) integriert Orders I–VII. Im Pre-Glide-Audit VII+ (`codex/product-integrity-pre-glide`) wurden die festgestellten Produkt-, UI-, Bus-, Navigations-, Annotations- und E2E-Lücken (`PI-01`–`PI-07`) behoben, 103 Original-IDs in [PRODUCT_INTEGRITY_MATRIX.md](../qa/PRODUCT_INTEGRITY_MATRIX.md) abgeglichen sowie 16 Prüfpunkte übergreifender Benutzerreisen ([PRODUCT_WORKFLOW_ACCEPTANCE.md](../qa/PRODUCT_WORKFLOW_ACCEPTANCE.md)) offline mit Stockfish 19 und `lichess-core-20k` nachgewiesen. Externe Plattform-, Lizenz- und Owner-Gates bleiben ausdrücklich offen.
 [Funktionsinventar F01–F26](FUNCTIONAL_CORE.md) ·

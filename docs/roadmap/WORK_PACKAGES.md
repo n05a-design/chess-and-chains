@@ -22,23 +22,28 @@
 
 ## E11-I – Integration Checkpoint
 
-**Status:** BLOCKED – E09–E11 are locally linear on `origin/main`, but the
-latest Main CI failed in the macOS Python 3.14 GUI integration job. Push and PR
-creation are authorized but not yet executed. E12 must not start until this
-gate passes.
+**Status:** IN_PROGRESS – E09/E10 are integrated in `main`; E11 is present on
+`feat/e10-analysis-studio` but not yet in `main`. PRs #36, #37, and #38 are
+merged, but #37 targeted the E10 branch after E10 had already been merged into
+E09. A separate E11-to-main PR is being prepared. E12 remains blocked until
+that PR's CI and integration gate pass.
 
-- Commit chain: E09 (3 commits) → E10 (2) → E11 (3); no duplicate integration
-  was identified.
-- Authorized integration: stacked PRs E09 → E10 → E11 using merge commits to
-  preserve ancestry; do not merge without a separate owner instruction.
-- Main CI run [46690050432](https://github.com/n05a-design/chess-and-chains/actions/runs/46690050432)
-  failed in `test_dialog_with_explain_callback_renders_button_and_appends_explanation`;
-  remote CI for the feature commits remains unverified. [Checkpointbericht](../reports/2026-12-02_E11I-integration-checkpoint.md)
+- Current refs: `origin/main` `ab9d6df`; `feat/e10-analysis-studio`
+  `71373b3` before the current local verification fix.
+- The merged main history contains E09 and E10. The E10 branch contains E11;
+  its E11 commits are not ancestors of `origin/main`.
+- CI for earlier merged commits passed: E09 20/20, E10 20/20, E11 20/20.
+  The current E10 merge commit's push run was still running during this
+  checkpoint; the final PR-to-main CI remains pending.
+- Local full suite on macOS 27.2.1 / Python 3.14.5: 621 tests passed in an
+  isolated data directory. Shell/Bento selftests and Foundation checks passed.
+- [E11-I checkpoint and current handoff](../reports/2026-12-02_E11I-integration-checkpoint.md)
 
 ## E11 – Local Chess Coach
 
-**Status:** IMPLEMENTED / TESTED locally; remote CI, real LM Studio model
-acceptance and native platform acceptance remain open.
+**Status:** IMPLEMENTED / TESTED locally; earlier feature PR matrix passed.
+CI for the current E10 merge tip and the new main-target PR remains to be
+confirmed. Real LM Studio model and native platform acceptance remain open.
 
 - E11-A: strict schema, move, engine, mate and best-move validation plus
   deterministic fallback and bounded session cache.

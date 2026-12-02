@@ -2,14 +2,15 @@
 
 **Datum:** 2026-12-02
 **Repository:** `n05a-design/chess-and-chains`
-**Arbeitsbranch:** `feat/e11-local-chess-coach`
-**Ausgangs-HEAD:** `2c50d50a81be0642c8abc945738462b888d1bc1a`
+**Arbeitsbranch:** `feat/e10-analysis-studio`
+**E11-Code-Stack vor dem aktuellen Validierungsfix:** `71373b3b5d91d022e97d8043d50ff209571b2eaa`
+**Lokaler Validierungsfix:** `ca1be9f`
 **Ursprünglicher E09–E11 Feature-Endpunkt:** `2c50d50a81be0642c8abc945738462b888d1bc1a`
-**E11-Code-Stack-Stand vor diesem Bericht-Follow-up:** `cc99d99`
-**Remote Main:** `b0d063a8eab7cd09919e4011ebadd5fd9e38b8f2`
-**Status:** BLOCKED – die E09- und E11-PR-Matrizen bestehen; die E10-PR-Matrix
-wartet noch auf einen macOS-Core-Job.
-Pushes und PR-Erstellung wurden ausdrücklich freigegeben; kein PR wurde gemergt.
+**Remote Main:** `ab9d6df58b835e713af3391457a23f67c9af162b`
+**Status:** E09/E10 integriert; E11 ist im E10-Branch enthalten, aber noch nicht
+in `main`. PR #37 wurde in E10 gemergt, nicht in `main`. Lokale E11-Prüfungen
+bestanden; ein neuer PR zu `main` wird nach Korrektur des Providerfehlers erstellt.
+Merge in `main` bleibt ausschließlich Owner-Entscheidung.
 
 ## GitHub- und Arbeitsbaumabgleich
 
@@ -17,19 +18,21 @@ Pushes und PR-Erstellung wurden ausdrücklich freigegeben; kein PR wurde gemergt
 | --- | --- |
 | Repository-Root | `.../it568-jubilant-waffle` |
 | Remote | `origin` → `n05a-design/chess-and-chains` |
-| Branch | `feat/e11-local-chess-coach` |
-| `origin/main` | `b0d063a8eab7cd09919e4011ebadd5fd9e38b8f2` |
-| Ahead/behind gegen Main | 0 behind, 15 ahead |
-| Umfang gegen Main | 34 Dateien, +3644 / -230 Zeilen |
+| Branch | `feat/e10-analysis-studio` |
+| `origin/main` | `ab9d6df58b835e713af3391457a23f67c9af162b` |
+| E10-Branch vor aktuellem Fix | `71373b3b5d91d022e97d8043d50ff209571b2eaa` |
+| Ahead/behind gegen Main (vor aktuellem Fix) | 2 behind, 9 ahead |
+| Umfang gegen Main (vor aktuellem Fix) | 27 Dateien, +2342 / -206 Zeilen |
 | Framework-Code | keine Änderungen unter `src/glide_shell/` oder `src/glide_bento/` |
 | Modusänderungen | keine; nur erwartete neue Dateien |
-| Remote-Feature-Tips | E09 `45fd4dc`; E10 `f80b792`; E11 `cc99d99` |
-| Arbeitsbaum nach Stack-Merges, vor diesem Bericht-Follow-up | sauber |
+| Remote-Feature-Tips | E10 `71373b3`; E09/E11-Branches nach Nutzerbereinigung gelöscht |
+| Änderungen dieses Follow-ups | `ca1be9f` (Provider-Antwortvalidierung); Bericht-/Roadmap-Anpassungen in Arbeit |
 
-`git fetch origin --prune` wurde ausgeführt. Der Remote-Main blieb auf dem
-bekannten Merge von PR #35. Die lokale `main`-Referenz ist separat divergent
-(ahead 1 / behind 11); sie wurde nicht ausgecheckt oder verändert. Der E11-
-Arbeitsbranch basiert direkt auf dem integrierten `origin/main`.
+`git fetch origin --prune` wurde ausgeführt. Der Remote-Main ist jetzt
+`ab9d6df`, Merge von PR #38. Die lokale `main`-Referenz ist separat divergent
+und wurde nicht ausgecheckt oder verändert. Der aktuelle Arbeitsbranch ist
+der verbliebene Remote-Branch `feat/e10-analysis-studio`; sein Head enthält den
+E11-Stack und lässt sich ohne History-Rewrite von `origin/main` abzweigen.
 
 ## E09–E11-Abstammung
 
@@ -41,21 +44,27 @@ Die ursprünglichen neun Feature-Commits bilden eine fachlich geordnete Kette:
 | E10 Analysis Studio | `4af2230` Analysis Workspace; `8697a79` E10-Nachweis |
 | E11 Local Chess Coach | `f80afe2` Coach-Validierung; `0fa4ac2` Provider- und UI-Integration; `2c50d50` E11-Nachweis |
 
-Abstammung: `origin/main` → E09 → E10 → E11. Nach dem initialen Branch-Abgleich
-wurde die E09-Regression in `4fec02e` repariert und der E09-Nachweis in
-`45fd4dc` aktualisiert. Der E09-Branch wurde per Merge-Commit `f80b792` in E10
-und E10 per Merge-Commit `cc99d99` in E11 übernommen. Die Feature-Commits
-blieben erhalten; es gab keine Rebase- oder Force-Push-Operation.
-PR #35 betrifft E08 und ist bereits gemergt.
+Die E09-Regression wurde in `4fec02e` repariert und ihr Nachweis in `45fd4dc`
+aktualisiert. Beim Merge der gestapelten PRs wurde E10 per PR #36 in den E09-
+Branch integriert, dann PR #38 mit diesem E09/E10-Stand nach `main` gemergt.
+PR #37 wurde in den E10-Branch gemergt, nachdem dessen E10-Änderungen bereits
+in E09 integriert waren. Daher enthalten `main` und der entfernte E09-Branch
+E09/E10, während der E10-Branch zusätzlich E11 enthält. PR #37s Merge-Status
+bedeutet nicht, dass E11 bereits in `main` ist.
+
+Die E11-Feature-Commits blieben erhalten; es gab keine Rebase- oder
+Force-Push-Operation. Der neue Ziel-PR muss die Coach-Änderungen gegen `main`
+prüfen und integrieren. PR #35 betrifft E08 und ist bereits gemergt.
 Die lokale Recovery-Branch `backup/e08c2-pre-rewrite-20261201` ist kein Vorfahre
 des E11-Branches und liegt außerhalb dieses Commitbereichs.
 
 ## Historien- und Datenschutzprüfung
 
 Die initiale Prüfung untersuchte die ursprünglichen 9 Feature-Commits seit
-`origin/main`, Dateipfade, Diffs, Dateimodi und die E11-Rohtext-Erwähnungen.
-Der zusätzliche E09-Follow-up-Diff wurde separat geprüft; er ändert nur den
-Tk-Test und dessen Bericht. Ein einfacher Marker-Scan fand:
+der damaligen `origin/main`, Dateipfade, Diffs, Dateimodi und E11-
+Rohtext-Erwähnungen. E09-Follow-up änderte den Tk-Test und dessen Bericht.
+Der aktuelle E11-Fix ändert nur die Formvalidierung einer lokalen Provider-
+Antwort und einen Regressionstest. Ein einfacher Marker-Scan fand:
 
 - Keine Treffer für private Schlüssel, Credentials, absolute lokale
   Benutzerpfade oder Modellantwort-Inhalte.
@@ -79,112 +88,89 @@ Lizenzprüfung.
 
 ## GitHub Actions
 
-Aktuellster Main-Checks-Lauf: [46690050432](https://github.com/n05a-design/chess-and-chains/actions/runs/46690050432),
-Commit `b0d063a8`, **FAIL**.
+Die früheren PR-Checks für #36, #37 und #38 waren grün und alle drei PRs sind
+inzwischen gemergt. #38 brachte E09/E10 nach `main`; #37 brachte den danach
+gemergten E11-Stand nur in den E10-Branch. Der letzte abgefragte Check-Lauf
+[46823691211](https://github.com/n05a-design/chess-and-chains/actions/runs/46823691211)
+bezieht sich auf den E10-Branch-Head `71373b3`, also vor dem lokalen
+Providervalidierungsfix `ca1be9f`. Beim letzten Statusabruf waren 19 von 20
+Jobs erfolgreich; `Core / UCI / Puzzle / Storage (windows-latest, py3.14)` war
+noch in Bearbeitung. Es gab zu diesem Zeitpunkt keine fehlgeschlagenen Jobs.
+Dieser Lauf bestätigt den lokalen Fix nicht; maßgeblich ist der CI-Lauf des
+neuen PRs gegen `main`.
 
-- Fehlgeschlagen: native macOS GUI-Integration, Python 3.14.
-- Konkreter Test: `tests.test_analysis_explain_ui.AnalysisExplainUITests.test_dialog_with_explain_callback_renders_button_and_appends_explanation`.
-- Befund: erwartete Erklärung `e4 kontrolliert das Zentrum.` wurde nicht
-  innerhalb des Tests angezeigt; 105 Tests, 1 Fehler.
-- Fünf macOS-Jobs wurden abgebrochen. Linux- und Windows-Jobs sowie statische
-  Prüfungen in diesem Lauf bestanden.
-- Dies ist der Lauf auf Main vor den E09 TaskQueue-Commits.
-
-Der erste E09-Push-Lauf [46775443198](https://github.com/n05a-design/chess-and-chains/actions/runs/46775443198)
-reproduzierte denselben GUI-Testfehler auf macOS/Aqua, Python 3.14.10 und Tk
-9.0.5. Im neuen E09-PR-Lauf
-[46776773230](https://github.com/n05a-design/chess-and-chains/actions/runs/46776773230)
-bestand der native macOS/Python-3.14-Integrationsjob (`143104276701`),
-einschließlich des betroffenen Regressionstests. Zum letzten Statusabruf waren
-alle 20 Jobs abgeschlossen. Der macOS/Python-3.14-Integrationsjob und damit
-der betroffene Regressionstest bestanden.
-
-Die PR-Läufe stehen derzeit wie folgt:
-
-| PR | Lauf | Zuletzt beobachteter Stand |
-| --- | --- | --- |
-| #38 E09 | `46776773230` | PASS, 20/20 abgeschlossen; keine Fehler/Abbrüche |
-| #36 E10 | `46776828360` | 19/20 abgeschlossen, `Core / UCI / Puzzle / Storage (macos-latest, py3.11)` wartend; keine Fehler/Abbrüche |
-| #37 E11 | `46776839331` | PASS, 20/20 abgeschlossen; keine Fehler/Abbrüche |
-
-Die parallelen Push-Event-Läufe sind
-`46776765214` (E09), `46776806748` (E10) und `46776827485` (E11); sie
-erzeugten zusätzliche Warteschlangen. Ein Workflowstatus `queued` bei bereits
-laufenden Jobs wird als „noch nicht abgeschlossen“ gewertet, nicht als Erfolg.
-Native Windows-/macOS- sowie Linux/Xvfb-Matrixresultate sind getrennt zu
-bewerten, sobald alle PR-Läufe abgeschlossen sind.
+Der ältere Main-Lauf [46690050432](https://github.com/n05a-design/chess-and-chains/actions/runs/46690050432)
+auf `b0d063a8` schlug im macOS/Python-3.14-GUI-Test
+`test_dialog_with_explain_callback_renders_button_and_appends_explanation`
+fehl. Der Fehler wurde durch den E09-TaskQueue-Fix adressiert; E09-PR-CI
+bestätigte den Regressionstest. Dieser historische Main-Fehler ist kein
+Nachweis für den Status des aktuellen E11-PRs.
 
 ## Vorgeschlagene kontrollierte Integration
 
-Die drei gestapelten Pull Requests wurden nach ausdrücklicher Nutzerfreigabe
-erstellt. E09→E10→E11 ist weiterhin die vorgesehene Integrationsreihenfolge.
-Merge-Commits erhalten die Feature-Abstammung; PR-Merges selbst sind nicht
-freigegeben und wurden nicht ausgeführt.
+Die vorgesehene Reihenfolge E09→E10→E11 ist abgeschlossen. Die tatsächliche
+Integration:
 
-| PR | Head → Zielbasis | URL | Status |
-| --- | --- | --- | --- |
-| #38 | `it568-feat-e09-connected-learning-workspace` → `main` | https://github.com/n05a-design/chess-and-chains/pull/38 | OPEN; CI PASS |
-| #36 | `feat/e10-analysis-studio` → E09-Branch | https://github.com/n05a-design/chess-and-chains/pull/36 | OPEN; CI pending one macOS job |
-| #37 | `feat/e11-local-chess-coach` → E10-Branch | https://github.com/n05a-design/chess-and-chains/pull/37 | OPEN; CI PASS |
+| PR | Head → Zielbasis | Status |
+| --- | --- | --- |
+| #38 | `it568-feat-e09-connected-learning-workspace` → `main` | MERGED |
+| #36 | `feat/e10-analysis-studio` → E09-Branch | MERGED |
+| #37 | `feat/e11-local-chess-coach` → E10-Branch | MERGED, aber E11 dadurch nicht in `main` |
 
-Nach Merge jedes Vorgängers muss die Basis des Folge-PR auf die integrierte
-`main` umgestellt werden, bevor die nächste Phase gemergt wird. Falls GitHub-
-Branch-Policy oder tatsächlicher Mergezustand dies nicht zulassen, vorab
-stoppen und die Merge-Strategie neu abstimmen. Bislang wurden keine PRs
-gemergt, Branches umgeschrieben oder Force-Operationen ausgeführt.
+Der verbliebene Branch `feat/e10-analysis-studio` enthält E10 und E11. Der
+neue PR wird direkt von diesem Branch nach `main` erstellt; kein Rebase oder
+Force-Push ist dafür vorgesehen. PR-Erstellung und Push sind vom Nutzer
+autorisiert. Merge bleibt nicht autorisiert und wird nicht ausgeführt.
 
 ## Prüfnachweise und offene Gates
 
-Am 2026-12-02 liefen die gezielten E09-Erklärungstests lokal auf macOS 27.2.1
-mit Python 3.14.5:
+Am 2026-12-02 lief die E11-Verifikation lokal auf macOS 27.2.1 mit Python
+3.14.5/Tk 9.0 in einem isolierten `CHESS_AND_CHAINS_DATA_DIR`. Der
+Providerparser-Fix in `ca1be9f` behandelt fehlerhafte OpenAI-kompatible
+Antwortformen als `AIStatus.ERROR`; unbrauchbare Token-Metadaten werden nicht
+übernommen. Regressionen prüfen strukturell ungültige Antworten.
 
 | Exakter Befehl | Ergebnis |
 | --- | --- |
-| `PYTHONPATH=src CHESS_AND_CHAINS_REQUIRE_DISPLAY=1 python3 -m unittest tests.test_analysis_explain_ui.AnalysisExplainUITests.test_dialog_with_explain_callback_renders_button_and_appends_explanation -q` | PASS, 10 getrennte sequenzielle Läufe, je 1 Test, Exit 0 |
-| `PYTHONPATH=src CHESS_AND_CHAINS_REQUIRE_DISPLAY=1 python3 -m unittest tests.test_analysis_explain_ui -v` | PASS, 3 Tests, Exit 0 |
-
-Der E09-PR-Lauf bestätigte inzwischen den nativen macOS/Python-3.14-
-Integrationsjob. Weitere Plattformmatrizen bleiben ausstehend.
-
-Folgende Foundation-/Syntaxprüfungen liefen lokal auf macOS 27.2.1 mit
-Python 3.14.5:
-
-| Exakter Befehl | Ergebnis |
-| --- | --- |
-| `python3 scripts/verify_document_links.py` | PASS, Exit 0 |
+| `PYTHONPATH=src python3 -m unittest tests.test_ai_coach.LMStudioProviderTests.test_malformed_openai_response_returns_provider_error -v` | PASS, 2 gezielte Fälle, Exit 0 |
+| `PYTHONPATH=src python3 -m unittest tests.test_ai_coach -v` | PASS, 21 Tests, Exit 0 |
+| `PYTHONPATH=src CHESS_AND_CHAINS_REQUIRE_DISPLAY=1 python3 -m unittest discover -s tests -v` | PASS, 621 Tests, 165.658 s, Exit 0 |
+| `cd src && python3 -m glide_shell.selftest` | PASS, 16/16, Exit 0 |
+| `cd src && python3 -O -m glide_shell.selftest` | PASS, 16/16, Exit 0 |
+| `python3 -B -m glide_bento.selftest` | PASS, 16/16, Exit 0 |
+| `python3 -B scripts/verify_glide_integration.py` | PASS, Exit 0 |
 | `python3 scripts/verify_starter.py` | PASS, Exit 0 |
+| `python3 scripts/verify_document_links.py` | PASS, Exit 0 |
 | `python3 scripts/check_policy.py` | PASS, Exit 0 |
-| `python3 -m compileall -q tests/test_analysis_explain_ui.py` | PASS, Exit 0 |
-| `git diff --check` | PASS, Exit 0 |
-| Vollständige Code-/GUI-Tests nach Regressionstest-Änderung | NOT RUN – E11-Baseline siehe E11-Bericht |
+| `python3 -m compileall -q src app scripts tests` | PASS, Exit 0 |
+| `PYTHONPATH=src python3 -m chess_and_chains --version` | PASS, V.0.4.0, Exit 0 |
+| `PYTHONPATH=src python3 -m chess_and_chains --headless-check` | PASS, Exit 0 |
+| `git diff --check` | PASS for code commit; rerun after final docs edits |
 
 | Prüfung | Status |
 | --- | --- |
-| E11 lokale Vollsuite | PASS – 620 Tests, dokumentiert im E11-Bericht |
-| E09 gezielte GUI-Regression | PASS lokal, 10 Wiederholungen plus 3 GUI-Tests; PASS auf E09-PR macOS/Python 3.14 Integrationsjob |
-| Lokale Foundation-/Framework-/Policy-Prüfungen | PASS – dokumentiert im E11-Bericht |
-| Remote-CI E09–E11 | BLOCKED – E09/E11 PASS; E10 wartet auf einen macOS-Core-Job; keine Fehler zum letzten Statusabruf |
-| Aktueller Main-CI-Lauf | FAIL – macOS GUI-Integration |
+| E11 lokale Vollsuite und Providerregression | PASS – 621 Tests; 21 Coach-Tests |
+| Lokale Foundation-/Framework-/Policy-Prüfungen | PASS – Befehle oben |
+| CI auf E10-Branch `71373b3` | IN_PROGRESS zum letzten Abruf – 19/20 erfolgreich, 1 Windows/Python-3.14-Core-Job lief; bezieht sich nicht auf `ca1be9f` |
+| CI für neuen E11-zu-main-PR | NOT RUN – PR noch nicht erstellt |
+| Historischer Main-CI-Lauf | FAIL auf altem Main-Stand `b0d063a8`; E09-Fix seither durch CI geprüft |
 | Native Sicht-/Bedienabnahme | NOT TESTED |
 | Reales LM-Studio-Modell | NOT TESTED |
 | Engine-/Puzzle-Distribution | NOT APPLICABLE für diesen Checkpoint; bestehende Lizenz-Gates bleiben offen |
-| Push / PR | PASS – drei Branches gepusht, PRs #38/#36/#37 offen |
-| Merge | BLOCKED – keine Merge-Freigabe; CI-Gate offen |
+| Push / PR | IN_PROGRESS – neuer PR nach `main` autorisiert; aktueller Fix und Abschlussnachweise lokal |
+| Merge | BLOCKED – nicht angefragt; CI-/Review-Gate bleibt ausstehend |
 | E12-Implementierung | BLOCKED – E11-I-Integrationsgate noch nicht erreicht |
 
 ## Abschlusszustand und nächste Aktionen
 
-Die E09–E11-Featurekette liegt vollständig auf dem lokalen E11-Branch. E12
-wurde nicht begonnen; es wurde kein neuer E12-Branch erstellt.
-Die drei Branches sind gepusht; PRs #38, #36 und #37 sind offen. Die ursprüngliche
-Nutzerfreigabe deckt Push und PR-Erstellung ab, nicht das Mergen. E12 wurde
-nicht begonnen und bleibt bis zum vollständig bestandenen Integrationsgate
-gesperrt.
+E09/E10 sind in `main`; E11 ist auf dem E10-Branch und wartet auf die
+Integration über einen separaten PR nach `main`. Der lokale Parserfix besteht
+die vollständige Suite, ist aber noch nicht durch Remote-CI geprüft. E12 wurde
+nicht begonnen und bleibt bis zum integrierten E11-PR und bestandenen
+Integrationsgate gesperrt. Reale Modell-, Lizenz- und native Sichtabnahmen
+bleiben unabhängig davon offene Gates.
 
-1. Ausstehende PR-Matrixjobs beenden lassen; fehlgeschlagene, abgebrochene,
-   übersprungene und erfolgreiche Jobs je Plattform getrennt erfassen.
-2. E09–E11-Berichte und Work-Package-Status anhand der endgültigen CI-Ergebnisse
-   synchronisieren, ohne E12 zu beginnen.
-3. E12 erst nach bestandenem Integrationsgate und auf einer sauberen integrierten
-   Basis beginnen. Reale Modell-, Lizenz- und native Sichtabnahmen separat offen
-   halten.
+1. Abschluss des E10-Branch-Push-Laufs und CI des neuen E11-PRs abwarten; Jobs
+   pro Plattform differenziert bewerten.
+2. E11-Bericht, Work Packages und Roadmap mit dem PR-Ergebnis aktualisieren.
+3. E12 erst nach bestandenem Integrationsgate beginnen.

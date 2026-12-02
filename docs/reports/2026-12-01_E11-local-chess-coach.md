@@ -74,8 +74,10 @@
 
 - **Reales LM-Studio-Modell:** BLOCKED/NOT TESTED. LM Studio/LMS-App war auf dem
   Entwicklungsrechner nicht verfügbar.
-- **Remote-CI:** Main-CI `46690050432` auf `b0d063a8` blieb fehlgeschlagen;
-  keine Remote-Abnahme für diesen lokalen Branch behauptet.
+- **Remote-CI:** Der Main-CI-Lauf `46690050432` auf `b0d063a8` ist ein
+  historischer, inzwischen durch E09-Follow-up adressierter GUI-Fehler. Die
+  E11-Feature-Matrix von PR #37 bestand, aber dessen Ziel war E10 und nicht
+  `main`. Der E11-zu-main-PR und seine CI stehen noch aus.
 - **Native Sicht-/Tastatur-/Themeprüfung:** nicht als reale Plattformabnahme
   ausgeführt; keine Screenshots oder UI-Behauptungen als Ersatz.
 - **Live-Provider-Fixture:** Implementierung ist fixture-/loopback-abgedeckt,
@@ -86,3 +88,29 @@
 Zentrale Implementationen liegen in `src/chess_and_chains/ai/`, Settings,
 Analysis-Inspector, Puzzle-UI, i18n und den korrespondierenden Tests. Keine
 Frameworkverwalteten Shell-/Bento-Dateien wurden manuell geändert.
+
+## Nachtrag – 2026-12-02
+
+Nach Merge der PRs #36–#38 wurde festgestellt, dass PR #37 E11 in den
+E10-Branch, nicht in `main`, integriert hatte. Der verbliebene
+`feat/e10-analysis-studio`-Branch enthält daher E10 und E11; E11 ist nicht
+Bestandteil von `origin/main` (`ab9d6df`).
+
+Eine fehlerhafte OpenAI-kompatible Antwortstruktur konnte beim Lesen der
+Providerantwort eine Exception auslösen. Commit `ca1be9f` behandelt ungültige
+Antwortformen als `AIStatus.ERROR` und verwirft nicht verwendbare
+Token-Metadaten. Der Test `test_malformed_openai_response_returns_provider_error`
+deckt fehlerhafte Strukturen ab.
+
+Die aktualisierte lokale Regression auf macOS 27.2.1 / Python 3.14.5 bestand:
+
+| Exakter Befehl | Ergebnis |
+| --- | --- |
+| `PYTHONPATH=src python3 -m unittest tests.test_ai_coach -v` | PASS, 21 Tests, Exit 0 |
+| `PYTHONPATH=src CHESS_AND_CHAINS_REQUIRE_DISPLAY=1 python3 -m unittest discover -s tests -v` | PASS, 621 Tests, 165.658 s, Exit 0 |
+
+Der GitHub-Checks-Lauf `46823691211` auf Branch-Head `71373b3` war beim
+letzten Statusabruf 19/20 erfolgreich; Windows/Python 3.14 Core lief noch.
+Dieser Lauf ging dem lokalen Fix voraus. Der PR gegen `main` und Remote-CI für
+`ca1be9f` sind damit noch **NOT TESTED**. Reales Modell, native
+Sichtabnahme und separate Lizenz-/Release-Gates bleiben offen.
