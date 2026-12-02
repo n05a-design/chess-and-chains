@@ -83,7 +83,7 @@ Entscheidung klärt nicht die Stockfish-/Engine-Distribution. Der Owner wählte
 zunächst Weg B für die UCI-Implementierung, bestätigte danach den
 Sofortstart-Bot als Anforderung und beauftragte die Prüfung von Weg A. Diese
 Prüfung ist keine Vertriebsfreigabe. Bis zur fachkundigen Prüfung bleiben
-Engine-Bundles und -Downloads gesperrt; ADR-001 bleibt offen.
+Gebündelte Stockfish-19-Ressourcen werden lokal vorbereitet. Öffentliche Weitergabe und Installer-Abnahme folgen [ADR-001](../decisions/ADR-001_ENGINE_LICENSE.md) und [ADR-006](../decisions/ADR-006_DISTRIBUTION.md).
 
 ## Zu verifizierende Testfälle
 

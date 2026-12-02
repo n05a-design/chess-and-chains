@@ -1,5 +1,13 @@
 # Changelog
 
+## Unveröffentlicht – Offline-Komplettpaket (2026-12-02)
+
+- Die Owner-Entscheidung zum vollständigen Offline-Installer mit Stockfish 19,
+  NNUE, 20.000 Lichess-Rätseln und Originalassets in ADRs und Produktverträgen
+  verankert.
+- Gepinnte Build-Ressourcen mit SHA-256 und lokalem Integritätsprüfer erfasst.
+  GitHub Release Assets sind als Ressourcenablage vorgesehen.
+
 ## Unveröffentlicht – E12 Opening, Endgame & Position Studios (2026-12-02)
 
 - Added first-class WorkspaceHost views for Opening Lab, Endgame Lab and saved

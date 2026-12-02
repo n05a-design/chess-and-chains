@@ -8,17 +8,17 @@
 | --- | --- | --- |
 | W00 | TESTED | Struktur-, Status- und Linkprüfung; Dokumentations- und Ablageaudit vom 21.11.2026. Owner-Abnahme offen. [Audit](../reports/2026-11-21_W11-dokumentations-und-ablageaudit.md) |
 | W01 | IN_PROGRESS | MVP-Vertrag und Fragenregister ausgearbeitet. ADR-000 und weitere Scope-Entscheidungen offen. |
-| W02 | IN_PROGRESS | Rechte- und Engine-Vergleich dokumentiert. Lokales Stockfish-19-Inventar in IV-A geprüft. Konkrete Vertriebsentscheidung ADR-001 und Inventar eines künftigen Installers offen. |
+| W02 | IN_PROGRESS | Rechte- und Engine-Vergleich dokumentiert. Lokales Stockfish-19-Inventar in IV-A geprüft. Offline-Bündelung beschlossen. Konkrete Vertriebs-Lizenzprüfung und Installerinventar offen. |
 | W03 | TESTED (bisheriger Teilumfang) | Glide Shell `0.6.2` aus `n05a-design/glide-to-do` Tag `v1.0.2` (`7dcd8dc04366`) vollständig nach `src/glide_shell/` übernommen (`SHELL_MANIFEST.json`, `selftest` 13/13), `AppHost`/Dialoge/Timer/Themes/Pfade migriert, Designvertrag und Multi-Agent-Skills integriert. Weitere lokale E07-B-Integration siehe [Matrix](../architecture/GLIDE_ADOPTION_MATRIX.md). Owner-Abnahme von W03 offen. [Integration Gate](../../integrations/glide_shell/INTEGRATION_GATE.md) · [Bericht](../reports/2026-11-23_W03-W06-W10-glide-shell-1.0.2-integration.md) |
 | W04 | IN_PROGRESS | Quellenrecherche, Connected System und Assetregister vorhanden. Freigabe der Markenexporte und Detailentscheidungen nach ADR-005 offen. |
 | W05 | TESTED | Regelkern mit Remisansprüchen, Perft, FEN und PGN-Hauptvariante geprüft. Tote Stellungen werden bei kurzen Zwangsfolgen und nachweisbar geschlossenen Bauernsperren erkannt. Allgemeine Erkennung und Gesamtregelabnahme stehen aus. [Zwangsfolgen](../reports/2026-11-21_W05-mehrzuegige-tote-stellungen.md) · [Bauernsperren](../reports/2026-11-21_W05-bauernsperren.md) |
 | W06 | TESTED | Tk-Brett mit **drei Figurensets (Original V.06 / Draufsicht V.04.2 / Klassisch V.05.1)**, PNG-Fallback-Atlas pro Set, Figurenset-Registry, Laufzeitwechsel im Einstellungsdialog und Menü. Tk-9-Brettvorschau und Perspektivwechsel bleiben erhalten. Finale Inhaber-Bretter, native Sichtprüfung, High-DPI und Barrierefreiheit stehen aus. [Figuren V.02→V.03](../reports/2026-11-21_W06-figurenschatten-v02.md) · [Brettvorschau](../reports/2026-11-21_W06-svg-brettcache.md) · [Lokaler 3D-Marmorprototyp](../reports/2026-11-21_W06_marmorbrett-3d.md) · [Handoff 2026-11-25](../reports/2026-11-25_W06-piece-set-registry.md) |
-| W07 | TESTED (Stockfish 19, macOS arm64) | Lokale Registry, Offline-Partien, Analyse und sechs Presets im begrenzten Benchmark geprüft. Plattformabnahme, statistische Kalibrierung und ADR-001 offen. [IV-A](../reports/2026-11-28_IV-A-stockfish-integration-compliance.md) |
+| W07 | TESTED (Stockfish 19, macOS arm64) | Lokale Registry, Offline-Partien, Analyse und sechs Presets im begrenzten Benchmark geprüft. Plattformabnahme, statistische Kalibrierung und konkrete Vertriebs-Lizenzprüfung offen. [IV-A](../reports/2026-11-28_IV-A-stockfish-integration-compliance.md) |
 | W08 | TESTED (Realdaten auf macOS und Windows) | Offline-Builder mit Qualitätsgrenzen und Seed. Das nach Q-022 freigegebene 20k-Paket wurde auf Windows mit identischem JSONL- und Index-Hash reproduziert, lokal installiert und im nativen Puzzle-Lab einschließlich Backup/Restore geprüft. [IV-B auf macOS](../reports/2026-11-28_W08-IV-B-lichess-produktdaten.md) · [Windows-Folgeprüfung](../reports/2026-11-30_W00-W12-masterprogramm-ii.md#iv-b-folgeprüfung-unter-windows) · [Training](../reports/2026-11-21_W08-W09-raetselneustart-partiewiedergabe.md) |
 | W09 | TESTED | PGN/FEN-Austausch, Bibliothekssuche, Partiewiedergabe und SQLite-Rücksicherung geprüft. Lokale Rätselpakete behalten getrennten Fortschritt und die letzte Auswahl über Neustarts. Manuelle Systemdialogabnahme, Q-012 und ADR-004 offen. [FEN](../reports/2026-11-21_W05-W09-fen-austausch.md) · [Suche](../reports/2026-11-21_W09-partiebibliothek-suche.md) · [Wiedergabe](../reports/2026-11-21_W08-W09-raetselneustart-partiewiedergabe.md) · [Rücksicherung](../reports/2026-11-21_W09-sichere-wiederherstellung.md) |
 | W10 | TESTED | Feldfokus und DE/EN-Rätselthemen in `main` geprüft. PGN-Import, Export und Abbruch per Tastatur mit Fokusrückkehr in PR #12 geprüft. Brett als Text mit Tastaturzügen in PR #15. Native Systemskalierung, physischer Ziffernblock und Screenreader stehen aus. [Dialogtastatur](../reports/2026-11-21_W10-dialogtastatur.md) · [Brett als Text](../reports/2026-11-21_W10-brett-als-text.md) |
 | W11 | TESTED | PRs #12 bis #17 mit je 14/14 Jobs nach dem Merge in `main`, einschließlich nativer GUI-Tests auf Windows und macOS für Python 3.11 und 3.14. Native Installations-, Offline- und Artefaktabnahme stehen aus. [Merge-Lauf PR #17](https://github.com/n05a-design/chess-and-chains/actions/runs/44932980772) · [Ablageaudit](../reports/2026-11-21_W11-dokumentations-und-ablageaudit.md) |
-| W12 | BLOCKED | Öffentliche Distribution wartet auf ADR-001, ADR-005, ADR-006 und manuelle W11-Abnahme. [Vertriebsstrategie](../release/RELEASE_STRATEGY.md) |
+| W12 | BLOCKED | Ressourcen und Packaging werden vorbereitet. Öffentliche Distribution wartet auf konkrete Lizenz- und Assetprüfung, Plattformabnahme und separate Erstfreigabe. [Vertriebsstrategie](../release/RELEASE_STRATEGY.md) |
 
 ## E11-I – Integration Checkpoint
 
@@ -117,7 +117,7 @@ acceptance remain open.
 | --- | --- | --- | --- | --- | --- |
 | W00 | Repo-/Starter-Inventar & Dokumentations-SSOT | [`prompts/00_MASTER_BOOTSTRAP.md`](../../prompts/00_MASTER_BOOTSTRAP.md) | keine | Clone/HEAD, F0-Struktur, README/MANIFEST/AGENTS, Link- und Manifestprüfung protokolliert | F0 |
 | W01 | Produktvertrag & offene Owner-Fragen | [`prompts/01_PRODUCT_SCOPE.md`](../../prompts/01_PRODUCT_SCOPE.md) | W00 | Blick auf Nutzergruppen, MVP/Nicht-Ziele, Q-Register und ADR-000; Blocker markiert | F0 |
-| W02 | Legal, Engines und Rechte | [`prompts/02_LICENSE_ENGINE_GATE.md`](../../prompts/02_LICENSE_ENGINE_GATE.md) | W00 | Belegte, getrennte Rechte-/Engine-Matrix, ADR-001 als vorgeschlagene Entscheidung; keine verbotene Bündelung | F0 |
+| W02 | Legal, Engines und Rechte | [`prompts/02_LICENSE_ENGINE_GATE.md`](../../prompts/02_LICENSE_ENGINE_GATE.md) | W00 | Belegte Rechte-/Engine-Matrix und konkrete Lizenzprüfung der nach ADR-001 beschlossenen Bündelung | F0 |
 | W03 | Glide-Shell-Audit und Modulreuse | [`prompts/03_GLIDE_SHELL_AUDIT.md`](../../prompts/03_GLIDE_SHELL_AUDIT.md) | W00 | Aktuellster Referenz-Commit, isolierbare Komponenten, Lizenz-/Testplan, Rollback; keine Komplettkopie | F0 |
 | W04 | Wettbewerb, UX, Design & Assetinventar | [`prompts/04_COMPETITOR_DESIGN_RESEARCH.md`](../../prompts/04_COMPETITOR_DESIGN_RESEARCH.md) | W00 | Quellenbasierte Konkurrenzmatrix, Designsystem-Vorschlag, Asset-Herkunft und Wireframe-Fragen | F0 |
 | W05 | Headless Chess Domain | [`prompts/05_CHESS_CORE.md`](../../prompts/05_CHESS_CORE.md) | W01/W02 | Regelkonformer FEN/PGN-Zugablauf mit vollständigen Prüfungen, ohne GUI/Engine-Verflechtung | F1 |
@@ -135,17 +135,17 @@ acceptance remain open.
 | --- | --- | --- |
 | W00 | Owner-Abnahme der Struktur | Inhaber |
 | W01 | ADR-000 bestätigen, Q-010/Q-011 beantworten | Inhaber |
-| W02 | Weg A prüfen und ADR-001 entscheiden | Inhaber, Rechtsprüfung |
+| W02 | Konkrete Stockfish-/NNUE-Vertriebsform und Quellenangebot prüfen | Fachkundige Rechtsprüfung |
 | W03 | Owner-Abnahme der Glide-Shell-0.6.2-Integration | Inhaber |
 | W04 | Markenexporte nach ADR-005 freigeben | Inhaber |
 | W05 | Weitere verblockte Stellungen und längere Zwangsfolgen | – |
 | W06 | Finale Bretter prüfen, native Sichtprüfung | Bretter (Q-004), Gerät |
 | W07 | Reale Engine auf weiteren Plattformen abnehmen und Kalibrierumfang festlegen | Plattformartefakte, ADR-007, Q-023 |
-| W08 | Folgeprüfung für Connected Learning und Review der offenen Detailkriterien | Versand und Veröffentlichung separat |
+| W08 | 20k-Paket beim Offline-Erststart eines vollständigen Installers prüfen | Native Installationspakete |
 | W09 | Native Dialoge macOS/Linux, Profilmodell | Q-012, ADR-004 |
 | W10 | Skalierung, Screenreader, Ziffernblock nativ prüfen | Gerät |
 | W11 | Installations- und Offline-Abnahme | W12-Artefakte |
-| W12 | Installer bauen und prüfen | ADR-001, ADR-005, ADR-006 |
+| W12 | Vollständige Installer bauen, Lizenzbestand und Offline-Erststart prüfen | Plattformauswahl, Lizenz- und Assetprüfung |
 
 ## Masterprogramm II
 

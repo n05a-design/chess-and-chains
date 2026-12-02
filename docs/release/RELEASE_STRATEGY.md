@@ -1,10 +1,21 @@
 # Release / WinGet / Homebrew – Arbeitsstrategie
 
-**Status: PROPOSED, kein öffentlicher Download.**
+**Produktstrategie seit 02.12.2026 beschlossen. Produktartefakte und öffentliche Erstfreigabe stehen aus.**
 
 **V.0.4.0** ist der versionierte Entwicklungsstand. Die Quell- und Wheel-Version
 kann mit `--version` geprüft werden. Die Distribution wartet weiterhin auf die
 unten stehenden Gates. [Versionspflege](../governance/GOVERNANCE.md#projektversion)
+
+## Ressourcen für Builds
+
+GitHub verwaltet Quellcode, Build-Skripte, Originalassets und das
+[versionierte Ressourcenmanifest](../../packaging/offline-resources.json).
+Große Build-Eingaben kommen nach Lizenz- und Integritätsprüfung in
+versionierte GitHub-Ressourcen-Releases nach [ADR-006](../decisions/ADR-006_DISTRIBUTION.md).
+OneDrive hält die physische Buildkopie des passenden Quellstands und
+Ressourcensatzes einschließlich Originalen, Lizenztexten und Prüfsummen.
+Die [Packaging-Anleitung](../../packaging/README.md) beschreibt die
+lokale Prüfung der bereitgestellten Eingaben.
 
 ## Zielkanal
 
@@ -29,12 +40,12 @@ Headless-Core, Quellstart und gegebenenfalls AppImage/Flatpak mit getrenntem Rel
 ## Release-Gates
 
 - Verifiziertes Tag, Commit, Checksums, Signaturen, Quellen/BOM und Notices.
-- Keine heimliche Netzverbindung in Standalone-Nutzung; Engine- und Puzzle-Dateien vollständig oder transparente separate Installation.
-- Smoke-Test auf sauberer Maschine: First Run, Offline-Spiel, Puzzle, Save/Load, Update, Uninstall.
+- Ein vollständiger Installer je freigegebener Zielplattform mit App-Laufzeit, Stockfish 19 und NNUE, exakt 20.000 Lichess-Rätseln sowie freigegebenen Originalassets. Diagnose des Lieferbestands anhand des Artefaktmanifests.
+- Saubere Zielmaschine mit deaktiviertem Netz, ohne Vorinstallation und mit leerem Profil. Installation, Erststart, Bot-Partie, Analyse, vollständigen Rätselkatalog und reguläre Funktionen prüfen. Upgrade, Wiederherstellung und Deinstallation separat verifizieren. LM Studio darf fehlen.
 - macOS Gatekeeper, Windows SmartScreen / Installer-Sicherheit, Launch der getrennt gelieferten Engine.
 - README, Changelog, Release Notes und Screenshot-Belege korrespondieren exakt mit dem Build.
 - Schrift-/Grafikrechte, lokale Logs ohne PII, keine unpublizierten OneDrive-Daten.
-- Owner bestätigt **PUBLIC RELEASE APPROVED** separat.
+- Owner bestätigt das erste öffentliche fertige Produkt-Release separat (**PUBLIC RELEASE APPROVED**).
 
 ## Kein Packaging in Foundation F0
 

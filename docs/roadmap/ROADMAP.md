@@ -28,12 +28,12 @@ Szenarien bleiben offen; dies ist keine Plattform- oder Release-Freigabe.
 | Regeln (W05) | Legale Züge, FEN/SAN/PGN, Remisregeln, Perft, tote Stellungen bei kurzen Zwangsfolgen und geschlossenen Bauernsperren | Allgemeine Erkennung toter Stellungen, Owner-Abnahme |
 | Brett und Figuren (W06) | Tk-Brett auf Glide Shell `0.6.2` (`AppHost`, `AfterScope`, `modal_session`, Light/Dark/System-Themes), Original V.06, Draufsicht V.04.2 und Klassisch V.05.1, PNG-Fallback, SVG-Brettvorschau mit Cache | Finale Inhaber-Bretter, native Sicht- und High-DPI-Prüfung |
 | Bot (W07) | Lokale Offline-Partie mit Stockfish 19 auf Apple Silicon, sechs Presets technisch geprüft | Weitere Plattformen, statistische Kalibrierung und Distribution |
-| Rätsel (W08) | Lokal verarbeitetes `lichess-core-20k` mit Seed, Ratingbändern bis 3000+ und SQLite-Index | Bündelung und Vertriebsweg separat freigeben. [IV-B](../reports/2026-11-28_W08-IV-B-lichess-produktdaten.md) |
+| Rätsel (W08) | Lokal verarbeitetes `lichess-core-20k` mit Seed, Ratingbändern bis 3000+ und SQLite-Index | Offline-Bündelung beschlossen. Vollständigen Katalog im nativen Installer abnehmen. [IV-B](../reports/2026-11-28_W08-IV-B-lichess-produktdaten.md) |
 | Daten (W09) | SQLite v8 in Main, archivierte Uhrdaten, automatische Restore-Recovery und eigenständige Trainingskandidaten | Profile (Q-012), ADR-004, native Dialoge macOS/Linux |
 | Bedienung (W10) | DE/EN, Tastaturwege, Brett als Text, Fokusrückgabe | Native Skalierung 150/200 %, Screenreader, Ziffernblock |
 | Studios (E12) | Suchbare Studienbibliothek und integrierter Varianteneditor; WorkspaceHost-Einstiege für Opening Explorer/Repertoire, Endgame Lab und gespeicherte Positionen. Bestehende Daten-, Analyse- und Lernverträge bleiben maßgeblich. | Native Sicht-/Barrierefreiheitsprüfung, Plattformabnahme und die im E12-Abschlussbericht als PARTIAL oder NOT TESTED geführten Szenarien |
 | Qualität (W11) | 14-Job-Matrix nach jedem Merge, Policy-, Link- und Manifestprüfung | Installations-, Offline- und Artefaktabnahme |
-| Vertrieb (W12) | Strategie dokumentiert | BLOCKED durch ADR-001, ADR-005, ADR-006 |
+| Vertrieb (W12) | Offline-Komplettpaket beschlossen | Öffentliche Distribution wartet auf Lizenz-/Assetprüfung, native Abnahme und separate Erstfreigabe |
 
 ## Entscheidungen mit dem größten Hebel
 
@@ -41,7 +41,7 @@ Diese Owner-Entscheidungen geben die meiste blockierte Arbeit frei. Antwortforma
 
 | Rang | Entscheidung | Gibt frei | Referenz |
 | --- | --- | --- | --- |
-| 1 | Engine- und Vertriebslizenz (Weg A: GPL-konformer Gesamtvertrieb, oder Alternative) | Vertriebsmodell, jeder Installer | [ADR-001](../decisions/ADR-001_ENGINE_LICENSE.md), Q-001 |
+| 1 | Lizenzprüfung der konkreten Stockfish-19-Auslieferung | Vertriebsmodell, jeder Installer | [ADR-001](../decisions/ADR-001_ENGINE_LICENSE.md), Q-001 |
 | 2 | Lokal geprüfte Datenbasis für Connected Learning verwenden | Der Download und die lokale Realdatenverarbeitung sind für IV-B freigegeben | Q-022, [ADR-003](../decisions/ADR-003_PUZZLE_POLICY.md) |
 | 3 | Ratingbereich und Paketgröße | Zuschnitt des mitgelieferten Rätselpakets | Q-008, Q-009 |
 | 4 | Profilmodell (ein oder mehrere Profile) | Abschluss von W09, ADR-004 | Q-012, [ADR-004](../decisions/ADR-004_STORAGE.md) |
@@ -118,7 +118,7 @@ Lizenz-Gate → echte Engine → Kalibrierung → Installer → native Plattform
 
 | Risiko | Wirkung | Gegenmaßnahme |
 | --- | --- | --- |
-| ADR-001 bleibt offen | Kein Bot, kein Installer | Entscheidung priorisieren; Mock-Tests halten den Adapter bereit |
+| Konkrete Vertriebs-Lizenzprüfung offen | Öffentliche Weitergabe der Engine und des Installers gesperrt | Passende Quellen und konkrete Lizenzpflichten am Artefakt prüfen |
 | Git-Repository in OneDrive | Konfliktkopien, Moduswechsel, veraltete lokale Branches | Q-025; vor jedem Commit `git fetch` und Statusprüfung |
 | Native Abnahme nur manuell möglich | TESTED ohne Plattformbeleg | Prüfprotokolle je Gerät unter `docs/reports/` |
 | Kein Apple Developer ID | Unsigniertes macOS-Paket | Q-016 vor 0.9.0 klären |

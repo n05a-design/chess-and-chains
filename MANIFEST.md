@@ -40,7 +40,7 @@
 
 `W00` (Repository/SSOT) → `W01` (Owner-Fragen und MVP) → `W02` (Rechte & Engine-Strategie) / `W03` (Shell-Audit) / `W04` (Konkurrenz & UX) → `W05` (Schachregeln) → `W06` (UI-Board) → `W07` (lokale UCI-Engine) → `W08` (Rätselimport) → `W09` (Lokalspeicher) → `W10` (i18n/Accessibility) → `W11` (CI/Sicherheit/QA) → `W12` (Release-Vorbereitung).
 
-**Regel:** Die Freigabe für den eigenen MPL-2.0-Regelkern und die Entwicklung mit projekteigener Mock-Engine sind in der [Lizenzstrategie](docs/legal/LICENSE_STRATEGY.md) dokumentiert. Engine-Bündelung und Release warten auf ADR-001. Die [Nacharbeit zu N02](docs/reports/2026-11-20_N02-follow-up.md) dokumentiert die lokale Implementierung und die Baseline-CI getrennt.
+**Regel:** Die Freigabe für den eigenen MPL-2.0-Regelkern und die Entwicklung mit projekteigener Mock-Engine sind in der [Lizenzstrategie](docs/legal/LICENSE_STRATEGY.md) dokumentiert. Die verbindliche Bündelung von Stockfish 19, NNUE, Lichess 20k und Originalassets steht in [ADR-006](docs/decisions/ADR-006_DISTRIBUTION.md). Für Lieferartefakte gelten Lizenzprüfung, Plattformabnahme und separate öffentliche Erstfreigabe. Die [Nacharbeit zu N02](docs/reports/2026-11-20_N02-follow-up.md) dokumentiert die lokale Implementierung und die Baseline-CI getrennt.
 
 Die [Roadmap](docs/roadmap/ROADMAP.md) führt die nächsten Aufgaben in ihrer aktuellen Reihenfolge. Die Datenformate behalten ihre eigenen Schemaversionen. [Versionspflege](docs/governance/GOVERNANCE.md#projektversion)
 

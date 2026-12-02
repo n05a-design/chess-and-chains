@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "resource_revision": "2026-12-02",
+  "github_release_tag": "resources-2026-12-02",
+  "stockfish": {
+    "tag": "sf_19",
+    "source_commit": "edb0d9db6731067ec50ce619ff372b463bc4dd5d",
+    "license": "GPL-3.0-or-later",
+    "nnue": "nn-1a298aa575a0.nnue"
+  },
+  "puzzle_pack": {
+    "id": "lichess-core-20k",
+    "version": "2026-11-28-7b0d235fa40c",
+    "count": 20000,
+    "minimum_rating": 1000,
+    "license": "CC0-1.0",
+    "asset": "lichess-core-20k-2026-11-28-7b0d235fa40c.zip"
+  },
+  "assets": {
+    "stockfish-macos-universal.tar.gz": {
+      "bytes": 82323876,
+      "sha256": "a1f0e3bcc5a6927a11fe6fc8e54a779754645f3c2bae2cf13420fd1957adaa77",
+      "upstream": "https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-macos-universal.tar.gz"
+    },
+    "stockfish-windows-x86-64-universal.zip": {
+      "bytes": 81431614,
+      "sha256": "3c8bf1f9ea66a09350a40df4f632288285ac206d99f33ab5842c408fc30b48a7",
+      "upstream": "https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-windows-x86-64-universal.zip"
+    },
+    "stockfish-sf_19-source.tar.gz": {
+      "bytes": 291397,
+      "sha256": "4fc20699a5ecf7883b036ce180020f5e57979623ad719fd2a52839209521581b",
+      "upstream": "https://github.com/official-stockfish/Stockfish/archive/edb0d9db6731067ec50ce619ff372b463bc4dd5d.tar.gz"
+    },
+    "nn-1a298aa575a0.nnue": {
+      "bytes": 98511183,
+      "sha256": "1a298aa575a085434d29027978dc36867fe9c5bcea9376654b7a8eba1e52dfc2",
+      "upstream": "https://tests.stockfishchess.org/api/nn/nn-1a298aa575a0.nnue"
+    },
+    "lichess_db_puzzle-2026-11-28.csv.zst": {
+      "bytes": 309751173,
+      "sha256": "7b0d235fa40cfd7fdb7df1fec56a96b3b6ee1496b32ed2eb05be90d0ebf94253",
+      "upstream": "https://database.lichess.org/lichess_db_puzzle.csv.zst"
+    },
+    "lichess-core-20k-2026-11-28-7b0d235fa40c.zip": {
+      "bytes": 10943212,
+      "sha256": "94c19c73f1244069c074552f96f2a0309ac1c0dfba56acde95ea549f41794475",
+      "upstream": "https://database.lichess.org/#puzzles"
+    }
+  }
+}

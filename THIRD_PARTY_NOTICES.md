@@ -1,21 +1,21 @@
 # Third-party notices and provenance ledger
 
-**Runtime inventory for V.0.0.1.** The Python package uses the original rules and mock engine, the owner's pieces, and the Connected System runtime assets. Design sources and their individual attribution are recorded in the [asset register](docs/design/ASSET_REGISTER.csv).
+**Repository inventory and planned distribution components, 2026-12-02.** The Python package uses the original rules and mock engine, the owner's pieces, and the Connected System runtime assets. Design sources and their individual attribution are recorded in the [asset register](docs/design/ASSET_REGISTER.csv).
 
 | Component / source | Current status | License reported by source | Release obligation |
 | --- | --- | --- | --- |
-| Stockfish 19 (`sf_19`) | Owner-approved isolated local installation; external UCI process; excluded from repository and installer | GPLv3 per official README/Copying | Exact binary/source/NNUE inventory and legal review before redistribution |
+| Stockfish 19 (`sf_19`) | Local UCI subprocess. Required in future installers. Checked binary archives and corresponding source inputs are staged separately | GPLv3 per [upstream README and Copying](https://github.com/official-stockfish/Stockfish/tree/sf_19) | Exact binary/source/NNUE inventory and legal review before redistribution |
 | python-chess | Candidate; NOT installed | GPLv3 or later per source | Incompatible with simply assuming own-only MPL terms |
 | Chessnut | Candidate; NOT installed | Unlicense | Functional qualification plus provenance |
-| Lichess puzzle CSV | Candidate; NOT downloaded | CC0 | Preserve dataset source/date and apply rules carefully |
-| Glide Shell modules | Proposed only; NOT copied | Original files often MPL-2.0, dependencies may differ | Verify source/version/third-party assets individually |
+| Lichess puzzle snapshot and `lichess-core-20k` | Verified build inputs from the 2026-11-28 export, required in future installers | CC0 1.0 per [Lichess Open Database](https://database.lichess.org/#puzzles) | Ship the complete 20,000-puzzle pack with source, release revision, and CC0 notice |
+| Glide Shell 0.12.0 and Glide Bento 0.5.1 | Integrated at the [framework pin](GLIDE_INTEGRATION_MANIFEST.json) | MPL-2.0 | Include applicable notices and source |
 | User SVG pieces | Owner-created vector master, 24 derived SVGs in front and top views, two PNG atlases | MPL-2.0, approved by Tim von Trostorff on 20 November 2026 | Preserve the [master provenance](assets/chess_pieces/source_svg/masters/PROVENANCE.md) and [runtime attribution](src/chess_and_chains/ui/piece_assets/PROVENANCE.md) |
 | Manufacturing Consent Regular | Wordmark source and derived SVG outline and PNG in the app. A separate version 3.000 font file is stored among the historical design sources. | OFL-1.1 per [upstream at 80c3d82](https://github.com/googlefonts/manufacturing-consent-font/blob/80c3d822c2459ac0d76f8cb9d7ca1ca89a068f3b/OFL.txt) | The repository archive includes the supplied license text. The installed application uses the rendered wordmark. Both font hashes are recorded in the [asset register](docs/design/ASSET_REGISTER.csv). |
 | CairoSVG 2.9.1 | Research candidate; not a project dependency; temporary evaluation only | LGPL-3.0-or-later per PyPI | Runtime adoption requires dependency/license inventory and native Cairo packaging review |
 | cairocffi 1.7.1 | Research candidate; not a project dependency; temporary evaluation only | BSD per PyPI | Native Cairo is separately required; verify exact bundled versions and notices |
 | CairoSVG transitive Python dependencies | Temporary research environment only; not project dependencies | Not yet individually inventoried | Verify licenses and versions before any runtime integration |
 
-Sources: `docs/research/SOURCES.md`; decision: `docs/legal/LICENSE_STRATEGY.md`.
+See the [pinned resource inventory](packaging/offline-resources.json), the [license strategy](docs/legal/LICENSE_STRATEGY.md) and [asset register](docs/design/ASSET_REGISTER.csv). The Stockfish archives retain `Copying.txt`, `AUTHORS` and upstream notices. The NNUE and applicable Stockfish build material are covered by the artifact-specific review.
 
 ## W02 source check (2026-11-20)
 

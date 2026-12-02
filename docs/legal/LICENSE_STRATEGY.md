@@ -1,6 +1,28 @@
 # License, dependency and distribution strategy
 
-**Version:** Foundation F0 · **Status: OPEN (release-blocking)**. Keine verbindliche juristische Beratung.
+**Produktumfang entschieden am 02.12.2026. Die konkrete Vertriebsform bleibt ein Lizenz-Gate.**
+
+Der Inhaber hat das kostenlose Komplettpaket einschließlich Stockfish 19,
+NNUE, Lichess 20k und Originalassets sowie die Ressourcenintegration und
+Packaging-Vorbereitung freigegeben. Die folgenden datierten Prüfungen
+dokumentieren frühere Stände. Maßgeblich für die aktuelle Freigabe sind
+[ADR-001](../decisions/ADR-001_ENGINE_LICENSE.md) und
+[ADR-006](../decisions/ADR-006_DISTRIBUTION.md).
+
+Vor öffentlicher Weitergabe von Stockfish-Binärdateien und NNUE, auch als
+Build-Ressourcen, sind die konkrete Abgrenzung des Liefergegenstands sowie
+die Lizenz-/Quellpflichten fachkundig zu prüfen. Das vollständige
+Quellangebot umfasst den exakten Source-Stand, das zugehörige NNUE und die
+anwendbaren Build-/Installationsinformationen. Bei Online-Weitergabe nach
+GPLv3 § 6(d) werden gleichwertiger kostenfreier Quellzugang und die
+Bezugsanleitung am jeweiligen Download bereitgestellt.
+[GPLv3](https://www.gnu.org/licenses/gpl-3.0.en.html)
+
+Lichess-Puzzle-Daten stammen aus dem dokumentierten CC0-Export. Das
+Original-SVG-Artwork, die Markenassets, Fonts und Plattform-Runtimes werden
+mit den jeweils geltenden Rechten erfasst. Vor einem öffentlichen
+Produkt-Release gilt zusätzlich die separate Owner-Freigabe.
+[Lichess Open Database](https://database.lichess.org/#puzzles)
 
 ## Projektziel
 
@@ -16,17 +38,19 @@ Offizielle Downloads dauerhaft kostenfrei. Für **eigene Starter-Quelltexte MPL-
 6. **Artwork, Schrift, Marke**: Code-Lizenz nicht automatisch dafür gültig. Rechte und Design-Originaldateien einzeln nachweisen.
 7. **Kostenloskeit**: Die offiziellen n05a-design-Versionen sollen kostenlos sein; Open-Source-Lizenzen erlauben ggf. auch Dritten Verkauf, es besteht keine weltweite Preisbindung.
 
-## Erlaubte Vorarbeiten vor Entscheidung
+## Historischer Freigabestand vor der Entscheidung vom 02.12.2026
+
+### Erlaubte Vorarbeiten vor Entscheidung
 
 Ordnerstruktur, eigene UI-Prototypen ohne GPL-Code, reiner UCI-Protokollvertrag als Spezifikation, lokale fiktive Testdaten, Recherche, Dependency-/Compliance-Inventar.
 
-## Bis zur Entscheidung NICHT tun
+### Damalige Integrationsgrenzen
 
 Keinen Stockfish-Binary, kein python-chess als eingebaute Runtime-Dependency, keine heruntergeladenen Maia-Modellgewichte, keine konkurrierenden Screenshots, keine unbekannten SVG-/Fontdateien in die öffentlichen Release-Artefakte packen. Keine Rechtslage aus nur einer Blogmeinung ableiten.
 
-## Entscheidungsgate vor erstem Installer
+## Artefaktbezogene Prüfung vor öffentlicher Weitergabe
 
-1. Owner-ADR-001 wählt A/B/C und belegt konkrete Paketgrenzen.
+1. Konkrete Paketgrenzen nach ADR-001 und die lizenzrechtliche Einordnung belegen.
 2. Inventar jeder Runtime-Datei inklusive separater Ausführungsdateien, Buildwerkzeuge, Fonts, Assets, Rätsel und SHA-256.
 3. Alle erforderlichen Lizenztexte, Notices, Source-Links bzw. entsprechenden Quellen und nötigen Offer-/Informationspflichten in den tatsächlichen Downloads.
 4. Windows/macOS/Linux-Installations-/Start-/Deinstallationsweg rechtlich und technisch gegengeprüft.
@@ -187,7 +211,7 @@ lokale Nutzung. Die Projektlizenz bleibt MPL-2.0.
 [Mozilla-Leitfaden zu MPL und GPL](https://www.mozilla.org/en-US/MPL/2.0/combining-mpl-and-gpl/) ·
 [Abnahme und Prüfsummen](../reports/2026-11-28_IV-A-stockfish-integration-compliance.md)
 
-## Vertriebsvarianten für die Owner-Entscheidung · Auftrag II
+## Historischer Variantenvergleich · Auftrag II
 
 | Variante | Sofort offline nach vollständiger Installation | Vorzulegende Freigabeunterlagen |
 | --- | --- | --- |

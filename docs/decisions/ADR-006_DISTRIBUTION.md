@@ -1,9 +1,55 @@
-# ADR-006 – Distribution und Releases
+# ADR-006 – Repository, Ressourcen und Produkt-Releases
 
-**Status: PARTIALLY DECIDED (20.11.2026).**
+**Produktstrategie: DECIDED am 02.12.2026 durch den Inhaber. Zielplattformen und Erstveröffentlichung: separat offen.**
 
-Der Inhaber hat GitHub als Entwicklungs- und Dokumentationsort bestätigt. Die Projektseite beschreibt das Zielbild und das geplante Verhalten der fertigen App. Die fertige, freigegebene Version soll auf GitHub veröffentlicht und gemeinsam mit den anderen Programmen im hauseigenen Software-Katalog kostenlos zum Download angeboten werden. Launch-Materialien werden erst zu einem späteren Zeitpunkt beauftragt.
+Chess & Chains wird als vollständiges, eigenständiges und kostenloses
+Software-Komplettpaket vertrieben. GitHub ist der kanonische Entwicklungs-
+und Distributionsort. Der hauseigene Software-Katalog verlinkt später auf
+die freigegebenen Produkt-Releases.
 
-GitHub Releases ist als Quelle für die im Software-Katalog verlinkten Downloads vorgesehen. WinGet via Microsoft Community-Manifest nach installierbarem Windows-Release; macOS über eigenen Homebrew-Cask-Tap `n05a-design/homebrew-apps` **nur als Namensvorschlag**, nicht als bestehendes Repo voraussetzen. Native Windows-x64 und macOS-arm64/x64-Pakete jeweils prüfen; Linux zuerst Quellstart, später Paketannahme.
+## Quellbestand und Build-Ressourcen
 
-Installer-Tests müssen Offline-Erststart, Engine-Nutzung gemäß ADR-001, Rätsel, Einstellungen, Save/Load, Upgrade/Deinstall, Signatur- und Prüfsummendaten abdecken. Mac-Code-Signing/Notarization ist vor Veröffentlichung ein Gate; offizielle Apple-Gebühren separat planen.
+- Git enthält den vollständigen App-Quellcode, die Build-Skripte, freigegebene
+  editierbare Figuren-, Brett- und Markenmaster und Laufzeitassets sowie
+  Lizenztexte, Drittkomponentenhinweise, Ressourcenmanifest und Prüfsummen.
+- Große, unveränderlich versionierte Build-Eingaben werden als GitHub Release
+  Assets in eigenen Ressourcen-Releases geführt. Sie erhalten Tags nach
+  `resources-<revision>`, genaue Dateinamen und SHA-256 im Git-Bestand.
+  Dazu zählen die Stockfish-Archive, passende Quellen und NNUE-Ressourcen,
+  das vollständige Lichess-20k-Paket und der gepinnte CC0-Snapshot für
+  dessen Reproduktion. Ressourcenpublikation unterliegt der jeweiligen
+  Lizenz- und Integritätsprüfung. Der Produktkanal verwendet separate Tags.
+- OneDrive enthält die vollständige physische Kopie des Build-Bestands
+  einschließlich Rechtehinweisen und editierbarer Originale. Die
+  Vollständigkeit wird am vorgesehenen Quellstand und anhand der Prüfsummen
+  geprüft. Ein für Offline-Builds verwendeter Ordner muss vollständig lokal
+  verfügbar sein.
+- Git LFS wurde geprüft. Die Abhängigkeit von Speicher-/Bandbreitenbudget
+  und LFS-Client ist für diese Build-Eingaben ungünstig. GitHub Release Assets
+  haben ein Limit von unter 2 GiB pro Datei. Für veröffentlichte
+  Ressourcenversionen sind geschützte, unveränderliche Releases vorgesehen.
+  Quellen und Binärdateien bleiben gemeinsam verfügbar, solange die
+  Binärdateien angeboten werden.
+  [GitHub Release Assets](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) ·
+  [Git LFS-Abrechnung](https://docs.github.com/en/billing/concepts/product-billing/git-lfs)
+
+## Produktpakete
+
+Jede freigegebene Kombination aus Betriebssystem und Architektur erhält
+ein vollständiges Installationspaket einschließlich App-Laufzeit, Stockfish
+19 mit NNUE, `lichess-core-20k`, freigegebenen Originalassets und
+Lizenz-/Quellenhinweisen. Auf einem sauberen Zielsystem müssen der Erststart,
+Bot-Partie, Analyse, Rätselkatalog und sämtliche regulären Produktfunktionen
+ohne Netz, externe Engine, zusätzliche Puzzle-Installation oder
+vorhandenes Profil funktionieren. Local Chess Coach mit LM Studio bleibt
+optional.
+
+Zielplattformen und Paketformate werden je Abnahme festgelegt (Q-007).
+WinGet und Homebrew folgen erst auf verifizierte öffentliche
+Produktartefakte. Die erste öffentliche Veröffentlichung eines fertigen
+Produkt-Releases erfordert eine separate Owner-Freigabe.
+
+[Release-Strategie und Abnahme](../release/RELEASE_STRATEGY.md) ·
+[Engine](ADR-001_ENGINE_LICENSE.md) ·
+[Rätsel](ADR-003_PUZZLE_POLICY.md) ·
+[Assets](ADR-005_BRAND_ASSETS.md)

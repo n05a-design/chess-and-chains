@@ -76,7 +76,7 @@ GitHub is the home of development and documents how the finished product is inte
 
 ## Current implementation status
 
-The local Tk desktop prototype includes two-player play with optional clocks, a SQLite game library, studies, analysis and connected puzzle training. The project-owned mock engine exercises the UCI path. Stockfish 19 and the 20,000-puzzle Lichess catalogue have separate local acceptance evidence from macOS. Engine bundling, puzzle distribution and installers require separate release approval. See the [functional inventory](docs/roadmap/FUNCTIONAL_CORE.md).
+The local Tk desktop prototype includes two-player play with optional clocks, a SQLite game library, studies, analysis and connected puzzle training. The project-owned mock engine exercises the UCI path. Stockfish 19 and the 20,000-puzzle Lichess catalogue have separate local acceptance evidence from macOS. The [approved distribution strategy](docs/decisions/ADR-006_DISTRIBUTION.md) requires complete free offline installers with these resources and the original assets. The optional LM Studio coach is separate. Artifact licensing, native installation tests and first public release approval are pending. See the [functional inventory](docs/roadmap/FUNCTIONAL_CORE.md).
 
 | Capability | Status |
 | --- | --- |
@@ -85,7 +85,7 @@ The local Tk desktop prototype includes two-player play with optional clocks, a 
 | Desktop board and local two-player UI | Tk prototype with Connected System branding; three selectable piece sets: Original V.06, Top-view V.04.2 and Classic V.05.1 (each 12 individual SVGs + PNG fallback atlas) |
 | UCI process adapter | Tested with project-owned protocol fixtures, including cancellation and invalid responses |
 | Game controller + asynchronous bot (play as White or Black) | Implemented and tested with the mock engine |
-| Stockfish 19 | Tested locally on macOS in [IV-A](docs/reports/2026-11-28_IV-A-stockfish-integration-compliance.md). Other target platforms and ADR-001 distribution approval remain open. |
+| Stockfish 19 | Tested locally on macOS in [IV-A](docs/reports/2026-11-28_IV-A-stockfish-integration-compliance.md). Native acceptance for other target platforms and the concrete distribution license review remain open. |
 | Bot difficulty presets | Six data-driven presets; options only sent if the engine advertises them; strengths **not calibrated** |
 | Draw claims | Claim threefold repetition or the 50-move rule in the current position or by declaring a legal move. |
 | Puzzle Lab (importer, packs, solving) | Five project-authored demo puzzles. Import and open local folders from **Puzzle packs…**. The app restores the last pack and tracks progress separately. The [offline builder](data/puzzle_packs/README.md) enforces Rating ≥ 1000. |

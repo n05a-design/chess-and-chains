@@ -34,13 +34,13 @@ Offline-first local chess without a required account, server, or telemetry.
 The desktop prototype includes local games, a UCI adapter, the demo Puzzle
 Lab, studies and connected training. Stockfish 19 and Lichess core 20k have
 separate local macOS evidence in the [functional inventory](docs/roadmap/FUNCTIONAL_CORE.md).
-Bundling rights, platform acceptance and installers remain release gates.
+The owner-approved product is a free, self-contained offline installation for each approved platform. It includes Stockfish 19 with NNUE, the complete 20,000-puzzle Lichess catalogue, and original game and brand assets. LM Studio remains optional. Licensing review, native package acceptance and first public release approval remain open. [Distribution ADR](docs/decisions/ADR-006_DISTRIBUTION.md)
 
 ## Operating Context
 
 One desktop window. Two local players, or one player against a locally
 configured UCI engine. The development mock exercises the engine interface.
-See ADR-001 for the still-open distribution decision.
+The distributed product ships the default engine locally under [ADR-001](docs/decisions/ADR-001_ENGINE_LICENSE.md).
 
 ## Capabilities and Constraints
 
@@ -51,8 +51,7 @@ See ADR-001 for the still-open distribution decision.
 - The Tk board runs on the pinned Glide Shell 0.12.0 and Glide Bento 0.5.1
   ([integration manifest](GLIDE_INTEGRATION_MANIFEST.json)); ADR-002 records
   the earlier Shell reuse decision.
-- Stockfish/GPL distribution is unresolved. No automatic network access or
-  engine installation.
+- Product installation and normal play require no network access or separate engine setup.
 - Connected System is the owner-selected brand direction. The board uses
   owner SVG pieces in front view V.02 and a selectable top view. The
   prototype can preview the owner's local SVG boards with Tk 9.
