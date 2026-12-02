@@ -1,17 +1,13 @@
 # Chess & Chains – Roadmap
 
-**Lokaler E10-Stand:** 01.12.2026. Branch
-`feat/e10-analysis-studio` basiert auf dem E09-Abschlusscommit `78345c2`.
-Das Analysis Studio implementiert gespeicherte Partien, synchronisierten
-Brett-/Zug-/Bewertungsverlauf, Critical Moments und Variantenvorschau.
-610 lokale Regressionstests bestehen. Remote-CI und native Plattformnachweise
-bleiben offen.
-
-**Aktueller lokaler E09-Stand:** 01.12.2026. Der Main-Abgleich blieb auf `b0d063a`
-stehen. Lokal implementiert sind die Glide-Workspace-Navigation und ein
-Connected-Learning-Trainingworkspace mit realen Due-, Chain-, Personal-Exercise-
-und Lernstatistikdaten. 609 lokale Tests bestehen. Remote-CI, native
-Screenreader-/Brettsichtprüfung und reale Engine-/Platformnachweise bleiben offen.
+**Aktueller lokaler E11-I-Stand:** 02.12.2026. E09 → E10 → E11 bilden die
+lokale lineare Kette auf `origin/main` `b0d063a`; Feature-Endpunkt vor dem
+Checkpoint-Bericht ist `2c50d50`. Die lokale E11-Vollsuite dokumentiert 620
+bestandene Tests. Der bekannte Main-CI-Fehler im macOS-Python-3.14-GUI-Test
+bleibt remote unbehoben bestätigt; der Regressionstest besteht lokal auf
+macOS/Python 3.14.5. Push und gestapelte PR-Erstellung sind autorisiert, aber
+noch nicht abgeschlossen. E12 bleibt bis zu erfolgreicher Feature-Branch-CI
+und Integration gesperrt. [E11-I-Bericht](../reports/2026-12-02_E11I-integration-checkpoint.md)
 
 **V.0.4.0 · Stand 29.11.2026 (Pre-Glide Integrity Gate VII+).** GitHub-`main` (`29bea40`) integriert Orders I–VII. Im Pre-Glide-Audit VII+ (`codex/product-integrity-pre-glide`) wurden die festgestellten Produkt-, UI-, Bus-, Navigations-, Annotations- und E2E-Lücken (`PI-01`–`PI-07`) behoben, 103 Original-IDs in [PRODUCT_INTEGRITY_MATRIX.md](../qa/PRODUCT_INTEGRITY_MATRIX.md) abgeglichen sowie 16 Prüfpunkte übergreifender Benutzerreisen ([PRODUCT_WORKFLOW_ACCEPTANCE.md](../qa/PRODUCT_WORKFLOW_ACCEPTANCE.md)) offline mit Stockfish 19 und `lichess-core-20k` nachgewiesen. Externe Plattform-, Lizenz- und Owner-Gates bleiben ausdrücklich offen.
 [Funktionsinventar F01–F26](FUNCTIONAL_CORE.md) ·
