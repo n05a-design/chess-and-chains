@@ -30,25 +30,44 @@ _LOCAL_ERRORS = (ValueError, StorageError, sqlite3.Error, RuntimeError, OSError,
 
 
 class OpeningLabDialog:
-    def __init__(self, app, *, focus_repertoire: bool = False, repertoire_id: str | None = None):
+    def __init__(
+        self,
+        app,
+        *,
+        focus_repertoire: bool = False,
+        repertoire_id: str | None = None,
+        parent: tk.Misc | None = None,
+        embedded: bool = False,
+    ):
         self.app = app
         self.t = app.t
         self.db = app.db
+        self.embedded = embedded
         self.path = PositionPath(to_fen(ChessGame().initial_state), ())
         self.repertoire: RepertoireGraph | None = None
         self._repertoires = ()
         self._observations = self.db.repertoires.explorer_observations(studies_repo=self.db.studies)
         self._view: OpeningExplorerView | None = None
 
-        w = self.window = modal_session.create_dialog(
-            app.root, self.t("opening.title"), background=app.theme.acetate, transient=bool(app.root.winfo_viewable()),
-        )
-        self.scope = window_lifetime.scope_for(w)
-        w.columnconfigure(0, weight=1)
-        w.rowconfigure(0, weight=1)
-
-        frame = ttk.Frame(w, padding=10, style="Glide.TFrame")
-        frame.grid(sticky="nsew")
+        if embedded:
+            if parent is None:
+                raise ValueError("An embedded Opening Lab requires a parent widget.")
+            w = parent
+            frame = ttk.Frame(parent, padding=10, style="Glide.TFrame")
+            frame.grid(sticky="nsew")
+            self.window = frame
+            self.scope = window_lifetime.scope_for(frame)
+        else:
+            w = self.window = modal_session.create_dialog(
+                app.root, self.t("opening.title"), background=app.theme.acetate,
+                transient=bool(app.root.winfo_viewable()),
+            )
+            self.scope = window_lifetime.scope_for(w)
+            w.columnconfigure(0, weight=1)
+            w.rowconfigure(0, weight=1)
+            frame = ttk.Frame(w, padding=10, style="Glide.TFrame")
+            frame.grid(sticky="nsew")
+        self.frame = frame
         frame.rowconfigure(2, weight=1)
         frame.columnconfigure(0, weight=2)
         frame.columnconfigure(1, weight=2)
@@ -137,7 +156,8 @@ class OpeningLabDialog:
             self.rep_picker.current(0)
             self._select_repertoire()
         self._refresh()
-        modal_session.remember_focus(w, app.root)
+        if not embedded:
+            modal_session.remember_focus(w, app.root)
 
     def _load_repertoires(self, *, repertoire_id: str | None = None) -> None:
         self._repertoires = self.db.repertoires.summaries(limit=100, selected_id=repertoire_id)
@@ -157,6 +177,7 @@ class OpeningLabDialog:
             self._refresh()
 
     def _refresh(self) -> None:
+        self._observations = self.db.repertoires.explorer_observations(studies_repo=self.db.studies)
         game = self.path.replay(historical=True)
         last = game.moves[-1] if game.moves else None
         self.board.set_position(game.state, game.rules.legal_moves(game.state), last, game.rules.is_in_check(game.state))

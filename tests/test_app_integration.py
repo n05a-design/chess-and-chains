@@ -2398,6 +2398,79 @@ class NativeUnifiedLibraryTests(AppTestCase):
 
 
 class NativeEndgameLabTests(AppTestCase):
+    def test_opening_endgame_and_position_studios_mount_in_workspace_host(self):
+        from chess_and_chains.application.navigation import WorkspaceArea
+
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        app = self.make_app(data_layout=DataLayout(Path(directory.name) / "data"))
+
+        self.assertTrue(app._open_opening_lab())
+        self.root.update_idletasks()
+        openings = app._desktop.view("openings")
+        self.assertIsNotNone(openings)
+        self.assertTrue(openings.lab.embedded)
+        self.assertEqual(app.navigation.current.area, WorkspaceArea.OPENING)
+
+        from chess_and_chains.chess import Color
+
+        repertoire = app.db.repertoires.create("Focused repertoire", Color.WHITE)
+        app.db.repertoires.save(repertoire)
+        repertoire_id = repertoire.metadata.repertoire_id
+        self.assertTrue(app._open_opening_lab(
+            focus_repertoire=True,
+            repertoire_id=repertoire_id,
+        ))
+        self.root.update_idletasks()
+        self.assertIs(app._desktop.view("openings"), openings)
+        self.assertEqual(openings.repertoire_id, repertoire_id)
+        self.assertEqual(openings.lab.repertoire.metadata.repertoire_id, repertoire_id)
+
+        self.assertTrue(app._open_endgame_lab(initial_fen="8/8/8/8/8/8/5k2/7K w - - 0 1"))
+        self.root.update_idletasks()
+        endgames = app._desktop.view("endgames")
+        self.assertIsNotNone(endgames)
+        self.assertTrue(endgames.lab.embedded)
+        self.assertEqual(endgames.lab._selected.endgame_id, "editor-snapshot")
+        self.assertEqual(app.navigation.current.area, WorkspaceArea.ENDGAME)
+        from unittest.mock import patch
+        with patch.object(app, "_start_editor_game") as start_game:
+            endgames.lab._play_selected()
+            start_game.assert_called_once()
+            self.assertTrue(endgames.winfo_exists())
+        with patch.object(app, "_open_position_editor") as open_editor:
+            endgames.lab._open_in_editor()
+            open_editor.assert_called_once()
+            self.assertTrue(endgames.winfo_exists())
+        endgames.lab._add_to_study()
+        self.root.update_idletasks()
+        self.assertTrue(endgames.winfo_exists())
+        self.assertEqual(app.navigation.current.area, WorkspaceArea.STUDY)
+        self.assertTrue(app._open_endgame_lab())
+        self.root.update_idletasks()
+        self.assertIs(app._desktop.view("endgames"), endgames)
+        self.assertTrue(endgames.lab.frame.winfo_exists())
+
+        app._desktop.show("positions")
+        self.root.update_idletasks()
+        positions = app._desktop.view("positions")
+        self.assertIsNotNone(positions)
+        from chess_and_chains.chess.positions import PositionDraft
+
+        saved = app.db.save_position(
+            PositionDraft.from_fen("8/8/8/8/8/8/5k2/7K w - - 0 1"),
+            title="Saved endgame",
+        )
+        positions.refresh()
+        positions.tree.selection_set(saved.position_id)
+        with patch.object(app, "_open_position_editor") as open_editor:
+            positions.open_button.invoke()
+            open_editor.assert_called_once_with(saved_position=saved)
+
+        with patch.object(app, "_open_position_editor") as open_editor:
+            positions.new_button.invoke()
+            open_editor.assert_called_once()
+
     def test_endgame_lab_filters_material_and_creates_exercise(self):
         from chess_and_chains.puzzles.training import PuzzleKey
         from chess_and_chains.ui.endgame_dialog import EndgameLabDialog

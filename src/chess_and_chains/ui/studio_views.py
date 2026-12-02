@@ -1,0 +1,173 @@
+"""Workspace hosts for the existing opening, endgame, and position tools.
+
+SPDX-License-Identifier: MPL-2.0
+"""
+from __future__ import annotations
+
+import sqlite3
+from tkinter import ttk
+
+from ..application.navigation import WorkspaceArea
+from ..chess import ChessGame
+from ..storage import StorageError
+from .endgame_dialog import EndgameLabDialog
+from .opening_dialog import OpeningLabDialog
+
+
+class OpeningWorkspace(ttk.Frame):
+    def __init__(self, parent, app):
+        super().__init__(parent, style="Glide.TFrame")
+        self.app = app
+        self.columnconfigure(0, weight=1)
+        self.rowconfigure(1, weight=1)
+        ttk.Label(self, text=app.t("opening.title"), style="Glide.TLabel").grid(
+            row=0, column=0, sticky="w", padx=12, pady=(8, 0),
+        )
+        route = app.navigation.current
+        self.repertoire_id = route.entity_id if route.entity_kind == "repertoire" else None
+        self._mount()
+
+    def _mount(self) -> None:
+        old_host = getattr(self, "host", None)
+        if old_host is not None and old_host.winfo_exists():
+            old_host.destroy()
+        self.host = ttk.Frame(self, style="Glide.TFrame")
+        self.host.columnconfigure(0, weight=1)
+        self.host.rowconfigure(0, weight=1)
+        self.host.grid(row=1, column=0, sticky="nsew")
+        self.lab = OpeningLabDialog(
+            self.app,
+            parent=self.host,
+            embedded=True,
+            focus_repertoire=self.repertoire_id is not None,
+            repertoire_id=self.repertoire_id,
+        )
+
+    def refresh(self) -> None:
+        if not self.lab.frame.winfo_exists():
+            route = self.app.navigation.current
+            self.repertoire_id = (
+                route.entity_id
+                if route.area is WorkspaceArea.OPENING and route.entity_kind == "repertoire"
+                else None
+            )
+            self._mount()
+            return
+        route = self.app.navigation.current
+        repertoire_id = (
+            route.entity_id
+            if route.area is WorkspaceArea.OPENING and route.entity_kind == "repertoire"
+            else None
+        )
+        refreshed = False
+        if repertoire_id is not None and repertoire_id != self.repertoire_id:
+            self.repertoire_id = repertoire_id
+            self.lab.repertoire = None
+            self.lab._load_repertoires(repertoire_id=repertoire_id)
+            repertoire_ids = [item.repertoire_id for item in self.lab._repertoires]
+            if repertoire_id in repertoire_ids:
+                self.lab.rep_picker.current(repertoire_ids.index(repertoire_id))
+                self.lab._select_repertoire()
+                refreshed = True
+        if not refreshed:
+            self.lab._refresh()
+
+
+class EndgameWorkspace(ttk.Frame):
+    def __init__(self, parent, app):
+        super().__init__(parent, style="Glide.TFrame")
+        self.app = app
+        self.columnconfigure(0, weight=1)
+        self.rowconfigure(1, weight=1)
+        ttk.Label(self, text=app.t("endgame.title"), style="Glide.TLabel").grid(
+            row=0, column=0, sticky="w", padx=12, pady=(8, 0),
+        )
+        self.initial_fen = None
+        self._mount()
+
+    def _mount(self) -> None:
+        old_host = getattr(self, "host", None)
+        if old_host is not None and old_host.winfo_exists():
+            old_host.destroy()
+        self.host = ttk.Frame(self, style="Glide.TFrame")
+        self.host.columnconfigure(0, weight=1)
+        self.host.rowconfigure(0, weight=1)
+        self.host.grid(row=1, column=0, sticky="nsew")
+        self.lab = EndgameLabDialog(self.app, parent=self.host, embedded=True)
+        if self.initial_fen is not None:
+            self.lab.inspect_position(self.initial_fen)
+
+    def refresh(self) -> None:
+        if not self.lab.frame.winfo_exists():
+            self._mount()
+
+    def inspect_position(self, fen: str) -> None:
+        self.initial_fen = fen
+        self.lab.inspect_position(fen)
+
+
+class PositionWorkspace(ttk.Frame):
+    def __init__(self, parent, app):
+        super().__init__(parent, padding=24, style="Glide.TFrame")
+        self.app = app
+        self.columnconfigure(0, weight=1)
+        self.rowconfigure(2, weight=1)
+        ttk.Label(self, text=app.t("editor.title"), style="Glide.TLabel").grid(
+            row=0, column=0, sticky="w", pady=(0, 8),
+        )
+        ttk.Label(self, text=app.t("editor.open"), style="Glide.TLabel").grid(
+            row=1, column=0, sticky="w", pady=(0, 12),
+        )
+        self.positions = {}
+        self.tree = ttk.Treeview(self, columns=("note",), show="tree headings", selectmode="browse")
+        self.tree.heading("#0", text=app.t("editor.name"))
+        self.tree.heading("note", text=app.t("editor.note"))
+        self.tree.column("note", width=280, anchor="w")
+        self.tree.grid(row=2, column=0, sticky="nsew")
+        self.tree.bind("<Double-1>", lambda _event: self.open_selected())
+        actions = ttk.Frame(self, style="Glide.TFrame")
+        actions.grid(row=3, column=0, sticky="ew", pady=(10, 0))
+        self.open_button = ttk.Button(actions, text=app.t("editor.open"), command=self.open_selected)
+        self.open_button.pack(side="left", padx=(0, 6))
+        self.new_button = ttk.Button(actions, text=app.t("editor.title"), command=self.new_position)
+        self.new_button.pack(side="left")
+        self.status = ttk.Label(self, style="Glide.TLabel")
+        self.status.grid(row=4, column=0, sticky="w", pady=(8, 0))
+        self.refresh()
+
+    def refresh(self) -> None:
+        self.positions.clear()
+        self.tree.delete(*self.tree.get_children())
+        if self.app.db is None:
+            self.status.configure(text=self.app.t("editor.profile"))
+            self.open_button.state(("disabled",))
+            return
+        self.open_button.state(("!disabled",))
+        try:
+            entries = self.app.db.saved_positions(include_archived=False)
+        except (StorageError, sqlite3.Error) as error:
+            self.status.configure(text=str(error))
+            return
+        for entry in entries:
+            self.positions[entry.position_id] = entry
+            self.tree.insert(
+                "", "end", iid=entry.position_id,
+                text=entry.title, values=(entry.note,),
+            )
+        self.status.configure(text="")
+
+    def open_selected(self) -> None:
+        selection = self.tree.selection()
+        if not selection:
+            self.status.configure(text=self.app.t("editor.open"))
+            return
+        position = self.positions.get(selection[0])
+        if position is None:
+            self.refresh()
+            return
+        self.app._open_position_editor(saved_position=position)
+        self.refresh()
+
+    def new_position(self) -> None:
+        self.app._open_position_editor(ChessGame())
+        self.refresh()

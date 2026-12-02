@@ -28,37 +28,46 @@ from .pieces import OwnerSvgPieces
 
 
 class EndgameLabDialog:
-    def __init__(self, app, *, initial_fen: str | None = None):
+    def __init__(
+        self,
+        app,
+        *,
+        initial_fen: str | None = None,
+        parent: tk.Misc | None = None,
+        embedded: bool = False,
+    ):
         self.app = app
         self.t = app.t
         self.db = app.db
+        self.embedded = embedded
         self._extra_items: tuple[LocalEndgamePosition, ...] = ()
         if initial_fen is not None:
-            state = parse_fen(initial_fen)
-            assessment = assess_endgame_position(state)
-            self._extra_items = (
-                LocalEndgamePosition(
-                    endgame_id="editor-snapshot",
-                    title="Editor Endgame Snapshot",
-                    fen=to_fen(state),
-                    goal=EndgameGoal.MATE_IN_ONE if assessment.evidence is EndgameEvidence.BOUNDED_RULE_PROOF else EndgameGoal.CONVERSION,
-                    evidence=assessment.evidence,
-                    themes=("endgame",),
-                    origin="position-editor",
-                    note="Copied from Position Editor.",
-                ),
-            )
+            self._extra_items = (self._snapshot_from_fen(initial_fen),)
         self._items = ()
         self._selected: LocalEndgamePosition | None = None
 
-        w = self.window = modal_session.create_dialog(
-            app.root, self.t("endgame.title"), background=app.theme.acetate, transient=bool(app.root.winfo_viewable()),
-        )
-        self.scope = window_lifetime.scope_for(w)
-        w.columnconfigure(0, weight=1)
-        w.rowconfigure(1, weight=1)
+        if embedded:
+            if parent is None:
+                raise ValueError("An embedded Endgame Lab requires a parent widget.")
+            w = parent
+            container = ttk.Frame(parent, style="Glide.TFrame")
+            container.grid(sticky="nsew")
+            self.window = container
+            self.scope = window_lifetime.scope_for(container)
+        else:
+            w = self.window = modal_session.create_dialog(
+                app.root, self.t("endgame.title"), background=app.theme.acetate,
+                transient=bool(app.root.winfo_viewable()),
+            )
+            self.scope = window_lifetime.scope_for(w)
+            w.columnconfigure(0, weight=1)
+            w.rowconfigure(1, weight=1)
+            container = w
+        self.frame = container
+        container.columnconfigure(0, weight=1)
+        container.rowconfigure(1, weight=1)
 
-        top = ttk.Frame(w, padding=(10, 10, 10, 4), style="Glide.TFrame")
+        top = ttk.Frame(container, padding=(10, 10, 10, 4), style="Glide.TFrame")
         top.grid(row=0, column=0, sticky="ew")
         ttk.Label(top, text=self.t("endgame.category"), style="Glide.TLabel").pack(side="left", padx=(0, 6))
         self.category_var = tk.StringVar(w, value="all")
@@ -69,7 +78,7 @@ class EndgameLabDialog:
         self.category_box.pack(side="left")
         self.category_box.bind("<<ComboboxSelected>>", lambda _: self._refresh())
 
-        body = ttk.Frame(w, padding=10, style="Glide.TFrame")
+        body = ttk.Frame(container, padding=10, style="Glide.TFrame")
         body.grid(row=1, column=0, sticky="nsew")
         body.columnconfigure(0, weight=2)
         body.columnconfigure(1, weight=2)
@@ -120,12 +129,37 @@ class EndgameLabDialog:
             if key == "endgame.train":
                 self.train_button = button
 
-        self.status = ttk.Label(w, padding=(10, 0, 10, 10), style="Glide.TLabel", wraplength=720)
+        self.status = ttk.Label(container, padding=(10, 0, 10, 10), style="Glide.TLabel", wraplength=720)
         self.status.grid(row=2, column=0, sticky="w")
 
         self._selecting = False
         self._refresh()
-        modal_session.remember_focus(w, app.root)
+        if not embedded:
+            modal_session.remember_focus(w, app.root)
+
+    def _snapshot_from_fen(self, fen: str) -> LocalEndgamePosition:
+        state = parse_fen(fen)
+        assessment = assess_endgame_position(state)
+        return LocalEndgamePosition(
+            endgame_id="editor-snapshot",
+            title=self.t("editor.title"),
+            fen=to_fen(state),
+            goal=(
+                EndgameGoal.MATE_IN_ONE
+                if assessment.evidence is EndgameEvidence.BOUNDED_RULE_PROOF
+                else EndgameGoal.CONVERSION
+            ),
+            evidence=assessment.evidence,
+            themes=("endgame",),
+            origin="position-editor",
+            note=self.t("endgame.title"),
+        )
+
+    def inspect_position(self, fen: str) -> None:
+        position = self._snapshot_from_fen(fen)
+        self._extra_items = (position,)
+        self._refresh()
+        self._select_fixture(position.endgame_id)
 
     def _refresh(self) -> None:
         cat_raw = self.category_var.get()
@@ -180,7 +214,8 @@ class EndgameLabDialog:
         if self._selected is None:
             return
         fen = self._selected.fen
-        self.window.destroy()
+        if not self.embedded:
+            self.window.destroy()
         self.app._start_editor_game(fen)
 
     def _analyze_selected(self) -> None:
@@ -194,7 +229,8 @@ class EndgameLabDialog:
             return
         game = ChessGame(parse_fen(self._selected.fen), adjudicate_forced_capture_draws=False)
         source = f"endgame:{self._selected.endgame_id}"
-        self.window.destroy()
+        if not self.embedded:
+            self.window.destroy()
         self.app._open_position_editor(game, source=source)
 
     def _add_to_study(self) -> None:

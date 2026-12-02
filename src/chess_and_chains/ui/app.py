@@ -118,6 +118,7 @@ from .opening_dialog import OpeningLabDialog
 from .pieces import OwnerSvgPieces, PieceRenderer, get_piece_set
 from .position_editor import PositionEditorDialog, position_outcome_label
 from .replay import ReplayDialog
+from .studio_views import EndgameWorkspace, OpeningWorkspace, PositionWorkspace
 from .text_board import TextBoardDialog
 from .theme import (
     ACCENT_CHOICES,
@@ -959,6 +960,21 @@ class ChessApp:
                 t("study.workspace.title"),
                 lambda parent, _host: StudyWorkspace(parent, self),
             ),
+            workspaces.Workspace(
+                "openings",
+                self.t("opening.title"),
+                lambda parent, _host: OpeningWorkspace(parent, self),
+            ),
+            workspaces.Workspace(
+                "endgames",
+                self.t("endgame.title"),
+                lambda parent, _host: EndgameWorkspace(parent, self),
+            ),
+            workspaces.Workspace(
+                "positions",
+                self.t("editor.title"),
+                lambda parent, _host: PositionWorkspace(parent, self),
+            ),
         ))
         self._desktop = workspaces.WorkspaceHost(
             self.root, registry, shell_roles(theme), on_change=self._on_desktop_change,
@@ -1208,13 +1224,33 @@ class ChessApp:
             "training": WorkspaceArea.TRAINING,
             "analysis": WorkspaceArea.ANALYSIS,
             "studies": WorkspaceArea.STUDY,
+            "openings": WorkspaceArea.OPENING,
+            "endgames": WorkspaceArea.ENDGAME,
+            "positions": WorkspaceArea.POSITION,
         }
         if workspace_id in area_map:
-            route = AppRoute(area_map[workspace_id], OpenIntent.INSPECT)
+            area = area_map[workspace_id]
+            route = (
+                self.navigation.current
+                if self.navigation.current.area is area
+                else AppRoute(area, OpenIntent.INSPECT)
+            )
             if workspace_id == "studies":
                 view = self._desktop.view("studies")
                 if view is not None and view.navigation_route() is not None:
                     route = view.navigation_route()
+            elif workspace_id == "openings":
+                view = self._desktop.view("openings")
+                if view is not None:
+                    view.refresh()
+            elif workspace_id == "endgames":
+                view = self._desktop.view("endgames")
+                if view is not None:
+                    view.refresh()
+            elif workspace_id == "positions":
+                view = self._desktop.view("positions")
+                if view is not None:
+                    view.refresh()
             if self.navigation.current != route:
                 self.navigation.open(route)
 
@@ -3909,6 +3945,9 @@ class ChessApp:
             WorkspaceArea.TRAINING: "training",
             WorkspaceArea.ANALYSIS: "analysis",
             WorkspaceArea.STUDY: "studies",
+            WorkspaceArea.OPENING: "openings",
+            WorkspaceArea.ENDGAME: "endgames",
+            WorkspaceArea.POSITION: "positions",
             WorkspaceArea.ANALYZE: "moves",
             WorkspaceArea.PUZZLE: "puzzles",
         }
@@ -3918,6 +3957,12 @@ class ChessApp:
                 return False
             if route == AppRoute(route.area):
                 return True
+            if (
+                route.area is WorkspaceArea.OPENING
+                and route.entity_kind == "repertoire"
+                and route.entity_id is not None
+            ):
+                return route.anchor is None
             if (
                 route.area is WorkspaceArea.STUDY
                 and (
@@ -4104,24 +4149,29 @@ class ChessApp:
             entity_kind="repertoire" if repertoire_id else None,
             entity_id=repertoire_id,
         ))
-        try:
-            dialog = OpeningLabDialog(self, focus_repertoire=focus_repertoire, repertoire_id=repertoire_id)
-            modal_session.wait_modal(self.root, dialog.window)
-            return True
-        finally:
-            self.navigation.back()
+        self._desktop.show("openings")
+        view = self._desktop.view("openings")
+        if view is not None:
+            view.refresh()
+        if focus_repertoire and repertoire_id is None:
+            if view is not None:
+                view.lab._load_repertoires()
+                if view.lab._repertoires:
+                    view.lab.rep_picker.current(0)
+                    view.lab._select_repertoire()
+        return True
 
     def _open_endgame_lab(self, *, initial_fen: str | None = None) -> bool:
         if self.db is None:
             self.interaction_text.set(self.t("editor.profile"))
             return False
         self.navigation.open(AppRoute(WorkspaceArea.ENDGAME, OpenIntent.INSPECT))
-        try:
-            dialog = EndgameLabDialog(self, initial_fen=initial_fen)
-            modal_session.wait_modal(self.root, dialog.window)
-            return True
-        finally:
-            self.navigation.back()
+        self._desktop.show("endgames")
+        if initial_fen is not None:
+            view = self._desktop.view("endgames")
+            if view is not None:
+                view.inspect_position(initial_fen)
+        return True
 
     def _open_dashboard(self) -> None:
         if self.db is None:
