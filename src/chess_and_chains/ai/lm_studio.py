@@ -234,28 +234,62 @@ class LMStudioProvider:
         return self._request_json("GET", f"/api/v1/models/download/status/{safe_id}", timeout=5.0)
 
     def _parse_openai_response(self, data: dict, elapsed: int) -> AIResponse:
-        choice = data["choices"][0]
-        msg_obj = choice.get("message") or {}
-        content = str(msg_obj.get("content") or "").strip()
-        reasoning_content = str(msg_obj.get("reasoning_content") or "").strip()
+        choices = data.get("choices")
+        if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
+            return AIResponse(
+                status=AIStatus.ERROR,
+                model=self.config.model,
+                latency_ms=elapsed,
+                error="LM Studio returned an invalid OpenAI-compatible response.",
+            )
+        msg_obj = choices[0].get("message")
+        if not isinstance(msg_obj, dict):
+            return AIResponse(
+                status=AIStatus.ERROR,
+                model=self.config.model,
+                latency_ms=elapsed,
+                error="LM Studio returned an invalid OpenAI-compatible response.",
+            )
+        content_value = msg_obj.get("content", "")
+        reasoning_value = msg_obj.get("reasoning_content", "")
+        if not isinstance(content_value, str) or not isinstance(reasoning_value, str):
+            return AIResponse(
+                status=AIStatus.ERROR,
+                model=self.config.model,
+                latency_ms=elapsed,
+                error="LM Studio returned an invalid OpenAI-compatible response.",
+            )
+        content = content_value.strip()
+        reasoning_content = reasoning_value.strip()
         usage = data.get("usage") or {}
+        if not isinstance(usage, dict):
+            usage = {}
+        response_model = data.get("model")
+        if not isinstance(response_model, str) or not response_model:
+            response_model = self.config.model
+        prompt_tokens = usage.get("prompt_tokens")
+        completion_tokens = usage.get("completion_tokens")
+        if type(prompt_tokens) is not int:
+            prompt_tokens = None
+        if type(completion_tokens) is not int:
+            completion_tokens = None
         if not content and reasoning_content:
             return AIResponse(
                 status=AIStatus.ERROR,
-                model=str(data.get("model") or self.config.model),
+                model=response_model,
                 raw_text="",
                 latency_ms=elapsed,
-                prompt_tokens=usage.get("prompt_tokens"),
-                completion_tokens=usage.get("completion_tokens"),
+                prompt_tokens=prompt_tokens,
+                completion_tokens=completion_tokens,
                 error="Model exhausted max_tokens in reasoning without emitting content.",
             )
         return AIResponse(
             status=AIStatus.AVAILABLE,
-            model=str(data.get("model") or self.config.model),
+            model=response_model,
             raw_text=content,
             latency_ms=elapsed,
-            prompt_tokens=usage.get("prompt_tokens"),
-            completion_tokens=usage.get("completion_tokens"),
+            prompt_tokens=prompt_tokens,
+            completion_tokens=completion_tokens,
         )
 
     def chat(

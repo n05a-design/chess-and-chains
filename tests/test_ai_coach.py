@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import unittest
 from threading import Event
+from unittest.mock import patch
 
 from chess_and_chains.ai import (
     AIConfig,
@@ -250,6 +251,21 @@ class AICoachTests(unittest.TestCase):
         )
         self.assertEqual(parsed.status, AIStatus.ERROR)
         self.assertIn("reasoning", (parsed.error or "").lower())
+
+    def test_malformed_openai_response_returns_provider_error(self) -> None:
+        provider = LMStudioProvider(AIConfig(enabled=True, model="local-model"))
+        malformed = (
+            {"choices": [None]},
+            {"choices": [{"message": []}]},
+            {"choices": [{"message": {"content": {"unexpected": "object"}}}]},
+        )
+        for payload in malformed:
+            with self.subTest(payload=payload):
+                with patch.object(provider, "_request_json", return_value=(200, payload)):
+                    response = provider.chat("system", "user")
+                self.assertEqual(response.status, AIStatus.ERROR)
+                self.assertEqual(response.raw_text, "")
+                self.assertIn("invalid", response.error or "")
 
     def test_unstructured_and_ambiguous_json_are_rejected_without_raw_text(self) -> None:
         game = ChessGame()
