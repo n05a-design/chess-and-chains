@@ -1,5 +1,14 @@
 # QA-Matrix – Foundation / Produkt
 
+## E11 Local Chess Coach – zusätzliche Prüfschichten
+
+| Prüfschicht | Nachweis |
+| --- | --- |
+| Sicherheits- und Fachvalidator | `tests.test_ai_coach`: 23 fokussierte Tests decken Opt-in, Loopback, Schema, Feldtypen, illegale Züge, mehrzügige Varianten, Mate-/Score-/Bestzug-Fakten und Cache ab. |
+| GUI-Datenübernahme | `tests.test_analysis_explain_ui`: TaskQueue-Duplikate, Callback-Ausgabe und bestehende macOS-GUI-Regression. |
+| Puzzle-Nachabschluss | `tests.test_app_integration.PuzzleUiTests.test_completed_puzzle_explanation_uses_verified_line_without_provider_when_disabled`: Reveal aktiviert die Erklärung, deaktivierter Coach erzeugt keine Provideranfrage und zeigt deterministische Fakten samt verifizierter Lösungsfolge. |
+| Lokale Gesamtsuite | 620 Tests bestanden auf macOS mit GUI-Display-Anforderung am 2026-12-01. |
+
 Stand **V.0.4.0**. Der [Merge-Lauf von PR #21](https://github.com/n05a-design/chess-and-chains/actions/runs/44972693793)
 auf `main` bestand 14 von 14 Jobs. In beiden nativen macOS-Tk-Jobs
 blieb die Partie beim Wechsel auf das Marmorbrett und zurück erhalten.

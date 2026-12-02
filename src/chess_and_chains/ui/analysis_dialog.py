@@ -182,21 +182,44 @@ class AnalysisDialog:
             return
         res = self._explain_result
         if res is None or not res.ok:
-            err = res.error if res is not None and res.error else "unavailable"
-            self.status.set(self.t("analysis.explain_unavailable", error=err))
+            status = self.t(f"coach.status.{res.status.value}") if res is not None else self.t("coach.status.error")
+            self.status.set(self.t("analysis.explain_unavailable", error=status))
             return
-        block = [f"\n--- {self.t('analysis.explain_header')} ---", res.summary]
+        source_key = "coach.inspector.source_model" if res.source == "model" else "coach.inspector.source_deterministic"
+        block = [
+            f"\n--- {self.t('analysis.explain_header')} ---",
+            self.t(source_key),
+            "",
+            self.t("coach.inspector.summary"),
+            res.summary,
+        ]
         if res.key_idea:
-            block.append(res.key_idea)
+            block.extend(("", self.t("coach.inspector.key_idea"), res.key_idea))
         if res.referenced_moves_san:
-            block.append("Moves: " + ", ".join(res.referenced_moves_san))
+            block.append(self.t("coach.inspector.referenced_moves", moves=", ".join(res.referenced_moves_san)))
+        if res.engine_facts:
+            block.extend(("", self.t("coach.inspector.engine"), *res.engine_facts))
+        if res.knowledge_facts:
+            block.extend(("", self.t("coach.inspector.knowledge"), *res.knowledge_facts))
+        if res.calculated_alternative:
+            block.extend(("", self.t("coach.inspector.alternative"), " ".join(res.calculated_alternative)))
+        if res.verified_solution_san:
+            block.extend(("", self.t("puzzle.coach_verified_line"), " ".join(res.verified_solution_san)))
+        if res.tactical_motifs:
+            block.extend(("", self.t("coach.inspector.motifs"), ", ".join(res.tactical_motifs)))
+        if res.learning_prompt:
+            block.extend(("", self.t("coach.inspector.learning_prompt"), res.learning_prompt))
+        if res.caveats:
+            block.extend(("", self.t("coach.inspector.caveats"), *res.caveats))
         if res.illegal_moves_blocked:
             block.append(self.t("analysis.explain_blocked_moves", moves=", ".join(res.illegal_moves_blocked)))
+        if res.factual_warnings:
+            block.extend(("", self.t("coach.inspector.rejected_claims"), ", ".join(res.factual_warnings)))
         self.output.configure(state="normal")
         self.output.insert("end", "\n".join(block) + "\n")
         self.output.see("end")
         self.output.configure(state="disabled")
-        self.status.set(self.t("analysis.explain_header"))
+        self.status.set(self.t(f"coach.status.{res.status.value}"))
 
     def _add_candidate_picker(
         self, moments: tuple[CriticalMoment, ...], results: tuple[AnalysisResult, ...],

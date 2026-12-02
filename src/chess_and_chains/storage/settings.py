@@ -36,6 +36,9 @@ BOARD_PERSPECTIVES = ("2d", "3d")
 PIECE_VIEWS = ("front", "top")
 PIECE_SET_CHOICES = ("original", "top", "classic")
 DEFAULT_PIECE_SET = "original"
+AI_PROVIDERS = ("lm_studio",)
+AI_EXPLANATION_LEVELS = ("beginner", "intermediate", "advanced")
+AI_TIMEOUT_PROFILES = ("fast", "standard", "deep", "benchmark")
 
 
 class SettingsError(ValueError):
@@ -71,6 +74,12 @@ class Settings:
     registered_engine_paths: tuple[str, ...] = ()
     engine_profile_id: str | None = None
     development_mock: bool = False
+    coach_enabled: bool = False
+    coach_provider: str = "lm_studio"
+    coach_endpoint: str = "http://127.0.0.1:1234"
+    coach_model: str = ""
+    coach_explanation_level: str = "intermediate"
+    coach_timeout_profile: str = "standard"
 
     def validate(self) -> Settings:
         if self.schema_version != SETTINGS_SCHEMA:
@@ -93,8 +102,21 @@ class Settings:
             value = getattr(self, name)
             if not isinstance(value, str) or not value or len(value) > 64:
                 raise SettingsError(f"Invalid {name}.")
-        for name in ("sidebar_visible", "sidebar_narrow", "animations_enabled", "hints_visible", "development_mock"):
+        for name in (
+            "sidebar_visible", "sidebar_narrow", "animations_enabled", "hints_visible",
+            "development_mock", "coach_enabled",
+        ):
             if not isinstance(getattr(self, name), bool):
+                raise SettingsError(f"Invalid {name}.")
+        if self.coach_provider not in AI_PROVIDERS:
+            raise SettingsError(f"Unsupported local AI provider {self.coach_provider!r}.")
+        if self.coach_explanation_level not in AI_EXPLANATION_LEVELS:
+            raise SettingsError(f"Unsupported AI explanation level {self.coach_explanation_level!r}.")
+        if self.coach_timeout_profile not in AI_TIMEOUT_PROFILES:
+            raise SettingsError(f"Unsupported AI timeout profile {self.coach_timeout_profile!r}.")
+        for name, maximum in (("coach_endpoint", 2048), ("coach_model", 256)):
+            value = getattr(self, name)
+            if not isinstance(value, str) or len(value) > maximum or any(char in value for char in "\r\n\0"):
                 raise SettingsError(f"Invalid {name}.")
         if self.background_choice not in BACKGROUND_CHOICES:
             raise SettingsError(f"Unsupported background choice {self.background_choice!r}.")
