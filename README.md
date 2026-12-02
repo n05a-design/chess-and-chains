@@ -36,6 +36,11 @@ The optional Local Chess Coach is disabled by default. The Analysis Studio can
 show verified deterministic facts without a model; LM Studio setup and model
 selection are explicit, loopback-only actions.
 
+Open the **Study Workspace** from Home or the Game menu to find local studies,
+filter favorites or archived work, and continue in the existing variation
+editor. Its launch actions connect to the existing opening/repertoire, analysis,
+learning, endgame and position tools; study data stays local.
+
 ## Screenshots
 
 Real screenshots of the running Tk app (V.0.3.0 development state with the new logos, Windows 11, Tk 9.0.4, 2026-11-26). The header signet takes the selected theme colour.
@@ -90,7 +95,8 @@ The local Tk desktop prototype includes two-player play with optional clocks, a 
 ## Using the application
 
 Start on the Bento home page. Open the board to play or return to your active game.
-Use the archive, studies and training cards to reach their existing views.
+Use the Study Workspace to find a study or launch the existing opening,
+repertoire, analysis, learning, endgame and position tools.
 The **Home** item in the Game menu returns from the board to the dashboard.
 **More software** and **System information** show the bundled catalog offline.
 A link opens in your browser when you choose it.

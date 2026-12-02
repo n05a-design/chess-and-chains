@@ -337,7 +337,7 @@ class ChessHome(ScrollPane):
         self.library_description = self._label(body, "home.library.description", "text_muted", 10)
         self.library_description.pack(fill="x", pady=(0, 8))
         self._button(body, "button.library", self.app._open_library, "accent").pack(anchor="w", pady=(0, 6))
-        self._button(body, "home.open_studies", self.app._open_studies).pack(anchor="w")
+        self._button(body, "study.workspace.open_workspace", self.app.open_study_workspace).pack(anchor="w")
 
     def _build_openings_card(self, context):
         body = self._cards["openings"].body
@@ -766,6 +766,238 @@ class ConnectedLearningWorkspace(ScrollPane):
             )
         else:
             self.activity_label.configure(text=app.t("learning.workspace.activity_empty"))
+
+    def on_show(self):
+        self.refresh()
+
+
+class StudyWorkspace(ScrollPane):
+    """Local study library and launch point for existing chess workspaces."""
+
+    def __init__(self, master, app):
+        super().__init__(master, app.theme.window)
+        self.app = app
+        self._themed_labels = []
+        self._themed_buttons = []
+        self._studies = {}
+        self._selected_study_id = None
+        self._build()
+
+    def _build(self):
+        app = self.app
+        self.context = bento_context(app, self)
+        header = tk.Frame(self.content, bg=app.theme.window)
+        header.pack(fill="x", padx=20, pady=(20, 12))
+        self.eyebrow = self._label(header, "study.workspace.eyebrow", size=9, bold=True)
+        self.eyebrow.pack(anchor="w")
+        self.title = self._label(header, "study.workspace.title", size=28, bold=True, color="text_primary")
+        self.title.pack(anchor="w", pady=(3, 0))
+        self.intro = self._label(header, "study.workspace.intro", size=11)
+        self.intro.pack(anchor="w", pady=(3, 0))
+        header.bind("<Configure>", self._fit_header, add="+")
+
+        library = ttk.Frame(self.content, padding=(20, 0, 20, 16), style="Glide.TFrame")
+        library.pack(fill="both", expand=True)
+        library.columnconfigure(0, weight=1)
+        library.rowconfigure(2, weight=1)
+        library.bind("<Configure>", self._fit_library, add="+")
+
+        toolbar = ttk.Frame(library, style="Glide.TFrame")
+        toolbar.grid(row=0, column=0, sticky="ew", pady=(0, 8))
+        toolbar.columnconfigure(0, weight=1)
+        self.query = tk.StringVar(self)
+        self.search_label = ttk.Label(toolbar, text=app.t("study.search"), style="Glide.TLabel")
+        self.search_label.grid(row=0, column=0, sticky="w", pady=(0, 3))
+        self.search_entry = ttk.Entry(toolbar, textvariable=self.query)
+        self.search_entry.grid(row=1, column=0, sticky="ew", padx=(0, 8))
+        self.search_entry.bind("<Return>", lambda _event: self.refresh())
+        self.search_button = ttk.Button(toolbar, text=app.t("study.search"), command=self.refresh)
+        self.search_button.grid(row=1, column=1, sticky="ew")
+        self.archived = tk.BooleanVar(self)
+        self.favorites = tk.BooleanVar(self)
+        self.archived_check = ttk.Checkbutton(
+            toolbar, text=app.t("study.workspace.include_archived"),
+            variable=self.archived, command=self.refresh,
+        )
+        self.archived_check.grid(row=2, column=0, sticky="w", pady=(4, 0))
+        self.favorites_check = ttk.Checkbutton(
+            toolbar, text=app.t("study.workspace.favorites"),
+            variable=self.favorites, command=self.refresh,
+        )
+        self.favorites_check.grid(row=2, column=1, sticky="w", pady=(4, 0))
+
+        columns = ("games", "nodes", "updated")
+        self.tree = ttk.Treeview(library, columns=columns, show="tree headings", height=8, selectmode="browse")
+        self.tree.heading("#0", text=app.t("study.workspace.name"))
+        self.tree.column("#0", width=300, minwidth=160, stretch=True)
+        for column, key, width in (
+            ("games", "study.workspace.games", 80),
+            ("nodes", "study.workspace.positions", 90),
+            ("updated", "study.workspace.updated", 150),
+        ):
+            self.tree.heading(column, text=app.t(key))
+            self.tree.column(column, width=width, minwidth=64, stretch=column == "updated", anchor="w")
+        self.tree_scroll = ttk.Scrollbar(library, orient="vertical", command=self.tree.yview)
+        self.tree.configure(yscrollcommand=self.tree_scroll.set)
+        self.tree.grid(row=2, column=0, sticky="nsew")
+        self.tree_scroll.grid(row=2, column=1, sticky="ns")
+        self.tree.bind("<<TreeviewSelect>>", lambda _event: self._show_selection())
+        self.tree.bind("<Double-1>", lambda _event: self._open_selected())
+        self.tree.bind("<Return>", lambda _event: self._open_selected())
+        self.tree.bind("<KP_Enter>", lambda _event: self._open_selected())
+
+        self.detail = ttk.Label(library, style="Glide.TLabel", wraplength=760, justify="left")
+        self.detail.grid(row=3, column=0, sticky="ew", pady=(8, 4))
+        self.status = ttk.Label(library, style="Glide.TLabel", wraplength=760, justify="left")
+        self.status.grid(row=4, column=0, sticky="ew", pady=(0, 6))
+
+        actions = ttk.Frame(library, style="Glide.TFrame")
+        actions.grid(row=5, column=0, sticky="ew")
+        for index, (key, callback, role) in enumerate((
+            ("study.workspace.open", self._open_selected, "accent"),
+            ("study.workspace.create", app._open_studies, "neutral"),
+            ("study.workspace.openings", app._open_opening_lab, "neutral"),
+            ("study.workspace.endgames", app._open_endgame_lab, "neutral"),
+            ("study.workspace.position", app._open_position_editor, "neutral"),
+            ("study.workspace.analysis", app.open_analysis, "neutral"),
+            ("study.workspace.training", app.open_training, "neutral"),
+        )):
+            self._button(actions, key, callback, role).grid(
+                row=index // 4, column=index % 4, sticky="ew", padx=(0, 6), pady=4,
+            )
+        for column in range(4):
+            actions.columnconfigure(column, weight=1)
+
+        self.refresh()
+
+    def _label(self, parent, key, *, size=10, bold=False, color="text_muted"):
+        label = tk.Label(
+            parent, text=self.app.t(key), anchor="w", justify="left", wraplength=760,
+            bg=self.app.theme.window, fg=self.context.resolve_color(color),
+            font=self.context.resolve_font(size, "bold" if bold else "normal"),
+        )
+        self._themed_labels.append((label, key, size, bold, color))
+        return label
+
+    def _fit_header(self, event):
+        for label in (self.eyebrow, self.title, self.intro):
+            label.configure(wraplength=max(1, event.width - 4))
+
+    def _fit_library(self, event):
+        width = max(1, event.width - 48)
+        self.detail.configure(wraplength=width)
+        self.status.configure(wraplength=width)
+
+    def _button(self, parent, key, callback, role):
+        button = self.context.make_button(parent, self.app.t(key), callback, role)
+        self._themed_buttons.append((button, key))
+        return button
+
+    def _selected(self):
+        selected = self.tree.selection()
+        return self._studies.get(selected[0]) if selected else None
+
+    def _show_selection(self):
+        study = self._selected()
+        if study is None:
+            self.detail.configure(text="")
+            return
+        self._selected_study_id = study.study_id
+        tags = ", ".join(study.tags)
+        parts = [
+            f"{study.game_count} {self.app.t('study.workspace.games').lower()}",
+            f"{study.node_count} {self.app.t('study.workspace.positions').lower()}",
+        ]
+        if tags:
+            parts.append(tags)
+        if study.description:
+            parts.append(study.description)
+        if study.archived:
+            parts.append(self.app.t("study.workspace.archived"))
+        if study.favorite:
+            parts.append(self.app.t("study.workspace.favorite"))
+        self.detail.configure(text=" · ".join(parts))
+
+    def _open_selected(self):
+        study = self._selected()
+        if study is not None:
+            self.app._open_studies(study_id=study.study_id, origin="workspace")
+
+    def refresh(self):
+        app = self.app
+        selection = self.tree.selection()
+        if selection:
+            self._selected_study_id = selection[0]
+        for label, key, _size, _bold, _color in self._themed_labels:
+            label.configure(text=app.t(key))
+        for button, key in self._themed_buttons:
+            button.set_text(app.t(key))
+        self.search_label.configure(text=app.t("study.search"))
+        self.search_button.configure(text=app.t("study.search"))
+        self.archived_check.configure(text=app.t("study.workspace.include_archived"))
+        self.favorites_check.configure(text=app.t("study.workspace.favorites"))
+        for column, key in (
+            ("#0", "study.workspace.name"),
+            ("games", "study.workspace.games"),
+            ("nodes", "study.workspace.positions"),
+            ("updated", "study.workspace.updated"),
+        ):
+            self.tree.heading(column, text=app.t(key))
+        self.tree.delete(*self.tree.get_children())
+        self._studies.clear()
+        if app.db is None:
+            self.status.configure(text=app.t("study.workspace.unavailable"))
+            self.detail.configure(text="")
+            return
+        try:
+            studies = app.db.studies.summaries(
+                text=self.query.get().strip(),
+                archived=self.archived.get(),
+                favorites=self.favorites.get(),
+                limit=100,
+            )
+        except (StorageError, sqlite3.Error, ValueError) as error:
+            self.status.configure(text=app.t("study.workspace.load_error", error=error))
+            self.detail.configure(text="")
+            return
+        self.status.configure(
+            text=app.t("study.workspace.count", count=len(studies))
+            if studies else app.t("study.workspace.empty"),
+        )
+        for study in studies:
+            self._studies[study.study_id] = study
+            title = ("★ " if study.favorite else "") + study.title
+            if study.archived:
+                title += f" · {app.t('study.workspace.archived')}"
+            self.tree.insert(
+                "", "end", iid=study.study_id, text=title,
+                values=(study.game_count, study.node_count, study.modified_at[:10]),
+            )
+        if studies:
+            selected = next(
+                (study for study in studies if study.study_id == self._selected_study_id),
+                studies[0],
+            )
+            self._selected_study_id = selected.study_id
+            self.tree.selection_set(selected.study_id)
+            self._show_selection()
+        else:
+            self.detail.configure(text="")
+
+    def set_theme(self, roles):
+        self.context = bento_context(self.app, self)
+        self.configure(bg=roles["bg"])
+        self.canvas.configure(bg=roles["bg"])
+        self.content.configure(bg=roles["bg"])
+        for label, _key, size, bold, color in self._themed_labels:
+            label.configure(
+                bg=self.app.theme.window,
+                fg=self.context.resolve_color(color),
+                font=self.context.resolve_font(size, "bold" if bold else "normal"),
+            )
+        for button, _key in self._themed_buttons:
+            button.set_theme(roles)
+        self.refresh()
 
     def on_show(self):
         self.refresh()

@@ -1,5 +1,17 @@
 # Changelog
 
+## Unveröffentlicht – E12 Study Workspace (2026-12-02)
+
+- Added a dedicated Study Workspace route with a searchable local study list,
+  favorite/archive filters, selection details, and keyboard/double-click opening.
+- Connected the workspace to the existing study/variation editor, opening and
+  repertoire lab, Analysis Studio, Connected Learning, Endgame Lab and Position
+  Editor without duplicating domain logic or changing stored data.
+- Added German and English interface copy and focused GUI/navigation coverage.
+- Local regression: 622 tests passed; the Glide self-tests and foundation
+  checks passed. Native visual acceptance and cross-platform validation remain
+  open.
+
 ## Unveröffentlicht – E11 Local Chess Coach (2026-12-01)
 
 - Optionaler Loopback-only-Provider für LM Studio mit expliziter Aktivierung, Modellabruf und lokalem Setup.

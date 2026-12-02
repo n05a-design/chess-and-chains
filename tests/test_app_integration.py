@@ -2608,9 +2608,51 @@ class ProductIntegrityUiTests(AppTestCase):
         analysis_back = dispatch(CommandId.NAVIGATE_BACK, CommandContext())
         self.assertEqual(analysis_back.status, CommandStatus.OK)
         self.assertIs(app.game, game)
-        unsupported = dispatch(CommandId.NAVIGATE_OPEN, CommandContext(), {"route": AppRoute(WorkspaceArea.STUDY)})
-        self.assertEqual(unsupported.status, CommandStatus.BLOCKED)
+        studies = dispatch(CommandId.NAVIGATE_OPEN, CommandContext(), {"route": AppRoute(WorkspaceArea.STUDY)})
+        self.assertEqual(studies.status, CommandStatus.OK, studies.error)
+        self.assertEqual(app._desktop.current, "studies")
+        self.assertIsNotNone(app._desktop.view("studies"))
+        self.assertEqual(app.navigation.current.area, WorkspaceArea.STUDY)
+        studies_back = dispatch(CommandId.NAVIGATE_BACK, CommandContext())
+        self.assertEqual(studies_back.status, CommandStatus.OK)
         self.assertEqual(app.navigation.current.area, WorkspaceArea.PLAY)
+
+    def test_study_workspace_lists_and_opens_selected_study(self):
+        from chess_and_chains.chess.study_pgn import parse_study_pgn
+
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        app = self.make_app(data_layout=DataLayout(Path(directory.name) / "data"))
+        study = app.db.studies.create("Opening Preparation")
+        study, _ = app.db.studies.import_games(study, parse_study_pgn("1. e4 e5 2. Nf3 *").games)
+        study = app.db.studies.update(study, favorite=True)
+        archived = app.db.studies.create("Archived analysis")
+        app.db.studies.update(archived, archived=True)
+
+        app.open_study_workspace()
+        workspace = app._desktop.view("studies")
+        self.assertEqual(app.navigation.current.area.value, "study")
+        self.assertIn(study.study_id, workspace.tree.get_children())
+        self.assertEqual(workspace.tree.item(study.study_id, "text"), "★ Opening Preparation")
+        self.assertIn("1 games", workspace.detail.cget("text"))
+
+        opened = []
+        with patch.object(app, "_open_studies", side_effect=lambda **kwargs: opened.append(kwargs)):
+            workspace.tree.selection_set(study.study_id)
+            workspace._open_selected()
+        self.assertEqual(opened, [{"study_id": study.study_id, "origin": "workspace"}])
+
+        workspace.favorites.set(True)
+        workspace.refresh()
+        self.assertEqual(workspace.tree.get_children(), (study.study_id,))
+        workspace.favorites.set(False)
+        workspace.archived.set(True)
+        workspace.refresh()
+        self.assertEqual(set(workspace.tree.get_children()), {study.study_id, archived.study_id})
+        workspace.query.set("Opening")
+        workspace.archived.set(False)
+        workspace.refresh()
+        self.assertEqual(workspace.tree.get_children(), (study.study_id,))
 
     def test_study_commands_import_atomically_and_check_annotation_revision(self):
         from chess_and_chains.application.commands import CommandContext, CommandId, CommandStatus

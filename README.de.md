@@ -36,6 +36,12 @@ Der optionale lokale Schach-Coach ist standardmäßig deaktiviert. Das Analysis
 Studio zeigt auch ohne Modell geprüfte deterministische Fakten; LM-Studio-
 Einrichtung und Modellauswahl erfolgen nur als ausdrückliche Loopback-Aktionen.
 
+Die **Studienwerkstatt** ist über die Startseite oder das Spielmenü erreichbar.
+Sie durchsucht lokale Studien, filtert Favoriten und archivierte Inhalte und
+öffnet ausgewählte Studien im vorhandenen Varianteneditor. Verknüpfungen führen
+zu den bestehenden Eröffnungs-/Repertoire-, Analyse-, Lern-, Endspiel- und
+Stellungswerkzeugen; Studiendaten bleiben lokal.
+
 ## Bildschirmfotos
 
 Echte Aufnahmen der laufenden Tk-App (Entwicklungsstand V.0.3.0 mit den neuen Logos, Windows 11, Tk 9.0.4, 26.11.2026). Das Signet in der Kopfzeile übernimmt die gewählte Themenfarbe.

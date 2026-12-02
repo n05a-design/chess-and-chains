@@ -102,7 +102,10 @@ from .branding import apply_window_icon, draw_signet_canvas, emblem_image
 from .captured_material import CapturedMaterialBar
 from .coach_setup_dialog import CoachSetupDialog
 from .dashboard_dialog import DashboardDialog
-from .glide_views import AnalysisStudio, ChessHome, ConnectedLearningWorkspace, component_gallery, shell_roles, software_view
+from .glide_views import (
+    AnalysisStudio, ChessHome, ConnectedLearningWorkspace, StudyWorkspace,
+    component_gallery, shell_roles, software_view,
+)
 from .dialogs import (
     PositionDialog, ask_archive_tag, ask_exercise_details, ask_time_control, bind_button_enter as _bind_button_enter,
 )
@@ -748,7 +751,7 @@ class ChessApp:
                 (t("learning.menu"), self._open_connected_learning, "", "open_connected_learning"),
                 (t("position.button"), self._open_position, "", "open_position"),
                 (t("editor.title"), self._open_position_editor, "", "position_editor"),
-                (t("study.title"), self._open_studies, "", "studies"),
+                (t("study.title"), self.open_study_workspace, "", "studies"),
                 (t("opening.menu"), lambda: self._open_opening_lab(focus_repertoire=False), "", "opening_lab"),
                 (t("opening.repertoire_menu"), lambda: self._open_opening_lab(focus_repertoire=True), "", "personal_repertoire"),
                 (t("endgame.menu"), lambda: self._open_endgame_lab(), "", "endgame_lab"),
@@ -951,6 +954,11 @@ class ChessApp:
                 "analysis",
                 t("analysis.workspace.title"),
                 lambda parent, _host: AnalysisStudio(parent, self),
+            ),
+            workspaces.Workspace(
+                "studies",
+                t("study.workspace.title"),
+                lambda parent, _host: StudyWorkspace(parent, self),
             ),
         ))
         self._desktop = workspaces.WorkspaceHost(
@@ -1182,7 +1190,7 @@ class ChessApp:
             minimum = (480, 440) if workspace_id == "home" else NORMAL_MIN
         self.root.minsize(*minimum)
         sidebar = self._desktop.sidebar
-        if workspace_id in {"home", "training", "analysis"} and self.sidebar_visible and not self._compact_mode:
+        if workspace_id in {"home", "training", "analysis", "studies"} and self.sidebar_visible and not self._compact_mode:
             width = 144 if self._sidebar_narrow else 200
             sidebar.configure(width=width)
             for button in self._desktop.nav_buttons.values():
@@ -1200,6 +1208,7 @@ class ChessApp:
             "board": WorkspaceArea.PLAY,
             "training": WorkspaceArea.TRAINING,
             "analysis": WorkspaceArea.ANALYSIS,
+            "studies": WorkspaceArea.STUDY,
         }
         if workspace_id in area_map:
             route = AppRoute(area_map[workspace_id], OpenIntent.INSPECT)
@@ -1237,6 +1246,11 @@ class ChessApp:
 
     def open_analysis(self) -> None:
         view = self._desktop.show("analysis")
+        if view is not None:
+            view.refresh()
+
+    def open_study_workspace(self) -> None:
+        view = self._desktop.show("studies")
         if view is not None:
             view.refresh()
 
@@ -3878,6 +3892,7 @@ class ChessApp:
             WorkspaceArea.PLAY: "play",
             WorkspaceArea.TRAINING: "training",
             WorkspaceArea.ANALYSIS: "analysis",
+            WorkspaceArea.STUDY: "studies",
             WorkspaceArea.ANALYZE: "moves",
             WorkspaceArea.PUZZLE: "puzzles",
         }
@@ -3895,6 +3910,8 @@ class ChessApp:
                 self.open_training()
             elif target == "analysis":
                 self.open_analysis()
+            elif target == "studies":
+                self.open_study_workspace()
             else:
                 self.tab_rail.set_active(target)
             return ok(CommandId.NAVIGATE_OPEN, data=self.navigation.current)
@@ -3914,6 +3931,8 @@ class ChessApp:
                 self.open_training()
             elif target == "analysis":
                 self.open_analysis()
+            elif target == "studies":
+                self.open_study_workspace()
             else:
                 self.tab_rail.set_active(target)
             return ok(CommandId.NAVIGATE_BACK, data=self.navigation.current)
@@ -4029,8 +4048,8 @@ class ChessApp:
         self.navigation.open(AppRoute(
             WorkspaceArea.STUDY,
             OpenIntent.INSPECT,
-            entity_kind="study" if study_id else None,
-            entity_id=study_id,
+            entity_kind="study" if study_id else "study-editor",
+            entity_id=study_id if study_id else "library",
         ))
         try:
             dialog = StudyDialog(self, game, origin, study_id=study_id, game_id=game_id)
