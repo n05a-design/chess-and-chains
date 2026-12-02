@@ -38,9 +38,11 @@ Einrichtung und Modellauswahl erfolgen nur als ausdrückliche Loopback-Aktionen.
 
 Die **Studienwerkstatt** ist über die Startseite oder das Spielmenü erreichbar.
 Sie durchsucht lokale Studien, filtert Favoriten und archivierte Inhalte und
-öffnet ausgewählte Studien im vorhandenen Varianteneditor. Verknüpfungen führen
-zu den bestehenden Eröffnungs-/Repertoire-, Analyse-, Lern-, Endspiel- und
-Stellungswerkzeugen; Studiendaten bleiben lokal.
+bearbeitet ausgewählte Studien direkt im integrierten Arbeitsbereich. Brett und
+Variantenbaum bleiben synchron; der vorhandene Editor verarbeitet Kommentare
+und Annotationen. Analyse und validierte persönliche Übungen übernehmen den
+Kontext der gewählten Studienstellung. Import/Export und spezielle Werkzeuge
+können weiterhin eigene Dialoge öffnen; Studiendaten bleiben lokal.
 
 ## Bildschirmfotos
 

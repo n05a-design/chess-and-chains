@@ -1,6 +1,21 @@
 # Changelog
 
-## Unveröffentlicht – E12 Study Workspace (2026-12-02)
+## Unveröffentlicht – E12-B Integrated Study Editor (2026-12-02)
+
+- Embedded the existing study editor in the Study Workspace with a synchronized
+  board, interactive variation tree, legal branch editing, comments and board
+  annotations; retained the existing CAS-backed study storage.
+- Added selected-position handoff to Analysis Studio with study/game/node and
+  revision provenance, plus a validated study-position exercise flow into
+  Connected Learning.
+- Added integration coverage for the embedded editor, variant/board
+  synchronization, analysis return navigation, live-game isolation and the
+  study-to-learning journey.
+- Final local regression: 625 tests passed. Native visual/accessibility review
+  and cross-platform validation remain open; see the
+  [E12-B report](docs/reports/2026-12-02_E12B-integrated-study-editor.md).
+
+## Unveröffentlicht – E12-A Study Workspace (2026-12-02)
 
 - Added a dedicated Study Workspace route with a searchable local study list,
   favorite/archive filters, selection details, and keyboard/double-click opening.

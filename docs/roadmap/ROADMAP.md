@@ -4,12 +4,15 @@
 `68a6654` enthält E11; PR #39 ist gemergt, seine PR-CI bestand 20/20 Jobs und
 Main-CI ist erfolgreich. Die lokale E11-Regression hatte 621 Tests bestanden.
 Die E11-Integration ist abgeschlossen. E12 wird lokal auf
-`feat/e12-opening-study-studio` umgesetzt; der aktuelle Teilumfang ergänzt die
-Study-Workspace-Navigation und eine durchsuchbare Studienübersicht. Die lokale
-Vollregression besteht mit 622 Tests; native Sichtprüfung, Plattformabnahme und
-die vollständige E12-Abnahme sind noch offen.
+`feat/e12-opening-study-studio` umgesetzt. E12-A liefert eine durchsuchbare
+Studienübersicht; E12-B ergänzt den integrierten Studieneditor mit
+synchronisiertem Brett und Variantenbaum sowie Übergaben an Analyse und
+Connected Learning. Die lokale Vollregression besteht mit 625 Tests; native
+Sicht-/Barrierefreiheitsprüfung, Plattformabnahme und die vollständige
+E12-Abnahme sind noch offen.
 [E11-I-Bericht](../reports/2026-12-02_E11I-integration-checkpoint.md) ·
-[E12-Arbeitsbericht](../reports/2026-12-02_E12-study-workspace.md)
+[E12-A-Bericht](../reports/2026-12-02_E12-study-workspace.md) ·
+[E12-B-Bericht](../reports/2026-12-02_E12B-integrated-study-editor.md)
 
 **V.0.4.0 · Stand 29.11.2026 (Pre-Glide Integrity Gate VII+).** GitHub-`main` (`29bea40`) integriert Orders I–VII. Im Pre-Glide-Audit VII+ (`codex/product-integrity-pre-glide`) wurden die festgestellten Produkt-, UI-, Bus-, Navigations-, Annotations- und E2E-Lücken (`PI-01`–`PI-07`) behoben, 103 Original-IDs in [PRODUCT_INTEGRITY_MATRIX.md](../qa/PRODUCT_INTEGRITY_MATRIX.md) abgeglichen sowie 16 Prüfpunkte übergreifender Benutzerreisen ([PRODUCT_WORKFLOW_ACCEPTANCE.md](../qa/PRODUCT_WORKFLOW_ACCEPTANCE.md)) offline mit Stockfish 19 und `lichess-core-20k` nachgewiesen. Externe Plattform-, Lizenz- und Owner-Gates bleiben ausdrücklich offen.
 [Funktionsinventar F01–F26](FUNCTIONAL_CORE.md) ·
@@ -27,7 +30,7 @@ die vollständige E12-Abnahme sind noch offen.
 | Rätsel (W08) | Lokal verarbeitetes `lichess-core-20k` mit Seed, Ratingbändern bis 3000+ und SQLite-Index | Bündelung und Vertriebsweg separat freigeben. [IV-B](../reports/2026-11-28_W08-IV-B-lichess-produktdaten.md) |
 | Daten (W09) | SQLite v8 in Main, archivierte Uhrdaten, automatische Restore-Recovery und eigenständige Trainingskandidaten | Profile (Q-012), ADR-004, native Dialoge macOS/Linux |
 | Bedienung (W10) | DE/EN, Tastaturwege, Brett als Text, Fokusrückgabe | Native Skalierung 150/200 %, Screenreader, Ziffernblock |
-| Studien, Eröffnungen und Stellungen (E12) | Study Workspace mit lokaler Studienübersicht und Einstiegen in vorhandene Varianten-, Repertoire-, Analyse-, Lern-, Endspiel- und Positionswerkzeuge | Native Sichtprüfung, Plattformabnahme und vollständige Akzeptanz der E12-Arbeitsbereiche |
+| Studien, Eröffnungen und Stellungen (E12) | Suchbare Studienbibliothek und integrierter Varianteneditor mit synchronisiertem Brett, Kommentaren, Annotationen sowie kontextgebundener Analyse- und Lernübergabe | Native Sicht-/Barrierefreiheitsprüfung, Plattformabnahme und vollständige Akzeptanz der E12-Arbeitsbereiche |
 | Qualität (W11) | 14-Job-Matrix nach jedem Merge, Policy-, Link- und Manifestprüfung | Installations-, Offline- und Artefaktabnahme |
 | Vertrieb (W12) | Strategie dokumentiert | BLOCKED durch ADR-001, ADR-005, ADR-006 |
 

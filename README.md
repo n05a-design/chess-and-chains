@@ -37,9 +37,11 @@ show verified deterministic facts without a model; LM Studio setup and model
 selection are explicit, loopback-only actions.
 
 Open the **Study Workspace** from Home or the Game menu to find local studies,
-filter favorites or archived work, and continue in the existing variation
-editor. Its launch actions connect to the existing opening/repertoire, analysis,
-learning, endgame and position tools; study data stays local.
+filter favorites or archived work, and edit a selected study in the integrated
+workspace. The synchronized board and variation tree reuse the existing study
+editor, including comments and annotations. Analysis and validated personal
+exercise actions carry the selected study context; study data stays local.
+Import/export and specialized detail tools may still open focused dialogs.
 
 ## Screenshots
 

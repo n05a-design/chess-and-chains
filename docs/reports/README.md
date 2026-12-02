@@ -8,6 +8,7 @@ Neue Berichte bitte in der passenden Gruppe ergänzen. `scripts/verify_document_
 
 ## Übergreifend (W00–W12)
 
+- 2026-12-02 · [E12-B – Integrated Study Editor](2026-12-02_E12B-integrated-study-editor.md)
 - 2026-12-02 · [E12 – Study Workspace initial implementation](2026-12-02_E12-study-workspace.md)
 - 2026-12-02 · [E11-I – Integration Checkpoint](2026-12-02_E11I-integration-checkpoint.md)
 - 2026-12-01 · [E11 – Local Chess Coach](2026-12-01_E11-local-chess-coach.md)

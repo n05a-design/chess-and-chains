@@ -34,20 +34,24 @@ pre-integration state and is retained as historical evidence.
 
 ## E12 – Opening & Study Studio
 
-**Status:** IN_PROGRESS. The Study Workspace now has a dedicated `WorkspaceHost`
-route, a searchable local study list with archive/favorite filters, persisted
-study summaries, and direct entry points into the existing study editor,
-opening/repertoire lab, Analysis Studio, Connected Learning, Endgame Lab and
-Position Editor. Existing F22–F24 domain and editor behavior is reused; no
-parallel chess, study or learning logic was added.
+**Status:** IN_PROGRESS. E12-A's searchable local library is preserved. E12-B
+embeds the existing StudyDialog editor in the Study Workspace, with a
+synchronized BoardCanvas and interactive variation tree. Existing study
+storage/CAS, PGN, analysis validation, and learning contracts remain
+authoritative; no parallel chess, study, or learning logic was added.
 
-- E12-A initial slice: implemented; targeted GUI/navigation tests passed.
-- Study and variation editing, PGN exchange, CAS behavior, repertoire,
-  endgame/position editing, and analysis/learning handoffs continue to use
-  their existing implementations.
-- The full local regression passed 622 tests. Native visual acceptance,
-  platform validation, and the remaining E12 acceptance gate are still pending.
-  See the [E12 work report](../reports/2026-12-02_E12-study-workspace.md).
+- E12-A: implemented and preserved in its own local commit; its original report
+  remains unchanged.
+- E12-B: integrated study editing, selected-position Analysis Studio handoff,
+  return navigation, and validated study-position exercise handoff implemented
+  and locally committed.
+- Final full local regression: 625 tests passed. Framework self-tests,
+  repository checks, compilation, CLI checks, and an isolated AppHost
+  Study-Workspace launch passed.
+- Native visual/accessibility acceptance at 860×700 and 1280×800, Windows/Linux
+  platform validation, and the full E12 gate remain open. The next E12-C phase
+  has not started. See the [E12-A report](../reports/2026-12-02_E12-study-workspace.md)
+  and [E12-B report](../reports/2026-12-02_E12B-integrated-study-editor.md).
 
 ## E11 – Local Chess Coach
 
