@@ -32,6 +32,9 @@
 <p align="center"><sub>V.0.4.0 (2026-12-01) · Glide Shell 0.12.0 · Glide Bento 0.5.1 (Glide System V1.105) · <a href="CHANGELOG.md">Changelog</a> · <a href="docs/governance/GOVERNANCE.md#projektversion">Versioning policy</a> · <a href="MANIFEST.md">Project manifest</a> · <a href="docs/questions/OPEN_QUESTIONS.md">Open questions</a></sub></p>
 
 Use **Connected learning** to validate personal exercises, resume training chains, and inspect learning statistics.
+The optional Local Chess Coach is disabled by default. The Analysis Studio can
+show verified deterministic facts without a model; LM Studio setup and model
+selection are explicit, loopback-only actions.
 
 ## Screenshots
 

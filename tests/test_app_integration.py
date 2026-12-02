@@ -812,6 +812,23 @@ class AnalysisArchiveUiTests(AppTestCase):
 
 
 class PuzzleUiTests(AppTestCase):
+    def test_completed_puzzle_explanation_uses_verified_line_without_provider_when_disabled(self):
+        app = self.make_app(locale="en")
+        app._start_puzzle(0)
+        app._refresh_puzzle()
+        self.assertEqual(app.explain_solution_button.cget("state"), tk.DISABLED)
+        app._puzzle_reveal()
+        app._refresh_puzzle()
+        self.assertEqual(app.explain_solution_button.cget("state"), tk.NORMAL)
+
+        app._explain_puzzle_solution()
+        self.pump_until(lambda: bool(app.puzzle_coach_text.get()))
+
+        self.assertIn("Deterministic facts", app.puzzle_coach_text.get())
+        self.assertIn("Verified solution line", app.puzzle_coach_text.get())
+        self.assertTrue(app.puzzle.revealed)
+        self.assertEqual(app.settings.coach_enabled, False)
+
     def test_mate_chain_resumes_a_hint_and_grades_once_after_reopening(self):
         with tempfile.TemporaryDirectory() as folder:
             layout = DataLayout(Path(folder))

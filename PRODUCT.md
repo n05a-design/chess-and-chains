@@ -93,6 +93,20 @@ Manual accessibility, native installer and real-engine acceptance remain open.
 - Personal training conversion continues to use the existing candidate,
   validation and SQLite contracts.
 
+## E11 Local Chess Coach
+
+- The coach is optional and disabled by default. It can use only an explicitly
+  configured loopback LM Studio endpoint.
+- Analysis explanations are bound to the selected position and analysis
+  context, delivered through the canonical task queue, and discarded when the
+  position changes or the view closes.
+- Model output is schema-, move-, mate-, score-, and best-move-validated.
+  Rejected output never becomes a chess fact.
+- Deterministic summaries remain available without LM Studio or a loaded model.
+- Completed puzzle solutions expose only the verified solution line and existing
+  offline knowledge facts. Hint levels remain deterministic.
+- Real model acceptance and remote CI acceptance remain separate gates.
+
 ## Product Principles
 
 - Offline behavior is a product requirement, not a marketing claim before
