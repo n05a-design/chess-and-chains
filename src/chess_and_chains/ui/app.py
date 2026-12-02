@@ -101,7 +101,7 @@ from .board_artwork import BoardArtwork, BoardArtworkError, BoardDesign
 from .branding import apply_window_icon, draw_signet_canvas, emblem_image
 from .captured_material import CapturedMaterialBar
 from .dashboard_dialog import DashboardDialog
-from .glide_views import ChessHome, ConnectedLearningWorkspace, component_gallery, shell_roles, software_view
+from .glide_views import AnalysisStudio, ChessHome, ConnectedLearningWorkspace, component_gallery, shell_roles, software_view
 from .dialogs import (
     PositionDialog, ask_archive_tag, ask_exercise_details, ask_time_control, bind_button_enter as _bind_button_enter,
 )
@@ -376,6 +376,7 @@ class ChessApp:
             self.engine_registry = EngineRegistry()
             engine_warning = str(error)
         self._analysis: tuple[str, AnalysisService] | None = None
+        self._last_analysis_progress: AnalysisProgress | None = None
         self._exercise_job: AnalysisJob | None = None
         self._exercise_generation = 0
         self.controller = GameController()
@@ -938,6 +939,11 @@ class ChessApp:
                 t("learning.workspace.title"),
                 lambda parent, _host: ConnectedLearningWorkspace(parent, self),
             ),
+            workspaces.Workspace(
+                "analysis",
+                t("analysis.workspace.title"),
+                lambda parent, _host: AnalysisStudio(parent, self),
+            ),
         ))
         self._desktop = workspaces.WorkspaceHost(
             self.root, registry, shell_roles(theme), on_change=self._on_desktop_change,
@@ -1168,7 +1174,7 @@ class ChessApp:
             minimum = (480, 440) if workspace_id == "home" else NORMAL_MIN
         self.root.minsize(*minimum)
         sidebar = self._desktop.sidebar
-        if workspace_id in {"home", "training"} and self.sidebar_visible and not self._compact_mode:
+        if workspace_id in {"home", "training", "analysis"} and self.sidebar_visible and not self._compact_mode:
             width = 144 if self._sidebar_narrow else 200
             sidebar.configure(width=width)
             for button in self._desktop.nav_buttons.values():
@@ -1185,6 +1191,7 @@ class ChessApp:
             "home": WorkspaceArea.HOME,
             "board": WorkspaceArea.PLAY,
             "training": WorkspaceArea.TRAINING,
+            "analysis": WorkspaceArea.ANALYSIS,
         }
         if workspace_id in area_map:
             route = AppRoute(area_map[workspace_id], OpenIntent.INSPECT)
@@ -1217,6 +1224,11 @@ class ChessApp:
 
     def open_training(self) -> None:
         view = self._desktop.show("training")
+        if view is not None:
+            view.refresh()
+
+    def open_analysis(self) -> None:
+        view = self._desktop.show("analysis")
         if view is not None:
             view.refresh()
 
@@ -3850,6 +3862,7 @@ class ChessApp:
             WorkspaceArea.HOME: "home",
             WorkspaceArea.PLAY: "play",
             WorkspaceArea.TRAINING: "training",
+            WorkspaceArea.ANALYSIS: "analysis",
             WorkspaceArea.ANALYZE: "moves",
             WorkspaceArea.PUZZLE: "puzzles",
         }
@@ -3865,6 +3878,8 @@ class ChessApp:
                 self.show_home()
             elif target == "training":
                 self.open_training()
+            elif target == "analysis":
+                self.open_analysis()
             else:
                 self.tab_rail.set_active(target)
             return ok(CommandId.NAVIGATE_OPEN, data=self.navigation.current)
@@ -3882,6 +3897,8 @@ class ChessApp:
                 self.show_home()
             elif target == "training":
                 self.open_training()
+            elif target == "analysis":
+                self.open_analysis()
             else:
                 self.tab_rail.set_active(target)
             return ok(CommandId.NAVIGATE_BACK, data=self.navigation.current)
@@ -4713,7 +4730,9 @@ class ChessApp:
             )
             modal_session.wait_modal(self.root, dialog.window)
         finally:
-            if job.progress().status is JobStatus.RUNNING:
+            progress = job.progress()
+            self._last_analysis_progress = progress if progress.status is JobStatus.COMPLETED else None
+            if progress.status is JobStatus.RUNNING:
                 job.cancel()
             self._analysis_dialog_job = None
         return True
