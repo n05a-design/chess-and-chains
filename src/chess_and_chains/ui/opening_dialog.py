@@ -10,7 +10,7 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 
 from glide_shell import modal_session, window_lifetime
 
-from ..chess import ChessGame, Color, GameState, Move, parse_fen, to_fen
+from ..chess import ChessGame, Color, GameState, Move, parse_fen, to_fen, to_san
 from ..chess.openings import (
     DEFAULT_OPENING_MAX_PLIES,
     OpeningExplorerView,
@@ -30,35 +30,58 @@ _LOCAL_ERRORS = (ValueError, StorageError, sqlite3.Error, RuntimeError, OSError,
 
 
 class OpeningLabDialog:
-    def __init__(self, app, *, focus_repertoire: bool = False, repertoire_id: str | None = None):
+    def __init__(
+        self,
+        app,
+        *,
+        focus_repertoire: bool = False,
+        repertoire_id: str | None = None,
+        parent: tk.Misc | None = None,
+        embedded: bool = False,
+    ):
         self.app = app
         self.t = app.t
         self.db = app.db
+        self.embedded = embedded
         self.path = PositionPath(to_fen(ChessGame().initial_state), ())
         self.repertoire: RepertoireGraph | None = None
         self._repertoires = ()
+        self._move_stats = {}
+        self._source_refs = ()
         self._observations = self.db.repertoires.explorer_observations(studies_repo=self.db.studies)
         self._view: OpeningExplorerView | None = None
 
-        w = self.window = modal_session.create_dialog(
-            app.root, self.t("opening.title"), background=app.theme.acetate, transient=bool(app.root.winfo_viewable()),
-        )
-        self.scope = window_lifetime.scope_for(w)
-        w.columnconfigure(0, weight=1)
-        w.rowconfigure(0, weight=1)
-
-        frame = ttk.Frame(w, padding=10, style="Glide.TFrame")
-        frame.grid(sticky="nsew")
+        if embedded:
+            if parent is None:
+                raise ValueError("An embedded Opening Lab requires a parent widget.")
+            w = parent
+            frame = ttk.Frame(parent, padding=10, style="Glide.TFrame")
+            frame.grid(sticky="nsew")
+            self.window = frame
+            self.scope = window_lifetime.scope_for(frame)
+        else:
+            w = self.window = modal_session.create_dialog(
+                app.root, self.t("opening.title"), background=app.theme.acetate,
+                transient=bool(app.root.winfo_viewable()),
+            )
+            self.scope = window_lifetime.scope_for(w)
+            w.columnconfigure(0, weight=1)
+            w.rowconfigure(0, weight=1)
+            frame = ttk.Frame(w, padding=10, style="Glide.TFrame")
+            frame.grid(sticky="nsew")
+        self.frame = frame
         frame.rowconfigure(2, weight=1)
         frame.columnconfigure(0, weight=2)
         frame.columnconfigure(1, weight=2)
 
         top = ttk.Frame(frame, style="Glide.TFrame")
         top.grid(row=0, column=0, columnspan=2, sticky="ew")
-        self.source_var = tk.StringVar(w, value="all")
+        self._source_filter_ids = ("all", "played", "studies", "repertoire")
+        self.source_var = tk.StringVar(w, value=self.t("opening.source_all"))
         self.source_box = ttk.Combobox(
             top, state="readonly", width=18, textvariable=self.source_var,
-            values=("all", "played", "studies", "repertoire"), style="Glide.TCombobox",
+            values=tuple(self.t(f"opening.source_{key}") for key in self._source_filter_ids),
+            style="Glide.TCombobox",
         )
         self.source_box.pack(side="left", padx=(0, 6))
         self.source_box.bind("<<ComboboxSelected>>", lambda _: self._refresh())
@@ -79,6 +102,14 @@ class OpeningLabDialog:
             ("opening.rep_train", self._train_repertoire),
         ):
             ttk.Button(rep_bar, text=self.t(text_key), command=handler).pack(side="left", padx=2)
+        ttk.Button(
+            rep_bar, text=self.t("opening.priority_up"),
+            command=lambda: self._set_selected_priority(-1),
+        ).pack(side="left", padx=2)
+        ttk.Button(
+            rep_bar, text=self.t("opening.priority_down"),
+            command=lambda: self._set_selected_priority(1),
+        ).pack(side="left", padx=2)
 
         self.board = BoardCanvas(
             frame, self._on_board_move, renderer=OwnerSvgPieces(piece_set=app.board.piece_set),
@@ -100,29 +131,48 @@ class OpeningLabDialog:
             right, columns=("san", "played", "wdl", "share", "study", "rep"),
             show="headings", selectmode="browse", height=10,
         )
-        for col, title, width in (
-            ("san", "Move", 64),
-            ("played", "Played", 56),
-            ("wdl", "W/D/L/?", 90),
-            ("share", "Share", 56),
-            ("study", "Study", 52),
-            ("rep", "Repertoire", 110),
+        for col, title_key, width in (
+            ("san", "opening.column_move", 64),
+            ("played", "opening.column_played", 56),
+            ("wdl", "opening.column_wdl", 90),
+            ("share", "opening.column_share", 56),
+            ("study", "opening.column_studies", 52),
+            ("rep", "opening.column_repertoire", 110),
         ):
-            self.move_tree.heading(col, text=title)
+            self.move_tree.heading(col, text=self.t(title_key))
             self.move_tree.column(col, width=width, anchor="w")
         self.move_tree.grid(row=1, column=0, sticky="nsew")
         self.move_tree.bind("<Double-1>", lambda _: self._follow_selected_move())
+        self.move_tree.bind("<<TreeviewSelect>>", lambda _: self._show_move_sources())
 
-        actions = ttk.Frame(right, style="Glide.TFrame")
-        actions.grid(row=2, column=0, sticky="ew", pady=4)
+        repertoire_actions = ttk.Frame(right, style="Glide.TFrame")
+        repertoire_actions.grid(row=2, column=0, sticky="ew", pady=(4, 0))
         for text_key, handler in (
             ("opening.rep_add_main", lambda: self._add_selected_to_rep(RepertoireRole.OWN_MAIN)),
             ("opening.rep_add_alt", lambda: self._add_selected_to_rep(RepertoireRole.OWN_ALT)),
             ("opening.rep_add_opp", lambda: self._add_selected_to_rep(RepertoireRole.OPPONENT_EXPECTED)),
-            ("opening.rep_remove_edge", self._remove_selected_edge),
-            ("opening.open_source", self._open_selected_source),
         ):
-            ttk.Button(actions, text=self.t(text_key), command=handler).pack(side="left", padx=2)
+            ttk.Button(repertoire_actions, text=self.t(text_key), command=handler).pack(side="left", padx=2)
+
+        source_actions = ttk.Frame(right, style="Glide.TFrame")
+        source_actions.grid(row=3, column=0, sticky="ew", pady=(2, 0))
+        ttk.Button(
+            source_actions, text=self.t("opening.rep_remove_edge"), command=self._remove_selected_edge,
+        ).pack(side="left", padx=2)
+        self.open_source_button = ttk.Button(
+            source_actions, text=self.t("opening.open_source"), command=self._open_selected_source,
+        )
+        self.open_source_button.pack(side="left", padx=2)
+        self.open_source_button.state(("disabled",))
+        ttk.Label(source_actions, text=self.t("opening.related_source"), style="Glide.TLabel").pack(
+            side="left", padx=(8, 2),
+        )
+        self.related_source_var = tk.StringVar(w)
+        self.related_source_box = ttk.Combobox(
+            source_actions, state="disabled", width=28, textvariable=self.related_source_var,
+            style="Glide.TCombobox",
+        )
+        self.related_source_box.pack(side="left", fill="x", expand=True, padx=2)
 
         self.status = ttk.Label(frame, style="Glide.TLabel", wraplength=720)
         self.status.grid(row=3, column=0, columnspan=2, sticky="w", pady=(4, 0))
@@ -137,7 +187,12 @@ class OpeningLabDialog:
             self.rep_picker.current(0)
             self._select_repertoire()
         self._refresh()
-        modal_session.remember_focus(w, app.root)
+        if not embedded:
+            modal_session.remember_focus(w, app.root)
+
+    def _source_filter(self) -> str:
+        index = self.source_box.current()
+        return self._source_filter_ids[index] if 0 <= index < len(self._source_filter_ids) else "all"
 
     def _load_repertoires(self, *, repertoire_id: str | None = None) -> None:
         self._repertoires = self.db.repertoires.summaries(limit=100, selected_id=repertoire_id)
@@ -157,6 +212,7 @@ class OpeningLabDialog:
             self._refresh()
 
     def _refresh(self) -> None:
+        self._observations = self.db.repertoires.explorer_observations(studies_repo=self.db.studies)
         game = self.path.replay(historical=True)
         last = game.moves[-1] if game.moves else None
         self.board.set_position(game.state, game.rules.legal_moves(game.state), last, game.rules.is_in_check(game.state))
@@ -164,27 +220,70 @@ class OpeningLabDialog:
             self._observations,
             self.path,
             repertoire=self.repertoire,
-            source_filter=self.source_var.get(),
+            source_filter=self._source_filter(),
             max_plies=DEFAULT_OPENING_MAX_PLIES,
         )
+        self._move_stats = {stat.uci: stat for stat in self._view.moves}
         names = ", ".join(self._view.opening_names) if self._view.opening_names else self.t("opening.unknown_name")
         self.header_label.configure(
-            text=f"{names} · Played denominator: {self._view.played_denominator} · Sources: {self._view.total_matching_games}"
+            text=f"{names} · " + self.t(
+                "opening.local_sample",
+                played=self._view.played_denominator,
+                sources=self._view.total_matching_games,
+            )
         )
         for item in self.move_tree.get_children():
             self.move_tree.delete(item)
         for stat in self._view.moves:
             share_text = f"{stat.played_share * 100:.0f}%" if stat.played_share is not None else "—"
             wdl_text = f"{stat.played_wins_white}/{stat.played_draws}/{stat.played_wins_black}/{stat.played_unknown}"
-            rep_text = ", ".join(role.value for role in stat.repertoire_roles) or "—"
+            rep_text = ", ".join(self.t(f"opening.role.{role.value}") for role in stat.repertoire_roles) or "—"
+            if stat.repertoire_priority is not None:
+                rep_text += " · " + self.t("opening.priority_value", value=stat.repertoire_priority)
             self.move_tree.insert(
                 "", "end", iid=stat.uci,
                 values=(stat.san, stat.played_games, wdl_text, share_text, stat.study_variants, rep_text),
             )
+        self._show_move_sources()
+        self.status.configure(text=self.t(
+            "opening.path",
+            moves=self._path_notation() or self.t("opening.path_start"),
+        ))
         if not self._view.moves:
-            self.status.configure(text=self.t("opening.no_moves"))
+            self.status.configure(text=self.status.cget("text") + "\n" + self.t("opening.no_moves"))
+
+    def _path_notation(self) -> str:
+        game = ChessGame(parse_fen(self.path.initial_fen), adjudicate_forced_capture_draws=False)
+        tokens = []
+        for move in self.path.moves:
+            state = game.state
+            san = to_san(state, move, game.rules)
+            if state.turn is Color.WHITE:
+                tokens.append(f"{state.fullmove_number}. {san}")
+            elif not tokens:
+                tokens.append(f"{state.fullmove_number}... {san}")
+            else:
+                tokens.append(san)
+            game.play(move)
+        return " ".join(tokens)
+
+    def _show_move_sources(self) -> None:
+        selection = self.move_tree.selection()
+        stat = self._move_stats.get(selection[0]) if selection else None
+        self._source_refs = stat.source_refs if stat is not None else ()
+        labels = tuple(
+            f"{self.t(f'opening.kind.{ref.kind.value}')}: {ref.label[:120]}"
+            for ref in self._source_refs
+        )
+        self.related_source_box.configure(values=labels)
+        if labels:
+            self.related_source_box.state(("!disabled",))
+            self.related_source_box.current(0)
+            self.open_source_button.state(("!disabled",))
         else:
-            self.status.configure(text=f"Key: {self._view.position_key[:24]}… · Path plies: {len(self.path.moves)}")
+            self.related_source_var.set("")
+            self.related_source_box.state(("disabled",))
+            self.open_source_button.state(("disabled",))
 
     def _on_board_move(self, move: Move) -> None:
         self.path = PositionPath(self.path.initial_fen, (*self.path.moves, move))
@@ -210,7 +309,9 @@ class OpeningLabDialog:
         title = simpledialog.askstring(self.t("opening.rep_new"), self.t("opening.rep_new"), parent=self.window)
         if not title or not title.strip():
             return
-        is_black = messagebox.askyesno(self.t("opening.rep_new"), "Create repertoire for Black? (No = White)", parent=self.window)
+        is_black = messagebox.askyesno(
+            self.t("opening.rep_new"), self.t("opening.rep_black_question"), parent=self.window,
+        )
         color = Color.BLACK if is_black else Color.WHITE
         try:
             self.repertoire = self.db.repertoires.create(title.strip(), color)
@@ -232,11 +333,44 @@ class OpeningLabDialog:
     def _delete_repertoire(self) -> None:
         if self.repertoire is None:
             return
+        if not messagebox.askyesno(
+            self.t("opening.rep_del"),
+            self.t("opening.rep_delete_confirm", title=self.repertoire.metadata.title),
+            parent=self.window,
+            default=messagebox.NO,
+        ):
+            return
         try:
             deleted_id = self.repertoire.metadata.repertoire_id
             self.db.repertoires.delete(self.repertoire)
             self.repertoire = None
             self.app.navigation.invalidate_entity("repertoire", deleted_id)
+            self._load_repertoires()
+            self._refresh()
+        except _LOCAL_ERRORS as error:
+            self.status.configure(text=str(error))
+
+    def _set_selected_priority(self, direction: int) -> None:
+        if self.repertoire is None or self._view is None:
+            return
+        selection = self.move_tree.selection()
+        if not selection:
+            return
+        edge = next(
+            (
+                item for item in self.repertoire.edges_from(self._view.position_key)
+                if item.move_uci == selection[0]
+            ),
+            None,
+        )
+        if edge is None:
+            return
+        try:
+            updated = self.repertoire.reorder_edge(edge.edge_id, direction)
+            if updated is self.repertoire:
+                self.status.configure(text=self.t("opening.priority_boundary"))
+                return
+            self.repertoire = self.db.repertoires.save(updated)
             self._load_repertoires()
             self._refresh()
         except _LOCAL_ERRORS as error:
@@ -252,13 +386,13 @@ class OpeningLabDialog:
             return
         try:
             write_atomic_export(path, self.repertoire.export_pgn())
-            self.status.configure(text=f"Exported to {path}")
+            self.status.configure(text=self.t("opening.rep_exported", path=path))
         except _LOCAL_ERRORS as error:
             self.status.configure(text=str(error))
 
     def _add_selected_to_rep(self, role: RepertoireRole) -> None:
         if self.repertoire is None:
-            self.status.configure(text="Select or create a repertoire first.")
+            self.status.configure(text=self.t("opening.rep_select_or_create"))
             return
         selection = self.move_tree.selection()
         if not selection:
@@ -299,22 +433,51 @@ class OpeningLabDialog:
         try:
             exercise = repertoire_exercise(self.repertoire, self.path, revision=self.repertoire.metadata.revision)
             if exercise is None:
-                self.status.configure(text="No own repertoire moves at this position.")
+                self.status.configure(text=self.t("opening.no_training_moves"))
                 return
             saved = self.db.save_personal_exercise(exercise)
-            self.status.configure(text=f"Saved repertoire exercise rev {saved.revision}.")
+            self.app.open_training()
+            if not self.app._start_personal_exercise_training(saved):
+                self.status.configure(text=self.t("opening.training_saved_not_started"))
+                return
+            self.status.configure(text=self.t("opening.training_started"))
         except _LOCAL_ERRORS as error:
             self.status.configure(text=str(error))
 
     def _open_selected_source(self) -> None:
-        if self._view is None or not self._view.sources:
+        index = self.related_source_box.current()
+        if not 0 <= index < len(self._source_refs):
             return
-        ref = self._view.sources[0]
+        ref = self._source_refs[index]
         if ref.kind is OpeningSourceKind.PLAYED and ref.source_id.startswith("game:"):
-            game_id = int(ref.source_id.split(":", 1)[1])
-            saved = self.db.load_game(game_id)
-            self.window.destroy()
+            try:
+                game_id = int(ref.source_id.split(":", 1)[1])
+                saved = self.db.load_game(game_id)
+            except (ValueError, KeyError, StorageError, sqlite3.Error) as error:
+                self.status.configure(text=str(error))
+                return
+            if not self.embedded:
+                self.window.destroy()
             self.app._open_saved_replay(saved)
         elif ref.kind in (OpeningSourceKind.STUDY_GAME, OpeningSourceKind.STUDY_VARIANT):
-            self.window.destroy()
-            self.app._open_studies()
+            parts = ref.source_id.split(":", 2)
+            if len(parts) != 3 or parts[0] != "study":
+                self.status.configure(text=self.t("opening.source_unavailable"))
+                return
+            _kind, game_id, node_id = parts
+            try:
+                study = self.db.studies.find_game(game_id)
+                game = self.db.studies.load_game(game_id) if study is not None else None
+            except _LOCAL_ERRORS as error:
+                self.status.configure(text=str(error))
+                return
+            if study is None or game is None or node_id not in {node.node_id for node in game.nodes}:
+                self.status.configure(text=self.t("opening.source_unavailable"))
+                return
+            if not self.embedded:
+                self.window.destroy()
+            self.app.open_study_workspace(
+                study.study_id, game_id=game_id, node_id=node_id, origin="opening",
+            )
+        elif ref.kind is OpeningSourceKind.REPERTOIRE:
+            self.app._open_opening_lab(focus_repertoire=True, repertoire_id=ref.source_id)

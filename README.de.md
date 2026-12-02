@@ -36,6 +36,23 @@ Der optionale lokale Schach-Coach ist standardmäßig deaktiviert. Das Analysis
 Studio zeigt auch ohne Modell geprüfte deterministische Fakten; LM-Studio-
 Einrichtung und Modellauswahl erfolgen nur als ausdrückliche Loopback-Aktionen.
 
+Die **Studienwerkstatt** ist über die Startseite oder das Spielmenü erreichbar.
+Sie durchsucht lokale Studien, filtert Favoriten und archivierte Inhalte und
+bearbeitet ausgewählte Studien direkt im integrierten Arbeitsbereich. Brett und
+Variantenbaum bleiben synchron; der vorhandene Editor verarbeitet Kommentare
+und Annotationen. Analyse und validierte persönliche Übungen übernehmen den
+Kontext der gewählten Studienstellung. Die Arbeitsbereichsleiste bietet
+außerdem **Eröffnungen**, **Endspiele** und **Stellungen**: Der Opening
+Explorer verwendet ausschließlich lokale Partien, Studien und Repertoires und
+zeigt nur tatsächlich vorhandene Zählwerte. Das Endgame Lab trennt
+regelbewiesene Ergebnisse und begrenzte Beweise von kuratierten oder
+unbewiesenen Übungen. Engine-Einschätzungen bleiben getrennt; Tablebase- oder
+Theorieergebnisse werden nur mit lokaler Quelle behauptet. Gespeicherte
+Stellungen lassen sich im vorhandenen Editor prüfen, speichern, analysieren,
+spielen und als Übung verwenden.
+Import/Export und spezielle Werkzeuge können weiterhin eigene Dialoge öffnen;
+alle Daten bleiben lokal.
+
 ## Bildschirmfotos
 
 Echte Aufnahmen der laufenden Tk-App (Entwicklungsstand V.0.3.0 mit den neuen Logos, Windows 11, Tk 9.0.4, 26.11.2026). Das Signet in der Kopfzeile übernimmt die gewählte Themenfarbe.
@@ -103,6 +120,8 @@ ein und aus. Beide Ansichten spielen dieselbe Partie. Die Ansicht
 ## Anwendung bedienen
 
 Die Bento-Startseite führt zum Brett, zum Archiv, zu Studien und zum Training.
+Die Studienwerkstatt bündelt Studien, Eröffnungen, Endspiele und gespeicherte
+Stellungen in eigenen Arbeitsbereichen.
 Öffne das Brett, um zu spielen oder zur laufenden Partie zurückzukehren.
 Über **Startseite** im Spielmenü wechselst du zurück zur Übersicht.
 **Weitere Programme** und **Systeminformationen** zeigen den mitgelieferten

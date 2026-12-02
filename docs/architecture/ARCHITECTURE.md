@@ -30,6 +30,19 @@ die [Datenverträge](DATA_CONTRACTS.md).
 | `i18n/` | DE/EN-Kataloge | stdlib |
 | `ui/` | Tk-App auf `AppHost`, Brett, Renderer, `modal_session`-Dialoge, Themes | alle obigen |
 
+## E12 Studio Workspaces
+
+Die Arbeitsbereiche für Studien, Eröffnungen, Endspiele und Stellungen sind
+Host-Ansichten, keine neuen Fachimplementierungen. Opening Explorer und
+Repertoire verwenden `chess.openings` und das bestehende Repertoire-Repository;
+die Endspielklassifikation nutzt `chess.endgames`; gespeicherte Stellungen
+verwenden `PositionDraft`, `PositionEditor` und die vorhandene Speicherung.
+Die Tk-Ansichten betten `OpeningLabDialog`, `EndgameLabDialog` und
+`PositionEditorDialog` ein. Übergaben an Studie, Analyse und Connected Learning
+bleiben durch `NavigationState`, `AnalysisService`, bestehende Validatoren und
+Trainingsverträge geregelt. Eine neue Datenbankmigration oder Änderung
+frameworkverwalteter Dateien war nicht erforderlich.
+
 Die anwendungsweite Befehls- und Ansichtsgrenze liegt in `application/`. Die Partielogik liegt in `game/`. `storage/` bündelt Datenbank und Einstellungen. Die Partiebibliothek reicht eine validierte `ChessGame` an den Controller. Ein Partiewechsel invalidiert dort ausstehende Bot-Aufträge.
 
 `app/main.py` und das installierte Konsolenskript delegieren an

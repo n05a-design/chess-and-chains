@@ -1,6 +1,6 @@
 # MASTER MANIFEST – Chess & Chains
 
-**V.0.4.0 · Stand 24.11.2026 · Entwicklungsprototyp.** Der Stand umfasst den lokalen Regelkern, Tk mit Figurensatz V.02, Mock-UCI mit lokalem Bereitschaftstest, Demo-Puzzle-Lab und SQLite-Bibliothek. [Work Packages](docs/roadmap/WORK_PACKAGES.md) und [Statusmodell](docs/governance/STATUS_MODEL.md) erklären Umfang und Abnahme. `foundation_baseline` im Maschinenmanifest bleibt der historische Planungsstand.
+**V.0.4.0 · Stand 02.12.2026 · Entwicklungsprototyp.** Der E12-Branch baut auf dem integrierten E11-Stand auf und umfasst den lokalen Regelkern, Tk mit Glide Shell 0.12.0/Bento 0.5.1, drei Figurensets, Mock-UCI, Demo-Puzzle-Lab, SQLite-Bibliothek sowie die lokalen E12-Workspace-Einstiege für Studien, Eröffnungen, Endspiele und gespeicherte Stellungen. Die E12-Implementierung ist lokal; native Barrierefreiheits-, Darstellungs- und Plattformabnahme sowie Release-Freigaben stehen aus. [Work Packages](docs/roadmap/WORK_PACKAGES.md) und [Statusmodell](docs/governance/STATUS_MODEL.md) erklären Umfang und Abnahme. `foundation_baseline` im Maschinenmanifest bleibt der historische Planungsstand.
 
 ## Single Sources of Truth (SSOT)
 

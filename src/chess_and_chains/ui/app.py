@@ -102,7 +102,10 @@ from .branding import apply_window_icon, draw_signet_canvas, emblem_image
 from .captured_material import CapturedMaterialBar
 from .coach_setup_dialog import CoachSetupDialog
 from .dashboard_dialog import DashboardDialog
-from .glide_views import AnalysisStudio, ChessHome, ConnectedLearningWorkspace, component_gallery, shell_roles, software_view
+from .glide_views import (
+    AnalysisStudio, ChessHome, ConnectedLearningWorkspace, StudyWorkspace,
+    component_gallery, shell_roles, software_view,
+)
 from .dialogs import (
     PositionDialog, ask_archive_tag, ask_exercise_details, ask_time_control, bind_button_enter as _bind_button_enter,
 )
@@ -115,7 +118,7 @@ from .opening_dialog import OpeningLabDialog
 from .pieces import OwnerSvgPieces, PieceRenderer, get_piece_set
 from .position_editor import PositionEditorDialog, position_outcome_label
 from .replay import ReplayDialog
-from .study_dialog import StudyDialog
+from .studio_views import EndgameWorkspace, OpeningWorkspace, PositionWorkspace
 from .text_board import TextBoardDialog
 from .theme import (
     ACCENT_CHOICES,
@@ -748,7 +751,7 @@ class ChessApp:
                 (t("learning.menu"), self._open_connected_learning, "", "open_connected_learning"),
                 (t("position.button"), self._open_position, "", "open_position"),
                 (t("editor.title"), self._open_position_editor, "", "position_editor"),
-                (t("study.title"), self._open_studies, "", "studies"),
+                (t("study.title"), self.open_study_workspace, "", "studies"),
                 (t("opening.menu"), lambda: self._open_opening_lab(focus_repertoire=False), "", "opening_lab"),
                 (t("opening.repertoire_menu"), lambda: self._open_opening_lab(focus_repertoire=True), "", "personal_repertoire"),
                 (t("endgame.menu"), lambda: self._open_endgame_lab(), "", "endgame_lab"),
@@ -951,6 +954,26 @@ class ChessApp:
                 "analysis",
                 t("analysis.workspace.title"),
                 lambda parent, _host: AnalysisStudio(parent, self),
+            ),
+            workspaces.Workspace(
+                "studies",
+                t("study.workspace.title"),
+                lambda parent, _host: StudyWorkspace(parent, self),
+            ),
+            workspaces.Workspace(
+                "openings",
+                self.t("opening.title"),
+                lambda parent, _host: OpeningWorkspace(parent, self),
+            ),
+            workspaces.Workspace(
+                "endgames",
+                self.t("endgame.title"),
+                lambda parent, _host: EndgameWorkspace(parent, self),
+            ),
+            workspaces.Workspace(
+                "positions",
+                self.t("editor.title"),
+                lambda parent, _host: PositionWorkspace(parent, self),
             ),
         ))
         self._desktop = workspaces.WorkspaceHost(
@@ -1182,7 +1205,7 @@ class ChessApp:
             minimum = (480, 440) if workspace_id == "home" else NORMAL_MIN
         self.root.minsize(*minimum)
         sidebar = self._desktop.sidebar
-        if workspace_id in {"home", "training", "analysis"} and self.sidebar_visible and not self._compact_mode:
+        if workspace_id in {"home", "training", "analysis", "studies"} and self.sidebar_visible and not self._compact_mode:
             width = 144 if self._sidebar_narrow else 200
             sidebar.configure(width=width)
             for button in self._desktop.nav_buttons.values():
@@ -1200,9 +1223,34 @@ class ChessApp:
             "board": WorkspaceArea.PLAY,
             "training": WorkspaceArea.TRAINING,
             "analysis": WorkspaceArea.ANALYSIS,
+            "studies": WorkspaceArea.STUDY,
+            "openings": WorkspaceArea.OPENING,
+            "endgames": WorkspaceArea.ENDGAME,
+            "positions": WorkspaceArea.POSITION,
         }
         if workspace_id in area_map:
-            route = AppRoute(area_map[workspace_id], OpenIntent.INSPECT)
+            area = area_map[workspace_id]
+            route = (
+                self.navigation.current
+                if self.navigation.current.area is area
+                else AppRoute(area, OpenIntent.INSPECT)
+            )
+            if workspace_id == "studies":
+                view = self._desktop.view("studies")
+                if view is not None and view.navigation_route() is not None:
+                    route = view.navigation_route()
+            elif workspace_id == "openings":
+                view = self._desktop.view("openings")
+                if view is not None:
+                    view.refresh()
+            elif workspace_id == "endgames":
+                view = self._desktop.view("endgames")
+                if view is not None:
+                    view.refresh()
+            elif workspace_id == "positions":
+                view = self._desktop.view("positions")
+                if view is not None:
+                    view.refresh()
             if self.navigation.current != route:
                 self.navigation.open(route)
 
@@ -1239,6 +1287,24 @@ class ChessApp:
         view = self._desktop.show("analysis")
         if view is not None:
             view.refresh()
+
+    def open_study_workspace(
+        self,
+        study_id: str | None = None,
+        *,
+        game_id: str | None = None,
+        node_id: str | None = None,
+        incoming: StudyGame | None = None,
+        origin: str = "workspace",
+    ):
+        view = self._desktop.show("studies")
+        if view is not None:
+            if study_id is not None or game_id is not None or node_id is not None or incoming is not None:
+                view.open_study(
+                    study_id, game_id=game_id, node_id=node_id, incoming=incoming, origin=origin,
+                )
+            view.refresh()
+        return view
 
     def open_puzzle_lab(self) -> None:
         self.show_board()
@@ -3878,16 +3944,39 @@ class ChessApp:
             WorkspaceArea.PLAY: "play",
             WorkspaceArea.TRAINING: "training",
             WorkspaceArea.ANALYSIS: "analysis",
+            WorkspaceArea.STUDY: "studies",
+            WorkspaceArea.OPENING: "openings",
+            WorkspaceArea.ENDGAME: "endgames",
+            WorkspaceArea.POSITION: "positions",
             WorkspaceArea.ANALYZE: "moves",
             WorkspaceArea.PUZZLE: "puzzles",
         }
 
-        def cmd_navigate_open(_ctx: CommandContext, payload) -> CommandResult:
-            route = payload.get("route")
-            if not isinstance(route, AppRoute):
-                raise CommandInputError("Invalid workspace route.")
-            if route.area not in panels or route != AppRoute(route.area):
-                return blocked(CommandId.NAVIGATE_OPEN, "workspace-needs-domain-command", "error.workspace_route")
+        def supports_workspace_route(route: AppRoute) -> bool:
+            if route.area not in panels:
+                return False
+            if route == AppRoute(route.area):
+                return True
+            if (
+                route.area is WorkspaceArea.OPENING
+                and route.entity_kind == "repertoire"
+                and route.entity_id is not None
+            ):
+                return route.anchor is None
+            if (
+                route.area is WorkspaceArea.STUDY
+                and (
+                    route.entity_kind == "study" and route.entity_id is not None
+                    or route.entity_kind == "study-editor" and route.entity_id == "library"
+                )
+            ):
+                return route.anchor is None or (
+                    len(route.anchor.split("/", 1)) == 2
+                    and all(route.anchor.split("/", 1))
+                )
+            return False
+
+        def open_workspace_route(route: AppRoute) -> None:
             target = panels[route.area]
             if target == "home":
                 self.show_home()
@@ -3895,8 +3984,29 @@ class ChessApp:
                 self.open_training()
             elif target == "analysis":
                 self.open_analysis()
+            elif target == "studies":
+                game_id = node_id = None
+                if route.entity_kind == "study" and route.anchor:
+                    parts = route.anchor.split("/", 1)
+                    if len(parts) == 2:
+                        game_id, node_id = parts
+                self.open_study_workspace(
+                    route.entity_id if route.entity_kind == "study" else None,
+                    game_id=game_id,
+                    node_id=node_id,
+                )
+                if route == AppRoute(WorkspaceArea.STUDY):
+                    self.navigation.open(route)
             else:
                 self.tab_rail.set_active(target)
+
+        def cmd_navigate_open(_ctx: CommandContext, payload) -> CommandResult:
+            route = payload.get("route")
+            if not isinstance(route, AppRoute):
+                raise CommandInputError("Invalid workspace route.")
+            if not supports_workspace_route(route):
+                return blocked(CommandId.NAVIGATE_OPEN, "workspace-needs-domain-command", "error.workspace_route")
+            open_workspace_route(route)
             return ok(CommandId.NAVIGATE_OPEN, data=self.navigation.current)
 
         def cmd_navigate_back(_ctx: CommandContext, _payload) -> CommandResult:
@@ -3904,18 +4014,11 @@ class ChessApp:
             if len(history) < 2:
                 return blocked(CommandId.NAVIGATE_BACK, "no-previous-workspace", "error.workspace_route")
             route = history[-2]
-            if self.navigation.current.area not in panels or route.area not in panels or route != AppRoute(route.area):
+            if (self.navigation.current.area not in panels
+                    or not supports_workspace_route(route)):
                 return blocked(CommandId.NAVIGATE_BACK, "workspace-needs-domain-command", "error.workspace_route")
             self.navigation.back()
-            target = panels[route.area]
-            if target == "home":
-                self.show_home()
-            elif target == "training":
-                self.open_training()
-            elif target == "analysis":
-                self.open_analysis()
-            else:
-                self.tab_rail.set_active(target)
+            open_workspace_route(route)
             return ok(CommandId.NAVIGATE_BACK, data=self.navigation.current)
 
         bus.register(CommandId.PLAY_NEW, cmd_play_new)
@@ -4026,18 +4129,10 @@ class ChessApp:
         if self.db is None:
             self.interaction_text.set(self.t("editor.profile"))
             return False
-        self.navigation.open(AppRoute(
-            WorkspaceArea.STUDY,
-            OpenIntent.INSPECT,
-            entity_kind="study" if study_id else None,
-            entity_id=study_id,
-        ))
-        try:
-            dialog = StudyDialog(self, game, origin, study_id=study_id, game_id=game_id)
-            modal_session.wait_modal(self.root, dialog.window)
-            return True
-        finally:
-            self.navigation.back()
+        view = self.open_study_workspace(
+            study_id, game_id=game_id, incoming=game, origin=origin,
+        )
+        return view is not None
 
     def _open_opening_lab(
         self,
@@ -4054,24 +4149,29 @@ class ChessApp:
             entity_kind="repertoire" if repertoire_id else None,
             entity_id=repertoire_id,
         ))
-        try:
-            dialog = OpeningLabDialog(self, focus_repertoire=focus_repertoire, repertoire_id=repertoire_id)
-            modal_session.wait_modal(self.root, dialog.window)
-            return True
-        finally:
-            self.navigation.back()
+        self._desktop.show("openings")
+        view = self._desktop.view("openings")
+        if view is not None:
+            view.refresh()
+        if focus_repertoire and repertoire_id is None:
+            if view is not None:
+                view.lab._load_repertoires()
+                if view.lab._repertoires:
+                    view.lab.rep_picker.current(0)
+                    view.lab._select_repertoire()
+        return True
 
     def _open_endgame_lab(self, *, initial_fen: str | None = None) -> bool:
         if self.db is None:
             self.interaction_text.set(self.t("editor.profile"))
             return False
         self.navigation.open(AppRoute(WorkspaceArea.ENDGAME, OpenIntent.INSPECT))
-        try:
-            dialog = EndgameLabDialog(self, initial_fen=initial_fen)
-            modal_session.wait_modal(self.root, dialog.window)
-            return True
-        finally:
-            self.navigation.back()
+        self._desktop.show("endgames")
+        if initial_fen is not None:
+            view = self._desktop.view("endgames")
+            if view is not None:
+                view.inspect_position(initial_fen)
+        return True
 
     def _open_dashboard(self) -> None:
         if self.db is None:
@@ -4218,7 +4318,13 @@ class ChessApp:
         board.focus_set()
         modal_session.wait_modal(self.root, game_view)
 
-    def _create_position_mate(self, path: PositionPath, source: ExerciseSource) -> bool:
+    def _create_position_mate(
+        self,
+        path: PositionPath,
+        source: ExerciseSource,
+        *,
+        on_saved=None,
+    ) -> bool:
         if self.db is None:
             self.interaction_text.set(self.t("editor.profile"))
             return False
@@ -4253,6 +4359,8 @@ class ChessApp:
                 try:
                     self.db.save_personal_exercise(exercise)
                     self.interaction_text.set(self.t("learning.saved"))
+                    if on_saved is not None:
+                        on_saved()
                 except (StorageError, sqlite3.Error, ValueError) as error:
                     self.interaction_text.set(self.t("learning.error", error=error))
 
@@ -5200,6 +5308,48 @@ class ChessApp:
             return f"#{exercise.source_game_id}"
         return self.t(f"learning.source.{exercise.source.kind}")
 
+    def _start_personal_exercise_training(self, exercise: PersonalExercise | str) -> bool:
+        if self.db is None or self._pack_library is None:
+            self.interaction_text.set(self.t("save.unavailable"))
+            return False
+        if isinstance(exercise, str):
+            entry = next(
+                (
+                    item for item in self.db.personal_exercises(include_archived=False)
+                    if not item.removed and item.exercise.exercise_id == exercise
+                ),
+                None,
+            )
+            if entry is None:
+                self.interaction_text.set(self.t("learning.exercise_unavailable"))
+                return False
+            exercise = entry.exercise
+        key = PuzzleKey.personal(exercise.exercise_id, exercise.revision)
+        chain = TrainingChain(
+            f"personal:{exercise.puzzle_id}",
+            self.t("learning.collection"),
+            self.t(f"learning.goal.{exercise.goal.value}"),
+            (key,),
+            kind=ChainKind.PERSONAL,
+        )
+        try:
+            saved = next(
+                (item for item in self.db.training_chains() if item.chain_id == chain.chain_id),
+                None,
+            )
+            if saved is not None:
+                if saved.tasks != chain.tasks:
+                    self.interaction_text.set(self.t("learning.exercise_unavailable"))
+                    return False
+                chain = saved
+            else:
+                resolver = TrainingCatalog(self.db, self._pack_library)
+                self.db.save_training_chain(chain, resolver.resolve(chain.tasks))
+            return self._activate_learning_chain(chain)
+        except (StorageError, sqlite3.Error, ValueError, RuntimeError) as error:
+            self.interaction_text.set(self.t("learning.error", error=error))
+            return False
+
     def _open_personal_collection(self) -> None:
         entries = tuple(entry for entry in self.db.personal_exercises(include_archived=True) if not entry.removed)
         labels = [f"{'★ ' if entry.favorite else ''}{entry.title or self.t(f'learning.goal.{entry.exercise.goal.value}')} "
@@ -5279,15 +5429,7 @@ class ChessApp:
                                    ))
         if chosen is None or entries[chosen].archived:
             return
-        exercise = entries[chosen].exercise
-        key = PuzzleKey.personal(exercise.exercise_id, exercise.revision)
-        chain = TrainingChain(f"personal:{exercise.puzzle_id}", self.t("learning.collection"),
-                              self.t(f"learning.goal.{exercise.goal.value}"), (key,), kind=ChainKind.PERSONAL)
-        saved = next((item for item in self.db.training_chains() if item.chain_id == chain.chain_id), None)
-        if saved is None:
-            resolver = TrainingCatalog(self.db, self._pack_library)
-            self.db.save_training_chain(chain, resolver.resolve(chain.tasks))
-        self._activate_learning_chain(saved or chain)
+        self._start_personal_exercise_training(entries[chosen].exercise)
 
     def _choose_learning_chain(self) -> None:
         chains = self.db.training_chains()
@@ -5421,6 +5563,8 @@ class ChessApp:
     def _display_learning_chain(
         self, chain: TrainingChain, run: TrainingSession, revision: int, hint_stage: int,
     ) -> None:
+        if self._desktop.current != "board":
+            self.show_board()
         self._chain = run
         self._chain_revision = revision
         self._puzzle_selection = tuple(task.puzzle for task in run.tasks)

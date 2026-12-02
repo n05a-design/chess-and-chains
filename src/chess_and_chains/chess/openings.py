@@ -76,6 +76,7 @@ class OpeningMoveStat:
     study_variants: int
     repertoire_roles: tuple[RepertoireRole, ...]
     source_refs: tuple[OpeningSourceRef, ...]
+    repertoire_priority: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -211,10 +212,12 @@ def explore_opening_position(
             pass
 
     rep_edges_by_uci: dict[str, list[RepertoireRole]] = defaultdict(list)
+    rep_priorities_by_uci: dict[str, list[int]] = defaultdict(list)
     if repertoire is not None and source_filter in ("all", "repertoire"):
         for edge in repertoire.edges_from(target_pos_key):
             if edge.move_uci in legal_moves:
                 rep_edges_by_uci[edge.move_uci].append(edge.role)
+                rep_priorities_by_uci[edge.move_uci].append(edge.priority)
                 if len(move_refs[edge.move_uci]) < MAX_SOURCE_REFS_PER_MOVE:
                     move_refs[edge.move_uci].append(
                         OpeningSourceRef(
@@ -252,11 +255,19 @@ def explore_opening_position(
                 decided_games=decided,
                 study_variants=len(study_seen[uci]),
                 repertoire_roles=tuple(rep_edges_by_uci.get(uci, ())),
+                repertoire_priority=min(rep_priorities_by_uci[uci]) if uci in rep_priorities_by_uci else None,
                 source_refs=tuple(move_refs[uci]),
             )
         )
 
-    stats.sort(key=lambda item: (-item.played_games, -item.study_variants, -len(item.repertoire_roles), item.uci))
+    if source_filter == "repertoire" and repertoire is not None:
+        stats.sort(key=lambda item: (
+            item.repertoire_priority is None,
+            item.repertoire_priority if item.repertoire_priority is not None else 0,
+            item.uci,
+        ))
+    else:
+        stats.sort(key=lambda item: (-item.played_games, -item.study_variants, -len(item.repertoire_roles), item.uci))
     return OpeningExplorerView(
         position_key=target_pos_key,
         initial_fen=path.initial_fen,
@@ -436,6 +447,29 @@ class RepertoireGraph:
         if len(kept) == len(self.edges):
             raise KeyError("Repertoire edge not found.")
         return RepertoireGraph(self.metadata, kept)
+
+    def reorder_edge(self, edge_id: str, direction: int) -> RepertoireGraph:
+        """Move one edge up (-1) or down (+1) among moves from the same position."""
+        if type(direction) is not int or direction not in (-1, 1):
+            raise ValueError("Repertoire edge direction must be -1 or 1.")
+        selected = next((edge for edge in self.edges if edge.edge_id == edge_id), None)
+        if selected is None:
+            raise KeyError("Repertoire edge not found.")
+        siblings = list(self.edges_from(selected.from_key))
+        index = next(i for i, edge in enumerate(siblings) if edge.edge_id == edge_id)
+        target = index + direction
+        if not 0 <= target < len(siblings):
+            return self
+        siblings[index], siblings[target] = siblings[target], siblings[index]
+        priorities = {edge.edge_id: priority for priority, edge in enumerate(siblings)}
+        return RepertoireGraph(
+            self.metadata,
+            tuple(
+                replace(edge, priority=priorities[edge.edge_id])
+                if edge.edge_id in priorities else edge
+                for edge in self.edges
+            ),
+        )
 
     def import_study_game(
         self,

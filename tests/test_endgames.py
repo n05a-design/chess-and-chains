@@ -51,6 +51,12 @@ class EndgameLabTests(unittest.TestCase):
 
         collection = build_endgame_collection()
         self.assertEqual(collection.total_count, len(LOCAL_ENDGAME_FIXTURES))
+        queen_endgames = build_endgame_collection(theme_filter="queenEndgame")
+        self.assertEqual(
+            {item.endgame_id for item in queen_endgames.items},
+            {"local-kqk-dual-mate", "local-kqk-stalemate-trap"},
+        )
+        self.assertEqual(queen_endgames.theme_filter, "queenEndgame")
         underpromo = next(item for item in LOCAL_ENDGAME_FIXTURES if item.endgame_id == "local-kpk-promotion-underpromo")
         ex = endgame_exercise(underpromo)
         self.assertIsNotNone(ex)

@@ -186,6 +186,8 @@ class StudyLibraryTests(unittest.TestCase):
                 s2, _ = repo.import_games(s2, parse_study_pgn("1. d4 d5 1-0").games)
                 found = repo.search_games(text="Sicilian")
                 self.assertEqual(len(found), 3)
+                self.assertEqual(repo.find_game(found[0].game_id), found[0])
+                self.assertIsNone(repo.find_game("missing-study-game"))
                 self.assertEqual(repo.search_games(result="1-0"), ())
                 self.assertEqual(len(repo.search_games(result="1-0", include_archived=True)), 1)
                 self.assertEqual(len(repo.search_games(limit=2, offset=1)), 2)

@@ -22,24 +22,45 @@
 
 ## E11-I – Integration Checkpoint
 
-**Status:** IN_PROGRESS – E09/E10 are integrated in `main`; E11 is present on
-`feat/e10-analysis-studio` but not yet in `main`. PRs #36, #37, and #38 are
-merged, but #37 targeted the E10 branch after E10 had already been merged into
-E09. [PR #39](https://github.com/n05a-design/chess-and-chains/pull/39) is open
-to `main`; its platform CI is running. E12 remains blocked until that PR's CI
-and integration gate pass.
+**Status:** COMPLETE as of 02.12.2026. `origin/main` is
+`68a6654fc94109d313a6f0c435b8e1f0a2a991a7`; PR #39 is merged. Its CI passed
+20/20 jobs and Main-CI succeeded. The local E11 regression passed 621 tests on
+macOS 27.2.1 / Python 3.14.5. The earlier checkpoint below records the
+pre-integration state and is retained as historical evidence.
 
-- Current refs: `origin/main` `ab9d6df`; `feat/e10-analysis-studio`
-  `a5e8922` (E11 provider fix and current handoff docs included).
-- The merged main history contains E09 and E10. The E10 branch contains E11;
-  its E11 commits are not ancestors of `origin/main`.
-- CI for earlier merged commits passed: E09 20/20, E10 20/20, E11 20/20.
-  The pre-fix E10 push run `46823691211` was cancelled. PR #39 is open; its
-  CI has some checks passing and the remaining cross-platform checks running
-  or queued, with no failures observed in the latest snapshot.
-- Local full suite on macOS 27.2.1 / Python 3.14.5: 621 tests passed in an
-  isolated data directory. Shell/Bento selftests and Foundation checks passed.
-- [E11-I checkpoint and current handoff](../reports/2026-12-02_E11I-integration-checkpoint.md)
+- PRs #36–#39 are merged; no E11 reimplementation or integration work remains.
+- The E12 branch is based directly on the verified integrated main.
+- [E11-I checkpoint and handoff](../reports/2026-12-02_E11I-integration-checkpoint.md)
+
+## E12 – Opening, Study, Endgame & Position Studios
+
+**Status:** IMPLEMENTED LOCALLY / AUTOMATED ACCEPTANCE PARTIAL. E12-A's
+searchable local study library and E12-B's embedded editor, synchronized
+BoardCanvas, interactive variation tree, analysis handoff and validated
+Connected Learning handoff are preserved. The final integration makes the
+Opening, Endgame and Position workspaces actionable through local-source
+selection, repertoire prioritization/training, endgame themes/evidence and the
+existing position editor. Existing domain repositories, CAS, PGN, evidence,
+analysis validation and learning contracts remain authoritative; no parallel
+chess/storage implementation or schema migration was added.
+
+- E12-A: implemented and preserved in its own local commit; original report
+  remains unchanged.
+- E12-B: study editing and context-preserving Analysis/Connected Learning
+  handoffs implemented and locally committed.
+- E12-C/D: local Opening Explorer sources and repertoire edges are selectable,
+  sortable and trainable; Endgame topics and evidence are explicit; saved
+  positions retain the existing editor and its validation/launch contracts.
+- E12-E: repertoire training creates/resumes the existing personal
+  `TrainingChain` and checkpoint; study-source and position handoffs retain
+  their existing entity identities and offline behavior.
+- E12-F: automated evidence and all 22 scenarios are recorded individually in
+  the [final integration report](../reports/2026-12-02_E12-final-studio-integration.md).
+- Native visual/accessibility acceptance at 860×700 and 1280×800,
+  Windows/Linux validation, runtime network trace and each scenario marked
+  PARTIAL or NOT TESTED remain open. See [E12-A](../reports/2026-12-02_E12-study-workspace.md),
+  [E12-B](../reports/2026-12-02_E12B-integrated-study-editor.md) and the
+  [E12-F report](../reports/2026-12-02_E12-final-studio-integration.md).
 
 ## E11 – Local Chess Coach
 

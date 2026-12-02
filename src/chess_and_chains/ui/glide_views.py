@@ -337,7 +337,7 @@ class ChessHome(ScrollPane):
         self.library_description = self._label(body, "home.library.description", "text_muted", 10)
         self.library_description.pack(fill="x", pady=(0, 8))
         self._button(body, "button.library", self.app._open_library, "accent").pack(anchor="w", pady=(0, 6))
-        self._button(body, "home.open_studies", self.app._open_studies).pack(anchor="w")
+        self._button(body, "study.workspace.open_workspace", self.app.open_study_workspace).pack(anchor="w")
 
     def _build_openings_card(self, context):
         body = self._cards["openings"].body
@@ -771,6 +771,329 @@ class ConnectedLearningWorkspace(ScrollPane):
         self.refresh()
 
 
+class StudyWorkspace(tk.Frame):
+    """Integrated local study library and editor workspace."""
+
+    def __init__(self, master, app):
+        super().__init__(master, background=app.theme.window)
+        self.app = app
+        self._themed_labels = []
+        self._themed_buttons = []
+        self._studies = {}
+        self._selected_study_id = None
+        self.context = bento_context(app, self)
+        self.grid_columnconfigure(0, weight=0, minsize=260)
+        self.grid_columnconfigure(1, weight=1)
+        self.grid_rowconfigure(0, weight=1)
+        self._build_library()
+        self.editor_host = ttk.Frame(self, style="Glide.TFrame")
+        self.editor_host.grid(row=0, column=1, sticky="nsew")
+        self.editor = None
+        self._ensure_editor()
+        self.refresh()
+
+    def _ensure_editor(self):
+        if self.editor is None and self.app.db is not None:
+            from .study_dialog import StudyDialog
+
+            self.editor = StudyDialog(
+                self.app, parent=self.editor_host, embedded=True, show_catalog=False,
+                on_library_change=self._library_changed,
+            )
+
+    def _build_library(self):
+        app = self.app
+        library = ttk.Frame(self, padding=10, style="Glide.TFrame")
+        library.grid(row=0, column=0, sticky="nsew")
+        library.columnconfigure(0, weight=1)
+        library.rowconfigure(5, weight=1)
+        library.bind("<Configure>", self._fit_library, add="+")
+        self.eyebrow = self._label(library, "study.workspace.eyebrow", size=9, bold=True)
+        self.eyebrow.grid(row=0, column=0, sticky="w")
+        self.title = self._label(library, "study.workspace.title", size=21, bold=True, color="text_primary")
+        self.title.grid(row=1, column=0, sticky="ew", pady=(2, 4))
+        self.intro = self._label(library, "study.workspace.intro", size=10)
+        self.intro.grid(row=2, column=0, sticky="ew", pady=(0, 8))
+
+        toolbar = ttk.Frame(library, style="Glide.TFrame")
+        toolbar.grid(row=3, column=0, sticky="ew", pady=(0, 8))
+        toolbar.columnconfigure(0, weight=1)
+        self.query = tk.StringVar(self)
+        self.search_entry = ttk.Entry(toolbar, textvariable=self.query, style="Glide.TEntry")
+        self.search_entry.grid(row=0, column=0, sticky="ew", padx=(0, 6))
+        self.search_entry.bind("<Return>", lambda _event: self.refresh())
+        self.search_button = ttk.Button(toolbar, text=app.t("study.search"), command=self.refresh)
+        self.search_button.grid(row=0, column=1, sticky="ew")
+        self.archived = tk.BooleanVar(self)
+        self.favorites = tk.BooleanVar(self)
+        self.archived_check = ttk.Checkbutton(
+            toolbar, text=app.t("study.workspace.include_archived"),
+            variable=self.archived, command=self.refresh,
+        )
+        self.archived_check.grid(row=1, column=0, sticky="w", pady=(4, 0))
+        self.favorites_check = ttk.Checkbutton(
+            toolbar, text=app.t("study.workspace.favorites"),
+            variable=self.favorites, command=self.refresh,
+        )
+        self.favorites_check.grid(row=1, column=1, sticky="w", pady=(4, 0))
+
+        columns = ("games", "nodes", "updated")
+        self.tree = ttk.Treeview(
+            library, columns=columns, show="tree headings", height=8, selectmode="browse",
+        )
+        self.tree.heading("#0", text=app.t("study.workspace.name"))
+        self.tree.column("#0", width=220, minwidth=120, stretch=True)
+        for column, key, width in (
+            ("games", "study.workspace.games", 54),
+            ("nodes", "study.workspace.positions", 60),
+            ("updated", "study.workspace.updated", 82),
+        ):
+            self.tree.heading(column, text=app.t(key))
+            self.tree.column(column, width=width, minwidth=48, stretch=False, anchor="w")
+        self.tree_scroll = ttk.Scrollbar(library, orient="vertical", command=self.tree.yview)
+        self.tree.configure(yscrollcommand=self.tree_scroll.set)
+        self.tree.grid(row=5, column=0, sticky="nsew")
+        self.tree_scroll.grid(row=5, column=1, sticky="ns")
+        self.tree.bind("<<TreeviewSelect>>", lambda _event: self._show_selection())
+        self.tree.bind("<Double-1>", lambda _event: self._open_selected())
+        self.tree.bind("<Return>", lambda _event: self._open_selected())
+        self.tree.bind("<KP_Enter>", lambda _event: self._open_selected())
+
+        self.detail = ttk.Label(library, style="Glide.TLabel", wraplength=240, justify="left")
+        self.detail.grid(row=6, column=0, columnspan=2, sticky="ew", pady=(8, 4))
+        self.status = ttk.Label(library, style="Glide.TLabel", wraplength=240, justify="left")
+        self.status.grid(row=7, column=0, columnspan=2, sticky="ew", pady=(0, 6))
+        actions = ttk.Frame(library, style="Glide.TFrame")
+        actions.grid(row=8, column=0, columnspan=2, sticky="ew")
+        entries = (
+            ("study.workspace.open", self._open_selected, "accent"),
+            ("study.workspace.create", self._new, "neutral"),
+            ("study.details", self._details, "neutral"),
+            ("study.favorite", self._favorite, "neutral"),
+            ("study.archive", self._archive, "neutral"),
+            ("study.duplicate", self._duplicate, "neutral"),
+            ("study.delete", self._delete, "neutral"),
+            ("study.import_file", self._import, "neutral"),
+            ("study.paste_pgn", self._paste_pgn, "neutral"),
+            ("study.copy_here", self._accept_incoming, "neutral"),
+            ("study.search_games", self._search_games, "neutral"),
+            ("study.workspace.openings", app._open_opening_lab, "neutral"),
+            ("study.workspace.endgames", app._open_endgame_lab, "neutral"),
+            ("study.workspace.position", app._open_position_editor, "neutral"),
+            ("study.workspace.analysis", app.open_analysis, "neutral"),
+            ("study.workspace.training", app.open_training, "neutral"),
+        )
+        for index, (key, callback, role) in enumerate(entries):
+            self._button(actions, key, callback, role).grid(
+                row=index // 2, column=index % 2, sticky="ew", padx=(0, 4), pady=2,
+            )
+        actions.columnconfigure(0, weight=1)
+        actions.columnconfigure(1, weight=1)
+
+    def _label(self, parent, key, *, size=10, bold=False, color="text_muted"):
+        label = tk.Label(
+            parent, text=self.app.t(key), anchor="w", justify="left",
+            bg=self.app.theme.window, fg=self.context.resolve_color(color),
+            font=self.context.resolve_font(size, "bold" if bold else "normal"),
+        )
+        self._themed_labels.append((label, key, size, bold, color))
+        return label
+
+    def _fit_library(self, event):
+        width = max(1, event.width - 36)
+        self.detail.configure(wraplength=width)
+        self.status.configure(wraplength=width)
+
+    def _button(self, parent, key, callback, role):
+        button = self.context.make_button(parent, self.app.t(key), callback, role)
+        self._themed_buttons.append((button, key))
+        return button
+
+    def _selected(self):
+        selected = self.tree.selection()
+        return self._studies.get(selected[0]) if selected else None
+
+    def _show_selection(self):
+        study = self._selected()
+        if study is None:
+            self.detail.configure(text="")
+            return
+        self._selected_study_id = study.study_id
+        parts = [
+            f"{study.game_count} {self.app.t('study.workspace.games').lower()}",
+            f"{study.node_count} {self.app.t('study.workspace.positions').lower()}",
+        ]
+        if study.tags:
+            parts.append(", ".join(study.tags))
+        if study.description:
+            parts.append(study.description)
+        if study.archived:
+            parts.append(self.app.t("study.workspace.archived"))
+        if study.favorite:
+            parts.append(self.app.t("study.workspace.favorite"))
+        self.detail.configure(text=" · ".join(parts))
+
+    def _sync_navigation(self):
+        route = self.navigation_route()
+        if route is not None:
+            self.app.navigation.open(route)
+
+    def _open_selected(self):
+        study = self._selected()
+        if study is None or self.editor is None:
+            return
+        self._selected_study_id = study.study_id
+        self.editor.open_study(study.study_id, origin="workspace")
+        self._sync_navigation()
+
+    def open_study(self, study_id=None, *, game_id=None, node_id=None, incoming=None, origin="workspace"):
+        self._ensure_editor()
+        if self.editor is None:
+            return
+        if study_id is not None:
+            self._selected_study_id = study_id
+        self.editor.open_study(
+            study_id, game_id=game_id, node_id=node_id, incoming=incoming, origin=origin,
+        )
+        self.refresh()
+        self._sync_navigation()
+
+    def _with_selected(self, action=None):
+        self._open_selected()
+        if self.editor is None or self.editor.study is None:
+            return
+        if action is not None:
+            action()
+
+    def _new(self):
+        self._ensure_editor()
+        if self.editor is not None:
+            self.editor._new()
+
+    def _details(self):
+        self._with_selected(lambda: self.editor._details())
+
+    def _favorite(self):
+        self._with_selected(lambda: self.editor._favorite())
+
+    def _archive(self):
+        self._with_selected(lambda: self.editor._archive())
+
+    def _duplicate(self):
+        self._with_selected(lambda: self.editor._duplicate())
+
+    def _delete(self):
+        self._with_selected(lambda: self.editor._delete())
+
+    def _import(self):
+        self._with_selected(lambda: self.editor._import(False))
+
+    def _paste_pgn(self):
+        self._with_selected(lambda: self.editor._import(True))
+
+    def _accept_incoming(self):
+        if self.editor is not None:
+            self.editor._accept_incoming()
+
+    def _search_games(self):
+        self._with_selected(lambda: self.editor._search_games())
+
+    def _library_changed(self):
+        if self.editor is not None and self.editor.study is not None:
+            self._selected_study_id = self.editor.study.study_id
+        self.refresh()
+
+    def navigation_route(self):
+        return self.editor.navigation_route() if self.editor is not None else None
+
+    def refresh(self):
+        app = self.app
+        if not hasattr(self, "tree"):
+            return
+        self._ensure_editor()
+        for label, key, _size, _bold, _color in self._themed_labels:
+            label.configure(text=app.t(key))
+        for button, key in self._themed_buttons:
+            button.set_text(app.t(key))
+        self.search_button.configure(text=app.t("study.search"))
+        self.archived_check.configure(text=app.t("study.workspace.include_archived"))
+        self.favorites_check.configure(text=app.t("study.workspace.favorites"))
+        for column, key in (
+            ("#0", "study.workspace.name"),
+            ("games", "study.workspace.games"),
+            ("nodes", "study.workspace.positions"),
+            ("updated", "study.workspace.updated"),
+        ):
+            self.tree.heading(column, text=app.t(key))
+        selection = self.tree.selection()
+        if selection:
+            self._selected_study_id = selection[0]
+        self.tree.delete(*self.tree.get_children())
+        self._studies.clear()
+        if app.db is None:
+            self.status.configure(text=app.t("study.workspace.unavailable"))
+            self.detail.configure(text="")
+            return
+        try:
+            studies = list(app.db.studies.summaries(
+                text=self.query.get().strip(),
+                archived=self.archived.get(),
+                favorites=self.favorites.get(),
+                limit=100,
+            ))
+            if (self._selected_study_id
+                    and all(item.study_id != self._selected_study_id for item in studies)):
+                try:
+                    studies.insert(0, app.db.studies.get(self._selected_study_id))
+                except (StorageError, sqlite3.Error, ValueError):
+                    self._selected_study_id = None
+        except (StorageError, sqlite3.Error, ValueError) as error:
+            self.status.configure(text=app.t("study.workspace.load_error", error=error))
+            self.detail.configure(text="")
+            return
+        self.status.configure(
+            text=app.t("study.workspace.count", count=len(studies))
+            if studies else app.t("study.workspace.empty"),
+        )
+        for study in studies:
+            self._studies[study.study_id] = study
+            title = ("★ " if study.favorite else "") + study.title
+            if study.archived:
+                title += f" · {app.t('study.workspace.archived')}"
+            self.tree.insert(
+                "", "end", iid=study.study_id, text=title,
+                values=(study.game_count, study.node_count, study.modified_at[:10]),
+            )
+        if studies:
+            selected = next(
+                (study for study in studies if study.study_id == self._selected_study_id),
+                studies[0],
+            )
+            self._selected_study_id = selected.study_id
+            self.tree.selection_set(selected.study_id)
+            self._show_selection()
+        else:
+            self.detail.configure(text="")
+
+    def set_theme(self, roles):
+        self.context = bento_context(self.app, self)
+        self.configure(bg=roles["bg"])
+        for label, _key, size, bold, color in self._themed_labels:
+            label.configure(
+                bg=self.app.theme.window,
+                fg=self.context.resolve_color(color),
+                font=self.context.resolve_font(size, "bold" if bold else "normal"),
+            )
+        for button, _key in self._themed_buttons:
+            button.set_theme(roles)
+        if self.editor is not None:
+            self.editor.board.set_theme(self.app.theme)
+        self.refresh()
+
+    def on_show(self):
+        self.refresh()
+
+
 class AnalysisStudio(ScrollPane):
     """Synchronized saved-game, position, evaluation and critical-moment workspace."""
 
@@ -780,6 +1103,7 @@ class AnalysisStudio(ScrollPane):
         self.game = None
         self.progress = None
         self.source_game_id = None
+        self.study_context = None
         self.report_job_id = None
         self.index = 0
         self.positions = ()
@@ -817,6 +1141,11 @@ class AnalysisStudio(ScrollPane):
             wraplength=760,
         )
         self.intro.pack(anchor="w", pady=(3, 0))
+        self.source_context_label = tk.Label(
+            header, text="", anchor="w", bg=app.theme.window,
+            fg=context.resolve_color("text_muted"), font=context.resolve_font(10),
+        )
+        self.source_context_label.pack(anchor="w", pady=(4, 0))
 
         actions = tk.Frame(header, bg=app.theme.window)
         actions.pack(fill="x", pady=(10, 0))
@@ -833,7 +1162,7 @@ class AnalysisStudio(ScrollPane):
         )
         self.current_button.pack(side="left", padx=(0, 8))
         self.position_button = context.make_button(
-            actions, app.t("analysis.position"), app._analyse_position, "neutral",
+            actions, app.t("analysis.position"), self.analyze_loaded_position, "neutral",
         )
         self.position_button.pack(side="left")
 
@@ -1006,6 +1335,10 @@ class AnalysisStudio(ScrollPane):
         self.canvas.configure(bg=roles["bg"])
         self.content.configure(bg=roles["bg"])
         self.board.set_theme(self.app.theme)
+        self.source_context_label.configure(
+            bg=self.app.theme.window, fg=context.resolve_color("text_muted"),
+            font=context.resolve_font(10),
+        )
         self.graph.update_theme(context)
         self.coach_output.configure(
             background=self.app.theme.paper,
@@ -1088,6 +1421,8 @@ class AnalysisStudio(ScrollPane):
         self._invalidate_coach()
         self.game = game
         self.progress = progress
+        self.study_context = None
+        self.source_context_label.configure(text="")
         self.positions = game.played_positions()
         self.index = 0
         self.move_list.delete(0, tk.END)
@@ -1101,6 +1436,67 @@ class AnalysisStudio(ScrollPane):
             self._set_progress(progress)
         else:
             self._refresh_empty_position()
+
+    def set_study_position(
+        self,
+        game: ChessGame,
+        *,
+        study_id: str,
+        study_title: str,
+        game_id: str,
+        node_id: str,
+        revision: int,
+        progress: AnalysisProgress | None = None,
+    ) -> None:
+        if not isinstance(game, ChessGame):
+            raise TypeError("A study position must be a validated chess game path.")
+        if progress is not None and (
+            progress.status is not JobStatus.COMPLETED
+            or len(progress.results) != 1
+            or (progress.results[0].initial_fen, progress.results[0].history)
+            != (to_fen(game.initial_state), tuple(game.moves))
+        ):
+            raise ValueError("Study analysis provenance does not match the selected path.")
+        self.set_game(game, progress)
+        self.source_game_id = None
+        self.study_context = {
+            "study_id": study_id,
+            "study_title": study_title,
+            "game_id": game_id,
+            "node_id": node_id,
+            "revision": revision,
+            "fen": to_fen(game.state),
+        }
+        self.source_context_label.configure(
+            text=self.app.t("analysis.workspace.study_source", study=study_title),
+        )
+        self.show_ply(len(game.moves))
+
+    def analyze_loaded_position(self) -> None:
+        if self.game is None:
+            return
+        from ..engines.analysis import AnalysisMode
+
+        game = self.game
+        source = self.study_context
+        if not self.app._analyse_game(game, AnalysisMode.POSITION):
+            return
+        progress = self.app._last_analysis_progress
+        if progress is None:
+            return
+        if source is not None and self.app.db is not None:
+            try:
+                study_game = self.app.db.studies.load_game(source["game_id"])
+                self.app.db.studies.save_analysis(study_game, source["node_id"], progress)
+            except (StorageError, sqlite3.Error, ValueError) as error:
+                self.graph_status.configure(text=self.app.t("analysis.archive_error", error=error))
+        self.set_game(game, progress)
+        self.show_ply(len(game.moves))
+        if source is not None:
+            self.study_context = source
+            self.source_context_label.configure(
+                text=self.app.t("analysis.workspace.study_source", study=source["study_title"]),
+            )
 
     def show_ply(self, index: int):
         if not self.game:
@@ -1255,9 +1651,13 @@ class AnalysisStudio(ScrollPane):
                 lines=(line,),
                 best_move=line.moves[0] if line.moves else None,
             )
+        source_identity = (
+            f"study:{self.study_context['study_id']}:{self.study_context['game_id']}:"
+            f"{self.study_context['node_id']}"
+            if self.study_context is not None else f"game:{self.source_game_id or 'unsaved'}"
+        )
         identity = (
-            f"game:{self.source_game_id or 'unsaved'}:"
-            f"report:{self.report_job_id or 'none'}:ply:{selected_ply}:"
+            f"{source_identity}:report:{self.report_job_id or 'none'}:ply:{selected_ply}:"
             f"variant:{selected_variant}:fen:{to_fen(snapshot.state)}"
         )
         self.coach_status.configure(text=app.t("coach.inspector.running"))

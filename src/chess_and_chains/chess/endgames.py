@@ -87,6 +87,7 @@ class EndgameCollectionView:
     category_filter: EndgameCategory | None = None
     goal_filter: EndgameGoal | None = None
     origin_filter: str | None = None
+    theme_filter: str | None = None
 
 
 def classify_endgame_material(state: GameState) -> EndgameCategory:
@@ -267,6 +268,7 @@ def build_endgame_collection(
     category_filter: EndgameCategory | None = None,
     goal_filter: EndgameGoal | None = None,
     origin_filter: str | None = None,
+    theme_filter: str | None = None,
 ) -> EndgameCollectionView:
     views: list[EndgameItemView] = []
     for item in (*LOCAL_ENDGAME_FIXTURES, *extra_items):
@@ -280,6 +282,8 @@ def build_endgame_collection(
         if goal_filter is not None and item.goal is not goal_filter:
             continue
         if origin_filter is not None and item.origin != origin_filter:
+            continue
+        if theme_filter is not None and theme_filter not in item.themes:
             continue
         trainable = assessment.evidence is EndgameEvidence.BOUNDED_RULE_PROOF or (
             item.evidence is EndgameEvidence.CURATED_GOAL and bool(item.solution_lines)
@@ -305,6 +309,7 @@ def build_endgame_collection(
         category_filter=category_filter,
         goal_filter=goal_filter,
         origin_filter=origin_filter,
+        theme_filter=theme_filter,
     )
 
 

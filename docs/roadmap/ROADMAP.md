@@ -1,14 +1,19 @@
 # Chess & Chains – Roadmap
 
-**Aktueller E11-I-Stand:** 02.12.2026. `origin/main` ist `ab9d6df` und enthält
-E09/E10. PR #36 wurde in den E09-Branch gemergt und dieser Stand anschließend
-mit PR #38 nach `main` integriert. PR #37 wurde in `feat/e10-analysis-studio`
-gemergt, nachdem E10 bereits in den E09-Branch integriert war; dadurch ist E11
-noch nicht in `main`. E10 (`a5e8922`) trägt den E11-Code; [PR #39](https://github.com/n05a-design/chess-and-chains/pull/39)
-nach `main` ist geöffnet, seine Plattform-CI läuft noch. Die lokale Vollsuite
-bestand mit 621 Tests auf macOS 27.2.1 / Python 3.14.5. E12 bleibt bis zur
-erfolgreichen E11-PR-CI und Integration gesperrt.
-[E11-I-Bericht](../reports/2026-12-02_E11I-integration-checkpoint.md)
+**Aktueller E12-Stand:** 02.12.2026. Der integrierte Stand `origin/main`
+`68a6654` enthält E11; PR #39 ist gemergt, seine PR-CI bestand 20/20 Jobs und
+Main-CI ist erfolgreich. Die E11-Integration ist abgeschlossen. E12-A/B und
+die abschließenden Opening-, Endgame- und Position-Studios sind lokal
+implementiert. Der Abschluss integriert lokale Quellen, priorisierbare
+Repertoirezüge, den vorhandenen Repertoire-Checkpoint, Themenfilter,
+Evidenzkennzeichnung und den bestehenden Positionseditor. Die Szenarien
+E12-F01–F22 sind einzeln im [E12-Abschlussbericht](../reports/2026-12-02_E12-final-studio-integration.md)
+abgebildet. Native Sicht-/Barrierefreiheitsprüfung, Windows/Linux-Abnahme,
+Laufzeit-Netzwerkspur und ausdrücklich als PARTIAL oder NOT TESTED geführte
+Szenarien bleiben offen; dies ist keine Plattform- oder Release-Freigabe.
+[E11-I-Bericht](../reports/2026-12-02_E11I-integration-checkpoint.md) ·
+[E12-A-Bericht](../reports/2026-12-02_E12-study-workspace.md) ·
+[E12-B-Bericht](../reports/2026-12-02_E12B-integrated-study-editor.md)
 
 **V.0.4.0 · Stand 29.11.2026 (Pre-Glide Integrity Gate VII+).** GitHub-`main` (`29bea40`) integriert Orders I–VII. Im Pre-Glide-Audit VII+ (`codex/product-integrity-pre-glide`) wurden die festgestellten Produkt-, UI-, Bus-, Navigations-, Annotations- und E2E-Lücken (`PI-01`–`PI-07`) behoben, 103 Original-IDs in [PRODUCT_INTEGRITY_MATRIX.md](../qa/PRODUCT_INTEGRITY_MATRIX.md) abgeglichen sowie 16 Prüfpunkte übergreifender Benutzerreisen ([PRODUCT_WORKFLOW_ACCEPTANCE.md](../qa/PRODUCT_WORKFLOW_ACCEPTANCE.md)) offline mit Stockfish 19 und `lichess-core-20k` nachgewiesen. Externe Plattform-, Lizenz- und Owner-Gates bleiben ausdrücklich offen.
 [Funktionsinventar F01–F26](FUNCTIONAL_CORE.md) ·
@@ -26,6 +31,7 @@ erfolgreichen E11-PR-CI und Integration gesperrt.
 | Rätsel (W08) | Lokal verarbeitetes `lichess-core-20k` mit Seed, Ratingbändern bis 3000+ und SQLite-Index | Bündelung und Vertriebsweg separat freigeben. [IV-B](../reports/2026-11-28_W08-IV-B-lichess-produktdaten.md) |
 | Daten (W09) | SQLite v8 in Main, archivierte Uhrdaten, automatische Restore-Recovery und eigenständige Trainingskandidaten | Profile (Q-012), ADR-004, native Dialoge macOS/Linux |
 | Bedienung (W10) | DE/EN, Tastaturwege, Brett als Text, Fokusrückgabe | Native Skalierung 150/200 %, Screenreader, Ziffernblock |
+| Studios (E12) | Suchbare Studienbibliothek und integrierter Varianteneditor; WorkspaceHost-Einstiege für Opening Explorer/Repertoire, Endgame Lab und gespeicherte Positionen. Bestehende Daten-, Analyse- und Lernverträge bleiben maßgeblich. | Native Sicht-/Barrierefreiheitsprüfung, Plattformabnahme und die im E12-Abschlussbericht als PARTIAL oder NOT TESTED geführten Szenarien |
 | Qualität (W11) | 14-Job-Matrix nach jedem Merge, Policy-, Link- und Manifestprüfung | Installations-, Offline- und Artefaktabnahme |
 | Vertrieb (W12) | Strategie dokumentiert | BLOCKED durch ADR-001, ADR-005, ADR-006 |
 

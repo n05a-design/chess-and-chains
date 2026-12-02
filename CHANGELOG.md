@@ -1,5 +1,52 @@
 # Changelog
 
+## Unveröffentlicht – E12 Opening, Endgame & Position Studios (2026-12-02)
+
+- Added first-class WorkspaceHost views for Opening Lab, Endgame Lab and saved
+  positions, reusing the existing Explorer, repertoire, endgame-evidence and
+  PositionEditor contracts.
+- Opening and endgame handoffs now retain WorkspaceHost context; endgame
+  positions from the editor are inspected without changing the source position.
+- Added a saved-position workspace list that opens the existing editor for
+  create, import, validation, save, play, analysis, study and exercise actions.
+- Added local Opening source filtering and study/game opening, visible repertoire
+  priorities with reorder controls, and a direct route from saved repertoire
+  exercises into the existing Connected Learning checkpoint.
+- Added Endgame topic filters and explicit rule-proof, curated-goal and
+  unproven-practice labels; no tablebase or theoretical result is inferred from
+  an engine estimate.
+- Added focused regressions for study-source handoff, repertoire priority and
+  training checkpoint creation, endgame themes/evidence and DE/EN labels.
+- Native visual/accessibility and cross-platform acceptance remain open; see
+  the [E12 final studio integration report](docs/reports/2026-12-02_E12-final-studio-integration.md).
+
+## Unveröffentlicht – E12-B Integrated Study Editor (2026-12-02)
+
+- Embedded the existing study editor in the Study Workspace with a synchronized
+  board, interactive variation tree, legal branch editing, comments and board
+  annotations; retained the existing CAS-backed study storage.
+- Added selected-position handoff to Analysis Studio with study/game/node and
+  revision provenance, plus a validated study-position exercise flow into
+  Connected Learning.
+- Added integration coverage for the embedded editor, variant/board
+  synchronization, analysis return navigation, live-game isolation and the
+  study-to-learning journey.
+- Final local regression: 625 tests passed. Native visual/accessibility review
+  and cross-platform validation remain open; see the
+  [E12-B report](docs/reports/2026-12-02_E12B-integrated-study-editor.md).
+
+## Unveröffentlicht – E12-A Study Workspace (2026-12-02)
+
+- Added a dedicated Study Workspace route with a searchable local study list,
+  favorite/archive filters, selection details, and keyboard/double-click opening.
+- Connected the workspace to the existing study/variation editor, opening and
+  repertoire lab, Analysis Studio, Connected Learning, Endgame Lab and Position
+  Editor without duplicating domain logic or changing stored data.
+- Added German and English interface copy and focused GUI/navigation coverage.
+- Local regression: 622 tests passed; the Glide self-tests and foundation
+  checks passed. Native visual acceptance and cross-platform validation remain
+  open.
+
 ## Unveröffentlicht – E11 Local Chess Coach (2026-12-01)
 
 - Optionaler Loopback-only-Provider für LM Studio mit expliziter Aktivierung, Modellabruf und lokalem Setup.

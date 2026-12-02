@@ -29,6 +29,14 @@ ihren separaten Sitzungsstand. SQLite schreibt Checkpoint und
 abgeschlossene Versuche atomar. Der Attempt-Schlüssel verhindert
 doppelte Wertung bei erneuter Speicherung.
 
+Opening- und Endgame-Studios speichern geeignete Aufgaben als bestehende
+versionierte `PersonalExercise`. Der Einstieg in Repertoiretraining bildet
+deren `PuzzleKey.personal` in eine einzelne persönliche `TrainingChain`
+(`personal:<puzzle_id>`) ab und verwendet denselben Katalog-, Lösungs- und
+Checkpointpfad wie die übrigen persönlichen Aufgaben. Es gibt keine zweite
+Wiederholungs- oder Fortschrittspolitik; vorhandene Checkpoints werden über
+die normale Chain-Resume-Logik fortgesetzt.
+
 Die Wiederholungspolitik `clean-streak` v1 bleibt bei 1, 3, 7, 14 und
 30 Tagen oder einer frühen Wiederholung nach 15 Minuten. Entscheidungs-
 und Versuchsdaten sind UTC-basiert. Die Darstellung der Kalendergrenzen

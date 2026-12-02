@@ -8,6 +8,11 @@ Neue Berichte bitte in der passenden Gruppe ergänzen. `scripts/verify_document_
 
 ## Übergreifend (W00–W12)
 
+- 2026-12-02 · [E12 – Pre-owner integration and GitHub handoff](2026-12-02_E12-pre-owner-integration.md)
+- 2026-12-02 · [E12 – Final Studio Integration and E12-F01–F22 Acceptance](2026-12-02_E12-final-studio-integration.md)
+- 2026-12-02 · [E12 – Opening & Study Studio Final Integration](2026-12-02_E12-opening-study-studio.md)
+- 2026-12-02 · [E12-B – Integrated Study Editor](2026-12-02_E12B-integrated-study-editor.md)
+- 2026-12-02 · [E12 – Study Workspace initial implementation](2026-12-02_E12-study-workspace.md)
 - 2026-12-02 · [E11-I – Integration Checkpoint](2026-12-02_E11I-integration-checkpoint.md)
 - 2026-12-01 · [E11 – Local Chess Coach](2026-12-01_E11-local-chess-coach.md)
 - 2026-12-01 · [E10 – Analysis Studio & Intelligent Game Review](2026-12-01_E10-analysis-studio.md)

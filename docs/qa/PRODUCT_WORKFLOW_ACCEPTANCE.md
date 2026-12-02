@@ -108,3 +108,17 @@ VII15 verzögert den echten UCI-Start als kontrollierten Fehlerstimulus.
 Die Tabellenzeilen belegen die jeweils ausgeführten Szenariostrecken.
 Die Matrix dokumentiert verbleibende Einzelanforderungen an App-weite
 Command-Parität, weitere native Pfade und physische Zielgeräte.
+
+## 5. E12 Final Studio Acceptance (E12-F01–F22)
+
+The final E12 order defines 22 scenarios across Study, Opening, Endgame and
+Position workspaces and their Connected Learning handoffs. The dated
+[E12-F report](../reports/2026-12-02_E12-final-studio-integration.md) maps
+each scenario to executed tests or other direct evidence and records
+PASS / FAIL / BLOCKED / NOT TESTED / NOT APPLICABLE individually.
+
+The earlier 27-item E12-01–E12-27 table in
+[the previous studio report](../reports/2026-12-02_E12-opening-study-studio.md)
+is historical and is not the final order's acceptance matrix. No native
+visual/accessibility review, Windows/Linux validation, or whole-app runtime
+network trace is implied by local automated tests.

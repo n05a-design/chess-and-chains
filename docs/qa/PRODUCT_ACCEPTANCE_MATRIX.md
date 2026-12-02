@@ -29,3 +29,14 @@ Legend: `IMPLEMENTED` · `FIXTURE_TESTED` · `NATIVE_TESTED` · `REAL_ENGINE_TES
 | `F26.6` | Glide Ecosystem Handover | `GLIDE_ECOSYSTEM_HANDOVER.md` (with live upstream `n05a-design/glide-to-do` check) | `IMPLEMENTED`, `OWNER_ACCEPTANCE_REQUIRED` (for Order VIII) |
 
 **Akzeptanzstatus.** Alle 103 Original-IDs sind im [Einzelabgleich](PRODUCT_INTEGRITY_MATRIX.md#4-abgleich-mit-den-103-originalkriterien-aus-auftrag-vii) nachvollzogen. Die Werte 97/2/4 gehören zur historischen rekonstruierten Matrix. Die [Abnahme der Benutzerreisen](PRODUCT_WORKFLOW_ACCEPTANCE.md#3-abgleich-mit-den-originalen-e2e-szenarien-vii) erläutert die offenen kombinierten Originalabläufe.
+
+## E12 – Opening, Study, Endgame & Position Studios
+
+The final E12 order defines 22 scenarios (E12-F01–F22). Their evidence and
+individual PASS / FAIL / BLOCKED / NOT TESTED / NOT APPLICABLE statuses are in
+the dated [final integration report](../reports/2026-12-02_E12-final-studio-integration.md).
+The earlier 27-item E12-01–E12-27 record in
+[the workspace integration report](../reports/2026-12-02_E12-opening-study-studio.md)
+is retained as historical evidence and does not replace the final order's
+scenario IDs. Local automated results do not imply native visual/accessibility
+acceptance, target-platform validation, or release approval.
