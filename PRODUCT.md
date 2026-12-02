@@ -115,9 +115,14 @@ Manual accessibility, native installer and real-engine acceptance remain open.
 - Opening, Endgame and saved Position tools are available as WorkspaceHost
   views, reusing local game/study/repertoire data and the existing domain,
   storage, editor, evidence and training contracts.
-- The current E12 branch implementation is locally tested; native visual and
-  accessibility review, target-platform validation and release approval remain
-  separate gates. See the [E12 report](docs/reports/2026-12-02_E12-opening-study-studio.md).
+- Opening sources can be selected and opened in their local game or study;
+  repertoire priorities are visible/editable and training uses the existing
+  personal chain/checkpoint flow. Endgame filters and evidence labels avoid
+  implying an unavailable tablebase result.
+- Local automated results and each scenario status are tracked in the
+  [E12 final report](docs/reports/2026-12-02_E12-final-studio-integration.md).
+  Native visual/accessibility review, Windows/Linux validation, a runtime
+  network trace and release approval remain separate gates.
 
 ## Product Principles
 

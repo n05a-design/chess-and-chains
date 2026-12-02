@@ -34,29 +34,33 @@ pre-integration state and is retained as historical evidence.
 
 ## E12 – Opening, Study, Endgame & Position Studios
 
-**Status:** IMPLEMENTED LOCALLY / ACCEPTANCE IN_PROGRESS. E12-A's searchable
-local study library and E12-B's embedded editor, synchronized BoardCanvas,
-interactive variation tree, analysis handoff and validated Connected Learning
-handoff are preserved. The final integration adds WorkspaceHost views for
-Opening Lab, Endgame Lab and saved positions. Existing domain repositories,
-CAS, PGN, evidence, analysis validation and learning contracts remain
-authoritative; no parallel chess or storage implementation was added.
+**Status:** IMPLEMENTED LOCALLY / AUTOMATED ACCEPTANCE PARTIAL. E12-A's
+searchable local study library and E12-B's embedded editor, synchronized
+BoardCanvas, interactive variation tree, analysis handoff and validated
+Connected Learning handoff are preserved. The final integration makes the
+Opening, Endgame and Position workspaces actionable through local-source
+selection, repertoire prioritization/training, endgame themes/evidence and the
+existing position editor. Existing domain repositories, CAS, PGN, evidence,
+analysis validation and learning contracts remain authoritative; no parallel
+chess/storage implementation or schema migration was added.
 
 - E12-A: implemented and preserved in its own local commit; original report
   remains unchanged.
 - E12-B: study editing and context-preserving Analysis/Connected Learning
   handoffs implemented and locally committed.
-- E12-C/D: Opening, Endgame and Position Studio routes reuse existing local
-  data, dialogs and editor contracts; no new dependencies or schema.
-- E12-E: cross-studio journeys retain the existing study/repertoire/endgame
-  identities and offline behavior. The final report records individual gate
-  statuses and exact verification evidence.
-- Native visual/accessibility acceptance at 860×700 and 1280×800, theme and
-  keyboard/focus review, Windows/Linux validation, runtime network trace and
-  the remaining scenario-specific checks stay open unless the final report
-  records direct evidence. See [E12-A](../reports/2026-12-02_E12-study-workspace.md),
-  [E12-B](../reports/2026-12-02_E12B-integrated-study-editor.md) and the E12
-  final integration report.
+- E12-C/D: local Opening Explorer sources and repertoire edges are selectable,
+  sortable and trainable; Endgame topics and evidence are explicit; saved
+  positions retain the existing editor and its validation/launch contracts.
+- E12-E: repertoire training creates/resumes the existing personal
+  `TrainingChain` and checkpoint; study-source and position handoffs retain
+  their existing entity identities and offline behavior.
+- E12-F: automated evidence and all 22 scenarios are recorded individually in
+  the [final integration report](../reports/2026-12-02_E12-final-studio-integration.md).
+- Native visual/accessibility acceptance at 860×700 and 1280×800,
+  Windows/Linux validation, runtime network trace and each scenario marked
+  PARTIAL or NOT TESTED remain open. See [E12-A](../reports/2026-12-02_E12-study-workspace.md),
+  [E12-B](../reports/2026-12-02_E12B-integrated-study-editor.md) and the
+  [E12-F report](../reports/2026-12-02_E12-final-studio-integration.md).
 
 ## E11 – Local Chess Coach
 

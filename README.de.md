@@ -43,10 +43,13 @@ Variantenbaum bleiben synchron; der vorhandene Editor verarbeitet Kommentare
 und Annotationen. Analyse und validierte persönliche Übungen übernehmen den
 Kontext der gewählten Studienstellung. Die Arbeitsbereichsleiste bietet
 außerdem **Eröffnungen**, **Endspiele** und **Stellungen**: Der Opening
-Explorer verwendet ausschließlich vorhandene lokale Partien, Studien und
-Repertoires; das Endgame Lab unterscheidet Regelbeweis, Engine-Analyse und
-dokumentierte Theorie; gespeicherte Stellungen lassen sich im vorhandenen
-Editor prüfen, speichern, analysieren, spielen und als Übung verwenden.
+Explorer verwendet ausschließlich lokale Partien, Studien und Repertoires und
+zeigt nur tatsächlich vorhandene Zählwerte. Das Endgame Lab trennt
+regelbewiesene Ergebnisse und begrenzte Beweise von kuratierten oder
+unbewiesenen Übungen. Engine-Einschätzungen bleiben getrennt; Tablebase- oder
+Theorieergebnisse werden nur mit lokaler Quelle behauptet. Gespeicherte
+Stellungen lassen sich im vorhandenen Editor prüfen, speichern, analysieren,
+spielen und als Übung verwenden.
 Import/Export und spezielle Werkzeuge können weiterhin eigene Dialoge öffnen;
 alle Daten bleiben lokal.
 

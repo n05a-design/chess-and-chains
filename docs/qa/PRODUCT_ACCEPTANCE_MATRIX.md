@@ -32,9 +32,11 @@ Legend: `IMPLEMENTED` · `FIXTURE_TESTED` · `NATIVE_TESTED` · `REAL_ENGINE_TES
 
 ## E12 – Opening, Study, Endgame & Position Studios
 
-The separate E12 order adds 27 studio acceptance scenarios (E12-01–E12-27).
-The dated [E12 report](../reports/2026-12-02_E12-opening-study-studio.md) maps
-each scenario to its actual test or native evidence and records **19 PASS,
-7 PARTIAL, 1 NOT TESTED**. These are local results only: native visual and
-accessibility acceptance, target-platform validation, and release approval
-remain open.
+The final E12 order defines 22 scenarios (E12-F01–F22). Their evidence and
+individual PASS / FAIL / BLOCKED / NOT TESTED / NOT APPLICABLE statuses are in
+the dated [final integration report](../reports/2026-12-02_E12-final-studio-integration.md).
+The earlier 27-item E12-01–E12-27 record in
+[the workspace integration report](../reports/2026-12-02_E12-opening-study-studio.md)
+is retained as historical evidence and does not replace the final order's
+scenario IDs. Local automated results do not imply native visual/accessibility
+acceptance, target-platform validation, or release approval.

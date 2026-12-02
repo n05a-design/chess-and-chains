@@ -8,6 +8,7 @@ Neue Berichte bitte in der passenden Gruppe ergänzen. `scripts/verify_document_
 
 ## Übergreifend (W00–W12)
 
+- 2026-12-02 · [E12 – Final Studio Integration and E12-F01–F22 Acceptance](2026-12-02_E12-final-studio-integration.md)
 - 2026-12-02 · [E12 – Opening & Study Studio Final Integration](2026-12-02_E12-opening-study-studio.md)
 - 2026-12-02 · [E12-B – Integrated Study Editor](2026-12-02_E12B-integrated-study-editor.md)
 - 2026-12-02 · [E12 – Study Workspace initial implementation](2026-12-02_E12-study-workspace.md)

@@ -2,14 +2,15 @@
 
 **Aktueller E12-Stand:** 02.12.2026. Der integrierte Stand `origin/main`
 `68a6654` enthält E11; PR #39 ist gemergt, seine PR-CI bestand 20/20 Jobs und
-Main-CI ist erfolgreich. Die E11-Integration ist abgeschlossen. E12 wird lokal
-auf `feat/e12-opening-study-studio` umgesetzt: E12-A liefert die durchsuchbare
-Studienübersicht; E12-B integriert den Studieneditor und Übergaben an Analyse
-und Connected Learning; der aktuelle Abschluss ergänzt WorkspaceHost-Einstiege
-für Opening Lab, Endgame Lab und gespeicherte Positionen. Die lokale
-Vollregression und übrigen Foundation-Checks werden im datierten E12-Abschluss-
-und Abnahmebericht protokolliert. Native Sicht-/Barrierefreiheitsprüfung,
-Plattformabnahme und weitere ausdrücklich offene E12-Kriterien bleiben offen.
+Main-CI ist erfolgreich. Die E11-Integration ist abgeschlossen. E12-A/B und
+die abschließenden Opening-, Endgame- und Position-Studios sind lokal
+implementiert. Der Abschluss integriert lokale Quellen, priorisierbare
+Repertoirezüge, den vorhandenen Repertoire-Checkpoint, Themenfilter,
+Evidenzkennzeichnung und den bestehenden Positionseditor. Die Szenarien
+E12-F01–F22 sind einzeln im [E12-Abschlussbericht](../reports/2026-12-02_E12-final-studio-integration.md)
+abgebildet. Native Sicht-/Barrierefreiheitsprüfung, Windows/Linux-Abnahme,
+Laufzeit-Netzwerkspur und ausdrücklich als PARTIAL oder NOT TESTED geführte
+Szenarien bleiben offen; dies ist keine Plattform- oder Release-Freigabe.
 [E11-I-Bericht](../reports/2026-12-02_E11I-integration-checkpoint.md) ·
 [E12-A-Bericht](../reports/2026-12-02_E12-study-workspace.md) ·
 [E12-B-Bericht](../reports/2026-12-02_E12B-integrated-study-editor.md)

@@ -43,8 +43,10 @@ editor, including comments and annotations. Analysis and validated personal
 exercise actions carry the selected study context; study data stays local.
 The same workspace host now exposes **Openings**, **Endgames** and
 **Positions**: the Opening Explorer uses only available local game, study and
-repertoire data; the Endgame Lab distinguishes rule proof, engine analysis and
-documented theory; and saved positions open in the existing editor for
+repertoire data and reports only real local counts; the Endgame Lab separates
+rule-proven results and bounded proofs from curated or unproven practice. Engine
+evaluations remain separate, and no tablebase or theoretical result is claimed
+without a local source. Saved positions open in the existing editor for
 validation, study, analysis, play and exercise actions. Import/export and
 specialized detail tools may still open focused dialogs.
 

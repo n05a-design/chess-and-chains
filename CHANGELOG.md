@@ -9,8 +9,16 @@
   positions from the editor are inspected without changing the source position.
 - Added a saved-position workspace list that opens the existing editor for
   create, import, validation, save, play, analysis, study and exercise actions.
+- Added local Opening source filtering and study/game opening, visible repertoire
+  priorities with reorder controls, and a direct route from saved repertoire
+  exercises into the existing Connected Learning checkpoint.
+- Added Endgame topic filters and explicit rule-proof, curated-goal and
+  unproven-practice labels; no tablebase or theoretical result is inferred from
+  an engine estimate.
+- Added focused regressions for study-source handoff, repertoire priority and
+  training checkpoint creation, endgame themes/evidence and DE/EN labels.
 - Native visual/accessibility and cross-platform acceptance remain open; see
-  the [E12 final studio integration report](docs/reports/2026-12-02_E12-opening-study-studio.md).
+  the [E12 final studio integration report](docs/reports/2026-12-02_E12-final-studio-integration.md).
 
 ## Unveröffentlicht – E12-B Integrated Study Editor (2026-12-02)
 

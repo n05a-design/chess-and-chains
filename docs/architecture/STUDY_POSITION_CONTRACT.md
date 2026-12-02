@@ -32,6 +32,13 @@ V12 wird erst mit der Speicherung der Positionsentwürfe eingeführt.
 - `stable_source_key` rahmt Quelltyp, stabile Quell-ID und Anker.
   `PuzzleKey.personal` bleibt die Aufgabenidentität mit Inhaltsrevision.
   Studienknoten haben eigene IDs, einschließlich bei gleichen Stellungen.
+- Der Opening Explorer liest ausschließlich lokale Partien, nicht archivierte
+  Studien und Repertoirekanten aus ihren bestehenden Repositories. Eine
+  Studienquelle enthält stabile Spiel- und Knoten-IDs; `StudyRepository.find_game`
+  löst die zugehörige Bibliotheksstudie auf, bevor der vorhandene Editor die
+  betreffende Zugfolge lädt. Repertoiretranspositionen bleiben über
+  `opening_position_key` verknüpft und speichern Priorität an der jeweiligen
+  ausgehenden Kante.
 
 ## Grenzen
 
