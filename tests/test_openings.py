@@ -91,6 +91,24 @@ class OpeningExplorerTests(unittest.TestCase):
             opening_position_key(no_castle),
         )
 
+    def test_repertoire_priority_is_visible_and_reorderable(self):
+        with TemporaryDirectory() as folder, closing(Database.open(Path(folder) / "db.sqlite")) as db:
+            start = ChessGame().initial_state
+            path = PositionPath(to_fen(start), ())
+            graph = db.repertoires.create("Priority", Color.WHITE)
+            graph, first = graph.add_move(start, Move.from_uci("e2e4"), RepertoireRole.OWN_MAIN)
+            graph, second = graph.add_move(
+                start, Move.from_uci("d2d4"), RepertoireRole.OWN_ALT, priority=1,
+            )
+            reordered = graph.reorder_edge(first.edge_id, 1)
+            view = explore_opening_position((), path, repertoire=reordered, source_filter="repertoire")
+
+            self.assertEqual([item.uci for item in view.moves], ["d2d4", "e2e4"])
+            self.assertEqual([item.repertoire_priority for item in view.moves], [0, 1])
+            self.assertEqual(graph.reorder_edge(first.edge_id, -1), graph)
+            with self.assertRaises(ValueError):
+                graph.reorder_edge(second.edge_id, 0)
+
 
 class PersonalRepertoireTests(unittest.TestCase):
     def test_repertoire_export_cuts_cycles_and_honors_the_ply_limit(self):

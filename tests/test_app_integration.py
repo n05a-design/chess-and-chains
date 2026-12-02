@@ -2272,6 +2272,30 @@ class NativeStudyTests(AppTestCase):
 
 
 class NativeOpeningLabTests(AppTestCase):
+    def test_opening_study_source_opens_the_exact_saved_study_path(self):
+        from chess_and_chains.chess.study_pgn import parse_study_pgn
+        from chess_and_chains.ui.opening_dialog import OpeningLabDialog
+
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        app = self.make_app(data_layout=DataLayout(Path(directory.name) / "data"))
+        study = app.db.studies.create("Opening source")
+        study, game_ids = app.db.studies.import_games(study, parse_study_pgn("1. e4 e5 *").games)
+        dialog = OpeningLabDialog(app)
+        dialog.move_tree.selection_set("e2e4")
+        dialog._show_move_sources()
+        self.assertEqual(len(dialog._source_refs), 1)
+
+        dialog.related_source_box.current(0)
+        with patch.object(app, "open_study_workspace") as open_study:
+            dialog._open_selected_source()
+        open_study.assert_called_once()
+        self.assertEqual(open_study.call_args.args[0], study.study_id)
+        self.assertEqual(open_study.call_args.kwargs["game_id"], game_ids[0])
+        self.assertEqual(open_study.call_args.kwargs["origin"], "opening")
+        opened_game = app.db.studies.load_game(game_ids[0])
+        self.assertIn(open_study.call_args.kwargs["node_id"], {node.node_id for node in opened_game.nodes})
+
     def test_opening_lab_explores_played_game_and_creates_repertoire_exercise(self):
         from chess_and_chains.chess import ChessGame
         from chess_and_chains.chess.openings import RepertoireRole
@@ -2299,6 +2323,10 @@ class NativeOpeningLabTests(AppTestCase):
         self.assertEqual(len(exercises), 1)
         key = PuzzleKey.personal(exercises[0].exercise.exercise_id, exercises[0].exercise.revision)
         self.assertIsNotNone(app.db.personal_exercise(key))
+        chain_id = f"personal:{exercises[0].exercise.puzzle_id}"
+        self.assertIsNotNone(app.db.load_training_checkpoint(chain_id))
+        self.assertEqual(app._desktop.current, "board")
+        self.assertEqual(app.active_panel, "puzzles")
         dialog.window.destroy()
 
 
@@ -2480,9 +2508,27 @@ class NativeEndgameLabTests(AppTestCase):
         app = self.make_app(data_layout=DataLayout(Path(directory.name) / "data"))
         dialog = EndgameLabDialog(app)
         self.root.update_idletasks()
+        self.assertEqual(dialog.category_box.current(), 0)
         self.assertIn("local-kqk-dual-mate", dialog.tree.get_children())
+        dialog.theme_box.current(dialog._theme_ids.index("queenEndgame"))
+        dialog._refresh()
+        self.assertEqual(
+            set(dialog.tree.get_children()),
+            {"local-kqk-dual-mate", "local-kqk-stalemate-trap"},
+        )
+        dialog.theme_box.current(0)
+        dialog._refresh()
         dialog.tree.selection_set("local-kqk-dual-mate")
         dialog._on_select()
+        self.assertIn("Bounded rule proof", dialog.detail.cget("text"))
+        self.assertIn("not theoretical proofs", dialog.detail.cget("text"))
+        underpromotion = "local-kpk-promotion-underpromo"
+        dialog._select_fixture(underpromotion)
+        self.assertIn("Curated goal (not a proof)", dialog.detail.cget("text"))
+        self.assertIn("No tablebase result is claimed", dialog.detail.cget("text"))
+        dialog._select_fixture("local-dead-bare-kings")
+        self.assertIn("Rules:", dialog.detail.cget("text"))
+        dialog._select_fixture("local-kqk-dual-mate")
         dialog._create_exercise()
         self.root.update_idletasks()
         exercises = app.db.personal_exercises()

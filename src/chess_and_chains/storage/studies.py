@@ -225,6 +225,21 @@ class StudyRepository:
         return tuple(StudyGameSummary(identity, self._read_tags(tags), result, count, origin)
                      for identity, tags, result, count, origin in rows)
 
+    def find_game(self, game_id: str) -> StudyGameSearchResult | None:
+        """Resolve a study game to its containing library entry without loading its tree."""
+        if not isinstance(game_id, str) or not game_id or len(game_id) > 128:
+            raise ValueError("Invalid study game identity.")
+        row = self._conn.execute(
+            "SELECT g.study_id,s.title,g.game_id,g.tags,g.result,g.node_count,g.origin,s.revision "
+            "FROM study_games g JOIN studies s ON s.study_id=g.study_id WHERE g.game_id=?",
+            (game_id,),
+        ).fetchone()
+        if row is None:
+            return None
+        return StudyGameSearchResult(
+            row[0], row[1], row[2], self._read_tags(row[3]), row[4], row[5], row[6], row[7],
+        )
+
     @staticmethod
     def _read_tags(payload: str) -> tuple[tuple[str, str], ...]:
         if not isinstance(payload, str) or len(payload.encode()) > 2 * 1024 * 1024:

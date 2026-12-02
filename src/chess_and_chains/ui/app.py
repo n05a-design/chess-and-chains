@@ -5308,6 +5308,48 @@ class ChessApp:
             return f"#{exercise.source_game_id}"
         return self.t(f"learning.source.{exercise.source.kind}")
 
+    def _start_personal_exercise_training(self, exercise: PersonalExercise | str) -> bool:
+        if self.db is None or self._pack_library is None:
+            self.interaction_text.set(self.t("save.unavailable"))
+            return False
+        if isinstance(exercise, str):
+            entry = next(
+                (
+                    item for item in self.db.personal_exercises(include_archived=False)
+                    if not item.removed and item.exercise.exercise_id == exercise
+                ),
+                None,
+            )
+            if entry is None:
+                self.interaction_text.set(self.t("learning.exercise_unavailable"))
+                return False
+            exercise = entry.exercise
+        key = PuzzleKey.personal(exercise.exercise_id, exercise.revision)
+        chain = TrainingChain(
+            f"personal:{exercise.puzzle_id}",
+            self.t("learning.collection"),
+            self.t(f"learning.goal.{exercise.goal.value}"),
+            (key,),
+            kind=ChainKind.PERSONAL,
+        )
+        try:
+            saved = next(
+                (item for item in self.db.training_chains() if item.chain_id == chain.chain_id),
+                None,
+            )
+            if saved is not None:
+                if saved.tasks != chain.tasks:
+                    self.interaction_text.set(self.t("learning.exercise_unavailable"))
+                    return False
+                chain = saved
+            else:
+                resolver = TrainingCatalog(self.db, self._pack_library)
+                self.db.save_training_chain(chain, resolver.resolve(chain.tasks))
+            return self._activate_learning_chain(chain)
+        except (StorageError, sqlite3.Error, ValueError, RuntimeError) as error:
+            self.interaction_text.set(self.t("learning.error", error=error))
+            return False
+
     def _open_personal_collection(self) -> None:
         entries = tuple(entry for entry in self.db.personal_exercises(include_archived=True) if not entry.removed)
         labels = [f"{'★ ' if entry.favorite else ''}{entry.title or self.t(f'learning.goal.{entry.exercise.goal.value}')} "
@@ -5387,15 +5429,7 @@ class ChessApp:
                                    ))
         if chosen is None or entries[chosen].archived:
             return
-        exercise = entries[chosen].exercise
-        key = PuzzleKey.personal(exercise.exercise_id, exercise.revision)
-        chain = TrainingChain(f"personal:{exercise.puzzle_id}", self.t("learning.collection"),
-                              self.t(f"learning.goal.{exercise.goal.value}"), (key,), kind=ChainKind.PERSONAL)
-        saved = next((item for item in self.db.training_chains() if item.chain_id == chain.chain_id), None)
-        if saved is None:
-            resolver = TrainingCatalog(self.db, self._pack_library)
-            self.db.save_training_chain(chain, resolver.resolve(chain.tasks))
-        self._activate_learning_chain(saved or chain)
+        self._start_personal_exercise_training(entries[chosen].exercise)
 
     def _choose_learning_chain(self) -> None:
         chains = self.db.training_chains()
@@ -5529,6 +5563,8 @@ class ChessApp:
     def _display_learning_chain(
         self, chain: TrainingChain, run: TrainingSession, revision: int, hint_stage: int,
     ) -> None:
+        if self._desktop.current != "board":
+            self.show_board()
         self._chain = run
         self._chain_revision = revision
         self._puzzle_selection = tuple(task.puzzle for task in run.tasks)

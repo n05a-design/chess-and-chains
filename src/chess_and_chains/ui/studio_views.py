@@ -124,12 +124,17 @@ class PositionWorkspace(ttk.Frame):
         self.tree.heading("note", text=app.t("editor.note"))
         self.tree.column("note", width=280, anchor="w")
         self.tree.grid(row=2, column=0, sticky="nsew")
+        self.tree_scroll = ttk.Scrollbar(self, orient="vertical", command=self.tree.yview)
+        self.tree.configure(yscrollcommand=self.tree_scroll.set)
+        self.tree_scroll.grid(row=2, column=1, sticky="ns")
         self.tree.bind("<Double-1>", lambda _event: self.open_selected())
+        self.tree.bind("<Return>", lambda _event: self.open_selected())
+        self.tree.bind("<KP_Enter>", lambda _event: self.open_selected())
         actions = ttk.Frame(self, style="Glide.TFrame")
         actions.grid(row=3, column=0, sticky="ew", pady=(10, 0))
         self.open_button = ttk.Button(actions, text=app.t("editor.open"), command=self.open_selected)
         self.open_button.pack(side="left", padx=(0, 6))
-        self.new_button = ttk.Button(actions, text=app.t("editor.title"), command=self.new_position)
+        self.new_button = ttk.Button(actions, text=app.t("editor.new_position"), command=self.new_position)
         self.new_button.pack(side="left")
         self.status = ttk.Label(self, style="Glide.TLabel")
         self.status.grid(row=4, column=0, sticky="w", pady=(8, 0))
@@ -154,12 +159,12 @@ class PositionWorkspace(ttk.Frame):
                 "", "end", iid=entry.position_id,
                 text=entry.title, values=(entry.note,),
             )
-        self.status.configure(text="")
+        self.status.configure(text="" if entries else self.app.t("editor.empty_positions"))
 
     def open_selected(self) -> None:
         selection = self.tree.selection()
         if not selection:
-            self.status.configure(text=self.app.t("editor.open"))
+            self.status.configure(text=self.app.t("editor.select_position"))
             return
         position = self.positions.get(selection[0])
         if position is None:
