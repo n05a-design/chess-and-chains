@@ -42,15 +42,38 @@ nicht; daher waren weder Dateien noch ein `SHA256SUMS.txt` aus dieser Ablage
 für eine aktuelle lokale Prüfung verfügbar. Das Ressourcenverzeichnis ist
 unter `build/` ignoriert. Gemäß Auftrag wurden die Dateien nicht erneut
 heruntergeladen. `CHESS_AND_CHAINS_BUILD_RESOURCES_DIR` war nicht gesetzt.
-Damit ist die Ressource in diesem Arbeitsbereich nicht auffindbar; das
-beweist weder ihr Fehlen in OneDrive noch einen Berechtigungsfehler. Der
-berichtete OneDrive-Bestand wurde nicht gelesen. Auch im gezielt geprüften
-Ressourcenpfad des `codex/offline-komplettpaket`-Worktrees existierte der
-Ordner nicht. Kein Cloud-Platzhalter war an diesen beiden erwarteten
-Ressourcenpfaden vorhanden; andere Worktrees wurden nicht geprüft.
+Der im Auftrag angegebene OneDrive-Ordner wurde gezielt anhand NFC-
+normalisierter Verzeichnisnamen gefunden. Der erwartete Ressourcenordner
+existiert im OneDrive-Hauptcheckout und enthält alle sechs Manifestnamen
+sowie `SHA256SUMS.txt` (7/7 erwartete Einträge). Nur Verzeichnis- und
+Dateimetadaten wurden gelesen; die Datei-Inhalte nicht. Im getrennten
+`codex/offline-komplettpaket`-Worktree existiert der Ressourcenordner nicht.
+Andere Worktrees wurden nicht geprüft.
 Der Bericht vom 02.12.2026 dokumentiert frühere lokale Prüfungen; sie sind
 hier als Vorbefund gekennzeichnet, nicht als am 03.12. erneut ausgeführte
 Prüfung.
+
+Die sechs OneDrive-Dateien sind reguläre, nicht-symlinkte Dateien. Ihre
+Metadaten-Größen stimmen einzeln mit dem Ressourcenmanifest überein; alle
+haben zugewiesene lokale Datenblöcke. `SHA256SUMS.txt` existiert und ist
+800 Byte groß. Die sichtbaren xattr-Namen waren nur
+`com.apple.lastuseddate#PS` und `com.apple.provenance`; ein
+OneDrive/File-Provider-Attribut wurde nicht beobachtet. Der Python-Build
+dieser Umgebung stellt kein `UF_DATALESS`-Flag bereit. Daher liegt kein
+erkannter Cloud-Platzhalterhinweis vor, aber eine vollständige
+Hydrierungs-/Inhaltsprüfung ist ohne Lesen der Datei nicht belegt.
+
+**Zugriffsgrenze:** Der Ressourcenordner liegt im Hauptcheckout, dessen
+Datei-Inhalte diese Session nicht lesen darf. Daher wurden weder
+`SHA256SUMS.txt`-Zeilen noch tatsächliche SHA-256-Werte geöffnet oder
+gemessen; der Offline-Verifier wurde nicht gegen diese Dateien ausgeführt.
+Das ist eine Worktree-Zugriffsgrenze, kein gemeldeter OS-Berechtigungsfehler.
+Für die Prüfung muss genau dieser vorhandene Ordner
+`build/offline-resources/2026-12-02/` mit den sechs Dateien und
+`SHA256SUMS.txt` in einem für diese Session freigegebenen, lesbaren Pfad
+außerhalb des Hauptcheckouts geteilt oder bereitgestellt werden. Danach
+`CHESS_AND_CHAINS_BUILD_RESOURCES_DIR` auf diesen Ordner setzen; eine Kopie
+pro Worktree ist nicht erforderlich.
 
 Der Ressourcenpfadvertrag ist jetzt im Manifest und Prüfer umgesetzt:
 `CHESS_AND_CHAINS_BUILD_RESOURCES_DIR` verweist auf das Verzeichnis genau
@@ -59,31 +82,32 @@ nutzt der Prüfer den Manifestpfad relativ zum Repository. Ein Positions-
 argument überschreibt die Variable. Der Prüfer prüft jede Datei gegen
 Manifest und Prüfsummenliste und lädt nichts herunter. Die Resolver- und
 Prüfsummenlogik ist mit isolierten temporären Dateien getestet; eine
-tatsächliche externe Ressourcenwurzel war nicht verfügbar.
+tatsächliche externe Ressourcenwurzel ist für den Verifier in diesem
+Worktree nicht freigegeben.
 
-**Manuelle Bereitstellung:** Entweder alle sechs im Manifest benannten Dateien
-und `SHA256SUMS.txt` in
-`build/offline-resources/2026-12-02/` dieses Worktrees bereitstellen oder die
-Umgebungsvariable auf ein bereits bestehendes, autorisiert zugängliches
-Verzeichnis mit genau diesem Inhalt setzen. Danach
-`python3 scripts/verify_offline_resources.py` ausführen. Nicht die
-Sollprüfsummen an abweichende Dateien anpassen.
+**Manuelle Bereitstellung:** Teile den vorhandenen Ordner
+`build/offline-resources/2026-12-02/` aus dem OneDrive-Hauptcheckout mit
+dieser Session an einem lesbaren Pfad außerhalb dieses Checkouts. Er muss die
+sechs Manifestdateien und `SHA256SUMS.txt` enthalten. Setze danach
+`CHESS_AND_CHAINS_BUILD_RESOURCES_DIR` auf diesen Ordner und führe
+`python3 scripts/verify_offline_resources.py` aus. Nicht die Sollprüfsummen
+an abweichende Dateien anpassen.
 
-| Erwartete Build-Eingabe | Bytes | dokumentierte SHA-256 | Plattform / Zuordnung | 03.12. Status |
-| --- | ---: | --- | --- | --- |
-| `stockfish-macos-universal.tar.gz` | 82.323.876 | `a1f0e3bcc5a6927a11fe6fc8e54a779754645f3c2bae2cf13420fd1957adaa77` | macOS arm64 + x86_64; `sf_19` | PARTIAL: Upstream-Assetdigest bestätigt; lokales Archiv nicht vorhanden |
-| `stockfish-windows-x86-64-universal.zip` | 81.431.614 | `3c8bf1f9ea66a09350a40df4f632288285ac206d99f33ab5842c408fc30b48a7` | Windows x86_64; `sf_19` | PARTIAL: Upstream-Assetdigest bestätigt; lokales Archiv / Windows-Lauf nicht vorhanden |
-| `stockfish-sf_19-source.tar.gz` | 291.397 | `4fc20699a5ecf7883b036ce180020f5e57979623ad719fd2a52839209521581b` | GPL Corresponding Source candidate | PARTIAL: erwarteter Hash und Inhalt aus Vorbericht, nicht neu geprüft |
-| `nn-1a298aa575a0.nnue` | 98.511.183 | `1a298aa575a085434d29027978dc36867fe9c5bcea9376654b7a8eba1e52dfc2` | SFNNv16; für beide Engine-Ziele | PARTIAL / LEGAL REVIEW REQUIRED: Vorbericht meldet bytegleichen Embed; Netzdatei fehlt hier |
-| `lichess_db_puzzle-2026-11-28.csv.zst` | 309.751.173 | `7b0d235fa40cfd7fdb7df1fec56a96b3b6ee1496b32ed2eb05be90d0ebf94253` | CC0 Build-/Reproduktionsinput, nicht Installer-Runtime | PARTIAL: IV-B-Befund; Rohdatei fehlt hier |
-| `lichess-core-20k-2026-11-28-7b0d235fa40c.zip` | 10.943.212 | `94c19c73f1244069c074552f96f2a0309ac1c0dfba56acde95ea549f41794475` | CC0 Laufzeitpaket | PARTIAL: IV-B-Befund; Packarchiv fehlt hier |
+| Erwartete Build-Eingabe | Manifest-Bytes | OneDrive-Metadaten-Bytes | dokumentierte SHA-256 (nicht erneut gemessen) | Plattform / Zuordnung | Inhaltsprüfung |
+| --- | ---: | ---: | --- | --- | --- |
+| `stockfish-macos-universal.tar.gz` | 82.323.876 | 82.323.876 | `a1f0e3bcc5a6927a11fe6fc8e54a779754645f3c2bae2cf13420fd1957adaa77` | macOS arm64 + x86_64; `sf_19` | NOT TESTED: Inhalte/Hash nicht gelesen |
+| `stockfish-windows-x86-64-universal.zip` | 81.431.614 | 81.431.614 | `3c8bf1f9ea66a09350a40df4f632288285ac206d99f33ab5842c408fc30b48a7` | Windows x86_64; `sf_19` | NOT TESTED: Inhalte/Hash/native Lauf nicht geprüft |
+| `stockfish-sf_19-source.tar.gz` | 291.397 | 291.397 | `4fc20699a5ecf7883b036ce180020f5e57979623ad719fd2a52839209521581b` | GPL Corresponding Source candidate | NOT TESTED: Archivinhalt/Hash nicht gelesen |
+| `nn-1a298aa575a0.nnue` | 98.511.183 | 98.511.183 | `1a298aa575a085434d29027978dc36867fe9c5bcea9376654b7a8eba1e52dfc2` | SFNNv16; für beide Engine-Ziele | NOT TESTED / LEGAL REVIEW REQUIRED: Bytes/Embed nicht erneut verglichen |
+| `lichess_db_puzzle-2026-11-28.csv.zst` | 309.751.173 | 309.751.173 | `7b0d235fa40cfd7fdb7df1fec56a96b3b6ee1496b32ed2eb05be90d0ebf94253` | CC0 Build-/Reproduktionsinput, nicht Installer-Runtime | NOT TESTED: Inhalt/Hash nicht gelesen |
+| `lichess-core-20k-2026-11-28-7b0d235fa40c.zip` | 10.943.212 | 10.943.212 | `94c19c73f1244069c074552f96f2a0309ac1c0dfba56acde95ea549f41794475` | CC0 Laufzeitpaket | NOT TESTED: Inhalt/Hash nicht gelesen |
 
 Die beiden Stockfish-Archive wurden gegen Metadaten des offiziellen Release
 `sf_19` abgeglichen. Der GitHub-Release-Endpunkt meldete für macOS den
 Digest `a1f0…daa77` und 82.323.876 Byte, für Windows
 `3c8b…b48a7` und 81.431.614 Byte; beide stimmen mit den Erwartungswerten
-im Manifest überein. Das bestätigt Upstream-Metadaten, **nicht** Bytes oder
-Mitglieder der in dieser Session nicht verfügbaren lokalen Archive. Das
+im Manifest überein. Das bestätigt Upstream-Metadaten, **nicht** die Bytes
+oder Mitglieder der lokal vorhandenen, aber nicht geöffneten Archive. Das
 Quellarchiv, NNUE und beide Puzzledateien haben in dieser Prüfung keinen
 entsprechenden Upstream-Assetdigest erhalten.
 
@@ -114,9 +138,9 @@ Bestandteile der Distribution. Sie sagt, dass Binärdistributionen das Netz
 einbetten. `evaluate.h` pinnt den Defaultnamen
 `nn-1a298aa575a0.nnue`; `scripts/net.sh` beschreibt den Abruf und die
 Namens-/SHA-Prüfung. Das belegt upstream Herkunft und Dateizuordnung. Die
-Archive und der separate Netzdump waren in diesem Worktree nicht verfügbar,
-deshalb sind folgende Aussagen nur **Vorbericht** und nicht neu
-verifiziert:
+Archive und der separate Netzdump liegen im OneDrive-Hauptcheckout, wurden
+hier aber nicht inhaltlich geöffnet; deshalb sind folgende Aussagen nur
+**Vorbericht** und nicht neu verifiziert:
 
 - Der Bericht vom 02.12. meldet identische `Copying.txt`- und
   Autorenhinweise in beiden Archiven, passende Mach-O/Windows-Artefakte,
@@ -341,7 +365,8 @@ und Ergebnisse:
 | `python3 -m json.tool packaging/offline-sbom.spdx.json` | SPDX-Dokument-JSON-Syntax | 0 |
 | `python3 -c 'import json,re; d=json.load(open("packaging/offline-sbom.spdx.json")); p=d["packages"]; ids={x["SPDXID"] for x in p}|{"SPDXRef-DOCUMENT"}; assert d["spdxVersion"]=="SPDX-2.3" and len(ids)==len(p)+1; assert all(k in x for x in p for k in ("SPDXID","name","versionInfo","downloadLocation","licenseConcluded","licenseDeclared","copyrightText")); assert all(r["spdxElementId"] in ids and r["relatedSpdxElement"] in ids for r in d["relationships"]); assert all(c["algorithm"]=="SHA256" and re.fullmatch(r"[0-9a-f]{64}",c["checksumValue"]) for x in p for c in x.get("checksums",[])); print("SPDX 2.3 draft package IDs, relationships, and SHA-256 fields structurally consistent")'` | SPDX-Draft-Struktur und interne Referenzen (kein offizieller Schema-/Lizenzvalidator) | 0 |
 | `python3 -m unittest discover -s tests -p 'test_offline_resource_verifier.py' -v` | 10 Resolver-/Prüfsummentests | 0 |
-| `python3 scripts/verify_offline_resources.py` | Manifest-default gewählt; fehlendes Ressourcenverzeichnis mit Hinweis auf Umgebungsvariable/CLI gemeldet | 1 (erwartet; Ressourcen nicht vorhanden) |
+| `python3 scripts/verify_offline_resources.py` | Mit nicht gesetzter Variable Manifest-default im Session-Worktree gewählt; dort fehlt der Ressourcenordner, daher hilfreicher Hinweis auf Umgebungsvariable/CLI | 1 (erwartet; nicht gegen OneDrive-Hauptcheckout ausgeführt) |
+| Read-only Python-Metadatenabfrage: NFC-normalisierter `CloudStorage`-Eintrag, `os.scandir`, `lstat`/`stat`, `xattr` | OneDrive-Ordner gefunden; 7/7 Einträge, 6/6 Dateigrößen passend, reguläre Dateien mit zugewiesenen Datenblöcken; keine Dateiinhalte gelesen | 0 |
 | `python3 scripts/verify_document_links.py` | Relative Markdown-Ziele PASS nach Änderung | 0 |
 | `python3 scripts/check_policy.py` | Policy PASS nach Änderung | 0 |
 | `python3 -c 'import json,pathlib; p=json.loads(pathlib.Path("packaging/offline-resources.json").read_text()); rows=p["resource_inventory"]; assert len(rows)==6; assert len(p["assets"])==6; assert {r["asset_key"] for r in rows}==set(p["assets"]); assert all(r["expected_filename"]==r["asset_key"] and r["planned_github_release_asset"]["url"] is None and r["relative_build_path"].startswith(p["relative_build_root"]+"/") for r in rows); assert all(p["assets"][r["asset_key"]]["bytes"]>0 and len(p["assets"][r["asset_key"]]["sha256"])==64 for r in rows); print("6 resources: unique manifest links, relative build paths, planned-only release URLs, sizes and SHA-256 formats verified")'` | Sechs Ressourcenverweise, relative Pfade, geplante Asset-URLs, Größen und Hashformate | 0 |
@@ -353,28 +378,29 @@ und Ergebnisse:
 | `gh api repos/official-stockfish/Stockfish/contents/Copying.txt?ref=edb0d9db6731067ec50ce619ff372b463bc4dd5d --jq '{path: .path, sha: .sha, size: .size}'` | GPLv3-Textdatei am gepinnten Commit | 0 |
 | `gh api repos/official-stockfish/Stockfish/contents/AUTHORS?ref=edb0d9db6731067ec50ce619ff372b463bc4dd5d --jq '{path: .path, sha: .sha, size: .size}'` | Autorenliste am gepinnten Commit | 0 |
 
-Die sechs lokalen Ressourcen, `SHA256SUMS.txt`, deren Archiveinträge und
-Prüfsummen, Zstandard-Test, Puzzle-Zugvalidierung, macOS-UCI-Smoke,
+Die Inhalte/Hashes der sechs OneDrive-Ressourcen, `SHA256SUMS.txt`, deren
+Archiveinträge, Zstandard-Test, Puzzle-Zugvalidierung, macOS-UCI-Smoke,
 NNUE-Vergleich, Windows-Engine-Lauf und Installer-Offlinestart wurden in
-diesem Lauf **nicht** getestet, da die Dateien und Installer hier fehlen.
-Frühere lokale Nachweise bleiben ausdrücklich als Vorberichte referenziert.
+diesem Lauf **nicht** getestet. Die Ressourcen sind als Dateien vorhanden,
+aber nur im geschützten Hauptcheckout; der Installer fehlt. Frühere lokale
+Nachweise bleiben ausdrücklich als Vorberichte referenziert.
 
 | Gate | Status | Nachweis / nächster konkreter Schritt |
 | --- | --- | --- |
 | Owner-Produktumfang und Commit-Abgleich | VERIFIED | ADRs im `aa3358e`-Commit; Commit ist direkter Nachfolger des frisch geholten `origin/main` |
 | Offizielle Stockfish-Tag-/Commitzuordnung | VERIFIED | GitHub API: `sf_19` verweist auf `edb0d9…`; offizielle README, `evaluate.h`, `Copying.txt` und `AUTHORS` am Commit gelesen |
 | Offizielle Hash-/Größenmetadaten der beiden Binary-Archive | VERIFIED | `gh release view sf_19 -R official-stockfish/Stockfish --json tagName,publishedAt,assets`; lokale Bytes nicht revalidiert |
-| Tatsächliche sechs Ressourcen und SHA256SUMS | BLOCKED | Ordner und SHA256SUMS.txt in diesem Worktree nicht vorhanden; autorisierte Kopie zur Prüfung bereitstellen, nicht neu downloaden |
-| Ressourcenpfadvertrag / Prüfsummenliste | VERIFIED | Manifestpfad, Umgebungsvariable, Positionsargument und genaue SHA256SUMS/Manifest-Kreuzprüfung; fokussierte Unit-Tests PASS. Tatsächlicher externer Ordner fehlt weiterhin |
-| Archivmitglieder / Windows-Binary- und NNUE-Vergleich | NOT TESTED | Archive vorhanden machen, `tar`/`unzip` testen, Memberlisten, Binary-Hashes, Lizenzdateien, Architekturen und NNUE-Zuordnung protokollieren |
+| Tatsächliche sechs Ressourcen und SHA256SUMS | BLOCKED | OneDrive-Ordner und alle sieben Einträge gefunden; Metadaten-Größen passen, Inhalte/Hashliste wegen Hauptcheckout-Zugriffsgrenze nicht gelesen. Ressourcenordner in einem freigegebenen Pfad außerhalb des Hauptcheckouts bereitstellen |
+| Ressourcenpfadvertrag / Prüfsummenliste | VERIFIED | Manifestpfad, Umgebungsvariable, Positionsargument und genaue SHA256SUMS/Manifest-Kreuzprüfung; fokussierte Unit-Tests PASS. OneDrive-Ressourcenpfad ist vorhanden, aber für Datei-Inhalte nicht freigegeben |
+| Archivmitglieder / Windows-Binary- und NNUE-Vergleich | NOT TESTED | Lesbaren Ressourcenordner bereitstellen; `tar`/`unzip` prüfen, Memberlisten, Binary-Hashes, Lizenzdateien, Architekturen und NNUE-Zuordnung protokollieren |
 | Vollständiger Corresponding Source / Rebuild | PARTIAL | Source-Commit gepinnt; konkretes Archiv, Buildumgebung und source-to-binary Reproduktion je Plattform prüfen |
 | NNUE-Rechte und Trainingsdatenprovenienz | LEGAL REVIEW REQUIRED | Fachkundige Prüfung der separaten Datei, Lc0/ODbL-Verbindung und GPL-Quellzuordnung |
-| Lichess-Paket und vollständige Zugvalidierung | PARTIAL | Frühere IV-B-Abnahme dokumentiert; Originaleingaben und ZIP fehlen für erneute vollständige Prüfung |
+| Lichess-Paket und vollständige Zugvalidierung | PARTIAL | Frühere IV-B-Abnahme dokumentiert; Originaleingaben und ZIP sind im OneDrive-Verzeichnis vorhanden, ihre Inhalte konnten nicht erneut geprüft werden |
 | SPDX / Third-Party Notices | PARTIAL | SPDX-2.3-Draft: JSON-Syntax und interne IDs/Beziehungen/Hashfelder strukturell geprüft; kein offizieller Schema-/Lizenzvalidator. Finale Installer-BOM und Daten zu Runtime/native Abhängigkeiten fehlen |
 | Python/Tcl/Tk-Runtime im Installer | NOT TESTED | Runtime-Auswahl und echte macOS-/Windows-Pakete fehlen |
 | Originalbretter und ausgewählte Runtimeassets | BLOCKED | Finale Brettquelle fehlt laut Assetregister; Wortmarkenexport und finale Assetlisten klären |
 | MPL §3.3, GPL-Aggregat/kombiniertes Werk und Pflichten | LEGAL REVIEW REQUIRED | Fragen oben an spezialisierte Rechtsberatung geben; keine KI-/Automatikprüfung ist Freigabe |
-| macOS Engine-Lauf | PARTIAL | Frühere native macOS-arm64 IV-A-Prüfung; erneute Ausführung in diesem Task mangels Archiv nicht möglich |
+| macOS Engine-Lauf | PARTIAL | Frühere native macOS-arm64 IV-A-Prüfung; erneute Ausführung in diesem Task mangels Zugriff auf Archivinhalte nicht möglich |
 | Native Windows Engine-Lauf | NOT TESTED | Windows-Archivmetadaten sind kein nativer Windows-Lauf |
 | Vollständiger Offline-Installer/Erststart | NOT TESTED | Installer, sauberes Offline-Zielsystem, Signaturen, Upgrade und Deinstallation fehlen |
 | Öffentliche Ressourcen/Produktveröffentlichung | BLOCKED | Kein Upload, Release oder Push in diesem Auftrag; erst Lizenz-, Ressourcen- und Owner-Gates schließen |
@@ -396,10 +422,12 @@ separatem lokalem UCI-Prozess, NNUE, 20.000 kuratierten Lichess-CC0-Rätseln
 und vollständiger Offline-Runtime entschieden. Stockfish `sf_19` wurde
 technisch auf Commit `edb0d9db6731067ec50ce619ff372b463bc4dd5d` gepinnt;
 offizielle Upstream-Digests bestätigen die erwarteten macOS-Universal- und
-Windows-x86_64-Archive. Der dokumentierte Source-/Netzbestand ist nicht
-vollständig in diesem Arbeitsbereich verfügbar; Windows Engine und
-Installer wurden nicht nativ getestet. Der App-/Chess-Core und Glide
-Shell/Bento stehen unter MPL-2.0, Stockfish unter GPLv3-or-later; die
+Windows-x86_64-Archive. Alle sechs Ressourcen sind im OneDrive-Hauptcheckout
+als reguläre Dateien mit passenden Größenmetadaten vorhanden; die Session
+konnte deren Inhalte nicht lesen und daher keine tatsächlichen Hashes
+bestätigen. Windows Engine und Installer wurden nicht nativ getestet.
+Der App-/Chess-Core und Glide Shell/Bento stehen unter MPL-2.0, Stockfish
+unter GPLv3-or-later; die
 Netzdatei hat einen getrennt zu prüfenden Lizenz-/Trainingsdatenbezug
 (Upstream verweist auf ODbL-lizenzierte LCZero-Daten). Das
 `lichess-core-20k`-Paket ist anhand früherer IV-B-Berichte vollständig
