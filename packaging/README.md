@@ -9,7 +9,20 @@ sind Entwicklungsartefakte.
 ## Gepinnte Offline-Build-Eingaben
 
 Das [Ressourcenmanifest](offline-resources.json) benennt die Revision,
-die vorgesehenen Release-Asset-Namen, Ursprung, Byte-Länge und SHA-256.
+Ressourcen-ID, Zielplattform/Architektur, erwartete Dateinamen, Ursprung,
+Byte-Länge, SHA-256, GPL-Quellzuordnung, relativen Buildpfad und den
+geplanten Release-Asset-Namen. `url: null` und
+`PLANNED_NOT_UPLOADED` bedeuten, dass es kein veröffentlichtes Release-Asset
+und keine Release-URL gibt. Die Einträge mit
+`PRIOR_REPORT_ONLY_NOT_REVERIFIED_IN_THIS_WORKTREE` sind dokumentierte
+Erwartungswerte, keine aktuelle Datei- oder Archivprüfung.
+
+Der SPDX-2.3-Entwurf in [offline-sbom.spdx.json](offline-sbom.spdx.json)
+beschreibt die geplante Stückliste. Er ist **kein Installer-SBOM**: Python-,
+Tcl/Tk- und native Runtime-Versionen sowie tatsächliche Installer-Inhalte,
+Hashes und Notices können erst nach Erstellung der Plattformpakete final
+inventarisiert werden.
+
 Der Tag `resources-2026-12-02` ist für die Ressourcenablage vorgesehen.
 Die GitHub-Einstellung für unveränderliche Releases muss vor der
 Veröffentlichung dieser Assets aktiviert werden. Pro Revision gilt
@@ -26,24 +39,46 @@ Veröffentlichung dieser Assets aktiviert werden. Pro Revision gilt
   Der laufend aktualisierte Upstream-Export ersetzt den gepinnten Snapshot
   erst mit einer neuen, separat geprüften Ressourcenrevision.
 
-Die lokal vorhandenen Dateien in einem Ordner bereitstellen. Im
-OneDrive-Projektbestand liegt Revision `2026-12-02` unter
-`build/offline-resources/2026-12-02/`, zusammen mit dem archivierten
-Git-Quellstand und einer SHA-256-Liste für die Ablage. Das Quellarchiv
-enthält die im Commit erfassten editierbaren Originale, Build-Skripte
-und Rechtehinweise. Prüfung aus dem zugehörigen Quellstand mit Python ab 3.11
+Die sechs Eingaben werden im Build unter
+`build/offline-resources/2026-12-02/` erwartet. Diese Ablage ist
+Build-Eingabe und Sicherung, keine Runtime-Abhängigkeit; der Build darf keine
+absoluten Ablagepfade benötigen. Für die Revision ist ein SHA-256-Listenfile
+vorgesehen. Der Ressourcenpfadvertrag ist im Manifest festgehalten:
+`CHESS_AND_CHAINS_BUILD_RESOURCES_DIR` kann auf ein gemeinsam genutztes,
+versionsspezifisches Verzeichnis außerhalb von Git zeigen. Ohne Variable
+nutzt der Prüfer `relative_build_root` relativ zum Repository; auch relative
+Overrides werden am Repository-Root aufgelöst. Ein explizites Verzeichnis
+als Positionsargument überschreibt die Umgebungsvariable. Das gewählte
+Verzeichnis muss alle sechs Dateien und `SHA256SUMS.txt` enthalten; beide
+Prüfsummenlisten — Manifest und Datei — werden geprüft. Der Prüfer lädt
+niemals Ressourcen herunter. Lokale und automatisierte Paketierung soll
+diesen Vertrag nutzen; ein GitHub-Release-Asset-Downloader ist nicht
+implementiert.
+
+Die Prüfung vom 2026-12-03 konnte dieses Verzeichnis und die Liste in diesem
+Session-Worktree nicht finden; `CHESS_AND_CHAINS_BUILD_RESOURCES_DIR` war
+nicht gesetzt. Es wurde nichts heruntergeladen oder überschrieben. Andere
+als der angeforderte Ressourcenpfad im `codex/offline-komplettpaket`-
+Worktree wurden nicht geprüft; auch dort existierte der Pfad nicht. Vor dem
+nächsten vollständigen Ressourcentest muss ein autorisiertes
+Ressourcenverzeichnis bereitgestellt werden. Prüfung aus dem zugehörigen
+Quellstand mit Python ab 3.11:
 
 ```bash
-python3 scripts/verify_offline_resources.py build/offline-resources/2026-12-02
+CHESS_AND_CHAINS_BUILD_RESOURCES_DIR=/path/to/offline-resources/2026-12-02 \
+  python3 scripts/verify_offline_resources.py
 ```
 
-Der Prüfer arbeitet ohne Netzwerk und vergleicht Dateigrößen, SHA-256,
-Version und Anzahl. Für jedes Rätsel validiert er den Aufbauzug und alle
-Lösungszüge. Die Prüfung umfasst die Build-Eingaben. In der späteren
-Paketierung müssen sie in plattformlokale Laufzeitpfade überführt
-werden. Die App muss Engine und Rätselkatalog ab dem ersten normalen
-Start ohne Konfiguration finden. Korrespondierender Quellbestand,
-Lizenztexte und Notices werden dem jeweiligen Artefakt zugeordnet.
+Der Prüfer arbeitet ohne Netzwerk und vergleicht Dateigrößen und SHA-256
+gegen Manifest und `SHA256SUMS.txt`, danach Paketversion und Rätselanzahl.
+Für jedes Rätsel validiert er den Aufbauzug und alle Lösungszüge. Der Prüfer
+belegt nicht allein die Engine-Archive: deren Inhalte, Architekturen,
+eingebettetes NNUE, Lizenzdateien und Quellzuordnung müssen zusätzlich pro
+Archiv kontrolliert werden. Für Paketstruktur und vorgeschlagene
+Runtime-Pfade siehe `package_layout` im Ressourcenmanifest. Die App muss
+Engine und Rätselkatalog ab dem ersten normalen Start ohne Konfiguration
+finden. Korrespondierender Quellbestand, Lizenztexte und Notices müssen der
+konkreten Binary zugeordnet werden.
 Die Aufbereitung des Rätselpacks ist im
 [IV-B-Bericht](../docs/reports/2026-11-28_W08-IV-B-lichess-produktdaten.md)
 beschrieben.

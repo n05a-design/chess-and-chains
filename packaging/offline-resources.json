@@ -1,7 +1,22 @@
 {
   "schema": 1,
   "resource_revision": "2026-12-02",
-  "github_release_tag": "resources-2026-12-02",
+  "audit_status": "PARTIAL",
+  "audit_note": "Recorded hashes and byte counts come from the 2026-12-02 report. The six files were not present in the 2026-12-03 session worktree and were not re-hashed during this audit.",
+  "github_release": {
+    "tag": "resources-2026-12-02",
+    "status": "PLANNED_NOT_UPLOADED",
+    "url": null
+  },
+  "relative_build_root": "build/offline-resources/2026-12-02",
+  "resource_path_contract": {
+    "environment_variable": "CHESS_AND_CHAINS_BUILD_RESOURCES_DIR",
+    "directory_contents": "All six files in assets plus SHA256SUMS.txt for this resource_revision.",
+    "default": "relative_build_root, resolved from the repository root",
+    "relative_overrides": "Resolved from the repository root",
+    "runtime_dependency": false,
+    "automatic_download": false
+  },
   "stockfish": {
     "tag": "sf_19",
     "source_commit": "edb0d9db6731067ec50ce619ff372b463bc4dd5d",
@@ -46,6 +61,191 @@
       "bytes": 10943212,
       "sha256": "94c19c73f1244069c074552f96f2a0309ac1c0dfba56acde95ea549f41794475",
       "upstream": "https://database.lichess.org/#puzzles"
+    }
+  },
+  "resource_inventory": [
+    {
+      "resource_id": "stockfish-19-macos-universal",
+      "component": "Stockfish",
+      "version": "19",
+      "platform": "macOS",
+      "architecture": ["arm64", "x86_64"],
+      "expected_filename": "stockfish-macos-universal.tar.gz",
+      "asset_key": "stockfish-macos-universal.tar.gz",
+      "license": "GPL-3.0-or-later",
+      "copyright": "Stockfish developers; preserve the AUTHORS file from the exact release.",
+      "source_commit": "edb0d9db6731067ec50ce619ff372b463bc4dd5d",
+      "corresponding_source_assets": [
+        "stockfish-sf_19-source.tar.gz",
+        "nn-1a298aa575a0.nnue"
+      ],
+      "source_url": "https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-macos-universal.tar.gz",
+      "planned_github_release_asset": {
+        "tag": "resources-2026-12-02",
+        "name": "stockfish-macos-universal.tar.gz",
+        "status": "PLANNED_NOT_UPLOADED",
+        "url": null
+      },
+      "relative_build_path": "build/offline-resources/2026-12-02/stockfish-macos-universal.tar.gz",
+      "planned_installer_path": "Chess & Chains.app/Contents/Resources/engine/stockfish/stockfish",
+      "evidence_status": "PRIOR_REPORT_ONLY_NOT_REVERIFIED_IN_THIS_WORKTREE"
+    },
+    {
+      "resource_id": "stockfish-19-windows-x86-64",
+      "component": "Stockfish",
+      "version": "19",
+      "platform": "Windows",
+      "architecture": ["x86_64"],
+      "expected_filename": "stockfish-windows-x86-64-universal.zip",
+      "asset_key": "stockfish-windows-x86-64-universal.zip",
+      "license": "GPL-3.0-or-later",
+      "copyright": "Stockfish developers; preserve the AUTHORS file from the exact release.",
+      "source_commit": "edb0d9db6731067ec50ce619ff372b463bc4dd5d",
+      "corresponding_source_assets": [
+        "stockfish-sf_19-source.tar.gz",
+        "nn-1a298aa575a0.nnue"
+      ],
+      "source_url": "https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-windows-x86-64-universal.zip",
+      "planned_github_release_asset": {
+        "tag": "resources-2026-12-02",
+        "name": "stockfish-windows-x86-64-universal.zip",
+        "status": "PLANNED_NOT_UPLOADED",
+        "url": null
+      },
+      "relative_build_path": "build/offline-resources/2026-12-02/stockfish-windows-x86-64-universal.zip",
+      "planned_installer_path": "engine/stockfish/stockfish.exe",
+      "evidence_status": "PRIOR_REPORT_ONLY_NOT_REVERIFIED_IN_THIS_WORKTREE"
+    },
+    {
+      "resource_id": "stockfish-19-corresponding-source",
+      "component": "Stockfish corresponding source",
+      "version": "19",
+      "platform": "all",
+      "architecture": ["all"],
+      "expected_filename": "stockfish-sf_19-source.tar.gz",
+      "asset_key": "stockfish-sf_19-source.tar.gz",
+      "license": "GPL-3.0-or-later",
+      "copyright": "Stockfish developers; see the pinned AUTHORS file.",
+      "source_commit": "edb0d9db6731067ec50ce619ff372b463bc4dd5d",
+      "source_url": "https://github.com/official-stockfish/Stockfish/archive/edb0d9db6731067ec50ce619ff372b463bc4dd5d.tar.gz",
+      "planned_github_release_asset": {
+        "tag": "resources-2026-12-02",
+        "name": "stockfish-sf_19-source.tar.gz",
+        "status": "PLANNED_NOT_UPLOADED",
+        "url": null
+      },
+      "relative_build_path": "build/offline-resources/2026-12-02/stockfish-sf_19-source.tar.gz",
+      "planned_installer_path": "licenses/source/stockfish-sf_19-source.tar.gz",
+      "evidence_status": "PRIOR_REPORT_ONLY_NOT_REVERIFIED_IN_THIS_WORKTREE",
+      "covers": [
+        "C++ source and headers",
+        "src/Makefile and upstream build scripts",
+        "the pinned network filename and build instructions"
+      ]
+    },
+    {
+      "resource_id": "stockfish-19-nnue",
+      "component": "Stockfish NNUE network",
+      "version": "nn-1a298aa575a0",
+      "platform": "all",
+      "architecture": ["all"],
+      "expected_filename": "nn-1a298aa575a0.nnue",
+      "asset_key": "nn-1a298aa575a0.nnue",
+      "license": "NOASSERTION",
+      "license_status": "LEGAL_REVIEW_REQUIRED",
+      "copyright": "Not independently established for the network file.",
+      "source_commit": "edb0d9db6731067ec50ce619ff372b463bc4dd5d",
+      "source_url": "https://tests.stockfishchess.org/api/nn/nn-1a298aa575a0.nnue",
+      "planned_github_release_asset": {
+        "tag": "resources-2026-12-02",
+        "name": "nn-1a298aa575a0.nnue",
+        "status": "PLANNED_NOT_UPLOADED",
+        "url": null
+      },
+      "relative_build_path": "build/offline-resources/2026-12-02/nn-1a298aa575a0.nnue",
+      "planned_installer_path": "engine/stockfish/nnue/nn-1a298aa575a0.nnue",
+      "evidence_status": "PRIOR_REPORT_ONLY_NOT_REVERIFIED_IN_THIS_WORKTREE",
+      "notes": "Upstream source names this network and the README describes embedded networks in binary distributions. Independent network licensing and Leela Chess Zero training-data provenance remain open."
+    },
+    {
+      "resource_id": "lichess-puzzles-raw-2026-11-28",
+      "component": "Lichess puzzle database snapshot",
+      "version": "2026-11-28",
+      "platform": "all",
+      "architecture": ["all"],
+      "expected_filename": "lichess_db_puzzle-2026-11-28.csv.zst",
+      "asset_key": "lichess_db_puzzle-2026-11-28.csv.zst",
+      "license": "CC0-1.0",
+      "copyright": "CC0 dedication by the Lichess Open Database publisher.",
+      "source_url": "https://database.lichess.org/lichess_db_puzzle.csv.zst",
+      "planned_github_release_asset": {
+        "tag": "resources-2026-12-02",
+        "name": "lichess_db_puzzle-2026-11-28.csv.zst",
+        "status": "PLANNED_NOT_UPLOADED",
+        "url": null
+      },
+      "relative_build_path": "build/offline-resources/2026-12-02/lichess_db_puzzle-2026-11-28.csv.zst",
+      "planned_installer_path": null,
+      "usage": "Build and reproduction input only; not included in the end-user installer.",
+      "evidence_status": "PRIOR_REPORT_ONLY_NOT_REVERIFIED_IN_THIS_WORKTREE"
+    },
+    {
+      "resource_id": "lichess-core-20k-2026-11-28",
+      "component": "Lichess curated puzzle pack",
+      "version": "2026-11-28-7b0d235fa40c",
+      "platform": "all",
+      "architecture": ["all"],
+      "expected_filename": "lichess-core-20k-2026-11-28-7b0d235fa40c.zip",
+      "asset_key": "lichess-core-20k-2026-11-28-7b0d235fa40c.zip",
+      "license": "CC0-1.0",
+      "copyright": "Underlying puzzle data designated CC0; pack selection/build script remains separately licensed project material.",
+      "source_url": "https://database.lichess.org/#puzzles",
+      "build_script": "scripts/build_lichess_core_pack.py",
+      "planned_github_release_asset": {
+        "tag": "resources-2026-12-02",
+        "name": "lichess-core-20k-2026-11-28-7b0d235fa40c.zip",
+        "status": "PLANNED_NOT_UPLOADED",
+        "url": null
+      },
+      "relative_build_path": "build/offline-resources/2026-12-02/lichess-core-20k-2026-11-28-7b0d235fa40c.zip",
+      "planned_installer_path": "Chess & Chains.app/Contents/Resources/puzzles/lichess-core-20k",
+      "contents_reported": [
+        "manifest.json",
+        "puzzles.jsonl",
+        "import_report.json",
+        "CC0 license text"
+      ],
+      "evidence_status": "PRIOR_REPORT_ONLY_NOT_REVERIFIED_IN_THIS_WORKTREE"
+    }
+  ],
+  "package_layout": {
+    "macos_universal": {
+      "status": "PROPOSED_NOT_PACKAGED",
+      "app": "Chess & Chains.app/Contents/MacOS/",
+      "python_runtime": "Chess & Chains.app/Contents/Frameworks/Python.framework/",
+      "tcl_tk": "Chess & Chains.app/Contents/Resources/tcltk/",
+      "engine": "Chess & Chains.app/Contents/Resources/engine/stockfish/",
+      "puzzles": "Chess & Chains.app/Contents/Resources/puzzles/lichess-core-20k/",
+      "assets": "Chess & Chains.app/Contents/Resources/assets/",
+      "licenses_and_source": "Chess & Chains.app/Contents/Resources/licenses/",
+      "manifest": "Chess & Chains.app/Contents/Resources/OFFLINE_RESOURCES_MANIFEST.json"
+    },
+    "windows_x86_64": {
+      "status": "PROPOSED_NOT_PACKAGED",
+      "app": "app/",
+      "python_runtime": "runtime/python/",
+      "tcl_tk": "runtime/tcltk/",
+      "engine": "engine/stockfish/",
+      "puzzles": "data/puzzles/lichess-core-20k/",
+      "assets": "assets/",
+      "licenses_and_source": "licenses/",
+      "manifest": "OFFLINE_RESOURCES_MANIFEST.json"
+    },
+    "user_data": {
+      "status": "IMPLEMENTED_PATH_HELPER_NOT_VALIDATED_IN_INSTALLERS",
+      "macos": "~/Library/Application Support/Chess & Chains/",
+      "windows": "%LOCALAPPDATA%/Chess & Chains/",
+      "source": "src/glide_shell/runtime_paths.py"
     }
   }
 }
