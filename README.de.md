@@ -92,7 +92,7 @@ Der lokale Tk-Prototyp umfasst folgende Funktionen.
 - lokaler SQLite-Speicherung für Rätselfortschritt und Partien. Die Partiebibliothek öffnet gespeicherte Partien im Zweispielermodus und übernimmt das PGN-Ergebnis. Bei neu gespeicherten Partien bleiben Aufgabe, Remisanspruch und ein eventuell angesagter Zug erhalten. Über die Bibliothek lässt sich pro Vorgang eine UTF-8-PGN-Datei importieren oder exportieren. Einstellungen liegen in JSON, die Oberfläche ist auf Deutsch und Englisch verfügbar.
 - Stellungsaustausch unter „Spielen“ → „Stellung austauschen…“. Die aktuelle FEN steht beim Öffnen im Eingabefeld. Eine FEN lässt sich einfügen, kopieren oder als `.fen` öffnen und speichern. „Stellung spielen“ startet eine lokale Partie zu zweit ab dieser Position mit neuem Zugverlauf.
 
-Der Inhaber hat die Original-SVG-Figuren unter MPL-2.0 freigegeben. Tk 9 zeichnet ihre SVGs direkt. Ältere Tk-Versionen verwenden die daraus erzeugte PNG-Grafiktafel. Zeitkontrollen, Analyse, Studien und verbundene Lernketten sind im [Funktionsinventar](docs/roadmap/FUNCTIONAL_CORE.md) erfasst. Das Lichess-Paket mit 20.000 Aufgaben hat einen lokalen macOS-Nachweis. Finale Brettdesigns, weitere Engine-Plattformen, Vertriebsfreigaben und Installer bleiben offen.
+Der Inhaber hat die Original-SVG-Figuren unter MPL-2.0 freigegeben. Tk 9 zeichnet ihre SVGs direkt. Ältere Tk-Versionen verwenden die daraus erzeugte PNG-Grafiktafel. Zeitkontrollen, Analyse, Studien und verbundene Lernketten sind im [Funktionsinventar](docs/roadmap/FUNCTIONAL_CORE.md) erfasst. Das Lichess-Paket mit 20.000 Aufgaben hat einen lokalen macOS-Nachweis. Die [beschlossene Vertriebsstrategie](docs/decisions/ADR-006_DISTRIBUTION.md) verlangt kostenlose vollständige Offline-Installer mit Stockfish 19, NNUE, 20.000 Lichess-Rätseln und Originalassets. LM Studio bleibt optional. Konkrete Lizenzprüfung, native Installer-Abnahmen und die öffentliche Erstfreigabe stehen aus.
 
 Über „Brett als Text…“ lassen sich in Partien und Rätseln besetzte Felder
 und legale Zielfelder als Listen lesen. Pfeiltasten wählen einen Eintrag.
@@ -164,7 +164,7 @@ PGN speichern. [Editierbarer Spielsatz und Grafikstudien](design/source/marmor-3
 
 ## Lizenz
 
-Eigene Quelltexte sind als **MPL-2.0** vorgesehen. Der W05-Regelkern wird eigenständig implementiert. **Stockfish ist GPLv3**, ebenso sind weitere Drittkomponenten separat zu prüfen. Eine vollständig gebündelte Offline-Distribution darf erst nach schriftlicher Lizenz- und Architekturentscheidung erfolgen. Die offiziellen Downloads sollen stets kostenlos bleiben; MPL/GPL verbieten Dritten jedoch keine entgeltliche Weitergabe.
+Eigene Quelltexte sind als **MPL-2.0** vorgesehen. Der W05-Regelkern wird eigenständig implementiert. **Stockfish ist GPLv3**, ebenso sind weitere Drittkomponenten separat zu prüfen. Für die öffentliche Weitergabe gelten die konkreten Lizenz-, Quellen- und Artefaktprüfungen nach [ADR-001](docs/decisions/ADR-001_ENGINE_LICENSE.md). Die offiziellen Downloads sollen stets kostenlos bleiben; MPL/GPL verbieten Dritten jedoch keine entgeltliche Weitergabe.
 
 [Rechte- und Lizenzstrategie](docs/legal/LICENSE_STRATEGY.md) · [Dritthinweise](THIRD_PARTY_NOTICES.md) · [Design-/Asset-Verzeichnis](docs/design/ASSET_REGISTER.csv) · [Copilot-Aufträge](prompts/README.md)
 

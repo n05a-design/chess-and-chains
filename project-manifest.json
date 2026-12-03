@@ -84,7 +84,7 @@
       "title": "Legal, Engines und Rechte",
       "prompt": "prompts/02_LICENSE_ENGINE_GATE.md",
       "depends_on": "W00",
-      "gate": "Belegte, getrennte Rechte-/Engine-Matrix, ADR-001 als vorgeschlagene Entscheidung; keine verbotene Bündelung",
+      "gate": "Belegte Rechte-/Engine-Matrix und konkrete Lizenzprüfung der nach ADR-001 beschlossenen Bündelung",
       "phase": "F0",
       "status": "IN_PROGRESS",
       "status_evidence": [
@@ -93,7 +93,7 @@
         "docs/reports/2026-11-28_IV-A-stockfish-integration-compliance.md"
       ],
       "open_gate_items": [
-        "ADR-001 engine distribution decision and concrete delivery inventory"
+        "ADR-001 license review of the chosen bundle and concrete delivery inventory"
       ]
     },
     {
@@ -214,7 +214,7 @@
         "docs/reports/2026-11-28_IV-A-stockfish-integration-compliance.md"
       ],
       "open_gate_items": [
-        "Native Stockfish acceptance on Windows, Intel macOS and Linux, and engine distribution decision (ADR-001)",
+        "Native Stockfish acceptance for approved architectures and concrete distribution license review (ADR-001)",
         "Bot strength calibration (ADR-007)",
         "Manual native UI acceptance of bot mode on the release targets"
       ]
@@ -242,9 +242,7 @@
         "tests/test_app_integration.py"
       ],
       "open_gate_items": [
-        "Real Lichess export import run (owner opt-in download)",
-        "Quality profile, thresholds and sample assessment for a production pack",
-        "Pack size decision Q-009",
+        "Offline first launch of the complete 20,000-puzzle catalogue in each approved installer",
         "Rating ceiling Q-008"
       ]
     },
@@ -339,18 +337,19 @@
       "title": "Releases, WinGet, Homebrew, Webseite",
       "prompt": "prompts/12_RELEASE_HANDOFF.md",
       "depends_on": "W02/W11",
-      "gate": "Signierte/validierte Installer nach Owner-Freigabe; Paketmanager nur nach realer Distribution",
+      "gate": "Vollständige Offline-Installer je freigegebener Plattform, nachgewiesene Lizenzpflichten und separate öffentliche Erstfreigabe",
       "phase": "F5",
       "status": "BLOCKED",
       "blocked_by": [
         "ADR-001",
         "ADR-005",
-        "ADR-006",
+        "ADR-006 approved target platforms and first public product release",
         "W11 manual release acceptance"
       ],
       "status_evidence": [
         "docs/release/RELEASE_STRATEGY.md",
-        "packaging/README.md"
+        "packaging/README.md",
+        "packaging/offline-resources.json"
       ]
     }
   ],
@@ -359,6 +358,7 @@
     "ADR-005",
     "ADR-006"
   ],
+  "offline_resource_manifest": "packaging/offline-resources.json",
   "owner_questions_file": "docs/questions/OPEN_QUESTIONS.md",
   "external_source_snapshots": [
     {

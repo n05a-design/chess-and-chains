@@ -1,21 +1,30 @@
 # Third-party notices and provenance ledger
 
-**Runtime inventory for V.0.0.1.** The Python package uses the original rules and mock engine, the owner's pieces, and the Connected System runtime assets. Design sources and their individual attribution are recorded in the [asset register](docs/design/ASSET_REGISTER.csv).
+**Repository inventory and planned distribution components, 2026-12-03.** This is not a release-complete notice set. The exact installer inventory, native Python/Tcl/Tk runtime, bundled native libraries and selected board assets are not yet fixed. The draft component inventory is [SPDX 2.3](packaging/offline-sbom.spdx.json); planned large build inputs and their hashes are in the [resource manifest](packaging/offline-resources.json). See the [dated compliance report](docs/reports/2026-12-03_OFFLINE-PACKAGE-compliance-gate.md) for what was and was not reverified.
 
 | Component / source | Current status | License reported by source | Release obligation |
 | --- | --- | --- | --- |
-| Stockfish 19 (`sf_19`) | Owner-approved isolated local installation; external UCI process; excluded from repository and installer | GPLv3 per official README/Copying | Exact binary/source/NNUE inventory and legal review before redistribution |
+| Stockfish 19 (`sf_19`) | Required in each future installer. Archive digests are recorded; prior local checks are documented, but the six build inputs were absent from the 2026-12-03 session worktree | GPLv3-or-later per the pinned [upstream README](https://github.com/official-stockfish/Stockfish/blob/edb0d9db6731067ec50ce619ff372b463bc4dd5d/README.md) and [Copying.txt](https://github.com/official-stockfish/Stockfish/blob/edb0d9db6731067ec50ce619ff372b463bc4dd5d/Copying.txt) | Match each shipped binary and network to the complete corresponding source, preserve `AUTHORS`/license notices, provide source access and obtain legal review |
 | python-chess | Candidate; NOT installed | GPLv3 or later per source | Incompatible with simply assuming own-only MPL terms |
 | Chessnut | Candidate; NOT installed | Unlicense | Functional qualification plus provenance |
-| Lichess puzzle CSV | Candidate; NOT downloaded | CC0 | Preserve dataset source/date and apply rules carefully |
-| Glide Shell modules | Proposed only; NOT copied | Original files often MPL-2.0, dependencies may differ | Verify source/version/third-party assets individually |
+| Lichess puzzle snapshot and `lichess-core-20k` | Prior IV-B/2026-12-02 reports record a verified build; the raw snapshot and packaged ZIP were not present for a fresh hash/revalidation in this worktree. Only the curated pack is intended for installers | CC0 1.0 per [Lichess Open Database](https://database.lichess.org/#puzzles) | Keep the pinned source snapshot for reproduction; ship the complete 20,000-puzzle pack with its manifest, revision and CC0 notice |
+| Glide Shell 0.12.0 and Glide Bento 0.5.1 | Integrated at the [framework pin](GLIDE_INTEGRATION_MANIFEST.json) | MPL-2.0 | Include applicable notices and source |
 | User SVG pieces | Owner-created vector master, 24 derived SVGs in front and top views, two PNG atlases | MPL-2.0, approved by Tim von Trostorff on 20 November 2026 | Preserve the [master provenance](assets/chess_pieces/source_svg/masters/PROVENANCE.md) and [runtime attribution](src/chess_and_chains/ui/piece_assets/PROVENANCE.md) |
-| Manufacturing Consent Regular | Wordmark source and derived SVG outline and PNG in the app. A separate version 3.000 font file is stored among the historical design sources. | OFL-1.1 per [upstream at 80c3d82](https://github.com/googlefonts/manufacturing-consent-font/blob/80c3d822c2459ac0d76f8cb9d7ca1ca89a068f3b/OFL.txt) | The repository archive includes the supplied license text. The installed application uses the rendered wordmark. Both font hashes are recorded in the [asset register](docs/design/ASSET_REGISTER.csv). |
+| Manufacturing Consent Regular and derived wordmark | Font binary is recorded as a source/reference, not an app runtime file. The derived wordmark remains marked `PENDING_ADR_005` in the asset register | OFL-1.1 for the upstream font per [pinned OFL.txt](https://github.com/googlefonts/manufacturing-consent-font/blob/80c3d822c2459ac0d76f8cb9d7ca1ca89a068f3b/OFL.txt); derived wordmark rights are unresolved | Resolve the derived-outline status and include the exact applicable notice if the wordmark is shipped |
+| Owner logo masters | Three owner-designed SVG masters and derived runtime icons. Owner approval covers project/product use; no general third-party trademark license is asserted | Owner permission as recorded in [ADR-005](docs/decisions/ADR-005_BRAND_ASSETS.md); not an open-source license | Preserve provenance and scope; trademark clearance and final installer asset audit remain open |
+| Board designs | Existing Marmor work is a documented candidate; the asset register still marks the requested original board design `NOT_PROVIDED` / `NOT_DECIDED` | Not established for the final board choice | Do not describe the final board pack as complete until the owner source and provenance are supplied and cleared |
 | CairoSVG 2.9.1 | Research candidate; not a project dependency; temporary evaluation only | LGPL-3.0-or-later per PyPI | Runtime adoption requires dependency/license inventory and native Cairo packaging review |
 | cairocffi 1.7.1 | Research candidate; not a project dependency; temporary evaluation only | BSD per PyPI | Native Cairo is separately required; verify exact bundled versions and notices |
 | CairoSVG transitive Python dependencies | Temporary research environment only; not project dependencies | Not yet individually inventoried | Verify licenses and versions before any runtime integration |
 
-Sources: `docs/research/SOURCES.md`; decision: `docs/legal/LICENSE_STRATEGY.md`.
+See the [pinned resource inventory](packaging/offline-resources.json), the [license strategy](docs/legal/LICENSE_STRATEGY.md) and [asset register](docs/design/ASSET_REGISTER.csv). The 02.12.2026 local archive report records `Copying.txt`, `AUTHORS` and upstream notices in both Stockfish archives; this was not rechecked against local archive files on 03.12. The NNUE and applicable Stockfish build material remain subject to artifact-specific review.
+
+The Python project declares no third-party runtime dependency in
+`pyproject.toml`. This does **not** establish the installer BOM: the selected
+Python distribution, Tcl/Tk build, bundler, bundled standard-library/native
+files and their notices still require exact per-platform inventory. See the
+SPDX draft and compliance report. Never treat a candidate or prior report as
+an installer or legal clearance.
 
 ## W02 source check (2026-11-20)
 

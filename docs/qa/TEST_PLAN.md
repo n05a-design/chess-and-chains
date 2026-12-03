@@ -158,3 +158,18 @@ python -B scripts/verify_glide_integration.py, je 16 Shell-/Bento-Selbsttests,
 GUI-Regressionen für Bento-Startseite und Katalog, bytegenaue Übernahme- und
 Rückkehrproben sowie der Start aus einem isoliert installierten Wheel.
 Nachweis und offene Abnahmen stehen im [E07-B-Bericht](../reports/2026-11-30_E07B-glide-integration.md).
+
+## Abnahme des vollständigen Offline-Installers (W11/W12)
+
+Die Build-Eingaben mit dem [Ressourcenprüfer](../../scripts/verify_offline_resources.py)
+gegen das [Ressourcenmanifest](../../packaging/offline-resources.json) prüfen.
+Je freigegebener OS-/Architektur-Kombination das gebaute Artefakt auf einem
+sauberen Zielsystem mit deaktiviertem Netz installieren. Im frischen Profil
+ohne externe Engine oder LM Studio testen:
+
+- Start, Bot-Partie und Analyse mit Stockfish 19 und dem erwarteten lokalen NNUE.
+- Vollständiger Standardkatalog mit 20.000 Rätseln, Zugriff ab Erststart
+  einschließlich Suche/Filtern, Lösung und Neustart mit gespeichertem Fortschritt.
+- Originalassets im Produkt, reguläre Produktabläufe und lokale Speicherung.
+- Lizenz-/Quellenhinweise, Artefakt-SHA-256 sowie Installation, Upgrade und
+  Deinstallation. [Release-Gates](../release/RELEASE_STRATEGY.md)

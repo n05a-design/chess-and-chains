@@ -53,3 +53,12 @@ Auf Auftrag des Inhabers ergänzt der Tk-Entwicklungsstand einen
 direkten Ansichtswechsel während der Partie. Die Tk-Texturen sind
 abgeleitete Laufzeitdateien aus dem unveränderten SVG-Spielsatz.
 [Tk-Texturen und Reproduktion](../../src/chess_and_chains/ui/marble_assets/PROVENANCE.md)
+
+## Lieferumfang des Offline-Komplettpakets (02.12.2026)
+
+Die Originale der Figuren, Bretter und Markenassets gehören zum
+Build-Bestand in GitHub und OneDrive. Der Installer liefert die
+freigegebenen Laufzeitfassungen einschließlich der daraus erzeugten
+Fallbacks. Provenienz, Lizenzumfang, Rechte an Marken und Auswahl der
+konkreten Brettfassung werden weiterhin im Assetregister und in diesem
+ADR belegt. Die Produktfreigabe folgt [ADR-006](ADR-006_DISTRIBUTION.md).

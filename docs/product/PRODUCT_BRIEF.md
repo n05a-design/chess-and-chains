@@ -44,15 +44,14 @@ persönliche Spielstärke.
 Diese Abläufe beschreiben geplante Erfahrungen, nicht implementierte Funktionen.
 
 1. **Erster Offline-Start:** Nutzer startet die App ohne Konto oder
-   Netzwerkzugriff, sieht den Projekt-/Setup-Status und landet in einer lokalen
-   Hauptansicht. Ist keine freigegebene Engine vorhanden, wird kein Bot-Spiel
-   vorgetäuscht; der Zustand und die lokale Engine-Auswahl werden verständlich
-   erklärt. Ein Engine-Installationsweg bleibt bis ADR-001 offen.
+   Netzwerkzugriff und landet in der lokalen Hauptansicht. Stockfish 19 mit
+   NNUE und der vollständige Lichess-Katalog mit 20.000 Rätseln sind direkt
+   verfügbar. Der Local Chess Coach mit LM Studio bleibt optional.
 2. **Partie gegen Bot:** Nutzer wählt eine verfügbare lokale Engine und ein
    Bot-Preset, startet eine Standardpartie, macht ausschließlich legale Züge
    und kann nach der Partie pausieren, speichern oder exportieren. Engine-Fehler
-   blockieren die UI nicht und werden sichtbar gemeldet. Engine-Verteilung
-   bleibt durch ADR-001 gesperrt.
+   blockieren die UI nicht und werden sichtbar gemeldet. Die konkrete
+   Engine-Auslieferung durchläuft die Lizenzprüfung nach ADR-001.
 3. **Puzzle ab Rating 1000:** Nutzer wählt ein lokal verfügbares, rechtlich
    freigegebenes Puzzle-Pack und Filter. Die App richtet die Position vor dem
    ersten Gegnerzug ein, spielt diesen Zug zuerst ab und fragt anschließend

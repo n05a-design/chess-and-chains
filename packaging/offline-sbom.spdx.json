@@ -1,0 +1,282 @@
+{
+  "spdxVersion": "SPDX-2.3",
+  "dataLicense": "CC0-1.0",
+  "SPDXID": "SPDXRef-DOCUMENT",
+  "name": "Chess-and-Chains-offline-package-draft-2026-12-03",
+  "documentNamespace": "https://spdx.org/spdxdocs/chess-and-chains-offline-package-2026-12-03-aa3358e",
+  "creationInfo": {
+    "creators": [
+      "Tool: Copilot"
+    ],
+    "created": "2026-12-03T06:17:57Z"
+  },
+  "packages": [
+    {
+      "name": "Chess & Chains application and Chess Core",
+      "SPDXID": "SPDXRef-ChessAndChains",
+      "versionInfo": "0.4.0",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MPL-2.0",
+      "copyrightText": "NOASSERTION",
+      "sourceInfo": "Repository source at owner decision commit aa3358ebb460c9506b0b8db6a488ea5b1f558d45. This is a planned package component, not a built installer.",
+      "primaryPackagePurpose": "APPLICATION"
+    },
+    {
+      "name": "Glide Shell",
+      "SPDXID": "SPDXRef-GlideShell",
+      "versionInfo": "0.12.0",
+      "downloadLocation": "https://github.com/n05a-design/glide-to-do",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MPL-2.0",
+      "copyrightText": "See source file notices and the pinned integration manifest.",
+      "sourceInfo": "Pinned in GLIDE_INTEGRATION_MANIFEST.json; source commit e950875776234c7409f163f8f2fc3cb3c16b4d8c.",
+      "primaryPackagePurpose": "FRAMEWORK"
+    },
+    {
+      "name": "Glide Bento",
+      "SPDXID": "SPDXRef-GlideBento",
+      "versionInfo": "0.5.1",
+      "downloadLocation": "https://github.com/n05a-design/glide-to-do",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MPL-2.0",
+      "copyrightText": "See source file notices and the pinned integration manifest.",
+      "sourceInfo": "Pinned in GLIDE_INTEGRATION_MANIFEST.json; source commit e950875776234c7409f163f8f2fc3cb3c16b4d8c.",
+      "primaryPackagePurpose": "FRAMEWORK"
+    },
+    {
+      "name": "Stockfish 19 macOS Universal release archive",
+      "SPDXID": "SPDXRef-StockfishMacOS",
+      "versionInfo": "19",
+      "packageFileName": "stockfish-macos-universal.tar.gz",
+      "downloadLocation": "https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-macos-universal.tar.gz",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "GPL-3.0-or-later",
+      "copyrightText": "Stockfish developers; preserve the pinned AUTHORS file.",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "a1f0e3bcc5a6927a11fe6fc8e54a779754645f3c2bae2cf13420fd1957adaa77"
+        }
+      ],
+      "sourceInfo": "Expected size 82323876 bytes. Upstream GitHub release digest matches this expected hash; local archive not reverified in the 2026-12-03 worktree. Planned installer path: Chess & Chains.app/Contents/Resources/engine/stockfish/stockfish.",
+      "primaryPackagePurpose": "APPLICATION"
+    },
+    {
+      "name": "Stockfish 19 Windows x86-64 release archive",
+      "SPDXID": "SPDXRef-StockfishWindows",
+      "versionInfo": "19",
+      "packageFileName": "stockfish-windows-x86-64-universal.zip",
+      "downloadLocation": "https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-windows-x86-64-universal.zip",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "GPL-3.0-or-later",
+      "copyrightText": "Stockfish developers; preserve the pinned AUTHORS file.",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "3c8bf1f9ea66a09350a40df4f632288285ac206d99f33ab5842c408fc30b48a7"
+        }
+      ],
+      "sourceInfo": "Expected size 81431614 bytes. Upstream GitHub release digest matches this expected hash; local archive and native Windows execution not verified in the 2026-12-03 worktree. Planned installer path: engine/stockfish/stockfish.exe.",
+      "primaryPackagePurpose": "APPLICATION"
+    },
+    {
+      "name": "Stockfish 19 corresponding source archive",
+      "SPDXID": "SPDXRef-StockfishSource",
+      "versionInfo": "edb0d9db6731067ec50ce619ff372b463bc4dd5d",
+      "packageFileName": "stockfish-sf_19-source.tar.gz",
+      "downloadLocation": "https://github.com/official-stockfish/Stockfish/archive/edb0d9db6731067ec50ce619ff372b463bc4dd5d.tar.gz",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "GPL-3.0-or-later",
+      "copyrightText": "Stockfish developers; see AUTHORS in the pinned source.",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "4fc20699a5ecf7883b036ce180020f5e57979623ad719fd2a52839209521581b"
+        }
+      ],
+      "sourceInfo": "Expected size 291397 bytes. Includes the C++ source, headers, Makefile and build scripts according to the prior report; archive contents and full build correspondence not reverified in this worktree. Planned installer/source path: licenses/source/stockfish-sf_19-source.tar.gz.",
+      "primaryPackagePurpose": "SOURCE"
+    },
+    {
+      "name": "Stockfish SFNNv16 network nn-1a298aa575a0",
+      "SPDXID": "SPDXRef-StockfishNNUE",
+      "versionInfo": "nn-1a298aa575a0",
+      "packageFileName": "nn-1a298aa575a0.nnue",
+      "downloadLocation": "https://tests.stockfishchess.org/api/nn/nn-1a298aa575a0.nnue",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "1a298aa575a085434d29027978dc36867fe9c5bcea9376654b7a8eba1e52dfc2"
+        }
+      ],
+      "sourceInfo": "Expected size 98511183 bytes. The pinned evaluate.h names this network and the upstream README says binary distributions embed NNUE. Separate network licensing and training-data provenance, including the README's ODbL reference to Leela Chess Zero data, require legal review. Planned path if separately shipped: engine/stockfish/nnue/nn-1a298aa575a0.nnue.",
+      "primaryPackagePurpose": "OTHER"
+    },
+    {
+      "name": "Lichess Open Database puzzle snapshot 2026-11-28",
+      "SPDXID": "SPDXRef-LichessRawSnapshot",
+      "versionInfo": "2026-11-28",
+      "packageFileName": "lichess_db_puzzle-2026-11-28.csv.zst",
+      "downloadLocation": "https://database.lichess.org/lichess_db_puzzle.csv.zst",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "CC0-1.0",
+      "copyrightText": "CC0 dedication by the Lichess Open Database publisher.",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "7b0d235fa40cfd7fdb7df1fec56a96b3b6ee1496b32ed2eb05be90d0ebf94253"
+        }
+      ],
+      "sourceInfo": "Expected size 309751173 bytes. Build/reproduction input only, not part of the end-user installer. The pinned snapshot is from 2026-11-28; the live database page has since advanced.",
+      "primaryPackagePurpose": "OTHER"
+    },
+    {
+      "name": "Lichess lichess-core-20k puzzle pack",
+      "SPDXID": "SPDXRef-LichessCore20k",
+      "versionInfo": "2026-11-28-7b0d235fa40c",
+      "packageFileName": "lichess-core-20k-2026-11-28-7b0d235fa40c.zip",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "CC0-1.0",
+      "copyrightText": "Underlying puzzle data designated CC0; project builder code is separately licensed.",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "94c19c73f1244069c074552f96f2a0309ac1c0dfba56acde95ea549f41794475"
+        }
+      ],
+      "sourceInfo": "Expected size 10943212 bytes. Prior reports record 20000 puzzles, a 1000 minimum rating and full move validation. Planned installer path: Chess & Chains.app/Contents/Resources/puzzles/lichess-core-20k. No GitHub release asset has been uploaded.",
+      "primaryPackagePurpose": "OTHER"
+    },
+    {
+      "name": "Chess & Chains owner-created chess pieces",
+      "SPDXID": "SPDXRef-OwnerPieces",
+      "versionInfo": "V.06 runtime set",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MPL-2.0",
+      "copyrightText": "Tim von Trostorff; see the asset register and provenance files.",
+      "sourceInfo": "Owner-approved app use under MPL-2.0 is recorded in ADR-005 and the asset register. Exact installer file set and hashes remain to be inventoried.",
+      "primaryPackagePurpose": "OTHER"
+    },
+    {
+      "name": "Chess & Chains owner brand assets",
+      "SPDXID": "SPDXRef-OwnerBrand",
+      "versionInfo": "Owner masters V.2",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "Tim von Trostorff; see ADR-005 and the asset register.",
+      "sourceInfo": "Owner approval covers project/product use; it is not a general third-party trademark license. Exact installer files and public trademark clearance remain open.",
+      "primaryPackagePurpose": "OTHER"
+    },
+    {
+      "name": "Final owner-provided board design",
+      "SPDXID": "SPDXRef-FinalBoardAssets",
+      "versionInfo": "TBD",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "sourceInfo": "Blocked: ASSET-TBD-BOARD in docs/design/ASSET_REGISTER.csv is NOT_PROVIDED / NOT_DECIDED. Existing Marmor work is a candidate, not confirmation of the required final board set.",
+      "primaryPackagePurpose": "OTHER"
+    },
+    {
+      "name": "CPython runtime for offline installer",
+      "SPDXID": "SPDXRef-CPythonRuntime",
+      "versionInfo": "TBD; project requires Python >=3.11",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "sourceInfo": "Exact runtime distributor, version, architecture, bundled files, license notices and hashes are not selected. The Python project declares no runtime dependencies in pyproject.toml.",
+      "primaryPackagePurpose": "OTHER"
+    },
+    {
+      "name": "Tcl/Tk runtime for offline installer",
+      "SPDXID": "SPDXRef-TclTkRuntime",
+      "versionInfo": "TBD",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "sourceInfo": "Exact bundled Tcl/Tk build, platform notices, native dependencies, file paths and hashes are not selected. The official Tcl/Tk license terms require retaining copyright notices and reproducing the terms.",
+      "primaryPackagePurpose": "OTHER"
+    },
+    {
+      "name": "Chess & Chains runtime assets including wordmark",
+      "SPDXID": "SPDXRef-RuntimeAssets",
+      "versionInfo": "TBD",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "See docs/design/ASSET_REGISTER.csv; wordmark status remains PENDING_ADR_005.",
+      "sourceInfo": "Per-file installer selection, exact hashes, provenance and applicable notices remain to be checked. The Manufacturing Consent font binary is recorded as a source/reference, not an app runtime file.",
+      "primaryPackagePurpose": "OTHER"
+    }
+  ],
+  "relationships": [
+    {
+      "spdxElementId": "SPDXRef-ChessAndChains",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-GlideShell"
+    },
+    {
+      "spdxElementId": "SPDXRef-ChessAndChains",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-GlideBento"
+    },
+    {
+      "spdxElementId": "SPDXRef-ChessAndChains",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-StockfishMacOS"
+    },
+    {
+      "spdxElementId": "SPDXRef-ChessAndChains",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-StockfishWindows"
+    },
+    {
+      "spdxElementId": "SPDXRef-ChessAndChains",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-LichessCore20k"
+    },
+    {
+      "spdxElementId": "SPDXRef-StockfishMacOS",
+      "relationshipType": "GENERATED_FROM",
+      "relatedSpdxElement": "SPDXRef-StockfishSource"
+    },
+    {
+      "spdxElementId": "SPDXRef-StockfishWindows",
+      "relationshipType": "GENERATED_FROM",
+      "relatedSpdxElement": "SPDXRef-StockfishSource"
+    }
+  ],
+  "annotations": [
+    {
+      "annotationDate": "2026-12-03T06:17:57Z",
+      "annotationType": "OTHER",
+      "annotator": "Tool: Copilot",
+      "comment": "DRAFT for planned packages only. Expected archive checksums are copied from packaging/offline-resources.json and prior reports; the six resource files were absent from the current worktree and were not locally re-hashed. This is not a release SBOM, a legal opinion, or evidence that the planned CONTAINS relationships have been built."
+    }
+  ]
+}

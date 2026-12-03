@@ -1,5 +1,7 @@
 # Rätselpakete lokal erzeugen
 
+Das Produktpaket `lichess-core-20k` mit exakt 20.000 Rätseln gehört in jeden freigegebenen Installer und steht beim Erststart offline zur Verfügung. Die nachfolgenden Importanweisungen gelten für Entwicklungsprofile und zusätzliche lokale Pakete. [ADR-003](../../docs/decisions/ADR-003_PUZZLE_POLICY.md)
+
 ## In der App verwenden
 
 Im Puzzle Lab **Rätselpakete… → Paketordner importieren…** wählen und den

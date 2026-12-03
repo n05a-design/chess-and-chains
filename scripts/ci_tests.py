@@ -35,6 +35,7 @@ SUITES = {
         "test_knowledge",
         "test_marble_3d",
         "test_openings",
+        "test_offline_resource_verifier",
         "test_puzzles",
         "test_resources",
         "test_storage",
