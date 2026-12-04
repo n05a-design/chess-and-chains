@@ -2,8 +2,11 @@
 
 **TESTED:** lokale Ressourcenintegrität, Produkt-Rätselpaket und nativer
 Stockfish-/NNUE-Einzeltest auf Apple Silicon.
-**OPEN:** direkte Verifier-Kompatibilität mit der erweiterten Prüfsummenliste,
-fachkundige Vertriebsprüfung sowie Produkt- und Installerabnahme.
+**IMPLEMENTED / NOT TESTED:** Der Verifier-Vertrag trennt manifestierte
+Build-Ressourcen von ausdrücklich erlaubten lokalen Zusatznachweisen. Ein
+direkter Wiederholungslauf am kanonischen OneDrive-Verzeichnis ist in dieser
+isolierten Sitzung nicht erfolgt. **OPEN:** fachkundige Vertriebsprüfung
+sowie Produkt- und Installerabnahme.
 
 ## Ausgangslage
 
@@ -84,3 +87,20 @@ PYTHON
 
 KI-gestützte technische Prüfung und Dokumentation. Die Bewertung des konkreten
 Vertriebs und die Freigabe bleiben bei den zuständigen Personen.
+
+## R02-Nachtrag (2026-12-04)
+
+Der Fehler im damaligen Verifier-Stand wurde auf Branch
+`fix/r02-resource-handover-closure` behoben: die sechs manifestierten
+Build-Eingaben bleiben exakt erforderlich; nur das lokale Manifest und ein
+historisches App-Quellarchiv mit dem dokumentierten alten Commit-Präfix sind
+als lokale, nicht distributierbare Prüfsummeneinträge zugelassen. Beide
+Zusatzdateien werden vorhandenheits- und hashgeprüft; andere Extras werden
+abgelehnt. Die fokussierten Regressionen laufen gegen isolierte Testdaten.
+
+Der historische Exitcode 1 oben bleibt ein korrekter Nachweis für den
+damaligen Merge-Commit. **NOT TESTED:** Der neue Verifier wurde von diesem
+Worktree aus nicht gegen den konkreten OneDrive-Ordner erneut ausgeführt,
+weil der zentrale Hauptcheckout nicht zur zugänglichen Arbeitsfläche gehört.
+Siehe den [R02-Bericht](2026-12-04_R02-resource-handover-closure.md) für
+den aktuellen Commit, die Tests und die Zugriffsgrenze.

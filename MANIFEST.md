@@ -23,6 +23,7 @@
 | Branch-/PR-/Dokumentationspflege | `docs/governance/GOVERNANCE.md` |
 | Projektversion und Änderungen | `src/chess_and_chains/__init__.py`, `CHANGELOG.md` |
 | Arbeitsverträge für Agenten | `AGENTS.md` + `.github/copilot-instructions.md` |
+| Agentenübergabe und menschliche Produktabnahme | `docs/handover/AGENT_HANDOVER.md` + `docs/handover/HUMAN_ACCEPTANCE_PLAN.md` |
 | Maschinenlesbares Paketverzeichnis | `project-manifest.json` |
 | Statusmodell und Nachweispflichten | `docs/governance/STATUS_MODEL.md` |
 

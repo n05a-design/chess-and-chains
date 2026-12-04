@@ -11,6 +11,15 @@ do not commit file-mode-only changes caused by OneDrive. Preserve the documented
 open owner decisions. Do not mark proposals as accepted or tests as passed
 without evidence.
 
+The owner-designated OneDrive project folder is the physical local project,
+resource and handover copy; distinguish file existence, local readability,
+full local availability, checksum verification and cloud synchronization.
+Never infer synchronization. Keep relevant work from ephemeral agent
+worktrees in a reviewed Git change or an explicitly authorized copy. Do not
+inspect or modify another checkout or copy private data; if the authorized
+worktree cannot access the canonical folder, report that scope as
+BLOCKED/NOT TESTED rather than probing other checkouts.
+
 Keep the app independent, Python-based, and offline-first. Follow [ADR-006](../docs/decisions/ADR-006_DISTRIBUTION.md) for Stockfish 19, NNUE and Lichess 20k resource and installer preparation. Apply the concrete license gate before public redistribution. Follow [GLIDE FIRST and the 22-point closeout](../GLIDE_DEVELOPMENT_CONTRACT.md). Change managed Shell and Bento files only with the verified checkpoint tools.
 Do not add unlicensed assets, access or modify other checkouts, push, or merge without
 explicit authorization.
