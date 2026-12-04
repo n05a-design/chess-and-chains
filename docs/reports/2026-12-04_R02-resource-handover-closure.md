@@ -16,14 +16,22 @@ folder, desktop product, or native platform acceptance was inspected.
   above.
 - Verified integration base: `origin/main` at
   `5b0949842e486e6122d44872e31bf6ed52ffb4fe`.
-- PRs #40 (E12), #42 (offline package contract) and #43 (offline resource
-  evidence) are integrated. Main CI run
-  [47301348243](https://github.com/n05a-design/chess-and-chains/actions/runs/47301348243)
-  is **PASS**, 20/20 jobs, for that exact SHA.
+- Current integrated `origin/main` after R02: merge commit
+  `f940924ca57c5e37929a5295c533acec9617cc72`. PRs #40, #42, #43 and #44
+  are integrated. Main CI run
+  [47315205129](https://github.com/n05a-design/chess-and-chains/actions/runs/47315205129)
+  is **PASS**, 20/20 jobs, for that merge commit.
 - R02 branch: `fix/r02-resource-handover-closure`, created from that base.
   The R02 verifier implementation is committed as
-  `864bd60cfa6297356439c9c965243bbcd6bedfd0`. The documentation closeout and
-  report are a subsequent commit; the PR head is the final branch commit.
+  `864bd60cfa6297356439c9c965243bbcd6bedfd0`. PR #44 was merged by
+  `n05a-design` at 2026-12-04 10:21:48Z as `f940924`; its head was
+  `7784d044965840a1a3e20e493898e0f7bf47185d`. I did not perform the merge.
+  The only changes currently outside `main` are documentation corrections on
+  the same branch. Follow-up PR
+  [#45](https://github.com/n05a-design/chess-and-chains/pull/45) is open
+  against `main`; its initial head `9dee11f75caa376582f083d6adc415dc2e8f4044`
+  passed both push and PR Actions runs, 20/20 jobs each. The live PR check
+  rollup is authoritative for the current head.
 - Before editing, Git metadata was used to inventory the current repository,
   branches, stashes and worktrees. Other worktrees—including the central
   checkout and a resource-review worktree—were not opened. Existing local
@@ -38,13 +46,14 @@ folder, desktop product, or native platform acceptance was inspected.
   through the stored `n05a-design` helper with a per-command override.
 - Successful publication command (no global Git config change):
   `env -u GH_TOKEN git -c credential.https://github.com.helper= -c credential.https://github.com.helper='!gh auth git-credential' push -u origin fix/r02-resource-handover-closure`.
-- The branch is now published at
-  `origin/fix/r02-resource-handover-closure`. Direct PR #44 is open against
-  `main`, is mergeable, and has head
-  `0b750c7f1306cdde7ae31f964a13e69bf7eb0520` at this report snapshot. The
-  PR has no review decision and has not been merged. The attempted native PR
-  creation that resolved `main` as both head and base failed with HTTP 422;
-  it did not create a duplicate PR.
+- The branch is published at
+  `origin/fix/r02-resource-handover-closure`. PR #44 merged the implementation
+  and handover into `main`. The old active-identity push attempt and the
+  initial native PR-creation attempt failed (HTTP 403 and HTTP 422,
+  respectively); after verifying that the configured `n05a-design` account
+  had repository admin permission, the branch was pushed with a
+  per-command credential-helper override and the direct PR was created with
+  `main` as base and the feature branch as head.
 
 ## R02-A/B – Verifier contract and regressions
 
@@ -185,19 +194,25 @@ corresponding-source sufficiency, legal rights, or release readiness.
 
 ## PR and next actions
 
-The branch is published and direct PR
-[#44](https://github.com/n05a-design/chess-and-chains/pull/44) is open against
-`main`. GitHub Actions started for the published head; at this report
-snapshot the current head is
-`497a8cffa4685e042a4638f3b6d2b2229887d616`. Its push-triggered run
-`47310312668` and PR-triggered run `47310318573` both completed **PASS,
-20/20 jobs**, with no failed or cancelled jobs. The earlier runs
-`47309644184` and `47309718973` also completed **PASS, 20/20** for the
-preceding R02 head `0b750c7f1306cdde7ae31f964a13e69bf7eb0520`.
+PR [#44](https://github.com/n05a-design/chess-and-chains/pull/44) is merged.
+For its head `7784d044965840a1a3e20e493898e0f7bf47185d`, push run
+`47312177909` and PR run `47312185030` both completed **PASS, 20/20 jobs**.
+The merge commit `f940924ca57c5e37929a5295c533acec9617cc72` also passed its
+main push run `47315205129` (**20/20**). The later report-correction commit
+`e40738d529984abe1b6ac64a9381d69fcafacf5a` passed push run `47315334299`
+(**20/20**); it is not part of PR #44 or `main`. The documentation-only
+follow-up PR [#45](https://github.com/n05a-design/chess-and-chains/pull/45)
+was opened against `main`. Its initial head
+`9dee11f75caa376582f083d6adc415dc2e8f4044` passed push run `47317670125` and
+PR run `47317718525`, both **20/20**. This report/handover update advances
+that PR; check its current head's live rollup before considering the
+correction integrated.
 
-This final report update itself advances the PR head and triggers fresh
-checks; the live PR check rollup is authoritative for the new report commit.
-Recheck all workflow runs against that final head before handoff.
+The initial runs `47309644184` and `47309718973` for head
+`0b750c7f1306cdde7ae31f964a13e69bf7eb0520` were **CANCELLED** after later
+pushes; they are not counted as passing CI. The correction commit fixes the
+historical report and was submitted in follow-up PR #45 at the owner's
+request. PR #44 is already merged by `n05a-design`; I did not merge it.
 Do not include Stockfish binaries, NNUE, puzzle data, local source archives,
 installers, private screenshots or profiles. Do not merge without explicit
 owner approval.

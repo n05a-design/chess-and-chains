@@ -11,13 +11,19 @@ the next bounded work, not new product approvals.
 
 - Repository: `n05a-design/chess-and-chains`; canonical integration branch:
   `main`.
-- Verified integrated `origin/main`: `5b0949842e486e6122d44872e31bf6ed52ffb4fe`.
-- PR #40 (E12), #42 (offline package contract) and #43 (offline resource
-  evidence) are merged. Main-CI run
-  [47301348243](https://github.com/n05a-design/chess-and-chains/actions/runs/47301348243)
-  completed successfully; 20/20 jobs passed.
-- R02 work is isolated on `fix/r02-resource-handover-closure`, based directly
-  on that SHA. The current commit and PR state are maintained in the
+- Verified integrated `origin/main`: `f940924ca57c5e37929a5295c533acec9617cc72`.
+- PRs #40 (E12), #42 (offline package contract), #43 (offline resource
+  evidence) and #44 (R02 verifier/handover) are merged. Main-CI run
+  [47315205129](https://github.com/n05a-design/chess-and-chains/actions/runs/47315205129)
+  completed successfully; 20/20 jobs passed on the merge commit.
+- PR #44 was merged by `n05a-design` at 2026-12-04 10:21:48Z. A later
+  report-only correction, commit `e40738d529984abe1b6ac64a9381d69fcafacf5a`,
+  accurately records that two superseded CI runs were cancelled. That
+  correction is on `fix/r02-resource-handover-closure`, not yet in `main`.
+  Follow-up PR #45 is open against `main`. Its initial head
+  `9dee11f75caa376582f083d6adc415dc2e8f4044` passed both push and PR Actions
+  runs, 20/20 jobs each; check the live PR rollup for its current head.
+  The current commit, PR and CI state are maintained in the
   [R02 report](../reports/2026-12-04_R02-resource-handover-closure.md).
 - Framework pins: Glide Shell 0.12.0 and Glide Bento 0.5.1. Do not edit
   managed framework files outside the verified checkpoint process.
