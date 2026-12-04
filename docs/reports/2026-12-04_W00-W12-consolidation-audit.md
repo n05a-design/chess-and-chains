@@ -145,7 +145,10 @@ Dokumentänderungen. Die Anwendungstests verwendeten isolierte Profile.
 
 Der Follow-up ändert ausschließlich Status- und Handover-Dokumentation; es
 enthält keine Laufzeit- oder Testcodeänderungen. Die isolierten Profile und
-Wheel-Ausgabe lagen außerhalb des Repositorys.
+Wheel-Ausgabe lagen außerhalb des Repositorys. Die geprüften Änderungen
+wurden anschließend als Commit
+`251dfddad265af3e1cd8d364020738b200b290e7` gesichert; der Testlauf erfolgte
+auf dem identischen Arbeitsbaum unmittelbar vor diesem Commit.
 
 ## Nicht verifiziert / offene Gates
 
