@@ -24,9 +24,10 @@ geöffnet. Die Änderungen sind noch nicht in `main` integriert und stellen
 keinen Release dar.
 
 Der geprüfte 0.4.1-Patch ist lokal als Commit
-`a444b8d35c6a9fdcbefef605c118b1e5fdadf139` gesichert. Er ist nicht gepusht;
-die aktive GitHub-Identität hat für das Basisrepository nur Leserechte (siehe
-[Zugriffsgrenze](#nicht-verifiziert--offene-gates)).
+`a444b8d35c6a9fdcbefef605c118b1e5fdadf139` gesichert und wurde als
+[PR #46](https://github.com/n05a-design/chess-and-chains/pull/46) gegen
+`main` veröffentlicht. Die PR-CI muss anhand ihres jeweils aktuellen Heads
+geprüft werden; lokale Testergebnisse ersetzen sie nicht.
 
 ## Abgeglichen
 
@@ -106,9 +107,9 @@ Ergebnisse markiert. Die Reviewprüfung inspizierte weder OneDrive noch GitHub-C
   Tests schließen diese Owner- und Fachgates nicht.
 - **Release-SBOM: OPEN.** Der vorhandene Entwurf ist ausdrücklich nicht auf
   den neuen Quellstand oder tatsächliche Installerartefakte aktualisiert.
-- **Neue Remote-CI und PR:** Für diesen 0.4.1-Diff noch nicht verfügbar; sie
-  sind nach Veröffentlichung des Branches zu prüfen. Es wurde nichts
-  gemergt, veröffentlicht oder als Release markiert.
+- **Remote-CI:** PR #46 ist offen. Die Ergebnisse sind für den tatsächlichen
+  aktuellen PR-Head zu prüfen; bis dahin sind weder CI-Erfolg noch
+  Mergefähigkeit behauptet. Es wurde nichts gemergt oder als Release markiert.
 - **GitHub-Schreibzugriff:** Die zuerst aktive Identität
   `timvontrostorff` hatte `READ` auf `n05a-design/chess-and-chains` und auf
   den früheren Fork `design-by-shaye/chess-and-chains`; unter diesem Konto
@@ -119,8 +120,9 @@ Ergebnisse markiert. Die Reviewprüfung inspizierte weder OneDrive noch GitHub-C
 
 ## Geordnete nächste Schritte
 
-1. Den peer-reviewten lokalen Patch pushen und einen PR gegen `main` öffnen;
-   Remote-CI und Merge-Konflikte anhand des tatsächlichen PR-Heads prüfen.
+1. Remote-CI und Merge-Konflikte auf dem tatsächlichen PR-Head prüfen und nur
+   konkrete, nachgewiesene Fehler beheben. Nicht ohne ausdrückliche Freigabe
+   mergen.
 3. Die Änderungen im autorisierten kanonischen OneDrive-Projektbestand
    konsolidieren, ohne bestehende Nutzeränderungen zu überschreiben; danach
    Synchronisierung nicht ohne eigenen Nachweis behaupten.
