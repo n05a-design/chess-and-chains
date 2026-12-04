@@ -19,8 +19,10 @@ the next bounded work, not new product approvals.
 - PR #44 was merged by `n05a-design` at 2026-12-04 10:21:48Z. A later
   report-only correction, commit `e40738d529984abe1b6ac64a9381d69fcafacf5a`,
   accurately records that two superseded CI runs were cancelled. That
-  correction is on `fix/r02-resource-handover-closure`, not yet in `main`;
-  a follow-up documentation PR is being prepared at the owner's request.
+  correction is on `fix/r02-resource-handover-closure`, not yet in `main`.
+  Follow-up PR #45 is open against `main`. Its initial head
+  `9dee11f75caa376582f083d6adc415dc2e8f4044` passed both push and PR Actions
+  runs, 20/20 jobs each; check the live PR rollup for its current head.
   The current commit, PR and CI state are maintained in the
   [R02 report](../reports/2026-12-04_R02-resource-handover-closure.md).
 - Framework pins: Glide Shell 0.12.0 and Glide Bento 0.5.1. Do not edit

@@ -26,9 +26,12 @@ folder, desktop product, or native platform acceptance was inspected.
   `864bd60cfa6297356439c9c965243bbcd6bedfd0`. PR #44 was merged by
   `n05a-design` at 2026-12-04 10:21:48Z as `f940924`; its head was
   `7784d044965840a1a3e20e493898e0f7bf47185d`. I did not perform the merge.
-  The only change currently outside `main` is the documentation correction
-  `e40738d529984abe1b6ac64a9381d69fcafacf5a` on the same branch; a follow-up
-  docs-only PR is being prepared at the owner's request.
+  The only changes currently outside `main` are documentation corrections on
+  the same branch. Follow-up PR
+  [#45](https://github.com/n05a-design/chess-and-chains/pull/45) is open
+  against `main`; its initial head `9dee11f75caa376582f083d6adc415dc2e8f4044`
+  passed both push and PR Actions runs, 20/20 jobs each. The live PR check
+  rollup is authoritative for the current head.
 - Before editing, Git metadata was used to inventory the current repository,
   branches, stashes and worktrees. Other worktrees—including the central
   checkout and a resource-review worktree—were not opened. Existing local
@@ -197,15 +200,19 @@ For its head `7784d044965840a1a3e20e493898e0f7bf47185d`, push run
 The merge commit `f940924ca57c5e37929a5295c533acec9617cc72` also passed its
 main push run `47315205129` (**20/20**). The later report-correction commit
 `e40738d529984abe1b6ac64a9381d69fcafacf5a` passed push run `47315334299`
-(**20/20**); it is not part of PR #44 or `main`.
+(**20/20**); it is not part of PR #44 or `main`. The documentation-only
+follow-up PR [#45](https://github.com/n05a-design/chess-and-chains/pull/45)
+was opened against `main`. Its initial head
+`9dee11f75caa376582f083d6adc415dc2e8f4044` passed push run `47317670125` and
+PR run `47317718525`, both **20/20**. This report/handover update advances
+that PR; check its current head's live rollup before considering the
+correction integrated.
 
 The initial runs `47309644184` and `47309718973` for head
 `0b750c7f1306cdde7ae31f964a13e69bf7eb0520` were **CANCELLED** after later
 pushes; they are not counted as passing CI. The correction commit fixes the
-historical report and is being submitted in a follow-up documentation-only
-PR at the owner's request. Check that PR's CI before considering the
-corrected report integrated. PR #44 is already merged by `n05a-design`; I
-did not merge it.
+historical report and was submitted in follow-up PR #45 at the owner's
+request. PR #44 is already merged by `n05a-design`; I did not merge it.
 Do not include Stockfish binaries, NNUE, puzzle data, local source archives,
 installers, private screenshots or profiles. Do not merge without explicit
 owner approval.
