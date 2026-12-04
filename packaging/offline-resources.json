@@ -16,7 +16,18 @@
   "relative_build_root": "build/offline-resources/2026-12-02",
   "resource_path_contract": {
     "environment_variable": "CHESS_AND_CHAINS_BUILD_RESOURCES_DIR",
-    "directory_contents": "All six files in assets plus SHA256SUMS.txt containing exactly the six manifest resource entries.",
+    "directory_contents": "All six files in assets plus SHA256SUMS.txt. The list must contain every manifest resource exactly once. It may also contain the explicitly classified local-only manifest and historical source archive entries below; every listed file is checked, and all other entries are rejected.",
+    "local_only_checksum_entries": [
+      "offline-resources.json"
+    ],
+    "local_only_source_archive_commit_prefix": "aa3358ebb460",
+    "local_only_source_archive_suffixes": [
+      ".zip",
+      ".tar.gz",
+      ".tgz"
+    ],
+    "local_only_policy": "Local-only entries are integrity-checked against SHA256SUMS.txt but are not build assets, product resources, installer inputs, or GitHub release assets. Only the exact manifest filename and an archive filename containing the historical source commit prefix with an approved archive suffix are accepted.",
+    "unknown_checksum_entries": "reject",
     "default": "relative_build_root, resolved from the repository root",
     "relative_overrides": "Resolved from the repository root",
     "runtime_dependency": false,
