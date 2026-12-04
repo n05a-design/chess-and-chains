@@ -78,11 +78,13 @@ those exact files in this worktree.
 ## R02-C – OneDrive and resource evidence
 
 The canonical OneDrive project folder is designated by the owner, but its
-directory contents were not inspected from this worktree. The Git worktree
-metadata identifies a separate main checkout; this task did not open or
-modify that checkout. Its recorded path uses NFD Unicode normalization for
-the `OneDrive-Persönlich` component; the absolute path is intentionally not
-reproduced in versioned documentation.
+directory contents were not inspected from this worktree. Git metadata
+identifies it as a separate `main` checkout, outside this session's permitted
+worktree; reading or copying its files is therefore **BLOCKED**. The path
+metadata uses NFD Unicode normalization for the `OneDrive-Persönlich`
+component; the absolute path is intentionally not reproduced in versioned
+documentation. The R02 branch is now persisted locally and on the remote PR,
+so no private bundle was necessary or created.
 
 | Evidence | Status |
 | --- | --- |
@@ -186,13 +188,16 @@ corresponding-source sufficiency, legal rights, or release readiness.
 The branch is published and direct PR
 [#44](https://github.com/n05a-design/chess-and-chains/pull/44) is open against
 `main`. GitHub Actions started for the published head; at this report
-snapshot some jobs are running or queued and no final R02 CI result is yet
-claimed. The push-triggered and PR-triggered runs for that snapshot are
-`47309644184` and `47309718973`; both reference
-`0b750c7f1306cdde7ae31f964a13e69bf7eb0520`. This report-only commit will
-advance the PR head and trigger fresh checks; only the checks for that final
-head establish the final CI result. Recheck all workflow runs against the
-final PR head before handoff.
+snapshot the current head is
+`497a8cffa4685e042a4638f3b6d2b2229887d616`. Its push-triggered run
+`47310312668` and PR-triggered run `47310318573` both completed **PASS,
+20/20 jobs**, with no failed or cancelled jobs. The earlier runs
+`47309644184` and `47309718973` also completed **PASS, 20/20** for the
+preceding R02 head `0b750c7f1306cdde7ae31f964a13e69bf7eb0520`.
+
+This final report update itself advances the PR head and triggers fresh
+checks; the live PR check rollup is authoritative for the new report commit.
+Recheck all workflow runs against that final head before handoff.
 Do not include Stockfish binaries, NNUE, puzzle data, local source archives,
 installers, private screenshots or profiles. Do not merge without explicit
 owner approval.
