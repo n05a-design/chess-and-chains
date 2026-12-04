@@ -1,10 +1,10 @@
 # Chess & Chains – Roadmap
 
-**Arbeitsdiff-Version V.0.4.1 · Konsolidierungsstand 04.12.2026:** Die Basis
-`origin/main` ist `8b4ae29932b7aa07111d099b99225ae1d2f3d700` und meldet
-V.0.4.0. PR #40 integriert E12; PRs #44
-und #45 integrieren R02-Verifier, Handover und die korrigierte CI-Historie.
-Main-CI nach PR #45 bestand 20/20 Jobs. E12 ist implementiert, seine
+**Projektstand V.0.4.1 · `main` `b6200b335e59797d3c9f44f70761d8363730a5e9`:**
+PR #46 integrierte die Konsolidierung; Main-CI bestand 20/20 Jobs. Die
+Konsolidierung startete auf `8b4ae29932b7` mit V.0.4.0. PR #40 integriert
+E12; PRs #44 und #45 integrieren R02-Verifier, Handover und die korrigierte
+CI-Historie. E12 ist implementiert, seine
 automatisierte Akzeptanz bleibt partiell; native Sicht-/Barrierefreiheit,
 Windows/Linux-Abnahme, Laufzeit-Netzwerkspur und die als PARTIAL oder NOT
 TESTED geführten Szenarien sind offen. Die R02-Ressourcenprüfung bleibt ein
