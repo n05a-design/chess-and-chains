@@ -24,6 +24,11 @@ mit den jeweils geltenden Rechten erfasst. Vor einem öffentlichen
 Produkt-Release gilt zusätzlich die separate Owner-Freigabe.
 [Lichess Open Database](https://database.lichess.org/#puzzles)
 
+Die Prüfung vom 04.12.2026 bestätigt die lokalen Prüfsummen und den
+macOS-arm64-UCI-Lauf mit separatem NNUE. Für die rechtliche Bewertung bleiben
+Quellenzuordnung, NNUE-/Trainingsdaten-Provenienz und Paketform offen.
+[Offline-Ressourcenprüfung](../reports/2026-12-04_W02-W08-W12-offline-ressourcenpruefung.md)
+
 ## Projektziel
 
 Offizielle Downloads dauerhaft kostenfrei. Für **eigene Starter-Quelltexte MPL-2.0**. Rechte an von Nutzern hinzugefügten SVGs, Schriftdateien, Stockfish, Regelbibliotheken und Rätseldatensätzen jeweils separat prüfen.

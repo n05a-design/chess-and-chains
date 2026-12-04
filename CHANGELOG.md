@@ -7,6 +7,9 @@
   verankert.
 - Gepinnte Build-Ressourcen mit SHA-256 und lokalem Integritätsprüfer erfasst.
   GitHub Release Assets sind als Ressourcenablage vorgesehen.
+- Die sechs lokalen Build-Eingaben und alle 20.000 Rätsel erneut geprüft.
+  Stockfish 19 lädt auf macOS arm64 die separate NNUE-Datei.
+  [Lokaler Prüfnachweis](docs/reports/2026-12-04_W02-W08-W12-offline-ressourcenpruefung.md)
 
 ## Unveröffentlicht – E12 Opening, Endgame & Position Studios (2026-12-02)
 

@@ -2,13 +2,14 @@
   "spdxVersion": "SPDX-2.3",
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
-  "name": "Chess-and-Chains-offline-package-draft-2026-12-03",
-  "documentNamespace": "https://spdx.org/spdxdocs/chess-and-chains-offline-package-2026-12-03-aa3358e",
+  "name": "Chess-and-Chains-offline-package-draft-2026-12-04",
+  "documentNamespace": "https://spdx.org/spdxdocs/chess-and-chains-offline-package-2026-12-04-4e5341c",
   "creationInfo": {
     "creators": [
-      "Tool: Copilot"
+      "Tool: Copilot",
+      "Tool: OpenAI Codex"
     ],
-    "created": "2026-12-03T06:17:57Z"
+    "created": "2026-12-04T08:47:21Z"
   },
   "packages": [
     {
@@ -63,7 +64,7 @@
           "checksumValue": "a1f0e3bcc5a6927a11fe6fc8e54a779754645f3c2bae2cf13420fd1957adaa77"
         }
       ],
-      "sourceInfo": "Expected size 82323876 bytes. Upstream GitHub release digest matches this expected hash; local archive not reverified in the 2026-12-03 worktree. Planned installer path: Chess & Chains.app/Contents/Resources/engine/stockfish/stockfish.",
+      "sourceInfo": "Local archive or file: 82323876 bytes and SHA-256 verified against the pinned manifest on 2026-12-04. Stockfish 19 macOS arm64 passed a native UCI smoke with the separate NNUE. Planned installer path: Chess & Chains.app/Contents/Resources/engine/stockfish/stockfish.",
       "primaryPackagePurpose": "APPLICATION"
     },
     {
@@ -82,7 +83,7 @@
           "checksumValue": "3c8bf1f9ea66a09350a40df4f632288285ac206d99f33ab5842c408fc30b48a7"
         }
       ],
-      "sourceInfo": "Expected size 81431614 bytes. Upstream GitHub release digest matches this expected hash; local archive and native Windows execution not verified in the 2026-12-03 worktree. Planned installer path: engine/stockfish/stockfish.exe.",
+      "sourceInfo": "Local archive or file: 81431614 bytes and SHA-256 verified against the pinned manifest on 2026-12-04. Native Windows execution remains open. Planned installer path: engine/stockfish/stockfish.exe.",
       "primaryPackagePurpose": "APPLICATION"
     },
     {
@@ -101,7 +102,7 @@
           "checksumValue": "4fc20699a5ecf7883b036ce180020f5e57979623ad719fd2a52839209521581b"
         }
       ],
-      "sourceInfo": "Expected size 291397 bytes. Includes the C++ source, headers, Makefile and build scripts according to the prior report; archive contents and full build correspondence not reverified in this worktree. Planned installer/source path: licenses/source/stockfish-sf_19-source.tar.gz.",
+      "sourceInfo": "Local archive or file: 291397 bytes and SHA-256 verified against the pinned manifest on 2026-12-04. The prior report records C++ source, headers, Makefile and build scripts. Full build correspondence remains open. Planned source path: licenses/source/stockfish-sf_19-source.tar.gz.",
       "primaryPackagePurpose": "SOURCE"
     },
     {
@@ -120,7 +121,7 @@
           "checksumValue": "1a298aa575a085434d29027978dc36867fe9c5bcea9376654b7a8eba1e52dfc2"
         }
       ],
-      "sourceInfo": "Expected size 98511183 bytes. The pinned evaluate.h names this network and the upstream README says binary distributions embed NNUE. Separate network licensing and training-data provenance, including the README's ODbL reference to Leela Chess Zero data, require legal review. Planned path if separately shipped: engine/stockfish/nnue/nn-1a298aa575a0.nnue.",
+      "sourceInfo": "Local archive or file: 98511183 bytes and SHA-256 verified against the pinned manifest on 2026-12-04. The Stockfish 19 macOS arm64 UCI smoke loaded this separate network. Network licensing and training-data provenance remain under review, including the upstream README reference to ODbL for Leela Chess Zero data. Planned path if separately shipped: engine/stockfish/nnue/nn-1a298aa575a0.nnue.",
       "primaryPackagePurpose": "OTHER"
     },
     {
@@ -139,7 +140,7 @@
           "checksumValue": "7b0d235fa40cfd7fdb7df1fec56a96b3b6ee1496b32ed2eb05be90d0ebf94253"
         }
       ],
-      "sourceInfo": "Expected size 309751173 bytes. Build/reproduction input only, not part of the end-user installer. The pinned snapshot is from 2026-11-28; the live database page has since advanced.",
+      "sourceInfo": "Local archive or file: 309751173 bytes and SHA-256 verified against the pinned manifest on 2026-12-04. Pinned 2026-11-28 snapshot retained as a build and reproduction input. The live export is a rolling dataset.",
       "primaryPackagePurpose": "OTHER"
     },
     {
@@ -158,7 +159,7 @@
           "checksumValue": "94c19c73f1244069c074552f96f2a0309ac1c0dfba56acde95ea549f41794475"
         }
       ],
-      "sourceInfo": "Expected size 10943212 bytes. Prior reports record 20000 puzzles, a 1000 minimum rating and full move validation. Planned installer path: Chess & Chains.app/Contents/Resources/puzzles/lichess-core-20k. No GitHub release asset has been uploaded.",
+      "sourceInfo": "Local archive or file: 10943212 bytes and SHA-256 verified against the pinned manifest on 2026-12-04. The verifier revalidated all 20,000 puzzles and confirmed the minimum rating of 1000. Planned installer path: Chess & Chains.app/Contents/Resources/puzzles/lichess-core-20k. The GitHub resource asset remains pending.",
       "primaryPackagePurpose": "OTHER"
     },
     {
@@ -277,6 +278,12 @@
       "annotationType": "OTHER",
       "annotator": "Tool: Copilot",
       "comment": "DRAFT for planned packages only. Expected archive checksums are copied from packaging/offline-resources.json and prior reports; the six resource files were absent from the current worktree and were not locally re-hashed. This is not a release SBOM, a legal opinion, or evidence that the planned CONTAINS relationships have been built."
+    },
+    {
+      "annotationDate": "2026-12-04T08:47:21Z",
+      "annotationType": "OTHER",
+      "annotator": "Tool: OpenAI Codex",
+      "comment": "DRAFT planned components. The 2026-12-04 local verification confirmed six input sizes and hashes, the 20,000-puzzle pack and the macOS arm64 Stockfish/NNUE smoke. Release inventory and legal conclusions remain open. Evidence: docs/reports/2026-12-04_W02-W08-W12-offline-ressourcenpruefung.md."
     }
   ]
 }

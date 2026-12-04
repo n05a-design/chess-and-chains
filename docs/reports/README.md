@@ -8,6 +8,7 @@ Neue Berichte bitte in der passenden Gruppe ergänzen. `scripts/verify_document_
 
 ## Übergreifend (W00–W12)
 
+- 2026-12-04 · [W02/W08/W12 – Offline-Ressourcenprüfung](2026-12-04_W02-W08-W12-offline-ressourcenpruefung.md)
 - 2026-12-03 · [W02/W08/W12 – Offline package compliance gate](2026-12-03_OFFLINE-PACKAGE-compliance-gate.md)
 - 2026-12-02 · [W02/W08/W12 – Offline-Komplettpaket und geprüfte Build-Ressourcen](2026-12-02_W02-W08-W12-offline-komplettpaket.md)
 - 2026-12-02 · [E12 – Pre-owner integration and GitHub handoff](2026-12-02_E12-pre-owner-integration.md)
