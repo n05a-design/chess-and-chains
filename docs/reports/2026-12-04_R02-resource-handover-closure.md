@@ -31,8 +31,13 @@ folder, desktop product, or native platform acceptance was inspected.
   modified, deleted, rebased or cleaned. The other worktrees' contents and
   uncommitted changes are therefore **NOT TESTED**.
 - No open PR was present for this branch at the time of the inventory. No
-  push, PR creation, tag, release, resource upload or merge has yet occurred
-  at the time this report was prepared.
+  remote branch or PR exists now. Publishing was attempted: `git push -u
+  origin fix/r02-resource-handover-closure` was rejected with HTTP 403
+  (`Permission to n05a-design/chess-and-chains.git denied to design-shaye`).
+  The native PR creation attempt then resolved both head and base to `main`
+  and failed with HTTP 422 (`No commits between main and main`). A follow-up
+  PR list was empty and `git ls-remote` returned no matching branch. No
+  alternate account, remote or write path was used.
 
 ## R02-A/B – Verifier contract and regressions
 
@@ -171,11 +176,14 @@ corresponding-source sufficiency, legal rights, or release readiness.
 
 ## PR and next actions
 
-R02 is on the isolated branch and is not merged. Publish only the reviewed
-source and documentation changes in one direct PR against `main`. Do not
-include Stockfish binaries, NNUE, puzzle data, local source archives,
-installers, private screenshots or profiles. Record the resulting PR URL,
-head SHA and complete remote-CI result here before handoff; do not merge.
+**BLOCKED:** the two local commits are not published, the branch has no
+GitHub PR, and R02 remote CI has not run. The next publication step requires
+GitHub write access for the intended branch or an owner-authorized push from
+an account with that access. Once published, create one direct PR against
+`main` containing only reviewed source and documentation; do not include
+Stockfish binaries, NNUE, puzzle data, local source archives, installers,
+private screenshots or profiles. Record the PR URL, head SHA and full
+remote-CI result before handoff; do not merge.
 
 1. In the authorized resource checkout, inspect actual file existence,
    readability and hydration; run the new verifier directly against the
