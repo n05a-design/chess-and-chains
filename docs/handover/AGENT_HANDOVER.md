@@ -12,14 +12,20 @@ the next bounded work, not new product approvals.
 - Repository: `n05a-design/chess-and-chains`; canonical integration branch:
   `main`.
 - Verified integrated `origin/main`:
-  `b6200b335e59797d3c9f44f70761d8363730a5e9`.
+  `ae8cd3796ef3d96ae4838056337ada8f284acdfc`.
 - PRs #40 (E12), #42 (offline package contract), #43 (offline resource
   evidence), #44 (R02 verifier/handover), #45 (CI-history correction) and #46
-  (0.4.1 consolidation) are merged. GitHub reports PR #46 merged by
-  `n05a-design` at 2026-12-04 13:41:07Z; this agent did not issue a merge.
-  Main-CI run
-  [47346179334](https://github.com/n05a-design/chess-and-chains/actions/runs/47346179334)
-  completed successfully; 20/20 jobs passed on the current merge commit.
+  (0.4.1 consolidation) are merged. Documentation follow-up PR #47 was
+  merged by `n05a-design` at 2026-12-04 15:10:47Z as
+  `ae8cd3796ef3d96ae4838056337ada8f284acdfc`. Main-CI run
+  [47361932405](https://github.com/n05a-design/chess-and-chains/actions/runs/47361932405)
+  completed successfully; 20/20 jobs passed on that merge commit.
+- PR #47's PR-CI run
+  [47352232862](https://github.com/n05a-design/chess-and-chains/actions/runs/47352232862)
+  passed 20/20 jobs. A separate push run had one macOS Python 3.14
+  integration job cancelled; the `gh run watch --exit-status` command
+  therefore returned 1. Its log was unavailable, so no test failure or cause
+  was established. The same job passed in PR-CI and main-CI.
 - PR #44 was merged by `n05a-design` at 2026-12-04 10:21:48Z. The report-only
   correction records that two superseded CI runs were cancelled, not passed.
   PR #45 incorporated that correction and the final handover state; its final

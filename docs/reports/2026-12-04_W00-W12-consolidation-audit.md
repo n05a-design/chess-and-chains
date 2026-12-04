@@ -100,6 +100,56 @@ PR-Lauf. Es wurde kein Testfehler festgestellt. PR- und Main-Matrizen waren
 vollständig grün; der separate Push-Workflow war wegen des Kapazitätsabbruchs
 nicht vollständig grün.
 
+## Nachtrag nach PR #47
+
+PR #47 wurde am 04.12.2026 um 15:10:47Z gemergt. Der Merge-Commit ist
+`ae8cd3796ef3d96ae4838056337ada8f284acdfc`; PR #47 enthielt die aktualisierte
+Handover-, Roadmap-, QA- und Statusdokumentation, keine Laufzeitänderung. Der
+PR-CI-Lauf
+[47352232862](https://github.com/n05a-design/chess-and-chains/actions/runs/47352232862)
+bestand 20/20 Jobs. Der Main-CI-Lauf
+[47361932405](https://github.com/n05a-design/chess-and-chains/actions/runs/47361932405)
+bestand ebenfalls 20/20 Jobs.
+
+Der separate Push-Lauf
+[47352196675](https://github.com/n05a-design/chess-and-chains/actions/runs/47352196675)
+endete mit `failure`, weil `Tk GUI tests native (macos-latest, py3.14,
+integration)` nach 15:02 als `cancelled` markiert wurde; `gh run watch
+--exit-status` gab Exitcode 1 zurück. Der Job-Log war bei der Prüfung nicht
+verfügbar. Das belegt einen abgebrochenen Job, aber keinen Testfehler oder
+dessen Ursache. Derselbe Job bestand im PR-CI-Lauf; der resultierende
+Main-CI-Lauf ist vollständig grün. Der lokale Branch wurde per Fast-Forward
+auf den Merge-Commit aktualisiert.
+
+### Lokale Gegenprüfung des Status-Follow-ups
+
+Ausführung am 04.12.2026 auf macOS 27.2.1 / Python 3.14.5, auf
+`ae8cd3796ef3d96ae4838056337ada8f284acdfc` plus den sechs unten genannten
+Dokumentänderungen. Die Anwendungstests verwendeten isolierte Profile.
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| `python3 scripts/verify_starter.py` | PASS, Exit 0 |
+| `python3 scripts/verify_document_links.py` | PASS, Exit 0 |
+| `python3 scripts/check_policy.py` | PASS, Exit 0 |
+| `python3 -m compileall -q src app scripts tests` | PASS, Exit 0 |
+| `git diff --check` | PASS, Exit 0 |
+| `cd src && python3 -m glide_shell.selftest` | PASS, 16/16, Exit 0 |
+| `cd src && python3 -O -m glide_shell.selftest` | PASS, 16/16, Exit 0 |
+| `cd src && python3 -B -m glide_bento.selftest` | PASS, 16/16, Exit 0 |
+| `python3 -B scripts/verify_glide_integration.py` | PASS, Exit 0 |
+| `PYTHONPATH=src CHESS_AND_CHAINS_REQUIRE_DISPLAY=1 CHESS_AND_CHAINS_DATA_DIR=/tmp/chess-chains-qa-final.N30Orn python3 -m unittest discover -s tests -v` | PASS, 647 Tests in 188.852 s, Exit 0 |
+| `PYTHONPATH=src CHESS_AND_CHAINS_DATA_DIR=/tmp/chess-chains-cli-final.Q5lf7R python3 -m chess_and_chains --version` | PASS, `Chess & Chains V.0.4.1`, Exit 0 |
+| `PYTHONPATH=src CHESS_AND_CHAINS_DATA_DIR=/tmp/chess-chains-cli-final.Q5lf7R python3 -m chess_and_chains --headless-check` | PASS, Exit 0 |
+| `python3 -m pip wheel --no-deps --no-build-isolation --wheel-dir /tmp/chess-chains-wheel-final.Ajl7kQ .` | PASS, wheel `chess_and_chains-0.4.1-py3-none-any.whl`, Exit 0 |
+
+Der Follow-up ändert ausschließlich Status- und Handover-Dokumentation; es
+enthält keine Laufzeit- oder Testcodeänderungen. Die isolierten Profile und
+Wheel-Ausgabe lagen außerhalb des Repositorys. Die geprüften Änderungen
+wurden anschließend als Commit
+`251dfddad265af3e1cd8d364020738b200b290e7` gesichert; der Testlauf erfolgte
+auf dem identischen Arbeitsbaum unmittelbar vor diesem Commit.
+
 ## Nicht verifiziert / offene Gates
 
 - **Direkter Ressourcenverifier: BLOCKED / NOT TESTED.** Das Verzeichnis
@@ -123,9 +173,9 @@ nicht vollständig grün.
   Tests schließen diese Owner- und Fachgates nicht.
 - **Release-SBOM: OPEN.** Der vorhandene Entwurf ist ausdrücklich nicht auf
   den neuen Quellstand oder tatsächliche Installerartefakte aktualisiert.
-- **Remote-CI:** PR- und Main-Matrizen bestanden 20/20. Der separate
-  Push-Workflow blieb wegen des oben dokumentierten Kapazitätsabbruchs nicht
-  vollständig grün. Es wurde kein Release markiert.
+- **Remote-CI:** PR #47 und Main bestanden jeweils 20/20 Jobs. Ein separater
+  Push-Lauf hatte den oben dokumentierten abgebrochenen macOS-Job; kein
+  Testfehler wurde nachgewiesen. Es wurde kein Release markiert.
 - **GitHub-Schreibzugriff:** Die zuerst aktive Identität
   `timvontrostorff` hatte `READ` auf `n05a-design/chess-and-chains` und auf
   den früheren Fork `design-by-shaye/chess-and-chains`; unter diesem Konto

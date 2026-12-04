@@ -3,11 +3,12 @@
 **Historische Baseline (F0, 2026-11-19):** alle W00–W12 NOT_STARTED (in `project-manifest.json` als `foundation_baseline` erhalten).
 
 **Konsolidierungsstand V.0.4.1 vom 04.12.2026; integriert in `main`**
-`b6200b335e59797d3c9f44f70761d8363730a5e9` durch PR #46. Die Arbeitsmatrix
+`ae8cd3796ef3d96ae4838056337ada8f284acdfc` nach PR #47. Die Arbeitsmatrix
 führt W00–W12 weiter nach den belegten Teilumfängen und offenen Gates; kein
 Paket wird durch den Versionswechsel oder grüne CI automatisch als vollständig
 abgenommen markiert. `main` integriert E12 (PR #40) und den
-Ressourcenabschluss (PRs #42–#45). PR #46 Main-CI bestand 20/20 Jobs. W02/W12
+Ressourcenabschluss (PRs #42–#45) sowie die Konsolidierung (PR #46). Der
+Main-CI-Lauf nach PR #47 bestand 20/20 Jobs. W02/W12
 bleiben wegen konkreter Lizenz-, Ressourcen-/OneDrive- und Installerabnahmen
 offen. Maßgeblich sind [Maschinenmanifest](../../project-manifest.json),
 [Statusmodell](../governance/STATUS_MODEL.md),
@@ -27,7 +28,7 @@ und [aktuelles Konsolidierungsaudit](../reports/2026-12-04_W00-W12-consolidation
 | W08 | TESTED (Realdaten auf macOS und Windows) | Offline-Builder mit Qualitätsgrenzen und Seed. Das nach Q-022 freigegebene 20k-Paket wurde auf Windows mit identischem JSONL- und Index-Hash reproduziert, lokal installiert und im nativen Puzzle-Lab einschließlich Backup/Restore geprüft. Alle 20.000 Rätsel der gepinnten OneDrive-ZIP erneut validiert. [Offline-Ressourcenprüfung](../reports/2026-12-04_W02-W08-W12-offline-ressourcenpruefung.md) · [IV-B auf macOS](../reports/2026-11-28_W08-IV-B-lichess-produktdaten.md) · [Windows-Folgeprüfung](../reports/2026-11-30_W00-W12-masterprogramm-ii.md#iv-b-folgeprüfung-unter-windows) · [Training](../reports/2026-11-21_W08-W09-raetselneustart-partiewiedergabe.md) |
 | W09 | TESTED | PGN/FEN-Austausch, Bibliothekssuche, Partiewiedergabe und SQLite-Rücksicherung geprüft. Lokale Rätselpakete behalten getrennten Fortschritt und die letzte Auswahl über Neustarts. Manuelle Systemdialogabnahme, Q-012 und ADR-004 offen. [FEN](../reports/2026-11-21_W05-W09-fen-austausch.md) · [Suche](../reports/2026-11-21_W09-partiebibliothek-suche.md) · [Wiedergabe](../reports/2026-11-21_W08-W09-raetselneustart-partiewiedergabe.md) · [Rücksicherung](../reports/2026-11-21_W09-sichere-wiederherstellung.md) |
 | W10 | TESTED | Feldfokus und DE/EN-Rätselthemen in `main` geprüft. PGN-Import, Export und Abbruch per Tastatur mit Fokusrückkehr in PR #12 geprüft. Brett als Text mit Tastaturzügen in PR #15. Native Systemskalierung, physischer Ziffernblock und Screenreader stehen aus. [Dialogtastatur](../reports/2026-11-21_W10-dialogtastatur.md) · [Brett als Text](../reports/2026-11-21_W10-brett-als-text.md) |
-| W11 | TESTED | PRs #12 bis #17 mit je 14/14 Jobs nach dem Merge in `main`, einschließlich nativer GUI-Tests auf Windows und macOS für Python 3.11 und 3.14. R02 PR #44/#45 und die zugehörigen Main-Commits bestanden jeweils 20/20 Jobs; der aktuelle Main-Lauf ist [47336904077](https://github.com/n05a-design/chess-and-chains/actions/runs/47336904077). Native Installations-, Offline- und Artefaktabnahme stehen aus. [Ablageaudit](../reports/2026-11-21_W11-dokumentations-und-ablageaudit.md) · [R02-Bericht](../reports/2026-12-04_R02-resource-handover-closure.md) |
+| W11 | TESTED | PRs #12 bis #17 mit je 14/14 Jobs nach dem Merge in `main`, einschließlich nativer GUI-Tests auf Windows und macOS für Python 3.11 und 3.14. R02 PR #44/#45 und die zugehörigen Main-Commits bestanden jeweils 20/20 Jobs; der aktuelle Main-Lauf nach PR #47 ist [47361932405](https://github.com/n05a-design/chess-and-chains/actions/runs/47361932405) (20/20). Native Installations-, Offline- und Artefaktabnahme stehen aus. [Ablageaudit](../reports/2026-11-21_W11-dokumentations-und-ablageaudit.md) · [R02-Bericht](../reports/2026-12-04_R02-resource-handover-closure.md) |
 | W12 | BLOCKED | Historische lokale Integrität der Build-Ressourcen ist belegt; eine neue direkte Prüfung im kanonischen OneDrive-Bestand wurde in diesem Workspace nicht ausgeführt. [Offline-Ressourcenprüfung](../reports/2026-12-04_W02-W08-W12-offline-ressourcenpruefung.md) Öffentliche Distribution wartet auf konkrete Lizenz- und Assetprüfung, Plattformabnahme und separate Erstfreigabe. [Vertriebsstrategie](../release/RELEASE_STRATEGY.md) · [aktueller Scope-Nachweis](../reports/2026-12-04_W00-W12-consolidation-audit.md) |
 
 ## E11-I – Integration Checkpoint
