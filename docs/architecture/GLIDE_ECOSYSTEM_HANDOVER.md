@@ -2,7 +2,7 @@
 
 ## Aktueller Integrationsstand
 
-Seit E07-B ist die aktive Kombination Glide Shell 0.12.0 und Glide Bento 0.5.1; die Pins und Herkunft stehen im [Integrationsmanifest](../../GLIDE_INTEGRATION_MANIFEST.json) und der Umsetzung im [E07-B-Bericht](../reports/2026-11-30_E07B-glide-integration.md). Zum Auditstand 04.12.2026 meldete das integrierte `main` auf `8b4ae29932b7` noch V.0.4.0; die hier dokumentierte Konsolidierung aktualisiert die Entwicklungsversion auf V.0.4.1. PR #40 und der nachfolgende Main-Lauf sind in der [Roadmap](../roadmap/ROADMAP.md) und im [Konsolidierungsbericht](../reports/2026-12-04_W00-W12-consolidation-audit.md) verzeichnet. Automatisierte CI ist kein Ersatz für Owner-, native UI-, Barrierefreiheits- oder Releaseabnahme.
+Seit E07-B ist die aktive Kombination Glide Shell 0.12.0 und Glide Bento 0.5.1; die Pins und Herkunft stehen im [Integrationsmanifest](../../GLIDE_INTEGRATION_MANIFEST.json) und der Umsetzung im [E07-B-Bericht](../reports/2026-11-30_E07B-glide-integration.md). Das Konsolidierungsaudit begann auf `main` `8b4ae29932b7` mit V.0.4.0; PR #46 integrierte V.0.4.1 anschließend mit Merge-Commit `b6200b335e59`. Der Main-Lauf bestand 20/20 Jobs. PR #40 und die späteren Main-Läufe sind in der [Roadmap](../roadmap/ROADMAP.md) und im [Konsolidierungsbericht](../reports/2026-12-04_W00-W12-consolidation-audit.md) verzeichnet. Automatisierte CI ist kein Ersatz für Owner-, native UI-, Barrierefreiheits- oder Releaseabnahme.
 
 Die folgenden Architektur- und Upstream-Notizen halten den **historischen
 Planungsstand vom 30.11.2026** fest. Shell 0.6.2, die damals nicht

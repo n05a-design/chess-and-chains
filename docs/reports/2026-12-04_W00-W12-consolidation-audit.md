@@ -20,14 +20,15 @@ implementiert und werden mit diesem Bericht dokumentiert. Die vollständige
 Konsolidierung aller Arbeiten in anderen lokalen Worktrees oder im
 kanonischen OneDrive-Hauptcheckout ist **nicht verifiziert**. Diese Umgebung
 ist ein separater `copilot-worktrees`-Checkout; andere Checkouts wurden nicht
-geöffnet. Die Änderungen sind noch nicht in `main` integriert und stellen
-keinen Release dar.
+geöffnet. PR #46 integrierte die hier geprüfte Version 0.4.1 anschließend in
+`main`; dies ist weiterhin kein Produktrelease.
 
 Der geprüfte 0.4.1-Patch ist lokal als Commit
 `a444b8d35c6a9fdcbefef605c118b1e5fdadf139` gesichert und wurde als
 [PR #46](https://github.com/n05a-design/chess-and-chains/pull/46) gegen
-`main` veröffentlicht. Die PR-CI muss anhand ihres jeweils aktuellen Heads
-geprüft werden; lokale Testergebnisse ersetzen sie nicht.
+`main` veröffentlicht. GitHub meldet den PR-Merge in
+`b6200b335e59797d3c9f44f70761d8363730a5e9`; dieser Agent hat keinen Merge
+ausgelöst.
 
 ## Abgeglichen
 
@@ -84,6 +85,21 @@ die Baseline ist nun ausdrücklich V.0.4.0, V.0.4.1 ist der Stand dieses
 Arbeitsdiffs, und die alten CI-/620-Testbelege sind als historische V.0.4.0-
 Ergebnisse markiert. Die Reviewprüfung inspizierte weder OneDrive noch GitHub-CI erneut.
 
+## Nachtrag nach PR #46
+
+GitHub meldet PR #46 am 04.12.2026 um 13:41:07Z als durch `n05a-design`
+gemergt. Merge-Commit: `b6200b335e59797d3c9f44f70761d8363730a5e9`. Der
+PR-Lauf [47344533364](https://github.com/n05a-design/chess-and-chains/actions/runs/47344533364)
+bestand 20/20 Jobs. Der Main-Lauf
+[47346179334](https://github.com/n05a-design/chess-and-chains/actions/runs/47346179334)
+bestand ebenfalls 20/20 Jobs. Der getrennte Push-Lauf
+[47344523026](https://github.com/n05a-design/chess-and-chains/actions/runs/47344523026)
+hatte in zwei Versuchen einen wegen macOS-Runner-Kapazität nicht gestarteten
+Core-Job für Python 3.11, der als `cancelled` endete; derselbe Job bestand im
+PR-Lauf. Es wurde kein Testfehler festgestellt. PR- und Main-Matrizen waren
+vollständig grün; der separate Push-Workflow war wegen des Kapazitätsabbruchs
+nicht vollständig grün.
+
 ## Nicht verifiziert / offene Gates
 
 - **Direkter Ressourcenverifier: BLOCKED / NOT TESTED.** Das Verzeichnis
@@ -107,29 +123,27 @@ Ergebnisse markiert. Die Reviewprüfung inspizierte weder OneDrive noch GitHub-C
   Tests schließen diese Owner- und Fachgates nicht.
 - **Release-SBOM: OPEN.** Der vorhandene Entwurf ist ausdrücklich nicht auf
   den neuen Quellstand oder tatsächliche Installerartefakte aktualisiert.
-- **Remote-CI:** PR #46 ist offen. Die Ergebnisse sind für den tatsächlichen
-  aktuellen PR-Head zu prüfen; bis dahin sind weder CI-Erfolg noch
-  Mergefähigkeit behauptet. Es wurde nichts gemergt oder als Release markiert.
+- **Remote-CI:** PR- und Main-Matrizen bestanden 20/20. Der separate
+  Push-Workflow blieb wegen des oben dokumentierten Kapazitätsabbruchs nicht
+  vollständig grün. Es wurde kein Release markiert.
 - **GitHub-Schreibzugriff:** Die zuerst aktive Identität
   `timvontrostorff` hatte `READ` auf `n05a-design/chess-and-chains` und auf
   den früheren Fork `design-by-shaye/chess-and-chains`; unter diesem Konto
   wurde kein eigener Fork gefunden. Auf ausdrückliche Nutzerfreigabe wurde
   anschließend `n05a-design` als aktive CLI-Identität ausgewählt; sie hat
-  `ADMIN` auf dem Basisrepository. Damit ist der direkte Push autorisiert.
-  Push und PR müssen nach dieser Dokumentation noch ausgeführt werden.
+  `ADMIN` auf dem Basisrepository. PR #46 wurde veröffentlicht und laut
+  GitHub durch `n05a-design` gemergt; dieser Agent hat keinen Merge-Aufruf
+  ausgeführt.
 
 ## Geordnete nächste Schritte
 
-1. Remote-CI und Merge-Konflikte auf dem tatsächlichen PR-Head prüfen und nur
-   konkrete, nachgewiesene Fehler beheben. Nicht ohne ausdrückliche Freigabe
-   mergen.
-3. Die Änderungen im autorisierten kanonischen OneDrive-Projektbestand
+1. Die Änderungen im autorisierten kanonischen OneDrive-Projektbestand
    konsolidieren, ohne bestehende Nutzeränderungen zu überschreiben; danach
    Synchronisierung nicht ohne eigenen Nachweis behaupten.
-4. Den Ressourcenverifier im autorisierten Checkout direkt gegen den
+2. Den Ressourcenverifier im autorisierten Checkout direkt gegen den
    vollständigen kanonischen Ressourcenpfad ausführen und Ergebnisse sowie
    Hashes dokumentieren.
-5. Die offenen fachkundigen, nativen und menschlichen Produkt-/Installer-
+3. Die offenen fachkundigen, nativen und menschlichen Produkt-/Installer-
    Abnahmen durch die jeweils zuständigen Personen durchführen lassen.
 
 **Keine Merge-, Release-, Tag-, Ressourcen-Upload- oder Installerfreigabe

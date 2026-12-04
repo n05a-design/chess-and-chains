@@ -1,7 +1,10 @@
 # QA-Matrix – Foundation / Produkt
 
-**Projektversion dieses Arbeitsdiffs: V.0.4.1** (Entwicklungsversion,
-noch nicht in `main` integriert).
+**Projektversion: V.0.4.1**, integriert in `main` durch PR #46. Die oben
+aufgeführten 620 Tests und der PR-#21-Lauf sind historische V.0.4.0-Belege;
+aktuelle lokale und Remote-Prüfungen sind im
+[Konsolidierungsaudit](../reports/2026-12-04_W00-W12-consolidation-audit.md)
+dokumentiert.
 
 ## E11 Local Chess Coach – zusätzliche Prüfschichten
 

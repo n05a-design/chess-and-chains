@@ -12,12 +12,13 @@ the next bounded work, not new product approvals.
 - Repository: `n05a-design/chess-and-chains`; canonical integration branch:
   `main`.
 - Verified integrated `origin/main`:
-  `8b4ae29932b7aa07111d099b99225ae1d2f3d700`.
+  `b6200b335e59797d3c9f44f70761d8363730a5e9`.
 - PRs #40 (E12), #42 (offline package contract), #43 (offline resource
-  evidence), #44 (R02 verifier/handover) and #45 (CI-history correction) are
-  merged. PR #45 was merged by `n05a-design` at 2026-12-04 12:43:30Z.
+  evidence), #44 (R02 verifier/handover), #45 (CI-history correction) and #46
+  (0.4.1 consolidation) are merged. GitHub reports PR #46 merged by
+  `n05a-design` at 2026-12-04 13:41:07Z; this agent did not issue a merge.
   Main-CI run
-  [47336904077](https://github.com/n05a-design/chess-and-chains/actions/runs/47336904077)
+  [47346179334](https://github.com/n05a-design/chess-and-chains/actions/runs/47346179334)
   completed successfully; 20/20 jobs passed on the current merge commit.
 - PR #44 was merged by `n05a-design` at 2026-12-04 10:21:48Z. The report-only
   correction records that two superseded CI runs were cancelled, not passed.

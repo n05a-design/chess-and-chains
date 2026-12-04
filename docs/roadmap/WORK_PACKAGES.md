@@ -2,7 +2,17 @@
 
 **Historische Baseline (F0, 2026-11-19):** alle W00–W12 NOT_STARTED (in `project-manifest.json` als `foundation_baseline` erhalten).
 
-**Konsolidierungsstand V.0.4.1 vom 04.12.2026; Basis-`main` V.0.4.0.** Die Arbeitsmatrix führt W00–W12 weiter nach den belegten Teilumfängen und offenen Gates; kein Paket wird durch den Versionswechsel oder grüne CI automatisch als vollständig abgenommen markiert. `main` integriert E12 (PR #40) und den Ressourcenabschluss (PRs #42–#45). PR #45 sowie Main-CI auf `8b4ae29932b7aa07111d099b99225ae1d2f3d700` bestanden 20/20 Jobs. W02/W12 bleiben wegen konkreter Lizenz-, Ressourcen-/OneDrive- und Installerabnahmen offen. Maßgeblich sind [Maschinenmanifest](../../project-manifest.json), [Statusmodell](../governance/STATUS_MODEL.md), [R02-Abschlussbericht](../reports/2026-12-04_R02-resource-handover-closure.md) und [aktuelles Konsolidierungsaudit](../reports/2026-12-04_W00-W12-consolidation-audit.md).
+**Konsolidierungsstand V.0.4.1 vom 04.12.2026; integriert in `main`**
+`b6200b335e59797d3c9f44f70761d8363730a5e9` durch PR #46. Die Arbeitsmatrix
+führt W00–W12 weiter nach den belegten Teilumfängen und offenen Gates; kein
+Paket wird durch den Versionswechsel oder grüne CI automatisch als vollständig
+abgenommen markiert. `main` integriert E12 (PR #40) und den
+Ressourcenabschluss (PRs #42–#45). PR #46 Main-CI bestand 20/20 Jobs. W02/W12
+bleiben wegen konkreter Lizenz-, Ressourcen-/OneDrive- und Installerabnahmen
+offen. Maßgeblich sind [Maschinenmanifest](../../project-manifest.json),
+[Statusmodell](../governance/STATUS_MODEL.md),
+[R02-Abschlussbericht](../reports/2026-12-04_R02-resource-handover-closure.md)
+und [aktuelles Konsolidierungsaudit](../reports/2026-12-04_W00-W12-consolidation-audit.md).
 
 | ID | Status | Umfang des Nachweises / offene Gate-Punkte |
 | --- | --- | --- |
