@@ -109,21 +109,18 @@ Ergebnisse markiert. Die Reviewprüfung inspizierte weder OneDrive noch GitHub-C
 - **Neue Remote-CI und PR:** Für diesen 0.4.1-Diff noch nicht verfügbar; sie
   sind nach Veröffentlichung des Branches zu prüfen. Es wurde nichts
   gemergt, veröffentlicht oder als Release markiert.
-- **GitHub-Schreibzugriff: BLOCKED.** Die aktive CLI-Identität ist
-  `timvontrostorff`; `gh repo view n05a-design/chess-and-chains` meldete
-  `viewerPermission: READ`. Für den bei PR #42 verwendeten Fork
-  `design-by-shaye/chess-and-chains` meldete die aktive Identität ebenfalls
-  nur `READ`; unter `timvontrostorff` wurde kein eigener Fork gefunden. Es
-  wurde kein Push versucht und kein anderer konfigurierter Account aktiviert.
+- **GitHub-Schreibzugriff:** Die zuerst aktive Identität
+  `timvontrostorff` hatte `READ` auf `n05a-design/chess-and-chains` und auf
+  den früheren Fork `design-by-shaye/chess-and-chains`; unter diesem Konto
+  wurde kein eigener Fork gefunden. Auf ausdrückliche Nutzerfreigabe wurde
+  anschließend `n05a-design` als aktive CLI-Identität ausgewählt; sie hat
+  `ADMIN` auf dem Basisrepository. Damit ist der direkte Push autorisiert.
+  Push und PR müssen nach dieser Dokumentation noch ausgeführt werden.
 
 ## Geordnete nächste Schritte
 
-1. Schreibzugriff für die aktive Identität auf das Basisrepository
-   autorisieren oder einen ausdrücklich autorisierten, für die aktive
-   Identität beschreibbaren Fork bereitstellen.
-2. Den peer-reviewten lokalen Patch committen, den autorisierten Branch
-   pushen und einen PR gegen `main` öffnen; Remote-CI und Merge-Konflikte
-   anhand des tatsächlichen PR-Heads prüfen.
+1. Den peer-reviewten lokalen Patch pushen und einen PR gegen `main` öffnen;
+   Remote-CI und Merge-Konflikte anhand des tatsächlichen PR-Heads prüfen.
 3. Die Änderungen im autorisierten kanonischen OneDrive-Projektbestand
    konsolidieren, ohne bestehende Nutzeränderungen zu überschreiben; danach
    Synchronisierung nicht ohne eigenen Nachweis behaupten.
