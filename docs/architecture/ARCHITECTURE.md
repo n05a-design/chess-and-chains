@@ -1,6 +1,6 @@
 # Zielarchitektur – Chess & Chains
 
-**V.0.4.0 · Stand 01.12.2026 · E07-B mit Glide Shell 0.12.0 und Bento 0.5.1.**
+**V.0.4.1 · Stand 04.12.2026 · E07-B mit Glide Shell 0.12.0 und Bento 0.5.1.**
 
 ```text
 Chess & Chains Host (Tk, AppHost, Fach- und UI-Adapter)

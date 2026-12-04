@@ -1,9 +1,13 @@
 # Chess & Chains – Human product acceptance plan
 
-**Purpose:** a resumable owner-led walkthrough of V.0.4.0. This checklist is
+**Purpose:** a resumable owner-led walkthrough of V.0.4.1. This checklist is
 not an automated test plan or a release authorization. Record the commit,
 machine, OS, Python/Tk versions, window size, language, theme, profile path,
 resource hashes and result for each session.
+
+V.0.4.1 is a development-version and documentation alignment over V.0.4.0;
+the acceptance scenarios are unchanged. Passing CI does not count as owner
+product acceptance.
 
 ## Safe start
 

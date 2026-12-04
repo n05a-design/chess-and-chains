@@ -4,8 +4,8 @@
   "slug": "chess-and-chains",
   "repository": "n05a-design/chess-and-chains",
   "proposed_repository": "n05a-design/chess-and-chains",
-  "snapshot_date": "2026-11-25",
-  "project_version": "0.4.0",
+  "snapshot_date": "2026-12-04",
+  "project_version": "0.4.1",
   "foundation_version": "F0",
   "product_status": "PROTOTYPE_LOCAL_PLAY_NOT_RELEASED",
   "language_policy": {
@@ -90,7 +90,9 @@
       "status_evidence": [
         "docs/reports/2026-11-20_W02_license.md",
         "docs/legal/LICENSE_STRATEGY.md",
-        "docs/reports/2026-11-28_IV-A-stockfish-integration-compliance.md"
+        "docs/reports/2026-11-28_IV-A-stockfish-integration-compliance.md",
+        "docs/reports/2026-12-04_W02-W08-W12-offline-ressourcenpruefung.md",
+        "docs/reports/2026-12-04_R02-resource-handover-closure.md"
       ],
       "open_gate_items": [
         "ADR-001 license review of the chosen bundle and concrete delivery inventory"
@@ -310,7 +312,7 @@
       "gate": "Echte CI/OS/Offline-/Lieferartefakt-Belege, offene Fehler, keine erfundenen Gates",
       "phase": "F5",
       "status": "TESTED",
-      "scope": "PRs #12 to #17 passed the Windows, macOS and Linux matrix (14/14 jobs) after each merge into main. Local evidence includes an offline wheel, OneDrive archive checksums and the documentation and local storage audit.",
+      "scope": "PRs #12 to #17 passed the Windows, macOS and Linux matrix (14/14 jobs) after each merge into main. R02 PRs #44 and #45 and the main merge for PR #45 also passed their 20-job Actions matrices. Local evidence includes an offline wheel, OneDrive archive checksums and the documentation and local storage audit.",
       "status_evidence": [
         ".github/workflows/checks.yml",
         "tests/test_foundation.py",
@@ -326,7 +328,8 @@
         "docs/reports/2026-11-21_W06-svg-brettcache.md",
         "docs/reports/2026-11-20_N02_functional-core.md",
         "docs/reports/2026-11-20_N02-follow-up.md",
-        "docs/reports/2026-11-21_W11-dokumentations-und-ablageaudit.md"
+        "docs/reports/2026-11-21_W11-dokumentations-und-ablageaudit.md",
+        "docs/reports/2026-12-04_R02-resource-handover-closure.md"
       ],
       "open_gate_items": [
         "Manual platform, offline installation and distributable artifact acceptance"

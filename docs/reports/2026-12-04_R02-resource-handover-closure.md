@@ -5,6 +5,18 @@
 **Repository:** `n05a-design/chess-and-chains`
 **Product:** V.0.4.0 development snapshot; not released
 
+## Post-merge status addendum (2026-12-04 12:43Z)
+
+The PR and branch statements below describe the state when this R02 closeout
+was prepared. PR #45 subsequently merged at 12:43:30Z as
+`8b4ae29932b7aa07111d099b99225ae1d2f3d700`; its main CI run
+[47336904077](https://github.com/n05a-design/chess-and-chains/actions/runs/47336904077)
+passed 20/20 jobs. PR #45's final head
+`30f79170b4107384337682fdd35df67fcad1d531` passed push run `47319743057` and
+PR run `47319748730`, also 20/20 each. The report's local resource and
+OneDrive-access limitations remain unchanged. Current project status is in
+the [V.0.4.1 consolidation audit](2026-12-04_W00-W12-consolidation-audit.md).
+
 This report closes the work that could be performed in the isolated R02
 worktree. It does not claim that the central OneDrive checkout, resource
 folder, desktop product, or native platform acceptance was inspected.

@@ -1,17 +1,18 @@
 # Product Brief – Chess & Chains
 
-Status der Produktvision: **VORGESCHLAGEN** · F0 vom 19.11.2026, Iststand geprüft für V.0.4.0.
+Status der Produktvision: **VORGESCHLAGEN** · F0 vom 19.11.2026, Iststand geprüft für V.0.4.1.
 
 Der [aktuelle Prototyp](../../README.de.md#was-bereits-vorhanden-ist) enthält
 lokales Zweispieler-Spiel, Mock-UCI, fünf eigene Demo-Rätsel und die lokale
 Partiebibliothek. Die folgenden Abläufe beschreiben den Zielzustand.
 
-Der E12-Entwicklungszweig ergänzt einen integrierten Study Editor sowie
+`main` enthält den integrierten Study Editor sowie
 WorkspaceHost-Bereiche für Opening Explorer/Repertoire, Endgame Lab und
 gespeicherte Positionen. Diese Bereiche verwenden lokale Fachdaten und
 bestehende SQLite-, Analyse- und Trainingsverträge. Die Implementierung ist
-lokal; native Barrierefreiheits-, Darstellungs- und Plattformabnahmen sind
-separat offen.
+integriert; native Barrierefreiheits-, Darstellungs- und Plattformabnahmen
+sind separat offen. Die automatisierte Akzeptanz ist teilweise belegt; siehe
+den [E12-Abschlussbericht](../reports/2026-12-02_E12-final-studio-integration.md).
 
 ## Vision
 

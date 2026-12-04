@@ -1,10 +1,10 @@
-"""Pure Glide v1.0.2 / Glide Shell 0.6.2 design system for Chess & Chains – V.0.3.0.
+"""Chess & Chains design system aligned with Glide Shell 0.12.0 / Bento 0.5.1 – V.0.4.1.
 
 All color palettes, typography scales, spacing tokens, corner radii, accent
-choices, background tints and Canvas widget primitives follow the portable Glide
-Shell 0.6.2 design contract (src/glide_shell/DESIGN_RICHTLINIEN.md) and the
-canonical Glide v1.0.2 design language — without Glide product-specific brand
-assets or Glide-purple (#9E4AC8).
+choices, background tints and Canvas widget primitives follow the pinned Glide
+design contracts (`GLIDE_INTEGRATION_MANIFEST.json`, `src/glide_shell/DESIGN_RICHTLINIEN.md`
+and `src/glide_bento/BENTO_DESIGN_CONTRACT.md`) — without Glide product-specific
+brand assets or Glide-purple (#9E4AC8).
 
 SPDX-License-Identifier: MPL-2.0
 """

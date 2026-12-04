@@ -1,5 +1,8 @@
 # QA-Matrix – Foundation / Produkt
 
+**Projektversion dieses Arbeitsdiffs: V.0.4.1** (Entwicklungsversion,
+noch nicht in `main` integriert).
+
 ## E11 Local Chess Coach – zusätzliche Prüfschichten
 
 | Prüfschicht | Nachweis |
@@ -9,13 +12,16 @@
 | Puzzle-Nachabschluss | `tests.test_app_integration.PuzzleUiTests.test_completed_puzzle_explanation_uses_verified_line_without_provider_when_disabled`: Reveal aktiviert die Erklärung, deaktivierter Coach erzeugt keine Provideranfrage und zeigt deterministische Fakten samt verifizierter Lösungsfolge. |
 | Lokale Gesamtsuite | 620 Tests bestanden auf macOS mit GUI-Display-Anforderung am 2026-12-01. |
 
-Stand **V.0.4.0**. Der [Merge-Lauf von PR #21](https://github.com/n05a-design/chess-and-chains/actions/runs/44972693793)
-auf `main` bestand 14 von 14 Jobs. In beiden nativen macOS-Tk-Jobs
-blieb die Partie beim Wechsel auf das Marmorbrett und zurück erhalten.
-Der Entwicklungsabgleich belegt die Prüfung der
-Folgecommits, das installierte Wheel und den Vergleich mit OneDrive.
-Die native Windows-Probe für PGN-Dateidialoge, Backup/Restore und
-Brettfokus ist separat dokumentiert.
+**Historische Prüfbasis V.0.4.0:** Die oben genannten 620 Tests stammen vom
+01.12.2026. Der [Merge-Lauf von PR #21](https://github.com/n05a-design/chess-and-chains/actions/runs/44972693793)
+bestand damals 14 von 14 Jobs; in beiden nativen macOS-Tk-Jobs blieb die
+Partie beim Wechsel auf das Marmorbrett und zurück erhalten. Der damalige
+Entwicklungsabgleich dokumentierte Folgecommits, installiertes Wheel und den
+OneDrive-Vergleich. Diese Belege sind keine Prüfung des V.0.4.1-Diffs. Die
+aktuelle lokale V.0.4.1-Prüfung steht im
+[Konsolidierungsaudit](../reports/2026-12-04_W00-W12-consolidation-audit.md).
+Die native Windows-Probe für PGN-Dateidialoge, Backup/Restore und Brettfokus
+ist separat dokumentiert.
 [Entwicklungsabgleich](../reports/2026-11-21_W11-entwicklungsabgleich.md) ·
 [W10-Dialogtastatur](../reports/2026-11-21_W10-dialogtastatur.md) ·
 [W06-SVG-Brettvorschau](../reports/2026-11-21_W06-svg-brettcache.md)

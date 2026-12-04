@@ -2,14 +2,14 @@
 
 **Historische Baseline (F0, 2026-11-19):** alle W00–W12 NOT_STARTED (in `project-manifest.json` als `foundation_baseline` erhalten).
 
-**Aktueller Stand V.0.4.0 vom 24.11.2026.** Acht Pakete haben geprüfte Teilumfänge, vier sind in Arbeit und eines ist blockiert. Für kein Paket ist eine vollständige Abnahme belegt. Neuere Nachweise stehen im [Funktionsinventar F01–F26](FUNCTIONAL_CORE.md) und im [Nachtbericht](../reports/2026-11-30_W00-W12-nachtauftrag.md). Maßgeblich für W00–W12 sind [Maschinenmanifest](../../project-manifest.json) und [Statusmodell](../governance/STATUS_MODEL.md). [Nachweise für W00–W12](../reports/2026-11-21_W00-W12-paketabgleich.md)
+**Konsolidierungsstand V.0.4.1 vom 04.12.2026; Basis-`main` V.0.4.0.** Die Arbeitsmatrix führt W00–W12 weiter nach den belegten Teilumfängen und offenen Gates; kein Paket wird durch den Versionswechsel oder grüne CI automatisch als vollständig abgenommen markiert. `main` integriert E12 (PR #40) und den Ressourcenabschluss (PRs #42–#45). PR #45 sowie Main-CI auf `8b4ae29932b7aa07111d099b99225ae1d2f3d700` bestanden 20/20 Jobs. W02/W12 bleiben wegen konkreter Lizenz-, Ressourcen-/OneDrive- und Installerabnahmen offen. Maßgeblich sind [Maschinenmanifest](../../project-manifest.json), [Statusmodell](../governance/STATUS_MODEL.md), [R02-Abschlussbericht](../reports/2026-12-04_R02-resource-handover-closure.md) und [aktuelles Konsolidierungsaudit](../reports/2026-12-04_W00-W12-consolidation-audit.md).
 
 | ID | Status | Umfang des Nachweises / offene Gate-Punkte |
 | --- | --- | --- |
 | W00 | TESTED | Struktur-, Status- und Linkprüfung; Dokumentations- und Ablageaudit vom 21.11.2026. Owner-Abnahme offen. [Audit](../reports/2026-11-21_W11-dokumentations-und-ablageaudit.md) |
 | W01 | IN_PROGRESS | MVP-Vertrag und Fragenregister ausgearbeitet. ADR-000 und weitere Scope-Entscheidungen offen. |
 | W02 | IN_PROGRESS | Rechte- und Engine-Vergleich dokumentiert. Lokales Stockfish-19-Inventar in IV-A geprüft. Offline-Bündelung beschlossen. Integrität der sechs Build-Eingaben belegt. Der Verifier-Vertrag unterscheidet gepinnte Build-Ressourcen von streng begrenzten, lokal-only Prüfsummeneinträgen. Konkrete Vertriebs-Lizenzprüfung und Installerinventar offen. [Offline-Ressourcenprüfung](../reports/2026-12-04_W02-W08-W12-offline-ressourcenpruefung.md) · [R02-Abschlussbericht](../reports/2026-12-04_R02-resource-handover-closure.md) |
-| W03 | TESTED (bisheriger Teilumfang) | Glide Shell `0.6.2` aus `n05a-design/glide-to-do` Tag `v1.0.2` (`7dcd8dc04366`) vollständig nach `src/glide_shell/` übernommen (`SHELL_MANIFEST.json`, `selftest` 13/13), `AppHost`/Dialoge/Timer/Themes/Pfade migriert, Designvertrag und Multi-Agent-Skills integriert. Weitere lokale E07-B-Integration siehe [Matrix](../architecture/GLIDE_ADOPTION_MATRIX.md). Owner-Abnahme von W03 offen. [Integration Gate](../../integrations/glide_shell/INTEGRATION_GATE.md) · [Bericht](../reports/2026-11-23_W03-W06-W10-glide-shell-1.0.2-integration.md) |
+| W03 | TESTED (bisheriger Teilumfang) | Ursprüngliche Glide Shell `0.6.2` aus `n05a-design/glide-to-do` Tag `v1.0.2` (`7dcd8dc04366`) nach `src/glide_shell/` übernommen; E07-B aktualisierte die gemeinsame Integration auf Shell `0.12.0` und Bento `0.5.1`. Owner-Abnahme der aktuellen Integration bleibt offen. [Integration Gate](../../integrations/glide_shell/INTEGRATION_GATE.md) · [E07-B-Bericht](../reports/2026-11-30_E07B-glide-integration.md) · [historischer Übernahmebericht](../reports/2026-11-23_W03-W06-W10-glide-shell-1.0.2-integration.md) |
 | W04 | IN_PROGRESS | Quellenrecherche, Connected System und Assetregister vorhanden. Freigabe der Markenexporte und Detailentscheidungen nach ADR-005 offen. |
 | W05 | TESTED | Regelkern mit Remisansprüchen, Perft, FEN und PGN-Hauptvariante geprüft. Tote Stellungen werden bei kurzen Zwangsfolgen und nachweisbar geschlossenen Bauernsperren erkannt. Allgemeine Erkennung und Gesamtregelabnahme stehen aus. [Zwangsfolgen](../reports/2026-11-21_W05-mehrzuegige-tote-stellungen.md) · [Bauernsperren](../reports/2026-11-21_W05-bauernsperren.md) |
 | W06 | TESTED | Tk-Brett mit **drei Figurensets (Original V.06 / Draufsicht V.04.2 / Klassisch V.05.1)**, PNG-Fallback-Atlas pro Set, Figurenset-Registry, Laufzeitwechsel im Einstellungsdialog und Menü. Tk-9-Brettvorschau und Perspektivwechsel bleiben erhalten. Finale Inhaber-Bretter, native Sichtprüfung, High-DPI und Barrierefreiheit stehen aus. [Figuren V.02→V.03](../reports/2026-11-21_W06-figurenschatten-v02.md) · [Brettvorschau](../reports/2026-11-21_W06-svg-brettcache.md) · [Lokaler 3D-Marmorprototyp](../reports/2026-11-21_W06_marmorbrett-3d.md) · [Handoff 2026-11-25](../reports/2026-11-25_W06-piece-set-registry.md) |
@@ -17,15 +17,14 @@
 | W08 | TESTED (Realdaten auf macOS und Windows) | Offline-Builder mit Qualitätsgrenzen und Seed. Das nach Q-022 freigegebene 20k-Paket wurde auf Windows mit identischem JSONL- und Index-Hash reproduziert, lokal installiert und im nativen Puzzle-Lab einschließlich Backup/Restore geprüft. Alle 20.000 Rätsel der gepinnten OneDrive-ZIP erneut validiert. [Offline-Ressourcenprüfung](../reports/2026-12-04_W02-W08-W12-offline-ressourcenpruefung.md) · [IV-B auf macOS](../reports/2026-11-28_W08-IV-B-lichess-produktdaten.md) · [Windows-Folgeprüfung](../reports/2026-11-30_W00-W12-masterprogramm-ii.md#iv-b-folgeprüfung-unter-windows) · [Training](../reports/2026-11-21_W08-W09-raetselneustart-partiewiedergabe.md) |
 | W09 | TESTED | PGN/FEN-Austausch, Bibliothekssuche, Partiewiedergabe und SQLite-Rücksicherung geprüft. Lokale Rätselpakete behalten getrennten Fortschritt und die letzte Auswahl über Neustarts. Manuelle Systemdialogabnahme, Q-012 und ADR-004 offen. [FEN](../reports/2026-11-21_W05-W09-fen-austausch.md) · [Suche](../reports/2026-11-21_W09-partiebibliothek-suche.md) · [Wiedergabe](../reports/2026-11-21_W08-W09-raetselneustart-partiewiedergabe.md) · [Rücksicherung](../reports/2026-11-21_W09-sichere-wiederherstellung.md) |
 | W10 | TESTED | Feldfokus und DE/EN-Rätselthemen in `main` geprüft. PGN-Import, Export und Abbruch per Tastatur mit Fokusrückkehr in PR #12 geprüft. Brett als Text mit Tastaturzügen in PR #15. Native Systemskalierung, physischer Ziffernblock und Screenreader stehen aus. [Dialogtastatur](../reports/2026-11-21_W10-dialogtastatur.md) · [Brett als Text](../reports/2026-11-21_W10-brett-als-text.md) |
-| W11 | TESTED | PRs #12 bis #17 mit je 14/14 Jobs nach dem Merge in `main`, einschließlich nativer GUI-Tests auf Windows und macOS für Python 3.11 und 3.14. Native Installations-, Offline- und Artefaktabnahme stehen aus. [Merge-Lauf PR #17](https://github.com/n05a-design/chess-and-chains/actions/runs/44932980772) · [Ablageaudit](../reports/2026-11-21_W11-dokumentations-und-ablageaudit.md) |
-| W12 | BLOCKED | Lokale Integrität der Build-Ressourcen belegt. [Offline-Ressourcenprüfung](../reports/2026-12-04_W02-W08-W12-offline-ressourcenpruefung.md) Öffentliche Distribution wartet auf konkrete Lizenz- und Assetprüfung, Plattformabnahme und separate Erstfreigabe. [Vertriebsstrategie](../release/RELEASE_STRATEGY.md) |
+| W11 | TESTED | PRs #12 bis #17 mit je 14/14 Jobs nach dem Merge in `main`, einschließlich nativer GUI-Tests auf Windows und macOS für Python 3.11 und 3.14. R02 PR #44/#45 und die zugehörigen Main-Commits bestanden jeweils 20/20 Jobs; der aktuelle Main-Lauf ist [47336904077](https://github.com/n05a-design/chess-and-chains/actions/runs/47336904077). Native Installations-, Offline- und Artefaktabnahme stehen aus. [Ablageaudit](../reports/2026-11-21_W11-dokumentations-und-ablageaudit.md) · [R02-Bericht](../reports/2026-12-04_R02-resource-handover-closure.md) |
+| W12 | BLOCKED | Historische lokale Integrität der Build-Ressourcen ist belegt; eine neue direkte Prüfung im kanonischen OneDrive-Bestand wurde in diesem Workspace nicht ausgeführt. [Offline-Ressourcenprüfung](../reports/2026-12-04_W02-W08-W12-offline-ressourcenpruefung.md) Öffentliche Distribution wartet auf konkrete Lizenz- und Assetprüfung, Plattformabnahme und separate Erstfreigabe. [Vertriebsstrategie](../release/RELEASE_STRATEGY.md) · [aktueller Scope-Nachweis](../reports/2026-12-04_W00-W12-consolidation-audit.md) |
 
 ## E11-I – Integration Checkpoint
 
-**Status:** COMPLETE as of 02.12.2026. `origin/main` is
-`68a6654fc94109d313a6f0c435b8e1f0a2a991a7`; PR #39 is merged. Its CI passed
-20/20 jobs and Main-CI succeeded. The local E11 regression passed 621 tests on
-macOS 27.2.1 / Python 3.14.5. The earlier checkpoint below records the
+**Status:** COMPLETE as of 02.12.2026. PR #39 is merged; its CI passed 20/20
+jobs and Main-CI succeeded at that checkpoint. The local E11 regression passed
+621 tests on macOS 27.2.1 / Python 3.14.5. The earlier checkpoint below records the
 pre-integration state and is retained as historical evidence.
 
 - PRs #36–#39 are merged; no E11 reimplementation or integration work remains.
@@ -34,7 +33,7 @@ pre-integration state and is retained as historical evidence.
 
 ## E12 – Opening, Study, Endgame & Position Studios
 
-**Status:** IMPLEMENTED LOCALLY / AUTOMATED ACCEPTANCE PARTIAL. E12-A's
+**Status:** IMPLEMENTED in `main` / AUTOMATED ACCEPTANCE PARTIAL. E12-A's
 searchable local study library and E12-B's embedded editor, synchronized
 BoardCanvas, interactive variation tree, analysis handoff and validated
 Connected Learning handoff are preserved. The final integration makes the
@@ -64,9 +63,9 @@ chess/storage implementation or schema migration was added.
 
 ## E11 – Local Chess Coach
 
-**Status:** IMPLEMENTED / TESTED locally; earlier feature PR matrix passed.
-CI for PR #39 is running and must pass before integration. Real LM Studio
-model and native platform acceptance remain open.
+**Status:** IMPLEMENTED in `main` / TESTED locally; feature PR and main CI are
+integrated. The real LM Studio model and native platform acceptance remain
+open.
 
 - E11-A: strict schema, move, engine, mate and best-move validation plus
   deterministic fallback and bounded session cache.
@@ -81,8 +80,8 @@ model and native platform acceptance remain open.
 
 ## E10 – Analysis Studio
 
-**Status:** IMPLEMENTED / TESTED locally; remote CI and native platform
-acceptance remain open.
+**Status:** IMPLEMENTED in `main` / TESTED locally; current main CI is green.
+Native platform acceptance remains open.
 
 - E10-A: dedicated `WorkspaceHost` view for saved games, saved reports and the
   current game.
@@ -99,7 +98,8 @@ acceptance remain open.
 
 ## E09 – Product Workspace & Connected Learning
 
-**Status:** IMPLEMENTED / TESTED locally; not remote-CI or release validated.
+**Status:** IMPLEMENTED in `main` / TESTED locally; current main CI is green.
+Native platform and release acceptance remain open.
 
 - E09-0: Explanation UI migrated to the canonical Glide `TaskQueue`; 10 isolated
   runs and the targeted GUI tests passed.
@@ -136,7 +136,7 @@ acceptance remain open.
 | W00 | Owner-Abnahme der Struktur | Inhaber |
 | W01 | ADR-000 bestätigen, Q-010/Q-011 beantworten | Inhaber |
 | W02 | Konkrete Stockfish-/NNUE-Vertriebsform und Quellenangebot prüfen | Fachkundige Rechtsprüfung |
-| W03 | Owner-Abnahme der Glide-Shell-0.6.2-Integration | Inhaber |
+| W03 | Owner-Abnahme der integrierten Glide Shell 0.12.0 / Bento 0.5.1 | Inhaber |
 | W04 | Markenexporte nach ADR-005 freigeben | Inhaber |
 | W05 | Weitere verblockte Stellungen und längere Zwangsfolgen | – |
 | W06 | Finale Bretter prüfen, native Sichtprüfung | Bretter (Q-004), Gerät |

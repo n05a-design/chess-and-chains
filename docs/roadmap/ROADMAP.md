@@ -1,21 +1,23 @@
 # Chess & Chains – Roadmap
 
-**Aktueller E12-Stand:** 02.12.2026. Der integrierte Stand `origin/main`
-`68a6654` enthält E11; PR #39 ist gemergt, seine PR-CI bestand 20/20 Jobs und
-Main-CI ist erfolgreich. Die E11-Integration ist abgeschlossen. E12-A/B und
-die abschließenden Opening-, Endgame- und Position-Studios sind lokal
-implementiert. Der Abschluss integriert lokale Quellen, priorisierbare
-Repertoirezüge, den vorhandenen Repertoire-Checkpoint, Themenfilter,
-Evidenzkennzeichnung und den bestehenden Positionseditor. Die Szenarien
-E12-F01–F22 sind einzeln im [E12-Abschlussbericht](../reports/2026-12-02_E12-final-studio-integration.md)
-abgebildet. Native Sicht-/Barrierefreiheitsprüfung, Windows/Linux-Abnahme,
-Laufzeit-Netzwerkspur und ausdrücklich als PARTIAL oder NOT TESTED geführte
-Szenarien bleiben offen; dies ist keine Plattform- oder Release-Freigabe.
+**Arbeitsdiff-Version V.0.4.1 · Konsolidierungsstand 04.12.2026:** Die Basis
+`origin/main` ist `8b4ae29932b7aa07111d099b99225ae1d2f3d700` und meldet
+V.0.4.0. PR #40 integriert E12; PRs #44
+und #45 integrieren R02-Verifier, Handover und die korrigierte CI-Historie.
+Main-CI nach PR #45 bestand 20/20 Jobs. E12 ist implementiert, seine
+automatisierte Akzeptanz bleibt partiell; native Sicht-/Barrierefreiheit,
+Windows/Linux-Abnahme, Laufzeit-Netzwerkspur und die als PARTIAL oder NOT
+TESTED geführten Szenarien sind offen. Die R02-Ressourcenprüfung bleibt ein
+historischer Nachweis und ersetzt keine direkte Prüfung des kanonischen
+OneDrive-Ressourcenbestands. Das ist keine Produkt-, Plattform- oder
+Releasefreigabe. Siehe [E12-Abschlussbericht](../reports/2026-12-02_E12-final-studio-integration.md),
+[R02-Abschlussbericht](../reports/2026-12-04_R02-resource-handover-closure.md)
+und [Konsolidierungsaudit](../reports/2026-12-04_W00-W12-consolidation-audit.md).
 [E11-I-Bericht](../reports/2026-12-02_E11I-integration-checkpoint.md) ·
 [E12-A-Bericht](../reports/2026-12-02_E12-study-workspace.md) ·
 [E12-B-Bericht](../reports/2026-12-02_E12B-integrated-study-editor.md)
 
-**V.0.4.0 · Stand 29.11.2026 (Pre-Glide Integrity Gate VII+).** GitHub-`main` (`29bea40`) integriert Orders I–VII. Im Pre-Glide-Audit VII+ (`codex/product-integrity-pre-glide`) wurden die festgestellten Produkt-, UI-, Bus-, Navigations-, Annotations- und E2E-Lücken (`PI-01`–`PI-07`) behoben, 103 Original-IDs in [PRODUCT_INTEGRITY_MATRIX.md](../qa/PRODUCT_INTEGRITY_MATRIX.md) abgeglichen sowie 16 Prüfpunkte übergreifender Benutzerreisen ([PRODUCT_WORKFLOW_ACCEPTANCE.md](../qa/PRODUCT_WORKFLOW_ACCEPTANCE.md)) offline mit Stockfish 19 und `lichess-core-20k` nachgewiesen. Externe Plattform-, Lizenz- und Owner-Gates bleiben ausdrücklich offen.
+**Versionsstand des Arbeitsdiffs: V.0.4.1 · 04.12.2026.** Der historische Pre-Glide Integrity Gate VII+ ist im [Nachweis vom 29.11.2026](../reports/2026-11-29_VII-plus-product-integrity.md) dokumentiert. Die aktuelle Roadmap priorisiert die noch offenen Owner-, Lizenz-, Plattform-, Ressourcen- und Installer-Gates; sie erklärt weder die frühere Integrationsbasis noch CI-Erfolg zu einer Produktfreigabe.
 [Funktionsinventar F01–F26](FUNCTIONAL_CORE.md) ·
 [IV-A](../reports/2026-11-28_IV-A-stockfish-integration-compliance.md) ·
 [V-Integrationsgate](../reports/2026-11-29_V-final-integration-gate.md) ·
@@ -26,13 +28,13 @@ Szenarien bleiben offen; dies ist keine Plattform- oder Release-Freigabe.
 | Bereich | Erreicht | Fehlt bis zur Abnahme |
 | --- | --- | --- |
 | Regeln (W05) | Legale Züge, FEN/SAN/PGN, Remisregeln, Perft, tote Stellungen bei kurzen Zwangsfolgen und geschlossenen Bauernsperren | Allgemeine Erkennung toter Stellungen, Owner-Abnahme |
-| Brett und Figuren (W06) | Tk-Brett auf Glide Shell `0.6.2` (`AppHost`, `AfterScope`, `modal_session`, Light/Dark/System-Themes), Original V.06, Draufsicht V.04.2 und Klassisch V.05.1, PNG-Fallback, SVG-Brettvorschau mit Cache | Finale Inhaber-Bretter, native Sicht- und High-DPI-Prüfung |
+| Brett und Figuren (W06) | Tk-Brett auf Glide Shell `0.12.0` und Bento `0.5.1` (`AppHost`, `AfterScope`, `modal_session`, Light/Dark/System-Themes), Original V.06, Draufsicht V.04.2 und Klassisch V.05.1, PNG-Fallback, SVG-Brettvorschau mit Cache | Finale Inhaber-Bretter, native Sicht- und High-DPI-Prüfung |
 | Bot (W07) | Lokale Offline-Partie mit Stockfish 19 auf Apple Silicon, sechs Presets technisch geprüft | Weitere Plattformen, statistische Kalibrierung und Distribution |
 | Rätsel (W08) | Lokal verarbeitetes `lichess-core-20k` mit Seed, Ratingbändern bis 3000+ und SQLite-Index | Offline-Bündelung beschlossen. Vollständigen Katalog im nativen Installer abnehmen. [IV-B](../reports/2026-11-28_W08-IV-B-lichess-produktdaten.md) |
 | Daten (W09) | SQLite v8 in Main, archivierte Uhrdaten, automatische Restore-Recovery und eigenständige Trainingskandidaten | Profile (Q-012), ADR-004, native Dialoge macOS/Linux |
 | Bedienung (W10) | DE/EN, Tastaturwege, Brett als Text, Fokusrückgabe | Native Skalierung 150/200 %, Screenreader, Ziffernblock |
 | Studios (E12) | Suchbare Studienbibliothek und integrierter Varianteneditor; WorkspaceHost-Einstiege für Opening Explorer/Repertoire, Endgame Lab und gespeicherte Positionen. Bestehende Daten-, Analyse- und Lernverträge bleiben maßgeblich. | Native Sicht-/Barrierefreiheitsprüfung, Plattformabnahme und die im E12-Abschlussbericht als PARTIAL oder NOT TESTED geführten Szenarien |
-| Qualität (W11) | 14-Job-Matrix nach jedem Merge, Policy-, Link- und Manifestprüfung | Installations-, Offline- und Artefaktabnahme |
+| Qualität (W11) | 20-Job-CI-Matrizen für PR #45 und den aktuellen Main-Merge, Policy-, Link- und Manifestprüfung | Installations-, Offline- und Artefaktabnahme |
 | Vertrieb (W12) | Offline-Komplettpaket beschlossen | Öffentliche Distribution wartet auf Lizenz-/Assetprüfung, native Abnahme und separate Erstfreigabe |
 
 ## Entscheidungen mit dem größten Hebel
@@ -52,10 +54,11 @@ Diese Owner-Entscheidungen geben die meiste blockierte Arbeit frei. Antwortforma
 
 ## Nächste Aufgaben
 
-Der [E07-B-Arbeitsstand](../reports/2026-11-30_E07B-glide-integration.md)
-führt die lokale Bento- und Shell-Integration. Die nächste Freigabestufe
-umfasst die [kanonische Portierung](../architecture/GLIDE_ADOPTION_MATRIX.md#kanonische-portierungsanforderungen),
-die verbleibenden UI-Ablösungen und die paketbezogene Plattformabnahme.
+E07-B ist in `main` integriert; weitere Shell-/Bento-Migrationen sind nicht
+offen. Der [E07-B-Bericht](../reports/2026-11-30_E07B-glide-integration.md)
+und das [Integrationsmanifest](../../GLIDE_INTEGRATION_MANIFEST.json)
+dokumentieren die aktiven Pins. Offen bleiben die expliziten fachlichen,
+visuellen, nativen und Owner-Abnahmen in der folgenden Liste.
 
 Nur offene Arbeit. Erledigte Punkte stehen unten unter „Abgeschlossen“.
 
@@ -67,13 +70,13 @@ Nur offene Arbeit. Erledigte Punkte stehen unten unter „Abgeschlossen“.
 | 4 | W09 · Native Dialoge | FEN-, PGN- und Ordnerdialoge auf macOS und Linux nativ prüfen. Profile nach Q-012. [FEN-Austausch](../reports/2026-11-21_W05-W09-fen-austausch.md) |
 | Nach lokaler IV-A-Abnahme | W02/W07 · Plattformen und Kalibrierung | Native Engine-Abnahme auf weiteren Zielplattformen. Kalibrierumfang nach ADR-007 und Q-023 festlegen. |
 | Offene Prüfung in Auftrag V/VII+ | Native Sonderfälle | Separate Bedienproben für einzelne Zugarten, Zeitzonenwechsel und zurückgestellte Systemuhr sowie Remote-CI-Matrix (Windows/Linux/Python 3.11). [Integrationsgate](../reports/2026-11-29_V-final-integration-gate.md) |
-| Auftrag VIII (nächster Meilenstein nach Owner-Freigabe) | Glide Ecosystem Integration | Migration auf die ausdrücklich freigegebenen Versionen gemäß [GLIDE_ECOSYSTEM_HANDOVER.md](../architecture/GLIDE_ECOSYSTEM_HANDOVER.md). |
+| W03 · Glide-Integration | Owner-Prüfung der aktiven Shell-/Bento-Pins und der Bedienabnahme; keine neue Framework-Migration | Inhaber |
 | Separat | Komfort und Darstellung | Freiwillige Ketten-Teilersetzung separat planen. |
 | Danach | W12 · Distribution | Installer, Lizenz- und Quellenbelege, Signaturen, Upgrade- und Offline-Tests, Inhaberfreigabe. Danach GitHub Releases und Software-Katalog. [Vertriebsstrategie](../release/RELEASE_STRATEGY.md) |
 
 ## Meilensteine bis 1.0 (PROPOSED)
 
-Vorschlag zur Fortschreibung der historischen Zielmarken. Die Nummern gelten erst nach Owner-Bestätigung; der aktuelle Entwicklungsstand ist V.0.3.0 nach der [Versionspflege](../governance/GOVERNANCE.md#projektversion).
+Vorschlag zur Fortschreibung der historischen Zielmarken. Die Nummern gelten erst nach Owner-Bestätigung; der aktuelle Entwicklungsstand ist V.0.4.1 nach der [Versionspflege](../governance/GOVERNANCE.md#projektversion).
 
 | Meilenstein | Inhalt | Ausgangskriterium | Blockiert durch |
 | --- | --- | --- | --- |

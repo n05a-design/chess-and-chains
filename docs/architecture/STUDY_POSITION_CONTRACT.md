@@ -50,11 +50,12 @@ Speicherformate werden mit den jeweiligen Arbeitspaketen ergänzt.
 
 ## Glide
 
-Der Abgleich bestätigte Glide Main `e8eee591` und den offenen PR #201 bei
-`a5662506`. Bento 0.4.0 benötigt Shell 0.11.0. Die vorhandene Desktop-App
-verwendet die eingefrorene Shell 0.6.2. Neue Anwendungsbefehle und
-Ansichtsdaten erhalten ihre fachlichen Identitäten im Headless-Code.
-[Bento-Stand](BENTO_INTEGRATION_READINESS.md) · [Upstream-PR](https://github.com/n05a-design/glide-to-do/pull/201)
+Die aktive Desktop-Integration verwendet Glide Shell 0.12.0 und Bento 0.5.1
+gemäß [Integrationsmanifest](../../GLIDE_INTEGRATION_MANIFEST.json). Neue
+Anwendungsbefehle und Ansichtsdaten erhalten ihre fachlichen Identitäten im
+Headless-Code; die Präsentation konsumiert diese Verträge ohne eine zweite
+Schach- oder Speicherschicht. Frühere Upstream-Vergleiche stehen als
+historische Planung in [Bento-Readiness](BENTO_INTEGRATION_READINESS.md).
 
 ## Positionseditor und V12
 

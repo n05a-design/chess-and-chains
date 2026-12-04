@@ -1,8 +1,18 @@
-# Glide-Integration · Übergabe für Auftrag VIII
+# Glide-Integration · Historische Übergabe für Auftrag VIII
 
-## Stand und Freigabe
+## Aktueller Integrationsstand
 
-Chess & Chains ist der unveröffentlichte Entwicklungsstand **V.0.3.0** mit SQLite V15 und der bereits integrierten **Glide Shell 0.6.2** aus Glide v1.0.2, Commit 7dcd8dc04366f88943fa17827882cef4d81421b8. Chess & Chains bindet derzeit keine Bento-Runtime ein. Die produktiven Ports und Nachweise aus VII+ sind seit Merge von PR #33 auf Chess-&-Chains-main bei 415c0d6 verfügbar. Der Merge belegt den GitHub-Stand. Produkt- und Release-Freigaben folgen ihren eigenen Gates. [PR #33](https://github.com/n05a-design/chess-and-chains/pull/33)
+Seit E07-B ist die aktive Kombination Glide Shell 0.12.0 und Glide Bento 0.5.1; die Pins und Herkunft stehen im [Integrationsmanifest](../../GLIDE_INTEGRATION_MANIFEST.json) und der Umsetzung im [E07-B-Bericht](../reports/2026-11-30_E07B-glide-integration.md). Zum Auditstand 04.12.2026 meldete das integrierte `main` auf `8b4ae29932b7` noch V.0.4.0; die hier dokumentierte Konsolidierung aktualisiert die Entwicklungsversion auf V.0.4.1. PR #40 und der nachfolgende Main-Lauf sind in der [Roadmap](../roadmap/ROADMAP.md) und im [Konsolidierungsbericht](../reports/2026-12-04_W00-W12-consolidation-audit.md) verzeichnet. Automatisierte CI ist kein Ersatz für Owner-, native UI-, Barrierefreiheits- oder Releaseabnahme.
+
+Die folgenden Architektur- und Upstream-Notizen halten den **historischen
+Planungsstand vom 30.11.2026** fest. Shell 0.6.2, die damals nicht
+integrierte Bento-Runtime und Auftrag VIII als künftige Migration sind
+überholt; sie beschreiben nicht den aktuellen Projektstand und begründen
+keinen neuen Framework-Änderungsauftrag.
+
+## Historischer Planungsstand und Freigabe (30.11.2026)
+
+Chess & Chains war zum damaligen Zeitpunkt der unveröffentlichte Entwicklungsstand **V.0.3.0** mit SQLite V15 und der integrierten **Glide Shell 0.6.2** aus Glide v1.0.2, Commit 7dcd8dc04366f88943fa17827882cef4d81421b8; Bento war noch nicht eingebunden. Die produktiven Ports und Nachweise aus VII+ waren seit Merge von PR #33 auf Chess-&-Chains-main bei 415c0d6 verfügbar. Produkt- und Release-Freigaben folgen ihren eigenen Gates. [PR #33](https://github.com/n05a-design/chess-and-chains/pull/33)
 
 Beim lesenden GitHub-Abgleich am 30.11.2026 war Glide PR #201 in c2ffc358125b0596d9b89dc4bb6269dc136f30d9 gemergt. In diesem Commit stehen Shell 0.11.0 und Bento 0.4.1 mit Mindest-Shell 0.11.0. Der beobachtete Glide-main-Commit 93bd1124a8d5e275edbe3d09365154b9ce327049 enthält bereits Shell 0.12.0 und Bento 0.5.0 mit Mindest-Shell 0.12.0. Das direkt sichtbare neueste Glide-Release war v1.0.3 als Pre-Release. Versionskonstanten eines Commits belegen die Quellstände. Die Wahl der freigegebenen Kombination einschließlich Artefakt- und Prüfnachweis bleibt Gate für Auftrag VIII. [Glide PR #201](https://github.com/n05a-design/glide-to-do/pull/201) · [Beobachteter Glide-main-Commit](https://github.com/n05a-design/glide-to-do/commit/93bd1124a8d5e275edbe3d09365154b9ce327049) · [Glide-Releases](https://github.com/n05a-design/glide-to-do/releases)
 
