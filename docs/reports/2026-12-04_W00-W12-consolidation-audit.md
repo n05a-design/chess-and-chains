@@ -23,6 +23,11 @@ ist ein separater `copilot-worktrees`-Checkout; andere Checkouts wurden nicht
 geöffnet. Die Änderungen sind noch nicht in `main` integriert und stellen
 keinen Release dar.
 
+Der geprüfte 0.4.1-Patch ist lokal als Commit
+`a444b8d35c6a9fdcbefef605c118b1e5fdadf139` gesichert. Er ist nicht gepusht;
+die aktive GitHub-Identität hat für das Basisrepository nur Leserechte (siehe
+[Zugriffsgrenze](#nicht-verifiziert--offene-gates)).
+
 ## Abgeglichen
 
 - `origin/main` enthält den integrierten R02-Stand `8b4ae29932b7`; PR #44 und
