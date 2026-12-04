@@ -188,15 +188,18 @@ corresponding-source sufficiency, legal rights, or release readiness.
 The branch is published and direct PR
 [#44](https://github.com/n05a-design/chess-and-chains/pull/44) is open against
 `main`. GitHub Actions started for the published head; at this report
-snapshot the current head is
-`497a8cffa4685e042a4638f3b6d2b2229887d616`. Its push-triggered run
-`47310312668` and PR-triggered run `47310318573` both completed **PASS,
-20/20 jobs**, with no failed or cancelled jobs. The earlier runs
-`47309644184` and `47309718973` also completed **PASS, 20/20** for the
-preceding R02 head `0b750c7f1306cdde7ae31f964a13e69bf7eb0520`.
+at this report snapshot the current head is
+`7784d044965840a1a3e20e493898e0f7bf47185d`. Its push-triggered run
+`47312177909` and PR-triggered run `47312185030` both completed **PASS,
+20/20 jobs**, with no failed, cancelled, queued or in-progress jobs.
+Intermediate head `497a8cffa4685e042a4638f3b6d2b2229887d616` also had two
+successful 20/20 runs (`47310312668`, `47310318573`). The initial runs
+`47309644184` and `47309718973` for head
+`0b750c7f1306cdde7ae31f964a13e69bf7eb0520` were **CANCELLED** after later
+pushes; they are not counted as passing CI.
 
-This final report update itself advances the PR head and triggers fresh
-checks; the live PR check rollup is authoritative for the new report commit.
+This report correction itself advances the PR head and triggers fresh
+checks; the live PR check rollup is authoritative for that new report commit.
 Recheck all workflow runs against that final head before handoff.
 Do not include Stockfish binaries, NNUE, puzzle data, local source archives,
 installers, private screenshots or profiles. Do not merge without explicit
