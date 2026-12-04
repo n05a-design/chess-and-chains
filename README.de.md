@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <img alt="Status: Entwicklungsstand V.0.4.0" src="https://img.shields.io/badge/Status-V.0.4.0%20Entwicklungsstand-555">
+  <img alt="Status: Entwicklungsstand V.0.4.1" src="https://img.shields.io/badge/Status-V.0.4.1%20Entwicklungsstand-555">
   <img alt="Python 3.11 bis 3.14" src="https://img.shields.io/badge/Python-3.11%E2%80%933.14-2447D8">
   <a href="LICENSE"><img alt="Lizenz MPL-2.0" src="https://img.shields.io/badge/Lizenz-MPL--2.0-2447D8"></a>
   <img alt="CI: Windows, macOS, Linux" src="https://img.shields.io/badge/CI-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-171920">
@@ -29,7 +29,7 @@
   <a href="README.md">English</a>
 </p>
 
-<p align="center"><sub>V.0.4.0 (01.12.2026) · Glide Shell 0.12.0 · Glide Bento 0.5.1 (Glide-System V1.105) · <a href="CHANGELOG.md">Änderungsverlauf</a> · <a href="docs/governance/GOVERNANCE.md#projektversion">Versionspflege</a> · <a href="START_HERE.md">Einstieg</a> · <a href="MANIFEST.md">Manifest</a> · <a href="docs/questions/OPEN_QUESTIONS.md">Offene Fragen</a></sub></p>
+<p align="center"><sub>V.0.4.1 (04.12.2026) · Glide Shell 0.12.0 · Glide Bento 0.5.1 (Glide-System V1.105) · <a href="CHANGELOG.md">Änderungsverlauf</a> · <a href="docs/governance/GOVERNANCE.md#projektversion">Versionspflege</a> · <a href="START_HERE.md">Einstieg</a> · <a href="MANIFEST.md">Manifest</a> · <a href="docs/questions/OPEN_QUESTIONS.md">Offene Fragen</a></sub></p>
 
 Im Menü **Vernetztes Lernen** lassen sich persönliche Übungen prüfen, Ketten fortsetzen und Lernstatistiken einsehen.
 Der optionale lokale Schach-Coach ist standardmäßig deaktiviert. Das Analysis

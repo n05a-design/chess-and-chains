@@ -1,6 +1,6 @@
 # Fachliche Schnittstellen für Glide Bento
 
-**Status IN_PROGRESS · V.0.3.0 · 27.11.2026.** Die Desktop-App verwendet die bestehende Glide Shell 0.6.2. Das spätere Präsentationssystem kann dieselben fachlichen Operationen aufrufen. [Architektur](ARCHITECTURE.md) · [Datenvertrag](DATA_CONTRACTS.md)
+**Status: INTEGRIERT / native und fachliche Abnahme teilweise offen · V.0.4.1 · 04.12.2026.** Die Desktop-App verwendet Glide Shell 0.12.0 und Glide Bento 0.5.1 gemäß [Integrationsmanifest](../../GLIDE_INTEGRATION_MANIFEST.json). Dieser Vertrag beschreibt weiterhin die Tk-freien Fachschnittstellen; frühere Bento-Übernahme- und Upstream-Vergleiche weiter unten sind historische Planung, keine offene Framework-Migration. [Architektur](ARCHITECTURE.md) · [Datenvertrag](DATA_CONTRACTS.md) · [E07-B-Nachweis](../reports/2026-11-30_E07B-glide-integration.md)
 
 | Bereich | Befehle und Daten | Lebensdauer und Fehler |
 | --- | --- | --- |
@@ -14,7 +14,10 @@ Die Präsentation ruft Spielbefehle und `poll` auf ihrem Owner-Thread auf. `subs
 
 Der Wechsel in die Bibliothekswiedergabe oder Analyse lässt die aktive Partie als Datenquelle verfügbar. Die Bibliotheksanalyse arbeitet mit einer geladenen Kopie. Die Schachdomäne, der Controller, die Rätseldomäne und die Engine-Adapter lassen sich ohne Tk importieren. Der Foundation-Test prüft die Importgrenze statisch. Headless- und native Tests prüfen Spielfortsetzung, Analyse, Zeitgrenzen und Puzzle-Übergänge mit lokalen Testdaten.
 
-Offen bleiben stabile gemeinsame Ansichtsdaten für Bibliothek, Training und Dashboard, eine Abstraktion der verbleibenden Desktop-Orchestrierung sowie die spätere Abnahme mit Glide Bento.
+Offen bleiben die vollständige fachliche Zuordnung jeder Ansicht und die
+Owner-/Native-Sicht- und Barrierefreiheitsabnahme mit den integrierten Bento-
+Komponenten. Eine zweite Präsentationsruntime oder Bento-Übernahme ist nicht
+mehr geplant.
 
 Auftrag III ergänzt fachliche Schnittstellen außerhalb der Tk-Schicht.
 `GameSessionSnapshot` liefert Phase und Engine-Herkunft. `EngineRegistry`
@@ -39,8 +42,10 @@ ausführen. Die Ergebnisse enthalten keine Widget-Referenzen.
 | Learning History und Training Streak | `learning_history` liefert tägliche Werte sowie leere Tage ohne Erfolgsquote. |
 | Recently Analyzed Games | `Database.analysis_reports` und `analysis_training_candidates` liefern die vorhandene Herkunft. |
 
-Der Windows-/Linux-Branchlauf und die spätere visuelle Bento-Abnahme
-stehen separat aus. [Lernsystemvertrag](CONNECTED_LEARNING_CONTRACT.md)
+Der aktuelle `main`-CI-Lauf bestand die Windows-, macOS- und Linux-Testjobs.
+Das belegt keine native Linux-GUI-Sitzung und keine Owner-Sicht- oder
+Barrierefreiheitsabnahme; diese bleiben separat offen.
+[Lernsystemvertrag](CONNECTED_LEARNING_CONTRACT.md)
 
 ## Historischer Upstream-Abgleich vom 29.11.2026
 

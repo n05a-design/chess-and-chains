@@ -1,6 +1,6 @@
 # Chess & Chains – Agent handover
 
-**Snapshot:** 2026-12-04 · **Product:** V.0.4.0 development snapshot ·
+**Snapshot:** 2026-12-04 · **Product:** V.0.4.1 development snapshot ·
 **Status:** local technical prototype; not released.
 
 This is the agent-independent entry point. The normative decisions remain in
@@ -11,20 +11,21 @@ the next bounded work, not new product approvals.
 
 - Repository: `n05a-design/chess-and-chains`; canonical integration branch:
   `main`.
-- Verified integrated `origin/main`: `f940924ca57c5e37929a5295c533acec9617cc72`.
+- Verified integrated `origin/main`:
+  `8b4ae29932b7aa07111d099b99225ae1d2f3d700`.
 - PRs #40 (E12), #42 (offline package contract), #43 (offline resource
-  evidence) and #44 (R02 verifier/handover) are merged. Main-CI run
-  [47315205129](https://github.com/n05a-design/chess-and-chains/actions/runs/47315205129)
-  completed successfully; 20/20 jobs passed on the merge commit.
-- PR #44 was merged by `n05a-design` at 2026-12-04 10:21:48Z. A later
-  report-only correction, commit `e40738d529984abe1b6ac64a9381d69fcafacf5a`,
-  accurately records that two superseded CI runs were cancelled. That
-  correction is on `fix/r02-resource-handover-closure`, not yet in `main`.
-  Follow-up PR #45 is open against `main`. Its initial head
-  `9dee11f75caa376582f083d6adc415dc2e8f4044` passed both push and PR Actions
-  runs, 20/20 jobs each; check the live PR rollup for its current head.
-  The current commit, PR and CI state are maintained in the
-  [R02 report](../reports/2026-12-04_R02-resource-handover-closure.md).
+  evidence), #44 (R02 verifier/handover) and #45 (CI-history correction) are
+  merged. PR #45 was merged by `n05a-design` at 2026-12-04 12:43:30Z.
+  Main-CI run
+  [47336904077](https://github.com/n05a-design/chess-and-chains/actions/runs/47336904077)
+  completed successfully; 20/20 jobs passed on the current merge commit.
+- PR #44 was merged by `n05a-design` at 2026-12-04 10:21:48Z. The report-only
+  correction records that two superseded CI runs were cancelled, not passed.
+  PR #45 incorporated that correction and the final handover state; its final
+  head `30f79170b4107384337682fdd35df67fcad1d531` passed both push run
+  `47319743057` and PR run `47319748730`, 20/20 jobs each. Neither merge was
+  performed by this agent. See the [R02 report](../reports/2026-12-04_R02-resource-handover-closure.md)
+  and [consolidation audit](../reports/2026-12-04_W00-W12-consolidation-audit.md).
 - Framework pins: Glide Shell 0.12.0 and Glide Bento 0.5.1. Do not edit
   managed framework files outside the verified checkpoint process.
 - No dependencies, product features, storage migrations, public resources,
@@ -85,8 +86,9 @@ study-to-learning restart journey remain open. See
   their separate legal and integrity gates.
 - A complete physical local project/resource/handover copy belongs in the
   owner-designated OneDrive project folder.
-- This R02 task authorizes a direct PR to `main`; it does not authorize merge,
-  resource upload, installer publication, release, or tags.
+- The R02 task and current consolidation order authorize code/document
+  commits, pushes and PRs. They do not authorize a merge, resource upload,
+  installer publication, release or tags.
 
 ### Still open
 
@@ -122,12 +124,12 @@ study-to-learning restart journey remain open. See
 
 ## Ordered next actions
 
-1. Re-run the focused verifier tests and repository/Foundation checks after
-   the R02 commit; record exact commands, runtime and exit codes.
-2. From an authorized local resource checkout, run the ordinary verifier
-   directly against the canonical resource directory. Compare every listed
-   file to the manifest and confirm that local-only entries are excluded from
-   distribution.
+1. Reconcile uncommitted changes from other worktrees only after their
+   owner-authorized contents are brought into an authorized review workspace;
+   this session did not inspect them.
+2. From an authorized resource checkout, run the verifier directly against
+   the canonical resource directory and record existence, readability,
+   hydration, checksum and synchronization as separate facts.
 3. If the canonical resource folder is accessible in the authorized
    workspace, create a source-only archive tied to the exact reviewed commit;
    record SHA-256, bytes and members. Keep the old archive as historical

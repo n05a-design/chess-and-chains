@@ -3,7 +3,7 @@
   "name": "Chess & Chains",
   "category": "desktop chess and tactical training",
   "status": "development",
-  "development_version": "0.3.0",
+  "development_version": "0.4.1",
   "license": "MPL-2.0",
   "description": {
     "de": "Lokales Schach, Analyse und verbundenes Taktiktraining am Desktop.",

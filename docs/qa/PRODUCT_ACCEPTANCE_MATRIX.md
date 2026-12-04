@@ -1,5 +1,9 @@
 # Product Acceptance Matrix – Master Order VII (`V.0.3.0`)
 
+Historical acceptance baseline for Master Order VII. Current project
+integration, active Glide pins and remaining gates are maintained in the
+[W00–W12 matrix](../roadmap/WORK_PACKAGES.md) and [roadmap](../roadmap/ROADMAP.md).
+
 Legend: `IMPLEMENTED` · `FIXTURE_TESTED` · `NATIVE_TESTED` · `REAL_ENGINE_TESTED` · `REAL_CATALOG_TESTED` · `OFFLINE_TESTED` · `REMOTE_CI_TESTED` · `OWNER_ACCEPTANCE_REQUIRED`
 
 ## 1. Work Packages (21 / 21) & 103 Acceptance Criteria Summary

@@ -1,6 +1,6 @@
 # Chess & Chains – Einstieg
 
-**V.0.4.0 · Stand 30.11.2026 · Unveröffentlichter Entwicklungsprototyp.**
+**V.0.4.1 · Stand 04.12.2026 · Unveröffentlichter Entwicklungsprototyp.**
 Das Repository `n05a-design/chess-and-chains` besteht seit dem 20.11.2026.
 Gearbeitet wird über Branches und Pull Requests gegen `main`.
 

@@ -1,8 +1,13 @@
 # Product Workflow Acceptance – Cross-Feature User Journeys (`UJ01`–`UJ16`)
 
 **Status der ausgeführten Runner-Prüfpunkte:** `VERIFIED` (Apple Silicon macOS, Python 3.14.5, Tk/Tcl 9.0.3, `sandbox-exec` netzwerkgesperrt)
-**Produktstand:** `V.0.3.0` · SQLite `V15` · Glide Shell `0.6.2` (unverändert)  
+**Historischer Produktstand:** `V.0.3.0` · SQLite `V15` · Glide Shell `0.6.2`
 **Reproduzierbarer Nachweis-Runner:** `scripts/verify_user_journeys.py`
+
+Diese F01–F26/Journey-Auswertung ist ein eingefrorener Prüfstand. Sie ist
+keine aktuelle Projekt- oder Framework-Version und ersetzt keine heutigen
+W00–W12-, nativen oder Owner-Abnahmen. Siehe die aktuelle
+[Roadmap](../roadmap/ROADMAP.md).
 
 ```bash
 sandbox-exec -p '(version 1) (allow default) (deny network*)' \

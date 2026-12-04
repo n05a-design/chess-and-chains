@@ -1,10 +1,12 @@
 # Product Integrity & Traceability Matrix (Orders I–VII+)
 
-**Stand:** `V.0.3.0` · 2026-11-29 · SQLite `V15` · Glide Shell `0.6.2` (unverändert)  
+**Historische Baseline:** `V.0.3.0` · 2026-11-29 · SQLite `V15` · Glide Shell `0.6.2`
 **Branch:** `codex/product-integrity-pre-glide` (Basis `origin/main` `29bea40df115a47d1e9abc012fd965eca4d723ae`)  
 **Statuslegende:** `VERIFIED` · `IMPLEMENTED_NOT_VERIFIED` · `PARTIAL` · `NOT_IMPLEMENTED` · `UNREACHABLE` · `REGRESSION` · `BLOCKED_EXTERNAL` · `OWNER_ACCEPTANCE_REQUIRED` · `NOT_APPLICABLE`
 
 > [!NOTE]
+> Dieser Traceability-Snapshot friert die Prüfkriterien des Pre-Glide-Auftrags ein. Er beschreibt nicht die aktuellen Framework-Pins oder den aktuellen Merge-Stand; siehe [Work Packages](../roadmap/WORK_PACKAGES.md) und [Roadmap](../roadmap/ROADMAP.md).
+>
 > **Prüfgrenze für historische Spezifikationen:** Die externen Master-Prompts V, VI und VII sind im Repository nicht als eigene Markdown-Dateien abgelegt. Die Soll-Anforderungen der **103 Kriterien (`A25.1-01`–`A26.6-04`)** wurden aus dem verbindlichen Delta-Audit ([2026-11-29_VII-delta-audit.md](../reports/2026-11-29_VII-delta-audit.md)), der bisherigen Abnahmematrix ([PRODUCT_ACCEPTANCE_MATRIX.md](PRODUCT_ACCEPTANCE_MATRIX.md)), den Architektur- und Datenverträgen ([DATA_CONTRACTS.md](../architecture/DATA_CONTRACTS.md), [CONNECTED_LEARNING_CONTRACT.md](../architecture/CONNECTED_LEARNING_CONTRACT.md), [STUDY_POSITION_CONTRACT.md](../architecture/STUDY_POSITION_CONTRACT.md), [BENTO_INTEGRATION_READINESS.md](../architecture/BENTO_INTEGRATION_READINESS.md)), den Funktionsinventaren (`F01`–`F26`), `MVP_CONTRACT.md` (`P-01`–`P-10`) und den vorhandenen Testspezifikationen rekonstruiert. Wo ein externes Originaldokument fehlt, ist diese Grenze benannt; es werden keine Prüfnachweise erfunden.
 
 Die Fortsetzung hat die externen Originale V, VI und VII aufgefunden.

@@ -23,6 +23,10 @@ beschreibt die geplante Stückliste. Er ist **kein Installer-SBOM**: Python-,
 Tcl/Tk- und native Runtime-Versionen sowie tatsächliche Installer-Inhalte,
 Hashes und Notices können erst nach Erstellung der Plattformpakete final
 inventarisiert werden.
+Der derzeit eingecheckte Entwurf bildet weiterhin den Quellstand `0.4.0` ab.
+Für `0.4.1` oder einen späteren Release muss er nach Festlegung des exakten
+Quell-Commits und der tatsächlich gebauten Artefakte neu erzeugt und geprüft
+werden; bis dahin darf er nicht als aktuelle Stückliste ausgegeben werden.
 
 Der Tag `resources-2026-12-02` ist für die Ressourcenablage vorgesehen.
 Die GitHub-Einstellung für unveränderliche Releases muss vor der

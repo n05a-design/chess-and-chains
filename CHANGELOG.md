@@ -1,6 +1,6 @@
 # Changelog
 
-## Unveröffentlicht – R02 Ressourcenabschluss und Agentenübergabe (2026-12-04)
+## V.0.4.1 – Unveröffentlichte konsolidierte Patchfassung (2026-12-04)
 
 - The offline-resource verifier keeps all six manifest-pinned build inputs
   strict and explicitly validates the checksum entries for the local manifest
@@ -11,6 +11,10 @@
 - Consolidated the agent handover and the owner-led human acceptance checklist.
   Central OneDrive availability and synchronization remain unverified from
   this isolated worktree.
+- PRs #44 and #45 are integrated. Main commit
+  `8b4ae29932b7aa07111d099b99225ae1d2f3d700` passed all 20 CI jobs. This
+  patch aligns the runtime/package and canonical documentation versions; it
+  does not add product behavior, change data formats or authorize a release.
 
 ## Unveröffentlicht – Offline-Komplettpaket (2026-12-02)
 

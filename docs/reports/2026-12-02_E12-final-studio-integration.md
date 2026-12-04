@@ -5,6 +5,15 @@ This does not mean native, platform, network-trace or release acceptance.
 The final order's statuses use only PASS, FAIL, BLOCKED, NOT TESTED and
 NOT APPLICABLE.
 
+## Integration status addendum (2026-12-04)
+
+PR #40 subsequently integrated E12 into `main` as
+`e6abd38ac357e1c04507cad92d68d5bce22903a5`. The current main commit
+`8b4ae29932b7aa07111d099b99225ae1d2f3d700` passed 20/20 CI jobs. This
+changes the GitHub integration status, not the scenario results below:
+native visual/accessibility, platform, runtime-network and owner acceptance
+remain separate open gates. See the [current W00–W12 consolidation audit](2026-12-04_W00-W12-consolidation-audit.md).
+
 ## Provenance and scope
 
 - Repository: `n05a-design/chess-and-chains`
