@@ -163,6 +163,9 @@ Nachweis und offene Abnahmen stehen im [E07-B-Bericht](../reports/2026-11-30_E07
 
 Die Build-Eingaben mit dem [Ressourcenprüfer](../../scripts/verify_offline_resources.py)
 gegen das [Ressourcenmanifest](../../packaging/offline-resources.json) prüfen.
+Die [Offline-Ressourcenprüfung](../reports/2026-12-04_W02-W08-W12-offline-ressourcenpruefung.md) dokumentiert die sechs gepinnten Eingaben,
+die vollständige Puzzle-Revalidierung und den UCI-Einzeltest auf macOS arm64.
+Die Installerabnahme erfolgt anschließend am gebauten Plattformartefakt.
 Je freigegebener OS-/Architektur-Kombination das gebaute Artefakt auf einem
 sauberen Zielsystem mit deaktiviertem Netz installieren. Im frischen Profil
 ohne externe Engine oder LM Studio testen:

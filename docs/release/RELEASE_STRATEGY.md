@@ -15,7 +15,10 @@ versionierte GitHub-Ressourcen-Releases nach [ADR-006](../decisions/ADR-006_DIST
 OneDrive hält die physische Buildkopie des passenden Quellstands und
 Ressourcensatzes einschließlich Originalen, Lizenztexten und Prüfsummen.
 Die [Packaging-Anleitung](../../packaging/README.md) beschreibt die
-lokale Prüfung der bereitgestellten Eingaben.
+lokale Prüfung der bereitgestellten Eingaben. Größe und SHA-256 aller sechs
+Build-Eingaben, das Rätselpaket und der macOS-arm64-UCI-Lauf mit separatem
+NNUE sind für die Revision `2026-12-02` lokal belegt. Windows-Ausführung,
+Installerabnahmen und Veröffentlichung bleiben offen. [Offline-Ressourcenprüfung](../reports/2026-12-04_W02-W08-W12-offline-ressourcenpruefung.md)
 
 ## Zielkanal
 

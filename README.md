@@ -76,7 +76,7 @@ GitHub is the home of development and documents how the finished product is inte
 
 ## Current implementation status
 
-The local Tk desktop prototype includes two-player play with optional clocks, a SQLite game library, studies, analysis and connected puzzle training. The project-owned mock engine exercises the UCI path. Stockfish 19 and the 20,000-puzzle Lichess catalogue have separate local acceptance evidence from macOS. The [approved distribution strategy](docs/decisions/ADR-006_DISTRIBUTION.md) requires complete free offline installers with these resources and the original assets. The optional LM Studio coach is separate. Artifact licensing, native installation tests and first public release approval are pending. See the [functional inventory](docs/roadmap/FUNCTIONAL_CORE.md).
+The local Tk desktop prototype includes two-player play with optional clocks, a SQLite game library, studies, analysis and connected puzzle training. The project-owned mock engine exercises the UCI path. The six offline build inputs and all 20,000 Lichess puzzles passed [local verification](docs/reports/2026-12-04_W02-W08-W12-offline-ressourcenpruefung.md). Stockfish 19 loaded the separate NNUE on macOS arm64. The [approved distribution strategy](docs/decisions/ADR-006_DISTRIBUTION.md) requires complete free offline installers with these resources and the original assets. The optional LM Studio coach is separate. Artifact licensing, native installation tests and first public release approval are pending. See the [functional inventory](docs/roadmap/FUNCTIONAL_CORE.md).
 
 | Capability | Status |
 | --- | --- |

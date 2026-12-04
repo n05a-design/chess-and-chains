@@ -2,7 +2,12 @@
   "schema": 1,
   "resource_revision": "2026-12-02",
   "audit_status": "PARTIAL",
-  "audit_note": "Recorded hashes and byte counts come from the 2026-12-02 report. The six files were not present in the 2026-12-03 session worktree and were not re-hashed during this audit.",
+  "audit_note": "On 2026-12-04, all six local OneDrive artifacts matched the pinned sizes and SHA-256 values. The verifier revalidated all 20,000 puzzles. The Stockfish 19 macOS arm64 UCI smoke loaded the separate NNUE. Windows execution, installer acceptance and distribution review remain open.",
+  "audit_evidence": {
+    "date": "2026-12-04",
+    "manifest_commit": "4e5341cde6700e19b8f068e43a673ece6a0703da",
+    "report": "docs/reports/2026-12-04_W02-W08-W12-offline-ressourcenpruefung.md"
+  },
   "github_release": {
     "tag": "resources-2026-12-02",
     "status": "PLANNED_NOT_UPLOADED",
@@ -11,7 +16,7 @@
   "relative_build_root": "build/offline-resources/2026-12-02",
   "resource_path_contract": {
     "environment_variable": "CHESS_AND_CHAINS_BUILD_RESOURCES_DIR",
-    "directory_contents": "All six files in assets plus SHA256SUMS.txt for this resource_revision.",
+    "directory_contents": "All six files in assets plus SHA256SUMS.txt containing exactly the six manifest resource entries.",
     "default": "relative_build_root, resolved from the repository root",
     "relative_overrides": "Resolved from the repository root",
     "runtime_dependency": false,
@@ -88,7 +93,7 @@
       },
       "relative_build_path": "build/offline-resources/2026-12-02/stockfish-macos-universal.tar.gz",
       "planned_installer_path": "Chess & Chains.app/Contents/Resources/engine/stockfish/stockfish",
-      "evidence_status": "PRIOR_REPORT_ONLY_NOT_REVERIFIED_IN_THIS_WORKTREE"
+      "evidence_status": "LOCAL_SIZE_AND_SHA256_VERIFIED_2026-12-04"
     },
     {
       "resource_id": "stockfish-19-windows-x86-64",
@@ -114,7 +119,7 @@
       },
       "relative_build_path": "build/offline-resources/2026-12-02/stockfish-windows-x86-64-universal.zip",
       "planned_installer_path": "engine/stockfish/stockfish.exe",
-      "evidence_status": "PRIOR_REPORT_ONLY_NOT_REVERIFIED_IN_THIS_WORKTREE"
+      "evidence_status": "LOCAL_SIZE_AND_SHA256_VERIFIED_2026-12-04"
     },
     {
       "resource_id": "stockfish-19-corresponding-source",
@@ -136,7 +141,7 @@
       },
       "relative_build_path": "build/offline-resources/2026-12-02/stockfish-sf_19-source.tar.gz",
       "planned_installer_path": "licenses/source/stockfish-sf_19-source.tar.gz",
-      "evidence_status": "PRIOR_REPORT_ONLY_NOT_REVERIFIED_IN_THIS_WORKTREE",
+      "evidence_status": "LOCAL_SIZE_AND_SHA256_VERIFIED_2026-12-04",
       "covers": [
         "C++ source and headers",
         "src/Makefile and upstream build scripts",
@@ -164,7 +169,7 @@
       },
       "relative_build_path": "build/offline-resources/2026-12-02/nn-1a298aa575a0.nnue",
       "planned_installer_path": "engine/stockfish/nnue/nn-1a298aa575a0.nnue",
-      "evidence_status": "PRIOR_REPORT_ONLY_NOT_REVERIFIED_IN_THIS_WORKTREE",
+      "evidence_status": "LOCAL_SIZE_AND_SHA256_VERIFIED_2026-12-04",
       "notes": "Upstream source names this network and the README describes embedded networks in binary distributions. Independent network licensing and Leela Chess Zero training-data provenance remain open."
     },
     {
@@ -187,7 +192,7 @@
       "relative_build_path": "build/offline-resources/2026-12-02/lichess_db_puzzle-2026-11-28.csv.zst",
       "planned_installer_path": null,
       "usage": "Build and reproduction input only; not included in the end-user installer.",
-      "evidence_status": "PRIOR_REPORT_ONLY_NOT_REVERIFIED_IN_THIS_WORKTREE"
+      "evidence_status": "LOCAL_SIZE_AND_SHA256_VERIFIED_2026-12-04"
     },
     {
       "resource_id": "lichess-core-20k-2026-11-28",
@@ -215,7 +220,7 @@
         "import_report.json",
         "CC0 license text"
       ],
-      "evidence_status": "PRIOR_REPORT_ONLY_NOT_REVERIFIED_IN_THIS_WORKTREE"
+      "evidence_status": "LOCAL_SIZE_AND_SHA256_VERIFIED_2026-12-04"
     }
   ],
   "package_layout": {

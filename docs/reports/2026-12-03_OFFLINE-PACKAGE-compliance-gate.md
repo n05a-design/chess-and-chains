@@ -6,6 +6,8 @@ Open-Source-Lizenzberatung, keine anwaltliche Rechtsmeinung oder
 Vertriebsfreigabe. Es wurden keine Ressourcen heruntergeladen, veröffentlicht,
 verschoben oder überschrieben.
 
+**Nachtrag vom 04.12.2026:** Die lokale Inhaltsprüfung wurde im OneDrive-Hauptcheckout nachgeholt. [Prüfnachweis](2026-12-04_W02-W08-W12-offline-ressourcenpruefung.md)
+
 ## Repository, Owner-Entscheidung und E12
 
 - `origin/main` wurde am 03.12.2026 abgerufen und stand bei

@@ -349,7 +349,8 @@
       "status_evidence": [
         "docs/release/RELEASE_STRATEGY.md",
         "packaging/README.md",
-        "packaging/offline-resources.json"
+        "packaging/offline-resources.json",
+        "docs/reports/2026-12-04_W02-W08-W12-offline-ressourcenpruefung.md"
       ]
     }
   ],

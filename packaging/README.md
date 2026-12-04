@@ -13,9 +13,10 @@ Ressourcen-ID, Zielplattform/Architektur, erwartete Dateinamen, Ursprung,
 Byte-Länge, SHA-256, GPL-Quellzuordnung, relativen Buildpfad und den
 geplanten Release-Asset-Namen. `url: null` und
 `PLANNED_NOT_UPLOADED` bedeuten, dass es kein veröffentlichtes Release-Asset
-und keine Release-URL gibt. Die Einträge mit
-`PRIOR_REPORT_ONLY_NOT_REVERIFIED_IN_THIS_WORKTREE` sind dokumentierte
-Erwartungswerte, keine aktuelle Datei- oder Archivprüfung.
+und keine Release-URL gibt. Am 04.12.2026 stimmten Größe und SHA-256 aller
+sechs lokalen OneDrive-Dateien mit dem Git-Manifest überein. Das 20k-Pack
+und Stockfish 19 mit separatem NNUE auf macOS arm64 wurden geprüft.
+[Prüfbericht](../docs/reports/2026-12-04_W02-W08-W12-offline-ressourcenpruefung.md)
 
 Der SPDX-2.3-Entwurf in [offline-sbom.spdx.json](offline-sbom.spdx.json)
 beschreibt die geplante Stückliste. Er ist **kein Installer-SBOM**: Python-,
@@ -55,14 +56,12 @@ niemals Ressourcen herunter. Lokale und automatisierte Paketierung soll
 diesen Vertrag nutzen; ein GitHub-Release-Asset-Downloader ist nicht
 implementiert.
 
-Die Prüfung vom 2026-12-03 konnte dieses Verzeichnis und die Liste in diesem
-Session-Worktree nicht finden; `CHESS_AND_CHAINS_BUILD_RESOURCES_DIR` war
-nicht gesetzt. Es wurde nichts heruntergeladen oder überschrieben. Andere
-als der angeforderte Ressourcenpfad im `codex/offline-komplettpaket`-
-Worktree wurden nicht geprüft; auch dort existierte der Pfad nicht. Vor dem
-nächsten vollständigen Ressourcentest muss ein autorisiertes
-Ressourcenverzeichnis bereitgestellt werden. Prüfung aus dem zugehörigen
-Quellstand mit Python ab 3.11:
+Die Prüfsummenliste muss genau die sechs Manifesteinträge enthalten. Die
+kanonische OneDrive-Liste enthält zusätzlich das lokale Manifest und ein
+älteres App-Quellarchiv. Für diese Ablage dokumentiert der
+[Prüfbericht](../docs/reports/2026-12-04_W02-W08-W12-offline-ressourcenpruefung.md)
+einen temporären Eingabepfad mit den sechs Originaldateien und den
+zugehörigen Original-Prüfsummenzeilen. Prüfung mit Python ab 3.11:
 
 ```bash
 CHESS_AND_CHAINS_BUILD_RESOURCES_DIR=/path/to/offline-resources/2026-12-02 \
