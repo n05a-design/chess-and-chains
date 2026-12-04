@@ -1,0 +1,107 @@
+# Chess & Chains – Human product acceptance plan
+
+**Purpose:** a resumable owner-led walkthrough of V.0.4.0. This checklist is
+not an automated test plan or a release authorization. Record the commit,
+machine, OS, Python/Tk versions, window size, language, theme, profile path,
+resource hashes and result for each session.
+
+## Safe start
+
+Use the reviewed local source checkout and an empty disposable profile. Do not
+point the app at a personal profile or place profile data in the repository.
+On macOS, from the repository root:
+
+```bash
+ACCEPTANCE_DATA_DIR="$(mktemp -d -t chess-chains-acceptance)"
+CHESS_AND_CHAINS_DATA_DIR="$ACCEPTANCE_DATA_DIR" \
+  PYTHONPATH=src python3 -B start_chess_and_chains.py
+```
+
+Keep the printed `ACCEPTANCE_DATA_DIR` for later save/reopen checks and remove
+that specific temporary directory only after reviewing any desired evidence.
+Before starting the interactive app, verify the source commit with
+`git rev-parse HEAD`. Do not launch a bundle as though it were a release
+installer: the current macOS builder creates a development bundle.
+
+The current isolated R02 worktree has no `build/offline-resources/` assets and
+no Chess & Chains desktop window was available during this order. The
+resources were not copied, extracted or registered here. Once the owner has
+the authorized local resource directory, verify it without downloads:
+
+```bash
+CHESS_AND_CHAINS_BUILD_RESOURCES_DIR="<local-resource-directory>" \
+  python3 scripts/verify_offline_resources.py
+```
+
+For Stockfish, use the macOS Universal archive and the separately pinned
+`nn-1a298aa575a0.nnue`; extract only to a disposable local staging directory.
+Register the extracted engine in the app's Engine Settings, select the
+separate network for `EvalFile` where offered, run **Test engine**, and save
+only in the disposable acceptance profile. For the puzzle pack, extract the
+`lichess-core-20k` ZIP to staging and use Puzzle Lab → **Rätselpakete…** →
+**Paketordner importieren…**. The app copies it into the acceptance profile
+and revalidates it. Do not add these resources to Git or use a personal
+profile. If any of these controls differ in the inspected build, stop and
+record the UI/commit rather than guessing.
+
+## Resumable owner walkthrough
+
+For each item, mark `NOT TESTED` until the owner actually performs it. Attach
+evidence only with the owner's explicit approval; avoid personal data in
+screenshots. Suggested result values: PASS, PARTIAL, FAIL, BLOCKED,
+NOT TESTED.
+
+| # | Scenario | Owner observation / evidence | Result |
+|---:|---|---|---|
+| 1 | Fresh isolated first start; Home opens and explains the available local actions. |  | NOT TESTED |
+| 2 | Local two-player game: start, make legal moves, undo/redo, save and return Home. |  | NOT TESTED |
+| 3 | Register Stockfish 19; confirm engine identity, `readyok`, selected NNUE, bot side and a legal reply; close game and confirm process exit. |  | NOT TESTED |
+| 4 | Run analysis on a saved/current game; inspect one result and close without leaving an engine process running. |  | NOT TESTED |
+| 5 | Play without a clock and with the chosen clock presets; confirm pause/reopen behavior. Product defaults remain an owner decision (Q-011). |  | NOT TESTED |
+| 6 | Review each owner piece set and available board designs in Light/Dark, both board orientations and readable window sizes. Final board choices remain open (Q-004). |  | NOT TESTED |
+| 7 | Import `lichess-core-20k`; confirm 20,000 available, rating filter, start one task, make the solution move, save progress and reopen. |  | NOT TESTED |
+| 8 | Connected Learning: inspect due/personal work, complete one validated task and verify only real stored progress is shown. |  | NOT TESTED |
+| 9 | Analysis Studio: select a position, inspect move/evaluation synchronization, save/reopen a report. |  | NOT TESTED |
+| 10 | Optional Local Chess Coach: leave disabled by default; only if owner elects to test, explicitly configure loopback LM Studio and inspect fallback/error behavior. |  | NOT TESTED |
+| 11 | Study Workspace: find a study, edit a variation/comment, save, close and resume. |  | NOT TESTED |
+| 12 | Opening Studio: perform full repertoire create/read/update/delete, including duplicate handling and transposition-aware move ordering. E12-F04 is open. |  | NOT TESTED |
+| 13 | Endgame Studio: select a position and play a complete endgame game through completion. E12-F07 is open. |  | NOT TESTED |
+| 14 | Position Studio: create/edit/save a valid position; reopen, analyze or play it; confirm invalid FEN is rejected. |  | NOT TESTED |
+| 15 | Resume: complete study → analysis → validated personal exercise → progress → restart; resume the exact repertoire chain after restart. E12-F11/F12 are open. |  | NOT TESTED |
+| 16 | Settings: change language/theme/piece set and verify persistence after restart. Default language is open (Q-010). |  | NOT TESTED |
+| 17 | Offline: with network disabled at OS/device level, start, play, analyze with local engine, use full catalog, save and reopen. Capture a runtime network trace separately. |  | NOT TESTED |
+| 18 | Native accessibility: keyboard-only navigation, focus visibility/order, dialogs, scaling, high contrast/theme, screen reader and relevant physical keys. |  | NOT TESTED |
+
+## Acceptance boundary and follow-up
+
+The E12 final integration report records 16 PASS and 6 NOT TESTED for local
+automated scenarios, including open gaps for complete repertoire CRUD,
+complete Endgame-to-Play, combined restart/recovery, native visual review and
+runtime network tracing. These remain separate from this owner's acceptance.
+The detailed prior evidence is in
+[`2026-12-02_E12-final-studio-integration.md`](../reports/2026-12-02_E12-final-studio-integration.md).
+
+Windows and Linux native execution, native dialogs, full installer
+install/upgrade/uninstall, packaged offline first start, package signing,
+notarization and the concrete GPL/NNUE distribution review are NOT TESTED or
+OPEN. Record each device/session separately. Do not infer platform or product
+acceptance from GUI unit tests, a Stockfish UCI smoke, puzzle revalidation,
+successful CI, or a development `.app` build.
+
+## Session record
+
+```text
+Date/time:
+Owner:
+Commit:
+OS / device / architecture:
+Python / Tk:
+Language / theme / window size:
+Isolated profile path:
+Resource manifest revision and verifier result:
+Stockfish archive + NNUE SHA-256:
+Puzzle pack ID / count / SHA-256:
+Scenarios completed:
+Issues or questions:
+Owner's acceptance decision (if any):
+```

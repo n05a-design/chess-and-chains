@@ -50,18 +50,24 @@ versionsspezifisches Verzeichnis außerhalb von Git zeigen. Ohne Variable
 nutzt der Prüfer `relative_build_root` relativ zum Repository; auch relative
 Overrides werden am Repository-Root aufgelöst. Ein explizites Verzeichnis
 als Positionsargument überschreibt die Umgebungsvariable. Das gewählte
-Verzeichnis muss alle sechs Dateien und `SHA256SUMS.txt` enthalten; beide
-Prüfsummenlisten — Manifest und Datei — werden geprüft. Der Prüfer lädt
-niemals Ressourcen herunter. Lokale und automatisierte Paketierung soll
-diesen Vertrag nutzen; ein GitHub-Release-Asset-Downloader ist nicht
-implementiert.
+Verzeichnis muss alle sechs Dateien und `SHA256SUMS.txt` enthalten. Jede
+gepinnte Ressource muss genau einmal gelistet sein und gegen Dateigröße,
+Manifest-SHA-256 und Listen-SHA-256 bestehen. Zusätzlich akzeptiert der
+Vertrag ausdrücklich nur `offline-resources.json` und ein lokales
+Quellarchiv, dessen Name den historischen Commit-Präfix `aa3358ebb460` und
+eine freigegebene Archiv-Endung enthält. Diese Ergänzungen werden ebenfalls
+auf sichere Einzeldateinamen, Existenz und tatsächlichen SHA-256 geprüft;
+sie bleiben lokale Nachweise und sind weder Build-/Installer-Ressourcen noch
+GitHub-Release-Assets. Jeder andere zusätzliche Eintrag, ein fehlender oder
+doppelter Eintrag, ein ungültiger Digest, ein absoluter Pfad oder
+Pfadtraversal wird abgelehnt. Die Prüfsummenliste ist kein Ersatz für den
+manifestgepinnten Hash der sechs Build-Eingaben.
 
-Die Prüfsummenliste muss genau die sechs Manifesteinträge enthalten. Die
-kanonische OneDrive-Liste enthält zusätzlich das lokale Manifest und ein
-älteres App-Quellarchiv. Für diese Ablage dokumentiert der
-[Prüfbericht](../docs/reports/2026-12-04_W02-W08-W12-offline-ressourcenpruefung.md)
-einen temporären Eingabepfad mit den sechs Originaldateien und den
-zugehörigen Original-Prüfsummenzeilen. Prüfung mit Python ab 3.11:
+Der Prüfer lädt niemals Ressourcen herunter. Lokale und automatisierte
+Paketierung soll diesen Vertrag nutzen; ein GitHub-Release-Asset-Downloader
+ist nicht implementiert.
+
+Direkte Prüfung mit Python ab 3.11:
 
 ```bash
 CHESS_AND_CHAINS_BUILD_RESOURCES_DIR=/path/to/offline-resources/2026-12-02 \

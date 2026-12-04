@@ -14,7 +14,7 @@
 
 **Design & Marke:** `docs/design/DESIGN_SYSTEM_BRIEF.md` · [Assetregister](../design/ASSET_REGISTER.csv) · [Historische Designquellen](../../design/brand_exploration/README.md) · `docs/marketing/LAUNCH_COPY.md` · `references/inspiration/REFERENCE_BOARD.md`.
 
-**Steuerung:** [Aktuelle Roadmap](../roadmap/ROADMAP.md) · [Work Packages](../roadmap/WORK_PACKAGES.md) · [Statusmodell](STATUS_MODEL.md) · [Governance](GOVERNANCE.md) · [Prompt-Aufträge](../../prompts/README.md) · [Nachweise](../reports/README.md) · [Übergabevorlage](AGENT_HANDOFF_TEMPLATE.md).
+**Steuerung:** [Aktuelle Roadmap](../roadmap/ROADMAP.md) · [Work Packages](../roadmap/WORK_PACKAGES.md) · [Statusmodell](STATUS_MODEL.md) · [Governance](GOVERNANCE.md) · [Prompt-Aufträge](../../prompts/README.md) · [Nachweise](../reports/README.md) · [Übergabevorlage](AGENT_HANDOFF_TEMPLATE.md) · [Kanonische Agentenübergabe](../handover/AGENT_HANDOVER.md) · [Menschlicher Abnahmeplan](../handover/HUMAN_ACCEPTANCE_PLAN.md).
 
 **Prüfen & veröffentlichen:** `docs/qa/TEST_PLAN.md` · `docs/release/RELEASE_STRATEGY.md` · `THIRD_PARTY_NOTICES.md`.
 

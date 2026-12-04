@@ -6,6 +6,8 @@
 
 Neue Berichte bitte in der passenden Gruppe ergänzen. `scripts/verify_document_links.py` prüft die Verweise.
 
+- 2026-12-04 · [R02 – Ressourcenverifier und Abnahmeübergabe](2026-12-04_R02-resource-handover-closure.md)
+
 ## Übergreifend (W00–W12)
 
 - 2026-12-04 · [W02/W08/W12 – Offline-Ressourcenprüfung](2026-12-04_W02-W08-W12-offline-ressourcenpruefung.md)

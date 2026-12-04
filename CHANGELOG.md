@@ -1,5 +1,17 @@
 # Changelog
 
+## Unveröffentlicht – R02 Ressourcenabschluss und Agentenübergabe (2026-12-04)
+
+- The offline-resource verifier keeps all six manifest-pinned build inputs
+  strict and explicitly validates the checksum entries for the local manifest
+  and historical app-source archive without promoting them to distribution
+  resources.
+- Added checksum-path, digest, duplicate, missing-entry, unexpected-entry,
+  environment-path and local-only archive regressions.
+- Consolidated the agent handover and the owner-led human acceptance checklist.
+  Central OneDrive availability and synchronization remain unverified from
+  this isolated worktree.
+
 ## Unveröffentlicht – Offline-Komplettpaket (2026-12-02)
 
 - Die Owner-Entscheidung zum vollständigen Offline-Installer mit Stockfish 19,
