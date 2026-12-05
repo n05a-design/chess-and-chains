@@ -13,7 +13,8 @@ abgeglichen.
   `.env.*` deckt weitere lokale Varianten ab. `.env.example` bleibt als
   öffentliche Vorlage sichtbar.
 - Schlüssel-, Zertifikats-, Keychain- und Provisioning-Endungen sowie `.netrc`
-  werden übernommen. Für ein künftig benötigtes öffentliches Zertifikat
+  werden übernommen. `.key`-Dateien werden ausschließlich unter dem lokalen
+  Verzeichnis `local-signing/` am Repository-Stamm ignoriert. Für ein künftig benötigtes öffentliches Zertifikat
   oder eine Fixture ist gegebenenfalls eine enge Pfadausnahme zu prüfen.
 - JSON-Regeln orientieren sich an Dateinamen und Trennzeichen um
   `credentials`, `secret` und `secrets` sowie an der verbreiteten
@@ -41,6 +42,16 @@ Prüfstand war der genannte Basiscommit mit der lokalen `.gitignore`-Änderung.
 | Temporäre CPython-3.14.7-Umgebung mit pytest 9.2.0, `python -B scripts/ci_tests.py pytest` | Auf der aktuellen Basis Exit 0, 11/11 Figurensatz-Tests bestanden. |
 | `py -3.14 -B -m unittest tests.test_native_packaging` | Auf der aktuellen Basis Exit 0, 11/11 mit PR #51 hinzugekommene Packaging-Tests bestanden. |
 | `git diff --cached --check` | Exit 0. |
+
+### Nachprüfung für den lokalen Signierordner
+
+`git check-ignore --no-index --stdin -z` bestätigte alle neun synthetischen
+Pfadfälle. `local-signing/release.key` und `local-signing/windows/release.key`
+werden ignoriert. Keynote-Beispiele am Repository-Stamm, unter `marketing/`
+und unter `design/Keynote/` bleiben sichtbar. Ein gleichnamiger Ordner
+unter `marketing/` fällt nicht unter die Regel. `design-tokens.txt`
+bleibt am Stamm und unter `docs/design/` sichtbar, `auth/access_token.txt`
+wird weiterhin ignoriert.
 
 ## Übergabe
 

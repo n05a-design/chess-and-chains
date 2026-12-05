@@ -233,7 +233,7 @@ references/Glide-Shell-Framework/
 
 # Local signing keys, certificates, and provisioning profiles
 *.pem
-*.key
+/local-signing/**/*.key
 *.p8
 *.p12
 *.pfx
