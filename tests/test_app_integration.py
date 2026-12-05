@@ -3082,6 +3082,33 @@ class OfflineBundleUiTests(AppTestCase):
             self.assertEqual(app.offline_problems, ())
             app.close()  # release the profile lock before Windows removes the folder
 
+    def test_first_start_keeps_choices_made_while_provisioning_runs(self):
+        from chess_and_chains.resources.bundled import BundleLookup, load_bundle
+        from tests.test_offline_bundle import build_bundle
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            bundle = load_bundle(build_bundle(root / "install" / "offline"))
+            app = self.make_app(data_layout=DataLayout(root / "profile"))
+            with patch("chess_and_chains.ui.app.background.TaskQueue") as queue, \
+                    patch.object(app, "_start_pack_task") as open_pack:
+                app._start_offline_provisioning(BundleLookup(bundle, ()), open_pack=True)
+                worker, = queue.return_value.submit.call_args.args
+                result = worker()
+                self.assertTrue(result.ok, result.problems)
+                self.assertTrue(result.select_engine)
+                self.assertTrue(result.select_pack)
+                engine = app.engine_registry.register(sys.executable, display_name="User engine")
+                app._store_settings(engine_profile_id=engine.engine_id, engine_path=sys.executable,
+                                    last_pack_id="user-pack")
+                queue.return_value.submit.call_args.kwargs["on_done"](result)
+
+                self.assertEqual(app.settings.engine_profile_id, engine.engine_id)
+                self.assertEqual(app.settings.engine_path, sys.executable)
+                self.assertEqual(app.settings.last_pack_id, "user-pack")
+                open_pack.assert_not_called()
+            app.close()
+
     def test_missing_bundle_in_product_package_is_reported_without_mock_fallback(self):
         from chess_and_chains.resources.bundled import BundleLookup
 

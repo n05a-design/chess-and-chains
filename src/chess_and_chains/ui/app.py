@@ -4442,11 +4442,14 @@ class ChessApp:
             return
         registry = self.engine_registry
         library = self._pack_library
-        selected = self.settings.engine_profile_id
-        last_pack = self.settings.last_pack_id
+        initial_settings = self.settings
 
         def task() -> ProvisioningResult:
-            return provision(bundle, registry, library, selected_profile_id=selected, last_pack_id=last_pack)
+            return provision(
+                bundle, registry, library,
+                selected_profile_id=initial_settings.engine_profile_id,
+                last_pack_id=initial_settings.last_pack_id,
+            )
 
         def done(result: ProvisioningResult | Exception) -> None:
             if self._closed:
@@ -4455,14 +4458,20 @@ class ChessApp:
                 self._report_offline_problems((str(result),))
                 return
             changes: dict[str, object] = {}
-            if result.select_engine and result.engine_profile_id is not None:
+            engine_choice_unchanged = (
+                self.settings.engine_profile_id == initial_settings.engine_profile_id
+                and self.settings.engine_path == initial_settings.engine_path
+                and self.settings.development_mock == initial_settings.development_mock
+            )
+            if result.select_engine and result.engine_profile_id is not None and engine_choice_unchanged:
                 changes.update(engine_profile_id=result.engine_profile_id, engine_path=None, development_mock=False)
             if changes:
                 self._store_settings(**changes)
                 self._provider_stale = True
             if result.problems:
                 self._report_offline_problems(result.problems)
-            if open_pack and result.select_pack and result.pack_id is not None and library is not None:
+            if (open_pack and result.select_pack and result.pack_id is not None and library is not None
+                    and self.settings.last_pack_id == initial_settings.last_pack_id):
                 self._start_pack_task(partial(library.open_catalog, result.pack_id))
             self._refresh()
 

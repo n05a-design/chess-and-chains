@@ -213,6 +213,16 @@ class ProvisioningTests(unittest.TestCase):
         self.assertFalse(second.select_pack)
         self.assertEqual(len([p for p in registry.profiles() if p.origin == BUNDLED_ORIGIN]), 1)
 
+    def test_second_start_reports_tampered_nnue_even_after_successful_probe(self):
+        registry, first = self._provision()
+        self.assertTrue(first.ok, first.problems)
+        nnue = load_bundle(self.bundle_root).engine.nnue
+        nnue.write_bytes(b"changed after approval")
+        _, second = self._provision(selected=first.engine_profile_id, last_pack=first.pack_id)
+        self.assertIsNone(second.engine_profile_id)
+        self.assertFalse(second.select_engine)
+        self.assertTrue(any("NNUE SHA-256" in problem for problem in second.problems))
+
     def test_explicit_alternative_engine_is_kept(self):
         registry = EngineRegistry(self.registry_path)
         other = registry.register(sys.executable, arguments=("-c", "pass"), display_name="My engine")

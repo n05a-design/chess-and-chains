@@ -55,6 +55,16 @@ def provision_engine(
     problems = [p for p in verify_bundle(bundle) if "puzzle" not in p.casefold()]
     if problems:
         return None, False, tuple(problems)
+    # A previous readiness probe does not cover files changed since that probe.
+    executable = engine.executable.absolute()
+    try:
+        if file_sha256(executable) != engine.sha256:
+            return None, False, ("Bundled engine SHA-256 does not match the bundle manifest.",)
+        if engine.nnue is not None and file_sha256(engine.nnue) != engine.nnue_sha256:
+            return None, False, ("Bundled NNUE SHA-256 does not match the bundle manifest.",)
+    except OSError as error:
+        return None, False, (f"Bundled engine could not be read: {error}",)
+
     profiles = {profile.engine_id: profile for profile in registry.profiles()}
     selected = profiles.get(selected_profile_id) if selected_profile_id else None
     keep_user_choice = (
@@ -62,7 +72,6 @@ def provision_engine(
     )
     options = _bundled_options(engine.nnue)
     resources = (engine.nnue,) if engine.nnue is not None else ()
-    executable = engine.executable.absolute()
     profile = next(
         (item for item in profiles.values()
          if item.origin == BUNDLED_ORIGIN and item.executable == executable
@@ -78,16 +87,9 @@ def provision_engine(
     approved = (
         registry.availability(profile.engine_id) is EngineAvailability.READY
         and last is not None and last.binary_sha256 == engine.sha256
+        and (engine.nnue is None or engine.nnue_sha256 in {digest for _, digest in last.resource_hashes})
     )
     if not approved:
-        # Never launch a binary whose bytes differ from the bundle manifest.
-        try:
-            if file_sha256(executable) != engine.sha256:
-                return None, False, ("Bundled engine SHA-256 does not match the bundle manifest.",)
-            if engine.nnue is not None and file_sha256(engine.nnue) != engine.nnue_sha256:
-                return None, False, ("Bundled NNUE SHA-256 does not match the bundle manifest.",)
-        except OSError as error:
-            return None, False, (f"Bundled engine could not be read: {error}",)
         probe = registry.probe(profile.engine_id, timeout=timeout)
         if probe.status is not EngineAvailability.READY:
             return None, False, (f"Bundled engine readiness check failed: {probe.error or probe.status.value}",)

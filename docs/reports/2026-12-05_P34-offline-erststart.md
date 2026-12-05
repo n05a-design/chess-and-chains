@@ -55,3 +55,18 @@ Windows-Runnern werden diese Fälle übersprungen.
 - Linux: kein gepinntes Stockfish-Artefakt, daher kein Linux-Bundle
   (späteres Arbeitspaket, keine ungeprüften Ressourcen im Manifest).
 - Einbettung in PyInstaller/DMG/Inno Setup folgt mit Paket 4.1.
+
+## Folgeprüfung der Integration
+
+Zwei Fälle wurden auf dem zusammengeführten Stand reproduziert. Das Ende
+der Hintergrundaufgabe überschrieb währenddessen geänderte Auswahlwerte.
+Eine nach bestätigter UCI-Bereitschaft beschädigte NNUE wurde beim nächsten
+Start zunächst als bereit behandelt. Die Abschlussroutine übernimmt
+Bundlevorgaben jetzt nur bei unveränderter Auswahl. Engine und NNUE werden
+bei jedem Start im Hintergrund vor Verwendung neu gegen das Manifest geprüft.
+
+Die zwei zusätzlichen Regressionstests und die übrigen gezielten Offline-
+und GUI-Bundle-Tests liefen auf macOS arm64 mit Python 3.14.5 und Tk 9
+(`python3 -B -m unittest -v tests.test_offline_bundle tests.test_app_integration.OfflineBundleUiTests`).
+25 Tests bestanden, Exitcode 0. Die Korrektur und die Nachprüfung wurden
+mit KI-Unterstützung durchgeführt.
