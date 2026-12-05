@@ -3015,3 +3015,35 @@ class ProductIntegrityUiTests(AppTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipIf(sys.platform == "win32", "fake bundled engine uses a POSIX shebang script")
+class OfflineBundleUiTests(AppTestCase):
+    """Package 3.4: a fresh profile gets Stockfish and the full catalogue without user action."""
+
+    def test_fresh_profile_provisions_bundled_engine_and_catalogue(self):
+        from chess_and_chains.resources.bundled import discover_bundle, ENV_OFFLINE_BUNDLE_DIR
+        from tests.test_offline_bundle import build_bundle
+
+        with tempfile.TemporaryDirectory() as folder:
+            bundle_root = build_bundle(Path(folder) / "install" / "offline")
+            lookup = discover_bundle(environ={ENV_OFFLINE_BUNDLE_DIR: str(bundle_root)})
+            layout = DataLayout(Path(folder) / "profile")
+            app = self.make_app(data_layout=layout, offline_bundle=lookup)
+            self.pump_until(lambda: app.pack.manifest.pack_id == "lichess-core-20k"
+                            and app.settings.engine_profile_id is not None, timeout=30)
+            config = app._configured_engine(app.settings)
+            self.assertFalse(config.is_mock)
+            self.assertEqual(config.source, "bundled-offline")
+            self.assertEqual(app.settings.last_pack_id, "lichess-core-20k")
+            self.assertEqual(app.offline_problems, ())
+
+    def test_missing_bundle_in_product_package_is_reported_without_mock_fallback(self):
+        from chess_and_chains.resources.bundled import BundleLookup
+
+        with tempfile.TemporaryDirectory() as folder, \
+                patch("chess_and_chains.ui.app.is_product_package", return_value=True):
+            app = self.make_app(data_layout=DataLayout(Path(folder)), offline_bundle=BundleLookup(None, ()))
+            self.assertTrue(app.offline_problems)
+            self.assertIsNone(app.settings.engine_profile_id)
+            self.assertFalse(app.settings.development_mock)

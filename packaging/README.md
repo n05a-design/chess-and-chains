@@ -93,6 +93,32 @@ Die Aufbereitung des Rätselpacks ist im
 beschrieben.
 
 
+## Offline-Bundle und Erststart (Paket 3.4)
+
+`scripts/stage_offline_bundle.py` erzeugt aus den geprüften Build-Eingaben das
+Plattform-Bundle, das jedes Produktpaket als `offline/` einbettet:
+
+```text
+offline/
+  OFFLINE_RESOURCES_MANIFEST.json      # SHA-256 aller Laufzeitdateien
+  engine/stockfish/stockfish[.exe]
+  engine/stockfish/nnue/nn-1a298aa575a0.nnue
+  puzzles/lichess-core-20k/{manifest.json,puzzles.jsonl,...}
+  licenses/stockfish/ (Copying.txt, AUTHORS, …)
+  licenses/source/stockfish-sf_19-source.tar.gz
+```
+
+```bash
+python3 scripts/stage_offline_bundle.py            # Plattform dieses Systems
+python3 scripts/stage_offline_bundle.py --platform windows-x86-64
+```
+
+Der Quellstart findet `build/offline-bundle/<plattform>` ohne Konfiguration.
+Beim ersten Start registriert die App Stockfish mit NNUE, prüft die Hashes und
+installiert den Rätselkatalog ins Profil. Das Installationsverzeichnis darf
+schreibgeschützt sein. Linux hat noch kein gepinntes Stockfish-Artefakt und
+deshalb kein Bundle (späteres Arbeitspaket).
+
 ## E07-B und der Release-Entwurf
 
 Das Wheel erfasst beide verwalteten Framework-Pakete, die Teilmanifeste,

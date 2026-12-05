@@ -1,5 +1,29 @@
 # Changelog
 
+## Unveröffentlicht – Paket 3.4 Offline-Erststart (2026-12-05)
+
+- Neues Tk-freies Modul `resources/bundled.py`: findet das mitgelieferte
+  Offline-Bundle (`OFFLINE_RESOURCES_MANIFEST.json`) programmrelativ im
+  PyInstaller-Paket, im macOS-App-Bundle (`Contents/Resources/offline`), in
+  der Windows-Installation oder im Quellstart unter
+  `build/offline-bundle/<plattform>`; Override über
+  `CHESS_AND_CHAINS_OFFLINE_BUNDLE_DIR`. Nie arbeitsverzeichnis-, Cloud- oder
+  privatpfadabhängig.
+- Neues Modul `resources/provisioning.py`: registriert beim Start Stockfish 19
+  mit NNUE (`EvalFile`), akzeptiert es nur bei passendem Binary- und
+  NNUE-SHA-256, installiert `lichess-core-20k` ins Profil bzw. veröffentlicht
+  eine kompatible neue Revision. Idempotent, behält explizit gewählte
+  Fremd-Engines und eigene Pakete, ersetzt veraltete Registrierungen nach
+  Verschieben oder Upgrade. Keine Mock-Ersatz-Engine, keine Downloads.
+- Die App provisioniert im Hintergrund und meldet fehlende oder beschädigte
+  Ressourcen; im Produktpaket entfällt die Mock-Schaltfläche.
+- Der OneDrive-Laufzeitzeiger `external_onedrive_path` im `ResourceManager`
+  wurde entfernt; der Manager kennt stattdessen das Bundle.
+- Neues Werkzeug `scripts/stage_offline_bundle.py` erzeugt das
+  Plattform-Bundle aus den geprüften, gepinnten Build-Eingaben.
+- 19 neue Tests (`tests/test_offline_bundle.py`, `OfflineBundleUiTests`).
+  Version bleibt V.0.4.1.
+
 ## V.0.4.1 – Unveröffentlichte konsolidierte Patchfassung (2026-12-04)
 
 - The offline-resource verifier keeps all six manifest-pinned build inputs
