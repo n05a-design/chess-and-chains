@@ -19,10 +19,6 @@ classifiers = [
   "Topic :: Games/Entertainment :: Board Games",
 ]
 
-[project.optional-dependencies]
-# Development and CI test runner; the application itself has no runtime dependencies.
-test = ["pytest>=8.4,<10"]
-
 [project.scripts]
 chess-and-chains = "chess_and_chains.__main__:main"
 
