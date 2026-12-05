@@ -372,7 +372,7 @@ class LMStudioProvider:
         except TimeoutError as exc:
             elapsed = int((time.monotonic() - started) * 1000)
             return AIResponse(status=AIStatus.UNREACHABLE, model=self.config.model, latency_ms=elapsed, error=str(exc))
-        except (ValueError, LMStudioSecurityError) as exc:
+        except ValueError as exc:
             elapsed = int((time.monotonic() - started) * 1000)
             return AIResponse(status=AIStatus.ERROR, model=self.config.model, latency_ms=elapsed, error=str(exc))
         except OSError:
