@@ -1,12 +1,12 @@
 # Glide Shell – Anleitung für Folgeprojekte
 
-Stand 30.11.2026 · Glide 1.2.1 · Glide Shell 0.12.0 (kompatibel seit 0.6.2) · Softwarekatalog 2026.11.29
+Stand 04.12.2026 · Glide 1.3.0 · Glide Shell 0.13.0 (kompatibel seit 0.6.2) · Softwarekatalog 2026.11.29
 
 **Pflegeprozess Softwarekatalog & Markenressourcen (seit 0.12.0):** `ECOSYSTEM_CATALOG.json` und die zugehörigen Markenressourcen unter `glide_shell/brand_assets/<id>.{svg,png}` werden versioniert und vollständig offline im Framework gepflegt (keine Laufzeitabfrage von GitHub). Änderungen an Produktbeschreibungen, Logos oder neuen Ökosystem-Produkten erfolgen zentral in Glide: (1) offizielle GitHub-Beschreibung mit Abrufdatum prüfen und EN + DE aktualisieren, (2) freigegebenes Original-SVG per SHA-256 verifizieren, ggf. externe `<!DOCTYPE>`-Deklarationen entfernen (`symbols.inspect_svg` muss bestehen) und 256-px-PNG-Fallback erzeugen (`symbols.inspect_png` muss bestehen), (3) `catalog_version` anheben, (4) `test_ecosystem_bausteine.py`, `test_framework_checkpoint.py` und `test_framework_aktualisierung.py` prüfen und über einen neuen Framework-Checkpoint an Folgeprojekte ausrollen.
 
 <p align="right"><a href="README.md">English</a></p>
 
-Die Glide Shell ist das wiederverwendbare Tk-Fundament aus [Glide](../../../README.md): Dialoge, Zeitgeberbesitz, Übergänge, Bedienelemente, Menüleiste, Fenstergeometrie, Systemdesign, Wiederholen-Stapel, Textkürzung, durchsuchbare Aktionsauswahl und Auflösung des Datenordners. Sie kennt keine Glide-Inhalte. Texte, Farben, Schriften und Aktionskennungen liefert deine Anwendung.
+Die Glide Shell ist das wiederverwendbare Tk-Fundament aus [Glide](../../../README.md): Dialoge, Zeitgeberbesitz, Übergänge, Bedienelemente einschließlich der neutralen `HeaderCard` für Identitäts- und vorhandene Werkzeugzeilen, Menüleiste, Fenstergeometrie, Systemdesign, Wiederholen-Stapel, Textkürzung, durchsuchbare Aktionsauswahl und Auflösung des Datenordners. Sie kennt keine Glide-Inhalte. Texte, Farben, Schriften und Aktionskennungen liefert deine Anwendung.
 
 Diese Anleitung beschreibt die Nutzung. Maßgeblich für Grenzen und Entscheidungen ist das [Shell-Konzept §7](../../../docs/GLIDE_SHELL_FRAMEWORK_KONZEPT.md#7-paket-glide_shell-und-übernahme-in-folgeprojekte-d95-20112026).
 
@@ -48,7 +48,7 @@ Der Selbsttest öffnet kurz ein unsichtbares Tk-Fenster und prüft jeden Baustei
 python3 -m glide_shell.demo
 ```
 
-Der Demonstrationshost ist eine kleine App nur aus Shell-Bausteinen: Menüleiste, Uhr im eigenen Zeitgeberbereich mit kurzem Übergang, Kontrollkästchen, modaler Dialog, Zähler mit Rückgängig und Wiederholen als Befehle (`command_history`), Start über `app_host`, Fensterlage auf dem Bildschirm und Hell/Dunkel nach System. Sein Quelltext [`demo.py`](demo.py) zeigt das Nutzungsmuster.
+Der Demonstrationshost ist eine kleine App nur aus Shell-Bausteinen: `HeaderCard` bündelt Produktidentität und eine vorhandene Aktionszeile auf einer Kartenfläche; dazu kommen Menüleiste, Uhr im eigenen Zeitgeberbereich mit kurzem Übergang, Kontrollkästchen, modaler Dialog, Zähler mit Rückgängig und Wiederholen als Befehle (`command_history`), Start über `app_host`, Fensterlage auf dem Bildschirm und Hell/Dunkel nach System. Sein Quelltext [`demo.py`](demo.py) zeigt das Nutzungsmuster.
 
 ## Bausteine
 
@@ -76,7 +76,7 @@ Importiere die Bausteine einzeln, etwa `from glide_shell import modal_session, w
 | `spellcheck` | Rechtschreibvertrag ohne eigene Engine; der Host wählt die Engine (seit 0.8.0) | `SpellChecker`, `WordListChecker`, `LayeredChecker`, `words`, `misspelled`, `probe_backends` |
 | `color_roles` (0.10.0) | Farbrollenvertrag und Theme-Provider: neutral hell/dunkel, Markenfarbe, WCAG-Prüfung | `CORE_ROLES`, `neutral_theme`, `with_accent`, `validate`, `ThemeProvider` |
 | `settings_registry` (0.10.0) | Einstellungen beschreiben, prüfen und gruppieren; das Speicherformat bleibt beim Host | `Setting`, `SettingsRegistry`, `shell_settings`, `framework_info` |
-| `controls` (0.10.0) | Allgemeine Bedienelemente mit Farbrollen | `ShellButton`, `SearchField`, `Tooltip`, `Toolbar` |
+| `controls` (0.10.0; `HeaderCard` 0.13.0) | Allgemeine Bedienelemente und gemeinsame Kopfkartenfläche mit Farbrollen | `ShellButton`, `SearchField`, `Tooltip`, `Toolbar`, `HeaderCard` |
 | `workspaces` (0.10.0) | Produktbereiche als Arbeitsbereiche: Navigation, verzögerte Ansichten, Aktionen, Statuszeile, Abbau | `Workspace`, `WorkspaceRegistry`, `WorkspaceHost` |
 | `software_catalog` (0.11.0) | Softwarekatalog und Produktmanifeste (`ECOSYSTEM_CATALOG.json`), App- und Systeminformationen, ohne Netz | `load_ecosystem`, `Product`, `Catalog`, `AppInfo`, `system_info`, `open_link` |
 | `symbols` (0.11.0) | Symbolvertrag, Anbieter, Favoriten, sichere SVG/PNG-Prüfung | `Symbol`, `SymbolRegistry`, `SymbolState`, `inspect_svg`, `inspect_png` |

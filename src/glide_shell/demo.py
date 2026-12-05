@@ -10,8 +10,9 @@ Bedienelemente aus `custom_controls`, ein modaler Dialog über
 vorgegebene Farben) und ein Zähler mit Rückgängig/Wiederholen als
 Befehlsobjekte über `command_history`. `main` startet über `app_host`:
 Fenster, Kürzel (Strg/Cmd+Z, Wiederholen) und Schließweg kommen aus der
-Shell, der Demohost ist der Controller. Texte und Farben liefert der Host
-selbst; die Shell kennt sie nicht.
+Shell, der Demohost ist der Controller. `HeaderCard` zeigt die gemeinsame
+Identitäts- und Werkzeugfläche. Texte und Farben liefert der Host selbst;
+die Shell kennt sie nicht.
 
 Start: `python -m glide_shell.demo` mit dem Ordner über `glide_shell` im
 Suchpfad. Vertrag: `tests/integration/test_shell_demohost.py`.
@@ -20,8 +21,8 @@ Suchpfad. Vertrag: `tests/integration/test_shell_demohost.py`.
 import time
 import tkinter as tk
 
-from glide_shell import (app_host, command_history, custom_controls, desktop_adapter, modal_session, motion,
-                         system_appearance, window_geometry, window_lifetime)
+from glide_shell import (app_host, color_roles, command_history, controls, custom_controls, desktop_adapter,
+                         modal_session, motion, system_appearance, window_geometry, window_lifetime)
 
 PALETTE = {"bg": "#F5F5F7", "card": "#FFFFFF", "text": "#15243C", "muted": "#6E6E73", "accent": "#0A84FF"}
 DARK_PALETTE = {"bg": "#1C1C1E", "card": "#2C2C2E", "text": "#F2F2F7", "muted": "#98989D", "accent": "#0A84FF"}
@@ -69,6 +70,12 @@ class DemoHost:
         # Ohne Farben des Hosts folgt der Demohost dem Systemdesign.
         self.system_dark = None if colors else system_dark(root)
         self.colors = dict(DARK_PALETTE if self.system_dark else PALETTE, **(colors or {}))
+        self.roles = color_roles.neutral_theme("dark" if self.system_dark else "light")
+        self.roles.update({
+            "bg": self.colors["bg"], "card": self.colors["card"],
+            "text": self.colors["text"], "muted": self.colors["muted"],
+            "ui_accent": self.colors["accent"],
+        })
         self.count = 0
         self.history = command_history.CommandHistory()
         self.redo = self.history.redo
@@ -99,6 +106,15 @@ class DemoHost:
                                 + app_host.primary_shortcuts("Z", lambda _e: self.redo_step(), self.platform, shift=True),
                                 self.platform)
         app_host.install_close(root, self.request_close, self.platform, scope=self.scope)
+        self.header_card = controls.HeaderCard(root, self.roles, radius=18, padding_x=12, padding_y=6)
+        self.header_card.pack(fill="x", padx=20, pady=(16, 8))
+        tk.Label(self.header_card.identity, text=self.texts["title"], bg=self.roles["card"],
+                 fg=self.roles["text"], anchor="w", font=("TkDefaultFont", 12, "bold")).pack(
+                     side="left", fill="x", expand=True)
+        self.header_add = controls.ShellButton(
+            self.header_card.tools, self.texts["add"], self.add, self.roles, size="small")
+        self.header_add.pack(side="right")
+        self.header_card.tools.pack(fill="x", pady=(6, 0))
         tk.Label(root, text=self.texts["hint"], bg=self.colors["bg"], fg=self.colors["muted"]).pack(
             padx=20, pady=(16, 4), anchor="w")
         self.seconds = tk.BooleanVar(root, value=True)
@@ -110,7 +126,6 @@ class DemoHost:
         self.clock.pack(padx=20, pady=(8, 4), anchor="w")
         self.counter = tk.Label(root, bg=self.colors["bg"], fg=self.colors["text"])
         self.counter.pack(padx=20, anchor="w")
-        tk.Button(root, text=self.texts["add"], command=self.add).pack(padx=20, pady=(4, 16), anchor="w")
         self._show_count()
         self.tick()
 

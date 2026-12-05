@@ -1,6 +1,6 @@
 # Bento Design Contract – Portabler Gestaltungsvertrag
 
-Stand 01.12.2026 · Glide 1.2.1 · Bento Version 0.5.1 · Glide Shell ≥ 0.12.0 · Glide-System V1.105 · Entscheidungen D100, D106, D110
+Stand 04.12.2026 · Glide 1.3.0 · Bento Version 0.5.2 · Glide Shell ≥ 0.12.0 · Glide-System V1.116 · Entscheidungen D100, D106, D110, D112
 
 Ergänzend gilt der [Shell-First-Vertrag](../glide_shell/DESIGN_RICHTLINIEN.md#5-shell-first-vertrag-d105-d106): Bento nutzt nur öffentliche Shell-Module, deklariert `SHELL_MIN_VERSION` und beschreibt jede Komponente in `glide_bento.showcase`.
 
@@ -44,6 +44,17 @@ Jede Bento-Karte (`BentoCard`) folgt einer dreiteiligen Grundstruktur:
 - **Header-Aktionen:** Knöpfe im Header stehen rechtsbündig (`side="right"`) und haben eine Höhe von 28–32 px.
 - **Buttonschutz (B15):** Interaktive Elemente dürfen bei Breitenänderungen niemals abgeschnitten oder überdeckt werden. Bei Platzmangel umbrechen Aktionen oder ordnen sich vertikal an.
 - **Informationshierarchie (B11):** Primärinhalt (Body) ist visuell dominant. Sekundäre Texte nutzen `text_muted` und Schriftgröße 9–10 pt.
+- **Füllrolle:** `BentoCard.fill_key` steuert sowohl die gerundete Canvas-Außenfläche als auch den inneren Inhaltsbereich einschließlich Header, Body und Footer. Ein Themewechsel aktualisiert diese Flächen gemeinsam; die Standardrolle `card` bleibt unverändert.
+
+## Kopffläche und Inhaltskarten
+
+Die Shell-Kopfkarte aus D112 ist eine strukturelle Hostfläche, keine Bento-Dashboardkarte und kein Element des Bento-Layouts. `glide_bento` importiert weder `HeaderCard` noch ein anderes Shell-UI-Widget; Shell und Bento bleiben über dem Host voneinander unabhängig. Der Host setzt beide Komponenten zusammen.
+
+Für eine erkennbare gemeinsame Kartenfamilie liefert der Host in beiden Ebenen dieselben semantischen Rollen: `card` für die zusammenhängende Fläche und `line` für die Außenkontur. Konturbreite und Radius richten sich nach dem jeweils gültigen Host-Token-/Designvertrag; Bento hält seine Tokenwerte, Shell erhält Radius und Innenabstände als Hostparameter. Im Glide-Host entsprechen die `HeaderCard`-Innenabstände denselben `HOME_CARD_PAD_X/Y`-Werten wie die Inhaltskacheln (18 × 15 px); diese gemeinsame Skala gilt auch im Kompaktmodus. Andere Hosts leiten beide Kartenarten aus ihren gemeinsamen Host-Tokens ab. Die Komponenten teilen keine Bento-Implementierung, kein Layoutmodell und keine importierte Token-Skala. Dekorative Schatten, Verläufe oder Sonderfarben entstehen nicht.
+
+Die äußeren Kanten der Kopfkarte und des Hauptinhalts fluchten links und rechts. Der Abstand zur Inhaltskarte folgt dem bereits gültigen Hostvertrag (in Glide `CONTENT_TOOLBAR_GAP = 10 px`) und darf nicht durch zusätzliche Packränder oder eine künstliche Kopfzeile vergrößert werden. Themewechsel müssen beide semantischen Flächenrollen synchron aktualisieren; Titel- und Überschrift-Widgets verwenden jeweils dieselbe semantische Kartenfläche wie ihr Träger, statt im Light-/Dark-Theme die Fensterfläche durchscheinen zu lassen. Responsive Layouts bleiben Host-/Shell-Verantwortung und verändern nicht die fachliche Konfiguration dynamischer Bento-Karten. Im Kompaktmodus entsteht keine zusätzliche Werkzeugzeile.
+
+Prüfbar sind gemeinsame Rollen und Kontur, linke/rechte Außenflucht, Abstand zur Inhaltskarte, dynamischer Themewechsel, sichtbare vorhandene Aktionen, keine leeren Zeilen und die unveränderte Bento-Unabhängigkeit. Die konkrete Glide-Geometrie gehört in den [D112-QA-Nachweis](../../../docs/07_QA_BERICHT.md#unified-header-card-d112); der Shell-Containervertrag steht im [Shell-Designvertrag](../glide_shell/DESIGN_RICHTLINIEN.md#headercard-shell-0130).
 
 ---
 

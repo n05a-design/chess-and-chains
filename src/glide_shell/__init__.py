@@ -28,7 +28,8 @@ Bausteine:
 - `showcase`: Tk-freies Galerie-Register (`ShowcaseEntry`, `ShowcaseRegistry`, `shell_entries`; seit 0.7.0).
 - `color_roles`: Farbrollenvertrag, neutrale Hell-/Dunkelthemen, Markenfarbe, WCAG-Prüfung, `ThemeProvider` (seit 0.10.0).
 - `settings_registry`: Einstellungen beschreiben, prüfen und gruppieren, ohne eigenes Speicherformat (seit 0.10.0).
-- `controls`: `ShellButton`, `SearchField`, `Tooltip`, `Toolbar` (seit 0.10.0).
+- `controls`: `ShellButton`, `SearchField`, `Tooltip`, `Toolbar` (seit 0.10.0),
+  `HeaderCard` als gemeinsame Identitäts- und Werkzeugfläche (seit 0.13.0).
 - `workspaces`: Arbeitsbereiche mit Navigation, Ansichtsfläche, Statuszeile und Abbau (seit 0.10.0).
 - `software_catalog`: Softwarekatalog und Produktmanifeste, App- und Systeminformationen ohne Netz (seit 0.11.0).
 - `symbols`: Symbolvertrag, Anbieter, Favoriten, sichere SVG-/PNG-Prüfung (seit 0.11.0).
@@ -43,7 +44,7 @@ Beispiel ohne Glide ist `python -m glide_shell.demo`; die Anleitung für
 Folgeprojekte steht in `README.md` (Englisch) und `README.de.md` (Deutsch).
 """
 
-SHELL_VERSION = "0.12.0"
+SHELL_VERSION = "0.13.0"
 # Älteste Fassung mit unveränderter öffentlicher Schnittstelle; ein inkompatibler
 # Schnitt hebt sie auf die neue Version (Prüfung in `compat.require_shell`).
 SHELL_COMPAT_SINCE = "0.6.2"

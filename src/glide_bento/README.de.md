@@ -2,9 +2,13 @@
 
 **Wiederverwendbare UI-Kompositionsschicht (Ebene B) für Python/Tkinter**
 
-Stand 01.12.2026 · Glide 1.2.1 · Bento 0.5.1 · Glide Shell ≥ 0.12.0 · Glide-System V1.105 · Ebene B (D100)
+Stand 04.12.2026 · Glide 1.3.0 · Bento 0.5.2 · Glide Shell ≥ 0.12.0 · Glide-System V1.116 · Ebene B (D100)
 
 **Seit 0.5.1 (Python-3.11-Kompatibilität für Glide, STEPS und Chess & Chains):** `layout.py` importiert `BentoCardSpec`/`BentoTokens` wieder vor `effective_span`, und `card.py` (`BentoCard.set_theme`) nutzt `str | None` statt unimportiertem `Optional[str]`, damit das Paket auch unter Python 3.11 (sofortige Auswertung von Typannotationen vor PEP 649) fehlerfrei importiert.
+
+**Seit 0.5.2:** `BentoCard.fill_key` steuert einheitlich die gerundete Außenfläche und den inneren Inhaltsbereich einschließlich Kopf-, Haupt- und Fußbereich. `set_theme()` aktualisiert alle Flächen gemeinsam.
+
+**Gemeinsame Flächensprache (D112):** Bento-Inhaltskarten und die strukturelle Shell-`HeaderCard` verwenden semantische Karten-/Konturrollen, Rundungen, Innenabstände und gemeinsame Außenfluchten. Die Kopfkarte ist keine Bento-Karte; dieses System importiert keine Shell-Widgets und besitzt nicht den Anwendungskopf. Die verpflichtende Host-Integration und Geometrieprüfung stehen im [portablen Designvertrag](BENTO_DESIGN_CONTRACT.md#kopffläche-und-inhaltskarten).
 
 **Seit 0.5.0 (Ecosystem E06-M):** `glide_bento.marketing` lädt die offiziellen Produktlogos über `CatalogLogoProvider` (mit `glide_shell.resources.BoundedCache`, strenger SVG-/PNG-Prüfung, DPI-Skalierung und PNG-Fallback) aus `glide_shell/brand_assets/`. `ProductCard` zeigt 80-px-Originallogo, Produktname, Kennzeichnung „Diese Anwendung“ / „This app“ im Host-Akzent (ohne Abschneiden), vollständige offizielle GitHub-Beschreibung (DE/EN), Kurzbeschreibung, Funktionsliste, Lizenz und Klick-Links. `PortfolioView` zeigt standardmäßig alle Produkte einschließlich der eigenen Anwendung (`include_current=True`; `include_current=False` bleibt für reine „weitere Programme“-Ansichten erhalten). Verlangt Shell ≥ `0.12.0`.
 

@@ -277,6 +277,7 @@ def check_theme_and_settings(_root):
 def check_general_controls(root):
     roles = color_roles.neutral_theme("light")
     win = tk.Toplevel(root)
+    win.geometry("320x180")
     try:
         clicks, changes = [], []
         button = controls.ShellButton(win, "Save", lambda: clicks.append(1), roles, variant="primary")
@@ -299,9 +300,23 @@ def check_general_controls(root):
         bar.add_group("edit").add_button("Undo", lambda: None)
         bar.set_theme(color_roles.neutral_theme("dark"))
         expect(len(bar.groups) == 2, "toolbar groups")
+        card = controls.HeaderCard(win, roles, radius=16, padding_x=8, padding_y=2)
+        card.pack(fill="x")
+        tk.Label(card.identity, text="Identity", bg=roles["card"], fg=roles["text"]).pack(side="left")
+        tk.Label(card.tools, text="Existing tools", bg=roles["card"], fg=roles["text"]).pack(fill="x")
+        card.tools.pack(fill="x")
+        root.update()
+        with_tools = card.winfo_reqheight()
+        card.tools.pack_forget()
+        root.update()
+        without_tools = card.winfo_reqheight()
+        expect(with_tools > without_tools, f"hidden tools row leaves space: {with_tools}, {without_tools}")
+        dark_roles = color_roles.neutral_theme("dark")
+        card.set_theme(dark_roles)
+        expect(card.itemcget(card._surface, "fill") == dark_roles["card"], "header card did not update theme")
     finally:
         win.destroy()
-    return "button states, debounced search, tooltip, toolbar with theme switch"
+    return "button states, debounced search, tooltip, toolbar and header card with theme switch"
 
 
 def check_workspaces(root):

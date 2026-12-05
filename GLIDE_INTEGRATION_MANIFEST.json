@@ -2,20 +2,20 @@
   "schema_version": 1,
   "project_id": "chess-and-chains",
   "repository": "https://github.com/n05a-design/glide-to-do",
-  "source_commit": "e950875776234c7409f163f8f2fc3cb3c16b4d8c",
-  "snapshot": "8a63d166a5f9ce85b0a3394bc3e3d6f26955fbfc8926abd47070bb8849c86895",
+  "source_commit": "287a3a14afa7597015346e918cfd1b59cb761f92",
+  "snapshot": "b5474990c63092a6bceb6abbd4951a83434670b67efebb5766e0eaf93237a887",
   "source_byte_contract": "git-blobs",
   "source_has_local_changes": false,
   "packages": {
     "glide_shell": {
-      "version": "0.12.0",
+      "version": "0.13.0",
       "manifest": "src/glide_shell/SHELL_MANIFEST.json",
-      "manifest_sha256": "36dce81950f835a03b7586f8b8ef97b14dfa419a6e4db633c9e3bf72656aacff"
+      "manifest_sha256": "68e965869eff0977caa27d4818728ba319317d157232df6ec484702c6b28dadb"
     },
     "glide_bento": {
-      "version": "0.5.1",
+      "version": "0.5.2",
       "manifest": "src/glide_bento/BENTO_MANIFEST.json",
-      "manifest_sha256": "05e257312a6199fd8b697bb2df60048bfa871c5e184b1dd9603af6e12f4429db"
+      "manifest_sha256": "0802cf4fd67812e9f9eb3cc42981a8852aedcc79102b8a291dd8b86dcf3376f6"
     }
   },
   "compatibility": {
@@ -23,11 +23,11 @@
     "bento_shell_min": "0.12.0",
     "python_min": "3.11"
   },
-  "system_register": "https://github.com/n05a-design/glide-to-do/blob/e950875776234c7409f163f8f2fc3cb3c16b4d8c/01_Repository/Glide/src/glide/README.md",
-  "system_register_version": "1.105",
+  "system_register": "https://github.com/n05a-design/glide-to-do/blob/287a3a14afa7597015346e918cfd1b59cb761f92/01_Repository/Glide/src/glide/README.md",
+  "system_register_version": "1.116",
   "catalog_version": "2026.11.29",
-  "design_source": "https://github.com/n05a-design/glide-to-do/blob/9ec8f323709de1fe16f89d05de62b21a32e4115a/01_Repository/Glide/docs/DESIGN_RICHTLINIEN.md",
-  "process_source": "https://github.com/n05a-design/glide-to-do/blob/9ec8f323709de1fe16f89d05de62b21a32e4115a/01_Repository/Glide/docs/ARBEITSRICHTUNG.md",
+  "design_source": "https://github.com/n05a-design/glide-to-do/blob/287a3a14afa7597015346e918cfd1b59cb761f92/01_Repository/Glide/docs/DESIGN_RICHTLINIEN.md",
+  "process_source": "https://github.com/n05a-design/glide-to-do/blob/287a3a14afa7597015346e918cfd1b59cb761f92/01_Repository/Glide/docs/ARBEITSRICHTUNG.md",
   "release_template": "https://github.com/n05a-design/glide-to-do/releases/tag/v1.2.1",
   "required_skills": [
     ".agents/skills/design-richtlinien/SKILL.md",

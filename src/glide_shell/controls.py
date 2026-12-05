@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MPL-2.0
-"""Shell-Paket 23: general controls – button, search field, tooltip, toolbar (Shell 0.10.0).
+"""Shell-Paket 23: general controls – button, search field, tooltip, toolbar, header card.
 
 Closes the gap the portable design contract listed as "not yet in the shell"
 (§5.6): general buttons, search fields, tooltips and toolbars. Colours come
@@ -28,6 +28,9 @@ Public interface:
   `add_group(name)` -> `ToolGroup` with `add_button(text, command, **kw)`.
   With `wrap=True` groups flow onto further rows when the toolbar is narrower
   than their combined width (responsive). `set_theme(roles)` updates all.
+- `HeaderCard(master, roles, radius, padding_x, padding_y)` – one semantic
+  surface with identity, compact-identity and tools slots; unused rows take
+  no space. The host supplies its card geometry and row contents.
 
 Required colour roles: `card`, `bg`, `text`, `muted`, `line`, `hover`,
 `input`, `input_border`, `placeholder`, `ui_accent`, `selection_text`,
@@ -424,3 +427,90 @@ class Toolbar(tk.Frame):
             gruppe.grid(row=zeile, column=spalte, sticky="w")
             spalte += 1
         self.rows = (zeilen[-1] + 1) if zeilen else 1
+
+
+class HeaderCard(tk.Canvas):
+    """One rounded surface for a host header and its existing tools row."""
+
+    def __init__(self, master, roles, radius, padding_x, padding_y):
+        self.roles = color_roles.complete(roles)
+        values = (radius, padding_x, padding_y)
+        if any(isinstance(value, bool) or not isinstance(value, int) or value < 0 for value in values):
+            raise ValueError("radius and padding values must be non-negative integers")
+        self.radius = radius
+        self.padding_x = padding_x
+        self.padding_y = padding_y
+        super().__init__(master, width=1, height=1, bg=self.roles["bg"],
+                         highlightthickness=0, bd=0, takefocus=0)
+        self.body = tk.Frame(self, bg=self.roles["card"], takefocus=0)
+        self.identity = tk.Frame(self.body, bg=self.roles["card"], takefocus=0)
+        self.compact = tk.Frame(self.body, bg=self.roles["card"], takefocus=0)
+        self.tools = tk.Frame(self.body, bg=self.roles["card"], takefocus=0)
+        self.identity.pack(fill="x")
+        self._body_window = self.create_window(
+            self.padding_x + 1, self.padding_y + 1, anchor="nw", window=self.body
+        )
+        self._surface = self.create_polygon(
+            1, 1, 2, 1, 2, 2, 1, 2,
+            smooth=True, splinesteps=24, fill=self.roles["card"],
+            outline=self.roles["line"], width=1, tags=("surface",),
+        )
+        self.tag_lower(self._surface, self._body_window)
+        self._layout_scope = window_lifetime.scope_for(self)
+        self._layout_job = None
+        self.bind("<Configure>", self._on_configure, add="+")
+        self.body.bind("<Configure>", self._on_configure, add="+")
+        for row in (self.identity, self.compact, self.tools):
+            row.bind("<Configure>", self._on_configure, add="+")
+            row.bind("<Map>", self._on_configure, add="+")
+            row.bind("<Unmap>", self._on_configure, add="+")
+        self.schedule_layout()
+
+    def set_theme(self, roles):
+        self.roles = color_roles.complete(roles)
+        self.configure(bg=self.roles["bg"])
+        for widget in (self.body, self.identity, self.compact, self.tools):
+            widget.configure(bg=self.roles["card"])
+        self._draw()
+
+    def schedule_layout(self):
+        if self._layout_job is None:
+            self._layout_job = self._layout_scope.after_idle(self._layout)
+
+    def _on_configure(self, _event=None):
+        self._draw()
+        self.schedule_layout()
+
+    def _layout(self):
+        self._layout_job = None
+        try:
+            if not self.winfo_exists():
+                return
+            width = self.winfo_width()
+            if width <= 1:
+                return
+            inner_width = max(1, width - 2 * self.padding_x - 2)
+            self.coords(self._body_window, self.padding_x + 1, self.padding_y + 1)
+            self.itemconfigure(self._body_window, width=inner_width)
+            body_height = max(1, self.body.winfo_reqheight())
+            self.itemconfigure(self._body_window, height=body_height)
+            height = body_height + 2 * self.padding_y + 2
+            if int(self.cget("height")) != height:
+                self.configure(height=height)
+            self._draw()
+        except tk.TclError:
+            return
+
+    def _draw(self):
+        try:
+            width, height = self.winfo_width(), self.winfo_height()
+            if width <= 2 or height <= 2:
+                return
+            self.coords(self._surface, custom_controls.rounded_rect_points(
+                1, 1, width - 1, height - 1, self.radius
+            ))
+            self.itemconfigure(
+                self._surface, fill=self.roles["card"], outline=self.roles["line"]
+            )
+        except tk.TclError:
+            return

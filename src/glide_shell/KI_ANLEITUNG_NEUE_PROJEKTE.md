@@ -1,6 +1,6 @@
 # Glide Shell – Anleitung für KI-Agenten in neuen Projekten
 
-Stand 30.11.2026 · Glide 1.2.1 · Glide-System V1.102 · Glide Shell 0.12.0 (kompatibel seit 0.6.2) · Glide Bento 0.5.0 · [English version](AI_GUIDE_NEW_PROJECTS.md)
+Stand 04.12.2026 · Glide 1.3.0 · Glide-System V1.116 · Glide Shell 0.13.0 (kompatibel seit 0.6.2) · Glide Bento 0.5.2 · [English version](AI_GUIDE_NEW_PROJECTS.md)
 
 Diese Anleitung richtet sich an KI-Agenten (Claude Code, Codex, Cursor, Gemini und andere), die mit der Glide Shell eine **neue** Tk-Desktopanwendung bauen. Sie erklärt den Aufbau von Glide, Glide-System und Glide Shell, den Start eines Projekts, die Architekturregeln, die Design-Richtlinien, die Arbeitsprozesse und die Prüfungen. Sie liegt im Paket `glide_shell` und wird bei jeder Übernahme mitkopiert. Einen fertigen Prompt für die erste Sitzung samt Übersicht, was wo liegt, enthält [`STARTPROMPT_KI.md`](STARTPROMPT_KI.md).
 
@@ -15,7 +15,7 @@ Glide (die App)                 Glide-System (der Bestand)            Glide Shel
 src/glide/app.pyw               src/glide/README.md                   src/glide/glide_shell/
 ListApp = Controller            Register: Module M…, Features F…,     neutrale Tk-Bausteine,
 Fachmodule (Tk-frei)            Bausteine, Tests T…, Versionsverlauf   keine Glide-Werte
-Daten, Ansichten, Texte         GLIDE_SYSTEM_VERSION (V1.102)         SHELL_VERSION (0.12.0)
+Daten, Ansichten, Texte         GLIDE_SYSTEM_VERSION (V1.116)         SHELL_VERSION (0.13.0)
         │                                 │                                  ▲
         └──── nutzt ──────────────────────┼──────────── Host → Shell → Tk ───┘
                                           └─ dokumentiert beides, versioniert unabhängig
@@ -26,6 +26,8 @@ Daten, Ansichten, Texte         GLIDE_SYSTEM_VERSION (V1.102)         SHELL_VERS
 - **Die Glide Shell** ist das wiederverwendbare Tk-Fundament. Sie kennt keine Glide-Inhalte; Texte, Farben, Prüfungen und Handler liefert der Host. Neue Projekte übernehmen sie als Kopie.
 
 Abhängigkeitsrichtung ohne Ausnahme: **Host → Shell → Tk/Standardbibliothek.** Die Shell importiert nie aus dem Host.
+
+Seit Shell 0.13.0 stellt `controls.HeaderCard` optionale neutrale Slots für Identität, kompakte Identität und vorhandene Such-/Werkzeugzeilen bereit. Der Host liefert die Inhalte und Fachaktionen; ungenutzte Slots belegen keinen Raum. Das ist eine Shell-Struktur, keine Bento-Dashboardkarte; im Kompaktmodus wird keine Suchzeile ergänzt.
 
 ---
 
@@ -56,7 +58,7 @@ Abhängigkeitsrichtung ohne Ausnahme: **Host → Shell → Tk/Standardbibliothek
 | `spellcheck` | Portabler Rechtschreibvertrag (0.8.0; keine feste Engine) | `SpellChecker`, `WordListChecker`, `LayeredChecker`, `probe_backends` | eigene Wortlisten/Backends |
 | `color_roles` | Farbrollen, Kontrast und Theme-Provider (0.10.0) | `ThemeProvider`, `with_accent`, `neutral_theme`, `validate` | eigene Markenakzentfarbe |
 | `settings_registry` | Deklaratives Einstellungsregister (0.10.0) | `Setting`, `SettingsRegistry`, `shell_settings`, `framework_info` | bestehender Speicheradapter |
-| `controls` | Allgemeine Bedienelemente (0.10.0) | `ShellButton`, `SearchField`, `Tooltip`, `ToolGroup`, `Toolbar` | Theme-Rollen und Rückrufe |
+| `controls` | Allgemeine Bedienelemente; `HeaderCard` seit 0.13.0 | `ShellButton`, `SearchField`, `Tooltip`, `ToolGroup`, `Toolbar`, `HeaderCard` | Theme-Rollen und Rückrufe; Host-Inhalte und Kartenmaße |
 | `workspaces` | Arbeitsbereiche, Navigation und Ansichts-Host (0.10.0) | `Workspace`, `WorkspaceRegistry`, `WorkspaceHost` | Fachbereichs-Fabriken |
 | `software_catalog` | Offline-Softwarekatalog & Systeminfos (0.11.0) | `load_ecosystem`, `Catalog`, `Product`, `system_info`, `open_link` | `ECOSYSTEM_CATALOG.json` / eigenes Produktmanifest |
 | `symbols` | Symbolvertrag, Anbieter & sichere PNG-/SVG-Prüfung (0.11.0) | `Symbol`, `SymbolRegistry`, `SymbolState`, `inspect_svg`, `inspect_png` | eigene Symbolanbieter mit Lizenzangabe |

@@ -441,7 +441,7 @@ class GlideShellIntegrationTests(unittest.TestCase):
 
     def test_18_manifest_integrity_and_negative_tamper_checks(self):
         shell_dir = ROOT / "src" / "glide_shell"
-        self.assertEqual(SHELL_VERSION, "0.12.0")
+        self.assertEqual(SHELL_VERSION, "0.13.0")
         summary = selftest.check_manifest(folder=shell_dir)
         self.assertIn("47 files match manifest", summary)
 
@@ -744,11 +744,19 @@ class GlideShellIntegrationTests(unittest.TestCase):
                 root.deiconify()
                 root.update()
 
-                for card in (app._side_slot, app._board_slot, app._rail_slot, app.header_card):
+                for card in (app._side_slot, app._board_slot, app._rail_slot):
                     self.assertIsInstance(card, RoundedSurfaceCard)
                     self.assertEqual(card.bg_color, app.theme.window)
                     self.assertIn(card.fill_color, (app.theme.paper, app.theme.acetate))
                     self.assertEqual(card.radius, 12)
+                # Shell 0.13.0 HeaderCard (D112) carries the Chess identity with the same roles.
+                from glide_shell.controls import HeaderCard
+                self.assertIsInstance(app.header_card, HeaderCard)
+                self.assertEqual(app.header_card.roles["bg"], app.theme.window)
+                self.assertEqual(app.header_card.roles["card"], app.theme.paper)
+                self.assertEqual(app.header_card.roles["line"], app.theme.line)
+                self.assertEqual(app.header_card.radius, 12)
+                self.assertIs(app.header_frame.master, app.header_card.identity)
                 self.assertIsInstance(app.atlas_section, RoundedSurfaceCard)
                 self.assertEqual(app.atlas_section.bg_color, app.theme.paper)
                 self.assertEqual(app.atlas_section.fill_color, app.theme.paper)

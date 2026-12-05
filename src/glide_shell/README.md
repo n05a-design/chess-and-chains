@@ -1,12 +1,12 @@
 # Glide Shell – guide for follow-up projects
 
-Status as of 29.11.2026 · Glide 1.2.1 · Glide Shell 0.12.0 (compatible since 0.6.2) · Software catalog 2026.11.29
+Status as of 04.12.2026 · Glide 1.3.0 · Glide Shell 0.13.0 (compatible since 0.6.2) · Software catalog 2026.11.29
 
 **Software catalog & brand asset maintenance (since 0.12.0):** `ECOSYSTEM_CATALOG.json` and the shared brand logos under `glide_shell/brand_assets/<id>.{svg,png}` are maintained offline as versioned framework assets (no GitHub requests at runtime). Updates or new ecosystem products follow a four-step workflow in Glide: (1) fetch official GitHub description with fetch date and update EN + DE entries, (2) verify master SVG SHA-256, strip any external `<!DOCTYPE>` (`symbols.inspect_svg` must pass) and render a 256 px PNG fallback (`symbols.inspect_png` must pass), (3) bump `catalog_version`, (4) verify T375/T376/T378 and roll out via a new framework checkpoint.
 
 <p align="right"><a href="README.de.md">Deutsch</a></p>
 
-The Glide Shell is the reusable Tk foundation from [Glide](../../../README.md): dialogs, timer ownership, transitions, controls, menu bar, window geometry, system appearance, a redo stack, text fitting, a searchable action picker and data folder resolution. It knows nothing about Glide content. Your application supplies texts, colours, fonts and action IDs.
+The Glide Shell is the reusable Tk foundation from [Glide](../../../README.md): dialogs, timer ownership, transitions, controls including the neutral `HeaderCard` for identity and existing tool rows, menu bar, window geometry, system appearance, a redo stack, text fitting, a searchable action picker and data folder resolution. It knows nothing about Glide content. Your application supplies texts, colours, fonts and action IDs.
 
 This guide is a **controlled translation** of [`README.de.md`](README.de.md). The German text applies if the two ever differ. Limits and decisions are set in the [shell concept §7](../../../docs/GLIDE_SHELL_FRAMEWORK_KONZEPT.md#7-paket-glide_shell-und-übernahme-in-folgeprojekte-d95-20112026) (German).
 
@@ -48,7 +48,7 @@ The self-test briefly opens a hidden Tk window and checks every building block w
 python3 -m glide_shell.demo
 ```
 
-The demo host is a small app built only from shell building blocks: menu bar, a clock in its own timer scope with a short transition, a checkbox, a modal dialog, a counter with undo and redo as commands (`command_history`), a start through `app_host`, a window position kept on screen and light/dark following the system. Its source [`demo.py`](demo.py) shows the usage pattern.
+The demo host is a small app built only from shell building blocks: `HeaderCard` groups product identity and an existing action row on one card surface; the app also demonstrates a menu bar, a clock in its own timer scope with a short transition, a checkbox, a modal dialog, a counter with undo and redo as commands (`command_history`), a start through `app_host`, a window position kept on screen and light/dark following the system. Its source [`demo.py`](demo.py) shows the usage pattern.
 
 ## Building blocks
 
@@ -76,7 +76,7 @@ Import the building blocks one by one, for example `from glide_shell import moda
 | `spellcheck` | Spell-checking contract without its own engine; the host chooses the engine (since 0.8.0) | `SpellChecker`, `WordListChecker`, `LayeredChecker`, `words`, `misspelled`, `probe_backends` |
 | `color_roles` (0.10.0) | Colour-role contract and theme provider: neutral light/dark, brand accent, WCAG check | `CORE_ROLES`, `neutral_theme`, `with_accent`, `validate`, `ThemeProvider` |
 | `settings_registry` (0.10.0) | Describe, validate and group settings; the host keeps its own storage | `Setting`, `SettingsRegistry`, `shell_settings`, `framework_info` |
-| `controls` (0.10.0) | General controls with colour roles | `ShellButton`, `SearchField`, `Tooltip`, `Toolbar` |
+| `controls` (0.10.0; `HeaderCard` 0.13.0) | General controls and a shared header-card surface with colour roles | `ShellButton`, `SearchField`, `Tooltip`, `Toolbar`, `HeaderCard` |
 | `workspaces` (0.10.0) | Product areas as workspaces: navigation, lazy views, actions, status line, teardown | `Workspace`, `WorkspaceRegistry`, `WorkspaceHost` |
 | `software_catalog` (0.11.0) | Software catalogue and product manifests (`ECOSYSTEM_CATALOG.json`), app and system information, no network | `load_ecosystem`, `Product`, `Catalog`, `AppInfo`, `system_info`, `open_link` |
 | `symbols` (0.11.0) | Symbol contract, providers, favourites, safe SVG/PNG checks | `Symbol`, `SymbolRegistry`, `SymbolState`, `inspect_svg`, `inspect_png` |
