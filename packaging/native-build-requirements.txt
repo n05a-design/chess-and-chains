@@ -1,0 +1,10 @@
+# Pinned native build toolchain (Paket 4.1). Build tools only, not product runtime.
+# Same pins as the STEPS development builds in the Glide ecosystem.
+altgraph==0.17.5
+packaging==26.4
+pyinstaller==6.22.3
+pyinstaller-hooks-contrib==2026.10
+setuptools==84.2.1
+macholib==1.16.4; sys_platform == 'darwin'
+pefile==2024.8.26; sys_platform == 'win32'
+pywin32-ctypes==0.2.3; sys_platform == 'win32'

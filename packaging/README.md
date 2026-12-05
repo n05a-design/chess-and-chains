@@ -93,6 +93,38 @@ Die Aufbereitung des Rätselpacks ist im
 beschrieben.
 
 
+## Native Builds (Paket 4.1)
+
+Ein Skript für alle Zielplattformen, PyInstaller-Einordner, nur interne Builds:
+
+```bash
+python -m venv ../cc-build-venv && ../cc-build-venv/bin/pip install -r packaging/native-build-requirements.txt
+../cc-build-venv/bin/python packaging/build_native.py ../cc-native                      # Entwicklungsbuild
+../cc-build-venv/bin/python packaging/build_native.py ../cc-native \
+    --offline-bundle build/offline-bundle/macos-universal --require-offline            # Produktkandidat
+```
+
+| Ziel | Ergebnis | Bundle-Ort |
+| --- | --- | --- |
+| macOS (P1 Apple Silicon, P3 Intel) | `Chess & Chains.app`, ad-hoc signiert, DMG | `Contents/Resources/offline` |
+| Windows x64 (P2) | `ChessAndChains\ChessAndChains.exe`, Inno-Setup-Installer ([Skript](windows/chess-and-chains.iss)), ohne ISCC ZIP | `offline\` neben der EXE |
+| Linux (P4, später) | Ordner und `.tar.gz`, nur Entwicklung | `offline/` neben der Programmdatei |
+
+Das Skript prüft vor dem Verpacken, dass alle Paketdaten (Figuren, Marke,
+Kataloge, Shell/Bento) hashgleich enthalten sind, startet die eingefrorene App
+mit frischem, isoliertem Profil (`--headless-check`, mit Bundle zusätzlich
+`--offline-check` aus Paket 3.4) und schreibt eine quellgebundene Quittung
+(`*.receipt.json`: Commit, Python, Tcl/Tk, PyInstaller, Shell/Bento,
+Bundle-Hashes, Lizenzhinweise, Smoke-Ergebnis, offene Gates). Lizenztexte von
+Python, Tcl/Tk, PyInstaller und Chess & Chains landen in `licenses/`, die der
+Offline-Ressourcen in `offline/licenses/`. Cross-Builds gibt es nicht.
+
+Der Workflow [Native internal builds](../.github/workflows/native-builds.yml)
+baut macOS arm64 (DMG) und Windows x64 (Inno Setup) ohne Offline-Bundle und
+lädt nur die Quittungen hoch, weil das Repository öffentlich ist.
+Signierung, Notarisierung, Universal-Build und Veröffentlichung bleiben
+getrennte Owner-Gates.
+
 ## E07-B und der Release-Entwurf
 
 Das Wheel erfasst beide verwalteten Framework-Pakete, die Teilmanifeste,
