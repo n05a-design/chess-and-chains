@@ -151,6 +151,8 @@ activemq-data/
 
 # Environments
 .env
+.env.*
+!.env.example
 .envrc
 .venv
 env/
@@ -228,3 +230,34 @@ references/Glide-Shell-Framework/
 # Local asset installation packages
 /design/Chess-and-Chains-*-Austausch/
 /design/Chess-and-Chains-*-Austausch.zip
+
+# Local signing keys, certificates, and provisioning profiles
+*.pem
+*.key
+*.p8
+*.p12
+*.pfx
+*.cer
+*.crt
+*.keychain
+*.keychain-db
+*.mobileprovision
+*.provisionprofile
+
+# Local credentials and tokens
+.netrc
+credentials.json
+credentials[-_.]*.json
+*[-_.]credentials.json
+secret.json
+secrets.json
+secret[-_.]*.json
+secrets[-_.]*.json
+*[-_.]secret.json
+*[-_.]secrets.json
+client[-_]secret[-_]*.json
+token.txt
+tokens.txt
+access[-_]token.txt
+auth[-_]token.txt
+refresh[-_]token.txt
