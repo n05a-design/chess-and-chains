@@ -3036,6 +3036,7 @@ class OfflineBundleUiTests(AppTestCase):
             self.assertEqual(config.source, "bundled-offline")
             self.assertEqual(app.settings.last_pack_id, "lichess-core-20k")
             self.assertEqual(app.offline_problems, ())
+            app.close()  # release the profile lock before Windows removes the folder
 
     def test_missing_bundle_in_product_package_is_reported_without_mock_fallback(self):
         from chess_and_chains.resources.bundled import BundleLookup
@@ -3046,3 +3047,4 @@ class OfflineBundleUiTests(AppTestCase):
             self.assertTrue(app.offline_problems)
             self.assertIsNone(app.settings.engine_profile_id)
             self.assertFalse(app.settings.development_mock)
+            app.close()
