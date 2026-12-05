@@ -2881,6 +2881,50 @@ class ProductIntegrityUiTests(AppTestCase):
         self.assertEqual(workspace.editor.node_id, mainline_node.node_id)
         self.assertEqual(tuple(live_game.moves), live_moves)
 
+    def test_study_position_accepts_completed_saved_analysis_and_rejects_foreign_provenance(self):
+        from chess_and_chains.chess import ChessGame
+        from chess_and_chains.engines.analysis import (
+            AnalysisConfiguration, AnalysisLine, AnalysisProgress, AnalysisResult,
+            Evaluation, EvaluationKind, JobStatus, ScoreBound,
+        )
+
+        app = self.make_app()
+        game = ChessGame()
+        game.play(Move.from_uci("e2e4"))
+        reply = Move.from_uci("e7e5")
+        configuration = AnalysisConfiguration("sf19", "Stockfish 19", "test", "19", (), 250, 1, 1, False)
+
+        def progress(history):
+            result = AnalysisResult(
+                initial_fen=to_fen(game.initial_state), history=history, fen=to_fen(game.state),
+                turn=Color.BLACK, configuration=configuration,
+                lines=(AnalysisLine(1, (reply,), Evaluation(EvaluationKind.CENTIPAWNS, -20, ScoreBound.EXACT), depth=10),),
+                best_move=reply, elapsed_ms=20,
+            )
+            return AnalysisProgress("saved-run", JobStatus.COMPLETED, 1, (result,))
+
+        analysis = app._desktop.show("analysis")
+        context = dict(study_id="study", study_title="Study", game_id="game", node_id="node", revision=1)
+        analysis.set_study_position(game, progress=progress(tuple(game.moves)), **context)
+        self.assertEqual(analysis.study_context["node_id"], "node")
+        with self.assertRaises(ValueError):
+            analysis.set_study_position(game, progress=progress(()), **context)
+
+    def test_custom_learning_period_prompt_is_localised_and_cancellable(self):
+        from datetime import datetime, timezone
+
+        app = self.make_app()
+        now = datetime(2026, 11, 29, tzinfo=timezone.utc)
+        with patch("chess_and_chains.ui.app.simpledialog.askinteger", return_value=None) as ask, \
+                patch.object(app, "_choose_item") as choose:
+            app._show_custom_learning_period((), now)
+        self.assertEqual(ask.call_args.args, (app.t("learning.custom_period"), app.t("learning.custom_days")))
+        choose.assert_not_called()
+        with patch("chess_and_chains.ui.app.simpledialog.askinteger", return_value=14), \
+                patch.object(app, "_choose_item", side_effect=[0, None]) as choose:
+            app._show_custom_learning_period((), now)
+        self.assertEqual(choose.call_count, 2)
+
     def test_study_mate_exercise_opens_connected_learning_after_validated_save(self):
         from unittest.mock import patch
         from chess_and_chains.chess.study_pgn import parse_study_pgn
