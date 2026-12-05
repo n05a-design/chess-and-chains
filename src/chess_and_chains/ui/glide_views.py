@@ -25,12 +25,14 @@ from glide_shell.controls import ShellButton
 from glide_shell.showcase import ShowcaseEnv, ShowcaseRegistry, shell_entries
 
 from ..application.viewmodels import build_dashboard_view
+from ..application.daily_puzzle import DailyPuzzleState, daily_puzzle, local_day
 from ..application.learning_analytics import learning_statistics, review_summary, weakness_profile
 from ..application.analysis import build_analysis_studio_view
 from ..chess import ChessError, ChessGame, Color, Move, to_fen, to_san
 from ..engines.bot import EngineConfigError
 from ..engines.analysis import AnalysisProgress, AnalysisResult, critical_moments
 from ..puzzles.training import ChainKind
+from ..puzzles.catalog import IndexedPuzzlePack
 from ..storage import StorageError
 from .board import screen_cell
 from .board import BoardCanvas
@@ -65,9 +67,10 @@ def bento_context(app, owner):
 class BoardPreview(tk.Canvas):
     """Non-interactive projection of the current GameController position."""
 
-    def __init__(self, master, app, *, size=220):
+    def __init__(self, master, app, *, size=220, orientation=None):
         super().__init__(master, width=size, height=size, highlightthickness=0, takefocus=0)
         self.app = app
+        self.orientation = orientation
         self.position = None
         self.position_label = ""
         self._signature = None
@@ -75,9 +78,11 @@ class BoardPreview(tk.Canvas):
         self.scope = window_lifetime.scope_for(self)
         self.bind("<Configure>", self._schedule_draw, add="+")
 
-    def set_position(self, position, label):
+    def set_position(self, position, label, *, orientation=None):
         self.position = position
         self.position_label = label
+        if orientation is not None:
+            self.orientation = orientation
         self._schedule_draw()
 
     def set_theme(self, palette):
@@ -96,7 +101,7 @@ class BoardPreview(tk.Canvas):
         height = max(1, self.winfo_height())
         size = min(width, height)
         signature = (
-            self.position.board, self.app.orientation, size,
+            self.position.board, self.orientation or self.app.orientation, size,
             self.app.theme.square_light, self.app.theme.square_dark,
             self.app.theme.line,
             self.app.board.piece_set, id(self.app.board.renderer),
@@ -112,7 +117,7 @@ class BoardPreview(tk.Canvas):
         y_offset = (height - board_size) // 2
         light = self.app.theme.square_light
         dark = self.app.theme.square_dark
-        orientation = self.app.orientation
+        orientation = self.orientation or self.app.orientation
         renderer = self.app.board.renderer
         for square, piece in enumerate(self.position.board):
             column, row = screen_cell(square, orientation)
@@ -216,6 +221,12 @@ class ChessHome(ScrollPane):
             self.header, "home.intro", "text_muted", 11, "normal", "canvas_bg",
         )
         self.intro.pack(anchor="w", pady=(3, 0))
+        self.trust = tk.Label(
+            self.header, text="", justify="left", anchor="w",
+            bg=context.resolve_color("canvas_bg"), fg=context.resolve_color("text_muted"),
+            font=("TkFixedFont", 9),
+        )
+        self.trust.pack(anchor="w", pady=(8, 0))
 
         self.dashboard = BentoGrid(self.content, context)
         self.dashboard.pack(fill="x")
@@ -224,13 +235,16 @@ class ChessHome(ScrollPane):
         self.progress_empty = None
         self.metrics = []
 
+        # Reading order: continue -> new today -> keep going -> find again -> discover.
         cards = (
             ("play", "home.hero.title", "featured", 2, 4),
-            ("training", "home.training.title", "standard", 1, 2),
+            ("daily_puzzle", "home.daily.title", "featured", 1, 4),
+            ("training", "home.training.title", "standard", 1, 3),
+            ("progress", "home.progress.title", "standard", 1, 3),
+            ("device", "home.device.title", "standard", 1, 3),
             ("analysis", "home.analysis", "standard", 1, 2),
             ("library", "home.library", "standard", 1, 2),
             ("openings", "opening.menu", "compact", 1, 1),
-            ("progress", "home.progress.title", "compact", 1, 1),
             ("ecosystem", "home.software", "compact", 1, 1),
         )
         for order, (key, title_key, variant, span, weight) in enumerate(cards):
@@ -244,6 +258,8 @@ class ChessHome(ScrollPane):
             self.dashboard.add_card(card)
 
         self._build_play_card(context)
+        self._build_daily_card(context)
+        self._build_device_card(context)
         self._build_training_card(context)
         self._build_analysis_card(context)
         self._build_library_card(context)
@@ -263,7 +279,16 @@ class ChessHome(ScrollPane):
             font=self._theme_context.resolve_font(size, emphasis),
         )
         self._themed_labels.append((label, key, color_role, size, emphasis, bg_role))
+        if bg_role == "card_bg":
+            label.bind("<Configure>", self._fit_wrap, add="+")
         return label
+
+    @staticmethod
+    def _fit_wrap(event):
+        """Wrap card copy at the width the Bento column actually grants (B11)."""
+        width = max(80, event.width)
+        if abs(int(event.widget.cget("wraplength")) - width) > 2:
+            event.widget.configure(wraplength=width)
 
     def _button(self, parent, key, callback, role="neutral"):
         button = self._theme_context.make_button(parent, self.app.t(key), callback, role)
@@ -306,6 +331,176 @@ class ChessHome(ScrollPane):
         self.preview = BoardPreview(row, app)
         self.preview.grid(row=0, column=1, sticky="e")
         row.bind("<Configure>", self._layout_hero, add="+")
+
+    def _build_daily_card(self, context):
+        body = self._cards["daily_puzzle"].body
+        row = tk.Frame(body, bg=context.resolve_color("card_bg"))
+        row.pack(fill="x")
+        self._themed_frames.append((row, "card_bg"))
+        self.daily_preview = BoardPreview(row, self.app, size=120, orientation="white")
+        self.daily_preview.pack(side="left", anchor="n", padx=(0, 12))
+        facts = tk.Frame(row, bg=context.resolve_color("card_bg"))
+        facts.pack(side="left", fill="both", expand=True)
+        self._themed_frames.append((facts, "card_bg"))
+        self.daily_task = self._label(facts, "home.daily.loading", "text_primary", 11, "bold")
+        self.daily_task.pack(fill="x")
+        self.daily_themes = self._label(facts, "home.daily.loading", "text_muted", 9)
+        self.daily_themes.pack(fill="x", pady=(4, 0))
+        self.daily_state = self._label(facts, "home.daily.loading", "text_muted", 9)
+        self.daily_state.pack(fill="x", pady=(4, 0))
+        self.daily_action = self._theme_context.make_button(
+            body, self.app.t("home.daily.solve"), self._daily_action, "accent",
+        )
+        self.daily_action.pack(anchor="w", pady=(10, 6))
+        self.daily_footer = self._label(body, "home.daily.loading", "text_muted", 9)
+        self.daily_footer.pack(fill="x")
+        self.daily = None
+        self._daily_available = False
+
+    def _daily_action(self):
+        if self._daily_available and self.daily is not None:
+            self.app.open_daily_puzzle(self.daily.puzzle.puzzle_id)
+        else:
+            self.app._open_resources_dialog()
+
+    def _build_device_card(self, context):
+        body = self._cards["device"].body
+        self.device_rows = {}
+        for key in ("engine", "catalogue", "network"):
+            row = tk.Frame(body, bg=context.resolve_color("card_bg"))
+            row.pack(fill="x", pady=(0, 8))
+            self._themed_frames.append((row, "card_bg"))
+            dot = tk.Canvas(row, width=10, height=10, highlightthickness=0, takefocus=0,
+                            bg=context.resolve_color("card_bg"))
+            dot.pack(side="left", anchor="n", pady=(4, 0), padx=(0, 10))
+            text = tk.Frame(row, bg=context.resolve_color("card_bg"))
+            text.pack(side="left", fill="x", expand=True)
+            self._themed_frames.append((text, "card_bg"))
+            title = self._label(text, f"home.device.{key}", "text_primary", 10, "bold")
+            title.pack(fill="x")
+            detail = tk.Label(text, text="", justify="left", anchor="w",
+                              bg=context.resolve_color("card_bg"), fg=context.resolve_color("text_muted"),
+                              font=context.resolve_font(9, "normal"))
+            detail.pack(fill="x")
+            status = tk.Label(row, text="", anchor="e",
+                              bg=context.resolve_color("card_bg"), fg=context.resolve_color("text_primary"),
+                              font=("TkFixedFont", 9))
+            status.pack(side="right", anchor="n")
+            self.device_rows[key] = (dot, detail, status, "idle")
+        self._button(body, "home.device.open", self.app._open_resources_dialog).pack(anchor="w", pady=(2, 0))
+
+    def _set_device_row(self, key, state, detail, status):
+        dot, detail_label, status_label, _old = self.device_rows[key]
+        self.device_rows[key] = (dot, detail_label, status_label, state)
+        detail_label.configure(text=detail)
+        status_label.configure(text=status)
+        self._paint_dot(dot, state)
+
+    def _paint_dot(self, dot, state):
+        theme = self.app.theme
+        dot.delete("all")
+        if state == "idle":
+            dot.create_oval(1, 1, 9, 9, outline=theme.muted_ink, width=2)
+        else:
+            fill = {"ok": theme.confirm, "error": theme.delete}.get(state, theme.muted_ink)
+            dot.create_oval(1, 1, 9, 9, fill=fill, outline="")
+
+    def _engine_status(self):
+        try:
+            config = self.app._configured_engine(self.app.settings)
+        except (EngineConfigError, KeyError, OSError, ValueError):
+            return False, None
+        if config.is_mock:
+            return False, None
+        return True, config.display_name
+
+    def _format_count(self, count):
+        separator = "\u202f" if self.app.t.locale == "de" else ","
+        return f"{count:,}".replace(",", separator)
+
+    def _refresh_status(self, engine_ready, engine_name):
+        app = self.app
+        pack = getattr(app, "pack", None)
+        loading = bool(getattr(app, "_pack_loading", False))
+        count = len(pack.puzzles) if pack is not None else 0
+        catalogue_ready = not loading and count > 0
+        chips = [app.t("home.trust.offline"), app.t("home.trust.account"), app.t("home.trust.telemetry")]
+        if engine_ready:
+            chips.append(app.t("home.trust.engine", engine=engine_name))
+        self.trust.configure(text="  ·  ".join(chips))
+        self._set_device_row(
+            "engine", "ok" if engine_ready else "error",
+            engine_name or app.t("home.device.engine_bundled"),
+            app.t("home.device.ready" if engine_ready else "home.device.missing"),
+        )
+        self._set_device_row(
+            "catalogue", "idle" if loading else "ok" if catalogue_ready else "error",
+            app.t("home.device.catalogue_count", count=self._format_count(count)) if count else
+            app.t("home.device.catalogue_none"),
+            app.t("home.device.checking" if loading else "home.device.ready" if catalogue_ready else "home.device.missing"),
+        )
+        self._set_device_row("network", "idle", app.t("home.device.network_detail"), app.t("home.device.not_needed"))
+        self._refresh_daily(pack, loading, count)
+
+    def _refresh_daily(self, pack, loading, count):
+        app = self.app
+        self.daily = None
+        if loading or pack is None or count == 0:
+            self._daily_available = False
+            self.daily_preview.pack_forget()
+            self.daily_task.configure(text=app.t("home.daily.loading" if loading else "home.daily.unavailable"))
+            self.daily_themes.configure(text="")
+            self.daily_state.configure(text="" if loading else app.t("home.daily.unavailable_hint"))
+            self.daily_footer.configure(text="")
+            self.daily_action.set_text(app.t("home.device.open"))
+            if loading:
+                self.daily_action.pack_forget()
+            elif not self.daily_action.winfo_manager():
+                self.daily_action.pack(anchor="w", pady=(10, 6), before=self.daily_footer)
+            return
+        solved, review = set(), set()
+        if app.db is not None:
+            try:
+                solved, review = app.db.puzzle_training_ids(pack.manifest.pack_id)
+            except (sqlite3.Error, StorageError):
+                pass
+        today = local_day(datetime.now().astimezone())
+        self.daily = daily = daily_puzzle(
+            pack.puzzles, pack.manifest.pack_id, today, solved_ids=solved, review_ids=review,
+        )
+        self._daily_available = True
+        side = app.t("home.daily.white" if daily.player_color is Color.WHITE else "home.daily.black")
+        goal = (
+            app.t("home.daily.mate_in", count=daily.mate_in) if daily.mate_in else
+            app.t("home.daily.moves_one") if daily.player_moves == 1 else
+            app.t("home.daily.moves", count=daily.player_moves)
+        )
+        self.daily_task.configure(text=app.t("home.daily.task", side=side, goal=goal))
+        self.daily_themes.configure(
+            text="  ·  ".join(app.t.puzzle_theme_label(theme) for theme in daily.display_themes),
+        )
+        state_key = {
+            DailyPuzzleState.OPEN: "home.daily.state_open",
+            DailyPuzzleState.SOLVED: "home.daily.state_solved",
+            DailyPuzzleState.REVIEW: "home.daily.state_review",
+        }[daily.state]
+        self.daily_state.configure(text=app.t(state_key, day=today.strftime("%d.%m.") if app.t.locale == "de"
+                                                else today.strftime("%b %d")))
+        self.daily_action.set_text(app.t(
+            "home.daily.again" if daily.state is DailyPuzzleState.SOLVED else "home.daily.solve",
+        ))
+        if not self.daily_action.winfo_manager():
+            self.daily_action.pack(anchor="w", pady=(10, 6), before=self.daily_footer)
+        footer_count = pack.manifest.count if isinstance(pack, IndexedPuzzlePack) else count
+        self.daily_footer.configure(text=app.t("home.daily.footer", count=self._format_count(footer_count)))
+        if not self.daily_preview.winfo_manager():
+            self.daily_preview.pack(side="left", anchor="n", padx=(0, 12), before=self.daily_task.master)
+        try:
+            position = daily.puzzle.start_state()
+        except (ChessError, ValueError):
+            position = daily.puzzle.initial_state()
+        orientation = "white" if daily.player_color is Color.WHITE else "black"
+        self.daily_preview.set_position(position, self.daily_task.cget("text"), orientation=orientation)
 
     def _build_training_card(self, context):
         body = self._cards["training"].body
@@ -406,7 +601,9 @@ class ChessHome(ScrollPane):
         for key, title_key in self._card_title_keys.items():
             card = self._cards[key]
             card.spec.title = app.t(title_key)
-            card.set_header(card.spec.title, card.spec.icon, card.spec.subtitle, card.spec.heading_action)
+            header = card.set_header(card.spec.title, card.spec.icon, card.spec.subtitle, card.spec.heading_action)
+            # Bento 0.5.2 re-packs a replaced header after the body; keep title -> content order.
+            header.pack_configure(before=card.body)
         for label, key, _color, _size, _emphasis, _bg in self._themed_labels:
             if label is self.intro and getattr(self, "_hero_intro_key", None):
                 label.configure(text=app.t(self._hero_intro_key))
@@ -452,6 +649,14 @@ class ChessHome(ScrollPane):
             if metric._text_label is not None:
                 metric._text_label.configure(text=metric.label_str, fg=context.resolve_color("text_muted"))
         self.preview.set_theme(self.app.theme)
+        self.daily_preview.set_theme(self.app.theme)
+        self.daily_action.set_theme(roles)
+        self.trust.configure(bg=context.resolve_color("canvas_bg"), fg=context.resolve_color("text_muted"))
+        for key, (dot, detail, status, state) in self.device_rows.items():
+            dot.configure(bg=card_bg)
+            detail.configure(bg=card_bg, fg=context.resolve_color("text_muted"), font=context.resolve_font(9, "normal"))
+            status.configure(bg=card_bg, fg=context.resolve_color("text_primary"))
+            self._paint_dot(dot, state)
 
     def refresh(self):
         app = self.app
@@ -460,10 +665,8 @@ class ChessHome(ScrollPane):
             game_view.can_undo or game_view.can_redo or game_view.clock is not None
             or app._saved_session is not None
         )
-        try:
-            engine_ready = not app._configured_engine(app.settings).is_mock
-        except (EngineConfigError, KeyError, OSError, ValueError):
-            engine_ready = False
+        engine_ready, engine_name = self._engine_status()
+        self._refresh_status(engine_ready, engine_name)
         action_key = (
             "home.hero.continue" if active else
             "home.hero.start_bot" if engine_ready else
