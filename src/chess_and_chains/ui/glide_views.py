@@ -29,7 +29,7 @@ from ..application.learning_analytics import learning_statistics, review_summary
 from ..application.analysis import build_analysis_studio_view
 from ..chess import ChessError, ChessGame, Color, Move, to_fen, to_san
 from ..engines.bot import EngineConfigError
-from ..engines.analysis import AnalysisProgress, AnalysisResult, critical_moments
+from ..engines.analysis import AnalysisProgress, AnalysisResult, JobStatus, critical_moments
 from ..puzzles.training import ChainKind
 from ..storage import StorageError
 from .board import screen_cell

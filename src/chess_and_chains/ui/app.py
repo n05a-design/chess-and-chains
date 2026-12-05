@@ -19,7 +19,7 @@ from weakref import proxy
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from tkinter import filedialog, font, messagebox, ttk
+from tkinter import filedialog, font, messagebox, simpledialog, ttk
 from typing import Callable, Sequence
 from uuid import uuid4
 
@@ -5835,7 +5835,7 @@ class ChessApp:
         *,
         outcomes=(),
     ) -> None:
-        days_raw = simpledialog.askinteger(self.t("learning.custom_period"), "Days (1-365)", parent=self.root, initialvalue=14, minvalue=1, maxvalue=365)
+        days_raw = simpledialog.askinteger(self.t("learning.custom_period"), self.t("learning.custom_days"), parent=self.root, initialvalue=14, minvalue=1, maxvalue=365)
         if days_raw is None:
             return
         sources = (None, PuzzleSource.PERSONAL, PuzzleSource.CATALOG)
