@@ -44,12 +44,34 @@ for raw in sys.stdin:
 KEY = platform_key()
 
 
+def write_fake_engine(target: Path) -> None:
+    """Write a real executable fake UCI engine without arguments.
+
+    POSIX: a shebang script. Windows: the same script as a zip appended to the
+    standard distlib console launcher that pip uses for every console script.
+    """
+    source = _FAKE_ENGINE.format(python=sys.executable)
+    if os.name != "nt":
+        target.write_text(source, encoding="utf-8")
+        target.chmod(target.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+        return
+    import io
+    import zipfile
+    from pip._vendor.distlib.scripts import ScriptMaker
+
+    launcher = ScriptMaker(None, None)._get_launcher("t")
+    payload = io.BytesIO()
+    with zipfile.ZipFile(payload, "w") as archive:
+        archive.writestr("__main__.py", source.split("\n", 1)[1])
+    shebang = f'#!"{sys.executable}"\r\n'.encode("utf-8")
+    target.write_bytes(launcher + shebang + payload.getvalue())
+
+
 def build_bundle(root: Path, *, platform: str | None = KEY, pack_version: str = "1") -> Path:
     """Create a minimal valid bundle with a fake UCI engine and the demo puzzles."""
-    engine = root / "engine" / "stockfish" / "stockfish"
+    engine = root / "engine" / "stockfish" / ("stockfish.exe" if os.name == "nt" else "stockfish")
     engine.parent.mkdir(parents=True, exist_ok=True)
-    engine.write_text(_FAKE_ENGINE.format(python=sys.executable), encoding="utf-8")
-    engine.chmod(engine.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    write_fake_engine(engine)
     nnue = root / "engine" / "stockfish" / "nnue" / "nn-test.nnue"
     nnue.parent.mkdir(parents=True, exist_ok=True)
     nnue.write_bytes(b"fake network")
@@ -61,7 +83,7 @@ def build_bundle(root: Path, *, platform: str | None = KEY, pack_version: str = 
         "schema": 1, "kind": BUNDLE_KIND, "platform": platform, "resource_revision": "test",
         "engine": {
             "name": "Stockfish 19", "version": "19", "license": "GPL-3.0-or-later",
-            "executable": "engine/stockfish/stockfish", "sha256": file_sha256(engine),
+            "executable": f"engine/stockfish/{engine.name}", "sha256": file_sha256(engine),
             "nnue": "engine/stockfish/nnue/nn-test.nnue", "nnue_sha256": file_sha256(nnue),
         },
         "puzzle_pack": {
@@ -100,7 +122,8 @@ class BundleDiscoveryTests(unittest.TestCase):
         candidates = bundle_candidates(environ={}, frozen=True, meipass="/tmp/_MEI123", executable=exe)
         paths = [str(path) for _, path in candidates]
         self.assertEqual(paths[0], str(Path("/tmp/_MEI123/offline")))
-        self.assertIn(str(Path("/Applications/Chess & Chains.app/Contents/Resources/offline")), paths)
+        resources = Path(exe).resolve().parent.parent / "Resources" / "offline"
+        self.assertIn(str(resources), paths)
         self.assertTrue(all(origin == "package" for origin, _ in candidates))
 
     def test_environment_override_wins_and_invalid_override_does_not_fall_back(self):
@@ -150,7 +173,7 @@ class BundleDiscoveryTests(unittest.TestCase):
             self.assertTrue(any("Missing bundled engine" in p for p in verify_bundle(bundle)))
 
 
-@unittest.skipIf(os.name == "nt" or KEY is None, "fake engine uses a POSIX shebang script")
+@unittest.skipIf(KEY is None, "unsupported test platform")
 class ProvisioningTests(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
@@ -211,7 +234,7 @@ class ProvisioningTests(unittest.TestCase):
 
     def test_tampered_engine_is_rejected_and_never_replaced_by_mock(self):
         engine = load_bundle(self.bundle_root).engine.executable
-        engine.write_text(engine.read_text() + "\n# changed\n")
+        engine.write_bytes(engine.read_bytes() + b"\n# changed\n")
         registry, result = self._provision()
         self.assertIsNone(result.engine_profile_id)
         self.assertFalse(result.select_engine)

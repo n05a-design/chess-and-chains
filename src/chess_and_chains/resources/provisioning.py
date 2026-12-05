@@ -80,6 +80,14 @@ def provision_engine(
         and last is not None and last.binary_sha256 == engine.sha256
     )
     if not approved:
+        # Never launch a binary whose bytes differ from the bundle manifest.
+        try:
+            if file_sha256(executable) != engine.sha256:
+                return None, False, ("Bundled engine SHA-256 does not match the bundle manifest.",)
+            if engine.nnue is not None and file_sha256(engine.nnue) != engine.nnue_sha256:
+                return None, False, ("Bundled NNUE SHA-256 does not match the bundle manifest.",)
+        except OSError as error:
+            return None, False, (f"Bundled engine could not be read: {error}",)
         probe = registry.probe(profile.engine_id, timeout=timeout)
         if probe.status is not EngineAvailability.READY:
             return None, False, (f"Bundled engine readiness check failed: {probe.error or probe.status.value}",)

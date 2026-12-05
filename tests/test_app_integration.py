@@ -3017,7 +3017,6 @@ if __name__ == "__main__":
     unittest.main()
 
 
-@unittest.skipIf(sys.platform == "win32", "fake bundled engine uses a POSIX shebang script")
 class OfflineBundleUiTests(AppTestCase):
     """Package 3.4: a fresh profile gets Stockfish and the full catalogue without user action."""
 
