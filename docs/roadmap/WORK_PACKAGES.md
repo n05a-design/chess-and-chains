@@ -2,13 +2,15 @@
 
 **Historische Baseline (F0, 2026-11-19):** alle W00–W12 NOT_STARTED (in `project-manifest.json` als `foundation_baseline` erhalten).
 
-**Konsolidierungsstand V.0.4.1 vom 04.12.2026; integriert in `main`**
-`ae8cd3796ef3d96ae4838056337ada8f284acdfc` nach PR #47. Die Arbeitsmatrix
+**Konsolidierungsstand V.0.4.1 vom 04.12.2026, fortgeschrieben am 05.12.2026;
+integriert in `main`** `d82ef33beb9dd51d346382d08937985a4175e2ff` nach PR #54.
+Die Arbeitsmatrix
 führt W00–W12 weiter nach den belegten Teilumfängen und offenen Gates; kein
 Paket wird durch den Versionswechsel oder grüne CI automatisch als vollständig
-abgenommen markiert. `main` integriert E12 (PR #40) und den
-Ressourcenabschluss (PRs #42–#45) sowie die Konsolidierung (PR #46). Der
-Main-CI-Lauf nach PR #47 bestand 20/20 Jobs. W02/W12
+abgenommen markiert. `main` integriert E12 (PR #40), den
+Ressourcenabschluss (PRs #42–#45), die Konsolidierung (PR #46), interne
+native Builds (PR #51) sowie PRs #48, #52–#54. Der Main-CI-Lauf nach PR #54
+bestand 20/20 Jobs. W02/W12
 bleiben wegen konkreter Lizenz-, Ressourcen-/OneDrive- und Installerabnahmen
 offen. Maßgeblich sind [Maschinenmanifest](../../project-manifest.json),
 [Statusmodell](../governance/STATUS_MODEL.md),

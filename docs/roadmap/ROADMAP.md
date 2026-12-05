@@ -1,24 +1,30 @@
 # Chess & Chains – Roadmap
 
-**Projektstand V.0.4.1 · `main` `ae8cd3796ef3d96ae4838056337ada8f284acdfc`:**
-PR #47 aktualisierte nach der PR-#46-Integration die Handover-Dokumentation;
-der aktuelle Main-CI-Lauf bestand 20/20 Jobs. Die
-Konsolidierung startete auf `8b4ae29932b7` mit V.0.4.0. PR #40 integriert
-E12; PRs #44 und #45 integrieren R02-Verifier, Handover und die korrigierte
-CI-Historie; PR #46 integrierte V.0.4.1. E12 ist implementiert, seine
-automatisierte Akzeptanz bleibt partiell; native Sicht-/Barrierefreiheit,
-Windows/Linux-Abnahme, Laufzeit-Netzwerkspur und die als PARTIAL oder NOT
-TESTED geführten Szenarien sind offen. Die R02-Ressourcenprüfung bleibt ein
-historischer Nachweis und ersetzt keine direkte Prüfung des kanonischen
-OneDrive-Ressourcenbestands. Das ist keine Produkt-, Plattform- oder
-Releasefreigabe. Siehe [E12-Abschlussbericht](../reports/2026-12-02_E12-final-studio-integration.md),
+**Projektstand V.0.4.1 · `main` `d82ef33beb9dd51d346382d08937985a4175e2ff` (05.12.2026):**
+Seit dem Stand vom 04.12. sind PR #48 (Handover-Nachtrag), #51 (Paket 4.1
+native interne Builds), #52 (`.gitignore`-Sicherheitsregeln), #53
+(Owner-Vorgabe „Über Chess & Chains“) und #54 (zwei latente `NameError`)
+gemergt; der Main-CI-Lauf
+[47515961216](https://github.com/n05a-design/chess-and-chains/actions/runs/47515961216)
+bestand 20/20 Jobs. Offen als Entwurf sind PR #49 (Paket 3.4
+Offline-Erststart) und PR #50 (Paket 1.3 Glide Shell 0.13.0/Bento 0.5.2).
+Die Einrichtung jedes Arbeitsplatzes beschreibt die
+[Entwicklungsumgebung](../development/DEVELOPMENT_SETUP.md). E12 ist
+implementiert, seine automatisierte Akzeptanz bleibt partiell; native
+Sicht-/Barrierefreiheit, Windows/Linux-Abnahme, Laufzeit-Netzwerkspur und die
+als PARTIAL oder NOT TESTED geführten Szenarien sind offen. Die
+R02-Ressourcenprüfung bleibt ein historischer Nachweis. Das ist keine
+Produkt-, Plattform- oder Releasefreigabe. Siehe
+[Agentenübergabe](../handover/AGENT_HANDOVER.md),
+[P4.1-Bericht](../reports/2026-12-05_P41-native-builds.md),
+[E12-Abschlussbericht](../reports/2026-12-02_E12-final-studio-integration.md),
 [R02-Abschlussbericht](../reports/2026-12-04_R02-resource-handover-closure.md)
 und [Konsolidierungsaudit](../reports/2026-12-04_W00-W12-consolidation-audit.md).
 [E11-I-Bericht](../reports/2026-12-02_E11I-integration-checkpoint.md) ·
 [E12-A-Bericht](../reports/2026-12-02_E12-study-workspace.md) ·
 [E12-B-Bericht](../reports/2026-12-02_E12B-integrated-study-editor.md)
 
-**Versionsstand des Arbeitsdiffs: V.0.4.1 · 04.12.2026.** Der historische Pre-Glide Integrity Gate VII+ ist im [Nachweis vom 29.11.2026](../reports/2026-11-29_VII-plus-product-integrity.md) dokumentiert. Die aktuelle Roadmap priorisiert die noch offenen Owner-, Lizenz-, Plattform-, Ressourcen- und Installer-Gates; sie erklärt weder die frühere Integrationsbasis noch CI-Erfolg zu einer Produktfreigabe.
+**Versionsstand: V.0.4.1 · 05.12.2026.** Der historische Pre-Glide Integrity Gate VII+ ist im [Nachweis vom 29.11.2026](../reports/2026-11-29_VII-plus-product-integrity.md) dokumentiert. Die aktuelle Roadmap priorisiert die noch offenen Owner-, Lizenz-, Plattform-, Ressourcen- und Installer-Gates; sie erklärt weder die frühere Integrationsbasis noch CI-Erfolg zu einer Produktfreigabe.
 [Funktionsinventar F01–F26](FUNCTIONAL_CORE.md) ·
 [IV-A](../reports/2026-11-28_IV-A-stockfish-integration-compliance.md) ·
 [V-Integrationsgate](../reports/2026-11-29_V-final-integration-gate.md) ·
@@ -35,8 +41,8 @@ und [Konsolidierungsaudit](../reports/2026-12-04_W00-W12-consolidation-audit.md)
 | Daten (W09) | SQLite v8 in Main, archivierte Uhrdaten, automatische Restore-Recovery und eigenständige Trainingskandidaten | Profile (Q-012), ADR-004, native Dialoge macOS/Linux |
 | Bedienung (W10) | DE/EN, Tastaturwege, Brett als Text, Fokusrückgabe | Native Skalierung 150/200 %, Screenreader, Ziffernblock |
 | Studios (E12) | Suchbare Studienbibliothek und integrierter Varianteneditor; WorkspaceHost-Einstiege für Opening Explorer/Repertoire, Endgame Lab und gespeicherte Positionen. Bestehende Daten-, Analyse- und Lernverträge bleiben maßgeblich. | Native Sicht-/Barrierefreiheitsprüfung, Plattformabnahme und die im E12-Abschlussbericht als PARTIAL oder NOT TESTED geführten Szenarien |
-| Qualität (W11) | 20-Job-CI-Matrizen für PR #45 und den aktuellen Main-Merge, Policy-, Link- und Manifestprüfung | Installations-, Offline- und Artefaktabnahme |
-| Vertrieb (W12) | Offline-Komplettpaket beschlossen | Öffentliche Distribution wartet auf Lizenz-/Assetprüfung, native Abnahme und separate Erstfreigabe |
+| Qualität (W11) | 20-Job-CI-Matrix auf jedem Main-Merge bis PR #54, Policy-, Link- und Manifestprüfung; reproduzierbare Entwicklungsumgebung mit `scripts/dev_environment.py` | Installations-, Offline- und Artefaktabnahme |
+| Vertrieb (W12) | Offline-Komplettpaket beschlossen; interne native Builds für macOS arm64 und Windows x64 (PR #51) | Öffentliche Distribution wartet auf Lizenz-/Assetprüfung, native Abnahme und separate Erstfreigabe |
 
 ## Entscheidungen mit dem größten Hebel
 
@@ -51,7 +57,7 @@ Diese Owner-Entscheidungen geben die meiste blockierte Arbeit frei. Antwortforma
 | 5 | Mock-Bot in Vorschau-Builds sichtbar oder ausgeblendet | Verhalten des Bot-Modus ohne echte Engine | Q-021 |
 | 6 | Finale SVG-Bretter liefern | Abschluss der Brettgestaltung in W06 | Q-004, [Lieferformate](../../assets/boards/source/README.md) |
 | 7 | Plattformpriorität und Apple Developer ID | Reihenfolge und Signatur der Installer | Q-007, Q-016, [ADR-006](../decisions/ADR-006_DISTRIBUTION.md) |
-| 8 | Ablage des Arbeitsrepositorys außerhalb von OneDrive | Weniger Konfliktkopien und Phantom-Änderungen | Q-025 |
+| 8 | Ablage des Arbeitsrepositorys außerhalb von OneDrive und Aufräumen der alten Checkouts | Die [Entwicklungsumgebung](../development/DEVELOPMENT_SETUP.md) setzt den Vorschlag technisch um; Aufräumen der Konfliktkopien und Worktrees | Q-025 |
 
 ## Nächste Aufgaben
 
@@ -123,7 +129,7 @@ Lizenz-Gate → echte Engine → Kalibrierung → Installer → native Plattform
 | Risiko | Wirkung | Gegenmaßnahme |
 | --- | --- | --- |
 | Konkrete Vertriebs-Lizenzprüfung offen | Öffentliche Weitergabe der Engine und des Installers gesperrt | Passende Quellen und konkrete Lizenzpflichten am Artefakt prüfen |
-| Git-Repository in OneDrive | Konfliktkopien, Moduswechsel, veraltete lokale Branches | Q-025; vor jedem Commit `git fetch` und Statusprüfung |
+| Git-Repository in OneDrive | Konfliktkopien, Moduswechsel, CRLF-Drift, veraltete lokale Branches (am 05.12. 74 Commits Rückstand) | Klon je Rechner außerhalb von Sync-Ordnern nach der [Entwicklungsumgebung](../development/DEVELOPMENT_SETUP.md); Aufräumen nach Q-025 |
 | Native Abnahme nur manuell möglich | TESTED ohne Plattformbeleg | Prüfprotokolle je Gerät unter `docs/reports/` |
 | Kein Apple Developer ID | Unsigniertes macOS-Paket | Q-016 vor 0.9.0 klären |
 
