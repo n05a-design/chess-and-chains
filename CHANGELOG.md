@@ -9,6 +9,10 @@
   `build/offline-bundle/<plattform>`; Override über
   `CHESS_AND_CHAINS_OFFLINE_BUNDLE_DIR`. Nie arbeitsverzeichnis-, Cloud- oder
   privatpfadabhängig.
+- Neue CLI-Option `--offline-check`: prüft das gefundene Bundle ohne Fenster
+  und ohne Profilzugriff (Hashes, UCI-Bereitschaft, 20.000er-Katalog; JSON,
+  Exitcode 0/2). `--headless-check` meldet den Bundle-Status statt fest
+  „no engine bundled“.
 - Neues Modul `resources/provisioning.py`: registriert beim Start Stockfish 19
   mit NNUE (`EvalFile`), akzeptiert es nur bei passendem Binary- und
   NNUE-SHA-256, installiert `lichess-core-20k` ins Profil bzw. veröffentlicht

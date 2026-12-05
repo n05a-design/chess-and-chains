@@ -119,6 +119,11 @@ installiert den Rätselkatalog ins Profil. Das Installationsverzeichnis darf
 schreibgeschützt sein. Linux hat noch kein gepinntes Stockfish-Artefakt und
 deshalb kein Bundle (späteres Arbeitspaket).
 
+`chess-and-chains --offline-check` prüft das gefundene Bundle ohne Fenster und
+ohne Profilschreibzugriff: alle SHA-256-Werte, UCI-Bereitschaft von Stockfish
+mit NNUE und den vollständigen Rätselkatalog. Ausgabe ist JSON, Exitcode 0 bei
+Erfolg, sonst 2. Die nativen Builds (Paket 4.1) nutzen das als Paket-Smoke.
+
 ## E07-B und der Release-Entwurf
 
 Das Wheel erfasst beide verwalteten Framework-Pakete, die Teilmanifeste,

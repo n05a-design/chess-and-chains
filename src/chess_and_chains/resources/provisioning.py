@@ -21,10 +21,10 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from ..engines.registry import EngineAvailability, EngineRegistry
+from ..engines.registry import EngineAvailability, EngineProfile, EngineRegistry, inspect_engine
 from ..engines.bot import EngineConfigError
-from ..puzzles import DEMO_PACK_ID, PackError, PackLibrary
-from .bundled import OfflineBundle, file_sha256, verify_bundle
+from ..puzzles import DEMO_PACK_ID, PackError, PackLibrary, read_pack
+from .bundled import BundleLookup, OfflineBundle, file_sha256, verify_bundle
 
 BUNDLED_ORIGIN = "bundled-offline"
 
@@ -144,3 +144,61 @@ def provision(
     else:
         pack_id, select_pack, pack_problems = provision_puzzle_pack(bundle, library, last_pack_id)
     return ProvisioningResult(engine_id, select_engine, pack_id, select_pack, (*engine_problems, *pack_problems))
+
+
+def self_check(lookup: BundleLookup, *, timeout: float = 15.0) -> dict[str, object]:
+    """Verify a discovered bundle without touching any profile.
+
+    Hashes every bundled file, runs a UCI readiness check against a transient
+    engine profile and revalidates the puzzle pack. Packaging smoke tests call
+    this through ``--offline-check`` on the frozen application.
+    """
+    report: dict[str, object] = {
+        "searched": [{"origin": origin, "path": str(path)} for origin, path in lookup.searched],
+        "found": lookup.bundle is not None,
+        "problems": [],
+    }
+    problems: list[str] = []
+    if lookup.error:
+        problems.append(lookup.error)
+    bundle = lookup.bundle
+    if bundle is None:
+        if not lookup.error:
+            problems.append("No offline bundle found.")
+        report["problems"] = problems
+        report["ok"] = False
+        return report
+    report.update(source=bundle.source, root=str(bundle.root), platform=bundle.platform,
+                  resource_revision=bundle.resource_revision)
+    problems.extend(verify_bundle(bundle, deep=True))
+    engine, pack = bundle.engine, bundle.puzzle_pack
+    if engine is not None and not problems:
+        try:
+            profile = EngineProfile(
+                "offline-self-check", engine.name, engine.executable, origin=BUNDLED_ORIGIN,
+                declared_version=engine.version, license_id=engine.license_id,
+                configured_options=_bundled_options(engine.nnue),
+                resources=(engine.nnue,) if engine.nnue is not None else (),
+            )
+            probe = inspect_engine(profile, timeout=timeout)
+        except EngineConfigError as error:
+            problems.append(f"Bundled engine profile is invalid: {error}")
+        else:
+            report["engine"] = {"status": probe.status.value, "name": probe.advertised_name,
+                                "sha256": probe.binary_sha256}
+            if probe.status is not EngineAvailability.READY:
+                problems.append(f"Bundled engine is not ready: {probe.error or probe.status.value}")
+    if pack is not None:
+        try:
+            loaded = read_pack(pack.directory)
+        except (OSError, PackError) as error:
+            problems.append(f"Bundled puzzle pack is invalid: {error}")
+        else:
+            count = len(loaded.puzzles)
+            report["puzzle_pack"] = {"id": loaded.manifest.pack_id, "version": loaded.manifest.version,
+                                     "count": count}
+            if (loaded.manifest.pack_id, loaded.manifest.version, count) != (pack.pack_id, pack.version, pack.count):
+                problems.append("Bundled puzzle pack does not match the bundle manifest.")
+    report["problems"] = problems
+    report["ok"] = not problems
+    return report

@@ -24,7 +24,7 @@ from chess_and_chains.resources.bundled import (
     platform_key,
     verify_bundle,
 )
-from chess_and_chains.resources.provisioning import BUNDLED_ORIGIN, provision
+from chess_and_chains.resources.provisioning import BUNDLED_ORIGIN, provision, self_check
 
 _FAKE_ENGINE = """#!{python}
 import sys
@@ -271,6 +271,52 @@ class ProvisioningTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SelfCheckTests(unittest.TestCase):
+    """``--offline-check``: packaging smoke test that never writes a profile."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = build_bundle(Path(self._tmp.name) / "offline")
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def _cli(self, bundle_dir: Path):
+        import subprocess
+
+        src = Path(__file__).resolve().parents[1] / "src"
+        env = {**os.environ, "PYTHONPATH": str(src), ENV_OFFLINE_BUNDLE_DIR: str(bundle_dir),
+               "CHESS_AND_CHAINS_DATA_DIR": str(Path(self._tmp.name) / "profile")}
+        return subprocess.run([sys.executable, "-m", "chess_and_chains", "--offline-check"],
+                              env=env, capture_output=True, text=True, timeout=60)
+
+    def test_valid_bundle_passes_with_ready_engine_and_full_pack(self):
+        report = self_check(discover_bundle(environ={ENV_OFFLINE_BUNDLE_DIR: str(self.root)}), timeout=10)
+        self.assertTrue(report["ok"], report["problems"])
+        self.assertEqual(report["engine"]["status"], "ready")
+        self.assertEqual(report["puzzle_pack"]["id"], "lichess-core-20k")
+
+    def test_missing_bundle_fails(self):
+        report = self_check(discover_bundle(environ={ENV_OFFLINE_BUNDLE_DIR: str(self.root.parent / "none")}))
+        self.assertFalse(report["ok"])
+        self.assertTrue(report["problems"])
+
+    def test_tampered_nnue_fails_before_engine_launch(self):
+        nnue = load_bundle(self.root).engine.nnue
+        nnue.write_bytes(b"other network")
+        report = self_check(discover_bundle(environ={ENV_OFFLINE_BUNDLE_DIR: str(self.root)}))
+        self.assertFalse(report["ok"])
+        self.assertNotIn("engine", report)
+
+    def test_cli_exit_codes_and_no_profile_writes(self):
+        completed = self._cli(self.root)
+        self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
+        self.assertTrue(json.loads(completed.stdout)["ok"])
+        self.assertFalse((Path(self._tmp.name) / "profile").exists())
+        failed = self._cli(self.root.parent / "none")
+        self.assertEqual(failed.returncode, 2, failed.stdout + failed.stderr)
 
 
 class StagingTests(unittest.TestCase):
