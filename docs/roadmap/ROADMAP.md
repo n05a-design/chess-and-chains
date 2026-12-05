@@ -73,7 +73,7 @@ Nur offene Arbeit. Erledigte Punkte stehen unten unter „Abgeschlossen“.
 | Offene Prüfung in Auftrag V/VII+ | Native Sonderfälle | Separate Bedienproben für einzelne Zugarten, Zeitzonenwechsel und zurückgestellte Systemuhr sowie Remote-CI-Matrix (Windows/Linux/Python 3.11). [Integrationsgate](../reports/2026-11-29_V-final-integration-gate.md) |
 | W03 · Glide-Integration | Owner-Prüfung der aktiven Shell-/Bento-Pins und der Bedienabnahme; keine neue Framework-Migration | Inhaber |
 | Separat | Komfort und Darstellung | Freiwillige Ketten-Teilersetzung separat planen. |
-| Danach | W12 · Distribution | Installer, Lizenz- und Quellenbelege, Signaturen, Upgrade- und Offline-Tests, Inhaberfreigabe. Danach GitHub Releases und Software-Katalog. [Vertriebsstrategie](../release/RELEASE_STRATEGY.md) |
+| Danach | W12 · Distribution | Interne Build-Pipeline steht seit Paket 4.1 ([Bericht](../reports/2026-12-05_P41-native-builds.md)). Offen: Installer-Abnahme, Lizenz- und Quellenbelege, Signaturen, Upgrade- und Offline-Tests, Inhaberfreigabe. Danach GitHub Releases und Software-Katalog. [Vertriebsstrategie](../release/RELEASE_STRATEGY.md) |
 
 ## Meilensteine bis 1.0 (PROPOSED)
 
