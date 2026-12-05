@@ -1,42 +1,61 @@
 # Chess & Chains – Agent handover
 
-**Snapshot:** 2026-12-04 · **Product:** V.0.4.1 development snapshot ·
+**Snapshot:** 2026-12-05 · **Product:** V.0.4.1 development snapshot ·
 **Status:** local technical prototype; not released.
 
 This is the agent-independent entry point. The normative decisions remain in
 the linked ADRs and question register; this handover records verified state and
-the next bounded work, not new product approvals.
+the next bounded work, not new product approvals. Set up a workstation only as
+described in the [development setup guide](../development/DEVELOPMENT_SETUP.md)
+and start every session with `python3 scripts/dev_environment.py check`.
 
 ## Repository and verified base
 
 - Repository: `n05a-design/chess-and-chains`; canonical integration branch:
   `main`.
 - Verified integrated `origin/main`:
-  `ae8cd3796ef3d96ae4838056337ada8f284acdfc`.
-- PRs #40 (E12), #42 (offline package contract), #43 (offline resource
-  evidence), #44 (R02 verifier/handover), #45 (CI-history correction) and #46
-  (0.4.1 consolidation) are merged. Documentation follow-up PR #47 was
-  merged by `n05a-design` at 2026-12-04 15:10:47Z as
-  `ae8cd3796ef3d96ae4838056337ada8f284acdfc`. Main-CI run
-  [47361932405](https://github.com/n05a-design/chess-and-chains/actions/runs/47361932405)
-  completed successfully; 20/20 jobs passed on that merge commit.
-- PR #47's PR-CI run
-  [47352232862](https://github.com/n05a-design/chess-and-chains/actions/runs/47352232862)
-  passed 20/20 jobs. A separate push run had one macOS Python 3.14
-  integration job cancelled; the `gh run watch --exit-status` command
-  therefore returned 1. Its log was unavailable, so no test failure or cause
-  was established. The same job passed in PR-CI and main-CI.
-- PR #44 was merged by `n05a-design` at 2026-12-04 10:21:48Z. The report-only
-  correction records that two superseded CI runs were cancelled, not passed.
-  PR #45 incorporated that correction and the final handover state; its final
-  head `30f79170b4107384337682fdd35df67fcad1d531` passed both push run
-  `47319743057` and PR run `47319748730`, 20/20 jobs each. Neither merge was
-  performed by this agent. See the [R02 report](../reports/2026-12-04_R02-resource-handover-closure.md)
-  and [consolidation audit](../reports/2026-12-04_W00-W12-consolidation-audit.md).
-- Framework pins: Glide Shell 0.12.0 and Glide Bento 0.5.1. Do not edit
-  managed framework files outside the verified checkpoint process.
+  `d82ef33beb9dd51d346382d08937985a4175e2ff` (merge of PR #54). Main-CI run
+  [47515961216](https://github.com/n05a-design/chess-and-chains/actions/runs/47515961216)
+  passed 20/20 jobs on that commit.
+- Merged since the 2026-12-04 snapshot, each by `n05a-design`:
+
+  | PR | Content | Merge commit | Merged (UTC) |
+  | --- | --- | --- | --- |
+  | [#48](https://github.com/n05a-design/chess-and-chains/pull/48) | Record PR 47 merge and final verification | `e1b5140` | 2026-12-04 21:40 |
+  | [#51](https://github.com/n05a-design/chess-and-chains/pull/51) | P4.1 internal native builds (PyInstaller, Inno Setup, DMG) | `5c23d5a` | 2026-12-05 10:42 |
+  | [#52](https://github.com/n05a-design/chess-and-chains/pull/52) | `.gitignore` security rules aligned with Glide | `554a602` | 2026-12-05 11:23 |
+  | [#53](https://github.com/n05a-design/chess-and-chains/pull/53) | Owner brief "About Chess & Chains and shared product catalog" | `f80c3bc` | 2026-12-05 11:34 |
+  | [#54](https://github.com/n05a-design/chess-and-chains/pull/54) | Two latent `NameError`s in learning statistics and study analysis | `d82ef33` | 2026-12-05 11:43 |
+
+  Each merge commit's main-CI push run passed. Merges remain owner-only.
+- Open draft PRs, not in `main`: [#49](https://github.com/n05a-design/chess-and-chains/pull/49)
+  (P3.4 offline first start, `scripts/stage_offline_bundle.py`,
+  `--offline-check`) and [#50](https://github.com/n05a-design/chess-and-chains/pull/50)
+  (P1.3 Glide Shell 0.13.0 / Bento 0.5.2). Product candidate builds with the
+  offline bundle require #49.
+- History before 2026-12-04 (PRs #40–#47, R02, CI-history correction) is
+  recorded in the [R02 report](../reports/2026-12-04_R02-resource-handover-closure.md)
+  and the [consolidation audit](../reports/2026-12-04_W00-W12-consolidation-audit.md).
+- Framework pins in `main`: Glide Shell 0.12.0 and Glide Bento 0.5.1. Do not
+  edit managed framework files outside the verified checkpoint process.
 - No dependencies, product features, storage migrations, public resources,
-  installers, tags or releases are authorized by this handover.
+  installers, tags or releases are authorized by this handover. The `dev`
+  extra (pytest, identical to the CI pin) is development tooling only.
+
+## Workstations and local storage
+
+- One Git clone per machine, outside cloud-sync folders
+  (`~/Developer/chess-and-chains`, `C:\dev\chess-and-chains`). Machines
+  exchange work only through GitHub. A `.git` directory is never shared
+  through OneDrive.
+- The owner-designated OneDrive folder stays the physical copy of resources,
+  handovers and archives, not an active worktree. On 2026-12-05 the OneDrive
+  worktree was 74 commits behind `main`, showed CRLF drift and an overwritten
+  `app_host.py`, and the system Python had an editable install of it.
+- The owner requested a separate clean acceptance checkout
+  (`~/Developer/chess-and-chains-abnahme`, own venv). Existing branches and
+  seven worktrees, possibly owned by the Windows PC, are kept and only
+  inventoried. Cleanup remains [Q-025](../questions/OPEN_QUESTIONS.md).
 
 ## Integrated product areas
 
@@ -117,30 +136,36 @@ study-to-learning restart journey remain open. See
 
 ## Packaging state
 
-- The macOS builder at `packaging/macos/build_app.py` creates a local
-  ad-hoc-signed development `.app` using the active Python framework; it
-  does not establish a self-contained Python/Tcl/Tk runtime or a complete
-  product package.
-- Windows and Linux packaging directories contain plans and icon resources,
-  not completed installer builders. No installer is included in Git.
+- Since PR #51, [`packaging/build_native.py`](../../packaging/build_native.py)
+  builds PyInstaller one-folder apps with embedded Python/Tcl/Tk: macOS app
+  (ad-hoc signed) with DMG, Windows x64 with Inno Setup (ZIP without ISCC),
+  Linux tarball for development only. It smoke-tests the frozen app with a
+  fresh profile and writes a source-bound `*.receipt.json`. See the
+  [P4.1 report](../reports/2026-12-05_P41-native-builds.md).
+- The workflow `native-builds.yml` builds macOS arm64 and Windows x64 without
+  the offline bundle and uploads receipts only, because the repository is
+  public.
+- `packaging/macos/build_app.py` remains the quick development `.app` using
+  the local python.org framework.
+- Not yet possible from `main`: product candidates with Stockfish, NNUE and
+  the 20k catalog (needs PR #49), universal macOS builds, signing and
+  notarization, installer acceptance on clean machines, final per-installer
+  SBOM and notices.
 - The product 20k ZIP is required in the end-user installer; the raw Lichess
   snapshot is a build/reproduction input only.
-- Signing/notarization, native Windows/Linux build environments, offline
-  first run with the full catalog, Engine/Puzzle integration in a clean
-  product profile, and final per-installer SBOM/notices remain open.
 
 ## Ordered next actions
 
-1. Reconcile uncommitted changes from other worktrees only after their
-   owner-authorized contents are brought into an authorized review workspace;
-   this session did not inspect them.
-2. From an authorized resource checkout, run the verifier directly against
-   the canonical resource directory and record existence, readability,
-   hydration, checksum and synchronization as separate facts.
-3. If the canonical resource folder is accessible in the authorized
-   workspace, create a source-only archive tied to the exact reviewed commit;
-   record SHA-256, bytes and members. Keep the old archive as historical
-   evidence and do not upload either archive to GitHub.
+1. Create the clean acceptance checkout on the owner's Mac following the
+   [development setup guide](../development/DEVELOPMENT_SETUP.md), copy the
+   resource revision `2026-12-02` out of OneDrive and run
+   `scripts/verify_offline_resources.py` there. Record existence,
+   readability, hydration, checksum and synchronization as separate facts.
+2. Inventory the OneDrive worktree, its branches and the seven worktrees
+   without changing them; bring unmerged work to GitHub branches. Remove the
+   system-Python editable install only after that inventory.
+3. Owner review of draft PRs #49 and #50; then build a product candidate with
+   `build_native.py --offline-bundle … --require-offline` on macOS arm64.
 4. Run the human acceptance checklist in
    [`HUMAN_ACCEPTANCE_PLAN.md`](HUMAN_ACCEPTANCE_PLAN.md) with an isolated
    profile and the locally verified engine/catalog. Do not mark owner
