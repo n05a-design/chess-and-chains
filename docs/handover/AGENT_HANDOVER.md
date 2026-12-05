@@ -33,7 +33,7 @@ the next bounded work, not new product approvals.
   `47319743057` and PR run `47319748730`, 20/20 jobs each. Neither merge was
   performed by this agent. See the [R02 report](../reports/2026-12-04_R02-resource-handover-closure.md)
   and [consolidation audit](../reports/2026-12-04_W00-W12-consolidation-audit.md).
-- Framework pins: Glide Shell 0.12.0 and Glide Bento 0.5.1. Do not edit
+- Framework pins: Glide Shell 0.13.0 and Glide Bento 0.5.2. Do not edit
   managed framework files outside the verified checkpoint process.
 - No dependencies, product features, storage migrations, public resources,
   installers, tags or releases are authorized by this handover.

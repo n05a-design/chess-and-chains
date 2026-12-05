@@ -1,5 +1,21 @@
 # Changelog
 
+## Unveröffentlicht – P1.3 Glide-Angleichung Shell 0.13.0 / Bento 0.5.2 (2026-12-05)
+
+- Shell 0.13.0 und Bento 0.5.2 aus dem eingefrorenen Framework-Checkpoint
+  `b5474990c630` (Glide-Commit `287a3a14afa7`, Glide-System V1.116) mit dem
+  Checkpoint-Übernahmewerkzeug und externer Sicherung übernommen; kein
+  manueller Patch in den verwalteten Paketen. Schnittstellenvergleich gegen
+  den alten Pin: nur hinzugefügte Namen (`HeaderCard`, `SpellCheckController`).
+- Kopfbereich nutzt `glide_shell.controls.HeaderCard`; Logo, Titel und
+  Kopfaktionen bleiben Chess-&-Chains-Inhalt. Hostseitiger Ausgleich für die
+  feste Body-Höhe der HeaderCard, als D110-Rückmeldung an Glide erfasst.
+- Integrationsmanifest, Prüfer, SBOM, Designvertrag, Skills (`.agents`/
+  `.claude` gespiegelt), Architektur-, Produkt- und Handover-Dokumente auf
+  den neuen Pin und die Glide-Quellen von `287a3a14afa7` gezogen.
+- Linkprüfung behandelt die verwaltete Bento-Kopie wie die Shell-Kopie.
+  Version bleibt V.0.4.1.
+
 ## V.0.4.1 – Unveröffentlichte konsolidierte Patchfassung (2026-12-04)
 
 - The offline-resource verifier keeps all six manifest-pinned build inputs

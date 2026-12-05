@@ -27,25 +27,25 @@
     {
       "name": "Glide Shell",
       "SPDXID": "SPDXRef-GlideShell",
-      "versionInfo": "0.12.0",
+      "versionInfo": "0.13.0",
       "downloadLocation": "https://github.com/n05a-design/glide-to-do",
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "MPL-2.0",
       "copyrightText": "See source file notices and the pinned integration manifest.",
-      "sourceInfo": "Pinned in GLIDE_INTEGRATION_MANIFEST.json; source commit e950875776234c7409f163f8f2fc3cb3c16b4d8c.",
+      "sourceInfo": "Pinned in GLIDE_INTEGRATION_MANIFEST.json; source commit 287a3a14afa7597015346e918cfd1b59cb761f92.",
       "primaryPackagePurpose": "FRAMEWORK"
     },
     {
       "name": "Glide Bento",
       "SPDXID": "SPDXRef-GlideBento",
-      "versionInfo": "0.5.1",
+      "versionInfo": "0.5.2",
       "downloadLocation": "https://github.com/n05a-design/glide-to-do",
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "MPL-2.0",
       "copyrightText": "See source file notices and the pinned integration manifest.",
-      "sourceInfo": "Pinned in GLIDE_INTEGRATION_MANIFEST.json; source commit e950875776234c7409f163f8f2fc3cb3c16b4d8c.",
+      "sourceInfo": "Pinned in GLIDE_INTEGRATION_MANIFEST.json; source commit 287a3a14afa7597015346e918cfd1b59cb761f92.",
       "primaryPackagePurpose": "FRAMEWORK"
     },
     {

@@ -1,6 +1,6 @@
 # Portabler Designvertrag für Folgeprojekte der Glide Shell
 
-Stand 30.11.2026 · Glide 1.2.1 · Glide Shell 0.12.0 · Lizenz MPL-2.0
+Stand 04.12.2026 · Glide 1.3.0 · Glide Shell 0.13.0 · Lizenz MPL-2.0
 
 Dieses Dokument definiert den verbindlichen, transportablen Gestaltungs- und Interaktionsvertrag für alle Anwendungen, die die **Glide Shell** als UI-Fundament einsetzen. Es ist offline-fähig und unabhängig vom Glide-Hauptrepository nutzbar.
 
@@ -79,6 +79,7 @@ Die Glide Shell stellt neutrale Mechanismen bereit, die der Host mit seinen spez
 | `ThemeProvider` / `validate` / `with_accent` | `color_roles` | Farbrollen (14 Kernrollen im Glide-Vokabular), neutrale Hell-/Dunkelthemen, eigene Markenfarbe, WCAG-2.2-AA-Prüfung, Benachrichtigung bei Themenwechsel (seit 0.10.0). |
 | `SettingsRegistry` / `shell_settings` | `settings_registry` | Einstellungen beschreiben, prüfen, gruppieren; Speicherformat bleibt beim Host (seit 0.10.0). |
 | `ShellButton` / `SearchField` / `Tooltip` / `Toolbar` | `controls` | Allgemeine Knöpfe (feste Größen 28/34/42 px, sichtbarer Fokus), Suchfeld, Tooltip, gruppierte Werkzeugleiste mit Umbruch (seit 0.10.0). |
+| `HeaderCard` | `controls` | Gemeinsame, neutrale Kartenfläche mit Slots für Identität, vorhandene Kompaktidentität und optionale Werkzeuge; dynamische Höhe, semantische Karten-/Konturrollen, Host-Geometrie und Inhalte (seit 0.13.0). |
 | `WorkspaceHost` / `Workspace` | `workspaces` | Arbeitsbereiche des Hosts mit Navigation, Statuszeile, Kürzeln und Abbau; kein Datenmodell (seit 0.10.0). |
 | `add_shutdown` / `shutdown` | `app_host` | Geordnetes Beenden: Aufräumschritte rückwärts, danach Zeitgeber und Fenster (seit 0.10.0). |
 | `load_ecosystem` / `AppInfo` / `system_info` | `software_catalog` | Produktkatalog des Ökosystems und Laufzeitangaben für „Über“ und „Weitere Programme“; nur bekannte Angaben, keine Netzabfrage, Links nur über den Host-Öffner (seit 0.11.0). |
@@ -152,6 +153,14 @@ Fragen wie „Wie sieht ein Knopf aus?“, „Wie baue ich einen Dialog?“, „
 ### 5.5 Ausnahmen
 
 Eine Abweichung vom gemeinsamen Standard braucht einen Eintrag im Projekt mit: betroffenem Bereich, konkreter Anforderung, Begründung, geprüften vorhandenen Alternativen, technischen und Wartungsfolgen, Geltungsbereich und Prüfstatus. Profitieren mehrere Anwendungen davon, wird daraus eine Framework-Erweiterung statt einer Ausnahme.
+
+### HeaderCard (Shell 0.13.0)
+
+`glide_shell.controls.HeaderCard(master, roles, radius, padding_x, padding_y)` stellt die gemeinsame strukturelle Fläche für eine Host-Kopfzeile und deren bereits vorhandene Such-/Werkzeugzeile bereit. Der Host belegt `identity`, optional `compact` und optional `tools`; nicht verwendete Slots nehmen keinen Platz ein. `set_theme(roles)` aktualisiert die semantischen Flächenrollen. Radius, Innenabstände, Titel, Logo, Aktionen und Inhalte bleiben Host-Verantwortung.
+
+Die Shell besitzt weder Bento-Komponenten noch Produktlogik. Eine Bento-Karte ist keine Voraussetzung für die Kopfkarte und wird nicht in sie eingebettet. Hosts richten die Außenkanten bündig an ihrem Inhaltsbereich aus und halten den bestehenden Inhalt-Werkzeug-Abstand ein. Für Glide verwendet der Host denselben globalen Karten-Innenabstand wie für seine Bento-Inhaltskacheln (`HOME_CARD_PAD_X/Y`: 18 × 15 px), auch im Kompaktslot; allgemeine Hosts leiten beide Werte aus ihren gemeinsamen Karten-Tokens ab, statt eigene Kopf-Innenränder einzuführen. Alle Überschrift-Widgets im Kopf übernehmen die semantische Kartenfläche ihrer Träger, auch nach einem Laufzeit-Themenwechsel; die Host-Fensterfläche darf nicht hinter einem Text-Widget sichtbar werden. Responsive Organisation und Fokus-/Theme-Verhalten bleiben in der Shell; die Host-Anwendung entscheidet, welche vorhandenen Inhalte sichtbar sind. Im Kompaktmodus belegt der Host den Kompaktslot der bestehenden einzeiligen Struktur; `HeaderCard` erzeugt keine zusätzliche Zeile.
+
+Abnahme umfasst Themewechsel, dynamisches Ein-/Ausblenden vorhandener Zeilen, mindestens breite und schmale Größen, Tastatur-/Fokuszugänglichkeit, Fluchten mit dem Inhaltsbereich, keine Restflächen sowie Erhalt der Host-Such- und Aktionssemantik. Das komponentenspezifische Glide-Verhalten und dessen Messwerte stehen im [D112-Entscheidungsnachweis](../../../docs/ARBEITSRICHTUNG.md#d112--unified-header-card-inhaberauftrag-04122026); portable Implementierungs- und Plattformstände stehen im [Systemregister und QA-Bericht](../../../src/glide/README.md#framework-komponenten-und-showcase-abdeckung).
 
 ### 5.6 Noch nicht in der Shell
 

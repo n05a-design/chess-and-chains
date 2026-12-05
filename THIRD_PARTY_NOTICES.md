@@ -8,7 +8,7 @@
 | python-chess | Candidate; NOT installed | GPLv3 or later per source | Incompatible with simply assuming own-only MPL terms |
 | Chessnut | Candidate; NOT installed | Unlicense | Functional qualification plus provenance |
 | Lichess puzzle snapshot and `lichess-core-20k` | Local snapshot and pack sizes and hashes match the manifest. All 20,000 puzzles were revalidated at minimum rating 1000. Installers are planned to include the curated pack | CC0 1.0 per [Lichess Open Database](https://database.lichess.org/#puzzles) | Keep the pinned source snapshot for reproduction; ship the complete 20,000-puzzle pack with its manifest, revision and CC0 notice |
-| Glide Shell 0.12.0 and Glide Bento 0.5.1 | Integrated at the [framework pin](GLIDE_INTEGRATION_MANIFEST.json) | MPL-2.0 | Include applicable notices and source |
+| Glide Shell 0.13.0 and Glide Bento 0.5.2 | Integrated at the [framework pin](GLIDE_INTEGRATION_MANIFEST.json) | MPL-2.0 | Include applicable notices and source |
 | User SVG pieces | Owner-created vector master, 24 derived SVGs in front and top views, two PNG atlases | MPL-2.0, approved by Tim von Trostorff on 20 November 2026 | Preserve the [master provenance](assets/chess_pieces/source_svg/masters/PROVENANCE.md) and [runtime attribution](src/chess_and_chains/ui/piece_assets/PROVENANCE.md) |
 | Manufacturing Consent Regular and derived wordmark | Font binary is recorded as a source/reference, not an app runtime file. The derived wordmark remains marked `PENDING_ADR_005` in the asset register | OFL-1.1 for the upstream font per [pinned OFL.txt](https://github.com/googlefonts/manufacturing-consent-font/blob/80c3d822c2459ac0d76f8cb9d7ca1ca89a068f3b/OFL.txt); derived wordmark rights are unresolved | Resolve the derived-outline status and include the exact applicable notice if the wordmark is shipped |
 | Owner logo masters | Three owner-designed SVG masters and derived runtime icons. Owner approval covers project/product use; no general third-party trademark license is asserted | Owner permission as recorded in [ADR-005](docs/decisions/ADR-005_BRAND_ASSETS.md); not an open-source license | Preserve provenance and scope; trademark clearance and final installer asset audit remain open |
@@ -46,7 +46,7 @@ Before release, generate a complete third-party component list with versions, ha
 
 ## Gemeinsames Glide-Framework (E07-B)
 
-Glide Shell 0.12.0 und Glide Bento 0.5.1 werden aus dem dokumentierten gemeinsamen
+Glide Shell 0.13.0 und Glide Bento 0.5.2 werden aus dem dokumentierten gemeinsamen
 Snapshot bezogen. Der Code steht unter MPL-2.0. Vollständiger Lizenztext unter
 [src/glide_shell/LICENSE](src/glide_shell/LICENSE). Herkunft und SHA-256-Anker
 stehen im [Integrationsmanifest](GLIDE_INTEGRATION_MANIFEST.json) und in den

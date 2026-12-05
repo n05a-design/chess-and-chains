@@ -22,6 +22,7 @@ F setzt eine ausdrücklich freigegebene Ausnahme voraus. Der aktuelle Stand enth
 | [compat](../../src/glide_shell/compat.py) | A | Altmanifest und manuelle Kontrolle | Bento-Kompatibilität beim Import und in Teilmanifesten | Selbsttest |
 | [conformance](../../src/glide_shell/conformance.py) | B | Projekt-Policy und AST-Tests | Rekursiver Host-Scan ergänzt Shell-Prüfung | Konformitätsprüfung |
 | [controls](../../src/glide_shell/controls.py) | B | RoundedButton, eigene Tooltips und Filter | ShellButton für Startseite, Software und Workspace. Altdialog-Controls und Suche offen | Bedienung, Fokus, Beschriftung |
+| [controls.HeaderCard](../../src/glide_shell/controls.py) | B | Eigene `RoundedSurfaceCard` als Kopfkarte | Seit P1.3 (Shell 0.13.0) trägt `HeaderCard` den Kopfbereich; Logo, Titel und Kopfaktionen bleiben Chess-Inhalt im `identity`-Slot | `test_glide_shell_integration` (Rollen, Radius, Logo-Skalierung) |
 | [custom_controls](../../src/glide_shell/custom_controls.py) | A | Bereits genutzte Shell-Primitiven | Weiteranwendung in UI und Framework | Layout und Theme |
 | [demo](../../src/glide_shell/demo.py) | A | Shell-Referenzlauf | Als Referenz übernehmen | Shell-Selbsttest |
 | [desktop_adapter](../../src/glide_shell/desktop_adapter.py) | A | Plattformmenüs und Tastatur | Weiter produktiv | Plattformprüfungen |
@@ -135,3 +136,11 @@ für Glide dokumentiert.
    Größeneinheit. Erforderlich ist ein stabiler Host-Anbieter für fachliche Symbole mit
    Lizenzmetadaten, Textalternative und DPI-Anpassung. Abnahme umfasst alte gespeicherte IDs
    und Fallback bei nicht verfügbarer Darstellung.
+5. **HeaderCard folgt wachsendem Inhalt nicht (Shell 0.13.0, P1.3).** `HeaderCard._layout`
+   setzt die Höhe des Body-Fensters fest. Wächst danach die angeforderte Höhe verschachtelter
+   Inhalte (Schriftskala, Logo), erhält die Karte kein `<Configure>` und bleibt zu niedrig.
+   Chess & Chains gleicht das hostseitig mit `update_idletasks()` und `schedule_layout()` nach
+   Darstellungswechseln aus. Vorschlag: Die Shell beobachtet die angeforderte Höhe der Slots
+   (z. B. über `<Configure>` des Bodys ohne feste Fensterhöhe oder eine Prüfung nach
+   Geometrieweitergabe). Abnahme: Schriftskala klein → mittel → groß ohne Beschnitt, Hell/Dunkel.
+

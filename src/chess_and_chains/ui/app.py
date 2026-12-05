@@ -37,6 +37,7 @@ from glide_shell import (
     workspaces,
     window_lifetime,
 )
+from glide_shell.controls import HeaderCard
 from glide_shell.custom_controls import (
     GlideCheckbutton,
     GlideListbox,
@@ -649,7 +650,18 @@ class ChessApp:
             self._relayout_play_panel()
         if hasattr(self, "menubar"):
             self._build_menubar()
+        self._settle_header_card()
         return palette
+
+    def _settle_header_card(self) -> None:
+        """Re-fit the HeaderCard after font, radius or theme changes.
+
+        Shell 0.13.0 ``HeaderCard`` fixes its body window to the last measured
+        height and is not notified when nested content requests more space
+        (reported to Glide per D110). Let pending geometry settle, then relayout.
+        """
+        self.root.update_idletasks()
+        self.header_card.schedule_layout()
 
     def apply_theme(self, theme_id: str, *, persist: bool = True) -> ThemePalette:
         """Apply light, dark, glass, dopamine, pixel, contrast, minimal, or system theme."""
@@ -868,12 +880,11 @@ class ChessApp:
 
         self.masthead = masthead = tk.Frame(self.root, background=theme.window, padx=PANEL_GAP, pady=0)
         masthead.grid(row=0, column=0, sticky="ew", pady=(PANEL_GAP, 0))
-        self.header_card = RoundedSurfaceCard(
-            masthead, bg_color=theme.window, fill_color=theme.paper,
-            outline_color=theme.line, radius=self._corner_radius, padding=4, auto_height=True,
-        )
+        # Shell 0.13.0 HeaderCard (D112): neutral structural surface; identity, title and
+        # header tools stay Chess & Chains content in the identity slot.
+        self.header_card = HeaderCard(masthead, shell_roles(theme), self._corner_radius, 4, 4)
         self.header_card.pack(fill="x", pady=0)
-        self.header_frame = header = tk.Frame(self.header_card.inner, background=theme.paper, padx=SPACING[16], pady=SPACING[10])
+        self.header_frame = header = tk.Frame(self.header_card.identity, background=theme.paper, padx=SPACING[16], pady=SPACING[10])
         header.pack(fill="x")
 
         self.header_logo = HeaderLogoCanvas(
@@ -927,7 +938,7 @@ class ChessApp:
 
         self._register_theme(lambda p: (
             masthead.configure(background=p.window),
-            self.header_card.set_theme(bg_color=p.window, fill_color=p.paper, outline_color=p.line, radius=self._corner_radius),
+            self._theme_header_card(p),
             header.configure(background=p.paper),
             self.title_block.configure(background=p.paper),
             self.title_row.configure(
@@ -1359,6 +1370,10 @@ class ChessApp:
     def _sheet(self, master: tk.Misc, column: int, padx=(0, 0)) -> tk.Frame:
         return self._sheet_pair(master, column, padx=padx)[1]
 
+    def _theme_header_card(self, palette: ThemePalette) -> None:
+        self.header_card.radius = self._corner_radius
+        self.header_card.set_theme(shell_roles(palette))
+
     def _header_button(
         self, master: tk.Misc, label: str, command, *, pady: int = 7, carrier_bg_role: str = "paper",
     ) -> RoundedButton:
@@ -1753,6 +1768,7 @@ class ChessApp:
                 before=self.title_block,
             )
             self._header_logo_geom = pack_geom
+        self.header_card.schedule_layout()
 
     def pack_header_controls(self) -> None:
         if not hasattr(self, "header_controls"):
