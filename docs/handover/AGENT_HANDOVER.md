@@ -1,6 +1,6 @@
 # Chess & Chains – Agent handover
 
-**Snapshot:** 2026-12-04 · **Product:** V.0.4.1 development snapshot ·
+**Snapshot:** 2026-12-05 · **Product:** V.0.4.1 development snapshot ·
 **Status:** local technical prototype; not released.
 
 This is the agent-independent entry point. The normative decisions remain in
@@ -11,8 +11,10 @@ the next bounded work, not new product approvals.
 
 - Repository: `n05a-design/chess-and-chains`; canonical integration branch:
   `main`.
-- Verified integrated `origin/main`:
-  `ae8cd3796ef3d96ae4838056337ada8f284acdfc`.
+- Verified integrated `origin/main` (2026-12-05):
+  `e1b5140bb7d1dd14fec2e2c821f576db027ded4f` (PR #48 merged 2026-12-04
+  21:40Z; main-CI run 47430852772, 20/20 jobs passed). Verify newer state
+  directly on GitHub instead of adding documentation-only follow-up PRs.
 - PRs #40 (E12), #42 (offline package contract), #43 (offline resource
   evidence), #44 (R02 verifier/handover), #45 (CI-history correction) and #46
   (0.4.1 consolidation) are merged. Documentation follow-up PR #47 was
@@ -54,6 +56,13 @@ study-to-learning restart journey remain open. See
 [E12 acceptance evidence](../reports/2026-12-02_E12-final-studio-integration.md).
 
 ## Build resources and integrity
+
+- Package 3.4 (owner-approved 2026-12-05): the app discovers the bundled
+  `offline/` directory relative to the program and provisions Stockfish 19
+  with NNUE and `lichess-core-20k` on first start without user action. Stage
+  it with `scripts/stage_offline_bundle.py`; a source start then finds
+  `build/offline-bundle/<platform>` automatically. See the
+  [package 3.4 report](../reports/2026-12-05_P34-offline-erststart.md).
 
 - Canonical resource manifest: [`packaging/offline-resources.json`](../../packaging/offline-resources.json).
 - Expected resource directory: `build/offline-resources/2026-12-02/`, selected
