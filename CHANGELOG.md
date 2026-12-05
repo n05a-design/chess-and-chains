@@ -1,5 +1,20 @@
 # Changelog
 
+## Unveröffentlicht – Paket 4.1 Native Builds (2026-12-05)
+
+- `packaging/build_native.py`: PyInstaller-Einordner für macOS (App, ad-hoc
+  signiert, DMG), Windows x64 (Inno Setup, sonst ZIP) und Linux (nur
+  Entwicklung). Bettet das Offline-Bundle aus Paket 3.4 programmrelativ ein,
+  prüft Paketdaten per SHA-256, startet die eingefrorene App mit isoliertem
+  Profil und schreibt eine Quittung. Keine Cross-Builds, keine Uploads.
+- `packaging/windows/chess-and-chains.iss`: stabiler AppId, per Benutzer ohne
+  Adminrechte oder per Maschine, Upgrade ersetzt `offline/`, Profil bleibt.
+- `packaging/license_notices.py` (aus STEPS portiert) sammelt Python-, Tcl/Tk-,
+  PyInstaller- und Projektlizenzen; `native-build-requirements.txt` pinnt die
+  Toolchain (PyInstaller 6.22.3 wie STEPS).
+- Workflow `native-builds.yml` baut macOS arm64 und Windows x64 ohne
+  Offline-Bundle und lädt nur Quittungen hoch.
+
 ## V.0.4.1 – Unveröffentlichte konsolidierte Patchfassung (2026-12-04)
 
 - The offline-resource verifier keeps all six manifest-pinned build inputs
