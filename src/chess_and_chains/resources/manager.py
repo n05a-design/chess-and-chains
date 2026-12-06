@@ -28,6 +28,7 @@ ENV_PUZZLE_PACK_DIR = "CHESS_AND_CHAINS_PUZZLE_PACK_DIR"
 ENV_LM_STUDIO_URL = "CHESS_AND_CHAINS_LM_STUDIO_URL"
 ENV_LM_STUDIO_MODEL = "CHESS_AND_CHAINS_LM_STUDIO_MODEL"
 
+_UNSET = object()
 _FILE_ATTRIBUTE_OFFLINE = 0x1000
 _FILE_ATTRIBUTE_RECALL_ON_OPEN = 0x00040000
 _FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS = 0x00400000
@@ -134,6 +135,7 @@ class ResourceManager:
         ai_model_override: str | None = None,
         ai_enabled: bool = True,
         platform_name: str | None = None,
+        offline_bundle=_UNSET,
     ) -> None:
         self._env = os.environ if environ is None else environ
         self._data_dir = Path(data_dir) if data_dir is not None else None
@@ -149,6 +151,16 @@ class ResourceManager:
         self._ai_enabled = ai_enabled
         self._platform = platform_name or sys.platform
         self._manifest, self._manifest_error = _load_manifest(self._resources_dir)
+        self._offline_bundle = _UNSET if offline_bundle is _UNSET else offline_bundle
+
+    def _bundle(self):
+        """The program-relative offline bundle, if any (cached, never downloads)."""
+        if self._offline_bundle is _UNSET:
+            from .bundled import discover_bundle
+
+            lookup = discover_bundle(environ=self._env, platform_name=self._platform)
+            self._offline_bundle = lookup.bundle if lookup.bundle is not None and not lookup.bundle.problems else None
+        return self._offline_bundle
 
     @property
     def resources_dir(self) -> Path | None:
@@ -188,17 +200,18 @@ class ResourceManager:
                         version=win_info.get("release_tag"),
                         expected_sha256=win_info.get("binary_sha256"),
                     )
-            elif self._platform == "darwin":
-                mac_info = sf.get("macos_universal_pointer") or {}
-                ext = mac_info.get("external_onedrive_path")
-                if ext:
-                    return ResourceDescriptor(
-                        kind=ResourceKind.ENGINE,
-                        name="Stockfish 19",
-                        path=(Path(ext) / "binary" / "stockfish"),
-                        source="manifest:stockfish_19.macos_universal_pointer",
-                        expected_sha256=mac_info.get("binary_sha256"),
-                    )
+            # The former macOS "external_onedrive_path" pointer was removed: the
+            # product must never depend on a cloud-storage folder at runtime.
+        bundle = self._bundle()
+        if bundle is not None and bundle.engine is not None:
+            return ResourceDescriptor(
+                kind=ResourceKind.ENGINE,
+                name=bundle.engine.name,
+                path=bundle.engine.executable,
+                source=f"bundle:{bundle.source}",
+                version=bundle.engine.version,
+                expected_sha256=bundle.engine.sha256,
+            )
         return ResourceDescriptor(kind=ResourceKind.ENGINE, name="uci-engine", source="none")
 
     def resolve_puzzle_pack(self) -> ResourceDescriptor:
@@ -228,6 +241,16 @@ class ResourceManager:
                     source="manifest:lichess",
                     expected_sha256=lichess.get("puzzles_sha256"),
                 )
+        bundle = self._bundle()
+        if bundle is not None and bundle.puzzle_pack is not None:
+            return ResourceDescriptor(
+                kind=ResourceKind.PUZZLE_PACK,
+                name=bundle.puzzle_pack.pack_id,
+                path=bundle.puzzle_pack.directory,
+                source=f"bundle:{bundle.source}",
+                version=bundle.puzzle_pack.version,
+                expected_sha256=bundle.puzzle_pack.puzzles_sha256,
+            )
         if self._data_dir is not None:
             candidate = self._data_dir / "puzzle_packs" / "lichess-core-20k"
             if candidate.is_dir():

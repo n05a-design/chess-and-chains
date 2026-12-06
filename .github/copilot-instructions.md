@@ -1,13 +1,16 @@
 # Copilot instructions
 
-Read `START_HERE.md`, `MANIFEST.md`, `AGENTS.md`, `docs/questions/OPEN_QUESTIONS.md`,
-`docs/roadmap/WORK_PACKAGES.md`, and the relevant ADRs before changing the project.
+Read `START_HERE.md`, `docs/handover/AGENT_HANDOVER.md`, `MANIFEST.md`, `AGENTS.md`,
+`docs/questions/OPEN_QUESTIONS.md`, `docs/roadmap/WORK_PACKAGES.md`, and the relevant ADRs
+before changing the project. Set up the environment with
+[`docs/development/DEVELOPMENT_SETUP.md`](../docs/development/DEVELOPMENT_SETUP.md) and run
+`python3 scripts/dev_environment.py check` first.
 
 Chess & Chains is a development prototype: local two-player play,
-a mock UCI engine, a demo Puzzle Lab and a SQLite game library. It is not
-released. Stockfish 19 and Lichess 20k have local verification evidence. Fetch `origin/main` before starting, because
+UCI engine support with a mock fallback, Puzzle Lab, studios and a SQLite game library.
+It is not released. Stockfish 19 and Lichess 20k have local verification evidence. Fetch `origin/main` before starting, because
 local branches and the OneDrive folder are not synchronized automatically, and
-do not commit file-mode-only changes caused by OneDrive. Preserve the documented work-package order, acceptance gates, and
+never work in a checkout inside OneDrive or share a `.git` between machines through sync. Preserve the documented work-package order, acceptance gates, and
 open owner decisions. Do not mark proposals as accepted or tests as passed
 without evidence.
 

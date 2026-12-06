@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+from functools import cache
 from hashlib import sha256
 import importlib.util
 import json
@@ -26,6 +27,14 @@ _spec.loader.exec_module(build_brand_assets)  # type: ignore[union-attr]
 MASTER_DIR = ROOT / "design/01_Logo/svg"
 RUNTIME = ROOT / "src/chess_and_chains/ui/brand_assets"
 PUBLIC = ROOT / "assets/branding"
+
+
+@cache
+def _built_outputs() -> dict[str, dict]:
+    """Render all derived brand outputs once per test run (pure, ~15 s); callers must not mutate."""
+    return build_brand_assets.build()
+
+
 BLUE, YELLOW, ICON_YELLOW, BOARD_DARK = (36, 71, 216), (244, 196, 0), (255, 220, 11), (23, 25, 32)
 
 
@@ -77,7 +86,7 @@ class MasterTests(unittest.TestCase):
 
 class GeneratorTests(unittest.TestCase):
     def test_check_mode_reports_no_differences(self):
-        outputs = build_brand_assets.build()
+        outputs = _built_outputs()
         self.assertEqual(build_brand_assets.differences(outputs), [])
 
     def test_runtime_and_public_svgs_are_byte_copies_of_masters(self):
@@ -230,7 +239,7 @@ class NegativeTests(unittest.TestCase):
                 self.assertEqual(build_brand_assets.main(["--check"]), 2)
 
     def test_check_detects_outdated_missing_and_unexpected_outputs(self):
-        outputs = build_brand_assets.build()
+        outputs = _built_outputs()
         with tempfile.TemporaryDirectory() as tmp:
             fake = Path(tmp)
             for rel, item in outputs.items():
