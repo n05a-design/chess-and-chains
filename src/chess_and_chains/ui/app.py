@@ -1352,6 +1352,27 @@ class ChessApp:
         self.show_board()
         self.tab_rail.set_active("puzzles")
 
+    def open_daily_puzzle(self, puzzle_id: str) -> None:
+        """Open the home card's puzzle of the day in Puzzle Lab without leaving an active chain."""
+        self.open_puzzle_lab()
+        if self._chain is not None:
+            self.interaction_text.set(self.t("home.daily.chain_active"))
+            return
+        for combo in (self.puzzle_theme_filter, self.puzzle_rating_filter, self.puzzle_status_filter):
+            combo.current(0)
+        self._puzzle_selection = self._matching_puzzles()
+        self._update_puzzle_progress()
+        if isinstance(self._puzzle_selection, PuzzleSelection):
+            ids = self._puzzle_selection.ids
+        else:
+            ids = tuple(puzzle.puzzle_id for puzzle in self._puzzle_selection)
+        try:
+            index = ids.index(puzzle_id)
+        except ValueError:
+            self.interaction_text.set(self.t("home.daily.unavailable"))
+            return
+        self._start_puzzle(index)
+
     def show_software(self, *, modal: bool = True, system: bool = False) -> tk.Toplevel:
         return software_view(self, modal=modal, system=system)
 
