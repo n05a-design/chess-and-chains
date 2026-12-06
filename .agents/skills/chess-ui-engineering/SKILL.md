@@ -1,11 +1,11 @@
 ---
 name: chess-ui-engineering
-description: UI engineering contract for Chess & Chains built on Glide Shell 0.12.0 and Glide Bento 0.5.1 (AppHost, single Tk root, window_lifetime.AfterScope, modal_session dialogs, GameController authority, runtime_paths). Use when editing src/chess_and_chains/ui/ or storage/paths.py.
+description: UI engineering contract for Chess & Chains built on Glide Shell 0.13.0 and Glide Bento 0.5.2 (AppHost, single Tk root, window_lifetime.AfterScope, modal_session dialogs, GameController authority, runtime_paths). Use when editing src/chess_and_chains/ui/ or storage/paths.py.
 ---
 
 # Chess & Chains UI Engineering
 
-Chess & Chains uses **Glide Shell 0.12.0 and Glide Bento 0.5.1** (`src/glide_shell/`) as its neutral desktop host layer.
+Chess & Chains uses **Glide Shell 0.13.0 and Glide Bento 0.5.2** (`src/glide_shell/`) as its neutral desktop host layer.
 
 ## References
 

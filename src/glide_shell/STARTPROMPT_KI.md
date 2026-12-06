@@ -1,6 +1,6 @@
 # Glide Shell – Startprompt für KI-Agenten
 
-Stand 30.11.2026 · Glide 1.2.1 · Glide-System V1.103 · Glide Shell 0.12.0 · Glide Bento 0.5.0
+Stand 04.12.2026 · Glide 1.3.0 · Glide-System V1.116 · Glide Shell 0.13.0 · Glide Bento 0.5.2
 
 Diese Datei gibt einer neuen KI-Sitzung in einem Schritt alles, was sie braucht, um mit der Glide Shell ein Projekt zu beginnen oder weiterzuführen. Den passenden Prompt unten unverändert in die Sitzung kopieren und die Platzhalter in `<…>` ersetzen. Die Datei liegt im Paket `glide_shell` und kommt mit jeder Übernahme ins Projekt.
 
@@ -19,7 +19,7 @@ Diese Datei gibt einer neuen KI-Sitzung in einem Schritt alles, was sie braucht,
 | Dieser Startprompt | `…/glide_shell/STARTPROMPT_KI.md` |
 | Übernahmewerkzeug | `01_Repository/Glide/scripts/pflege/shell_uebernehmen.py` |
 | Handbuch für Arbeit **an** der Shell | `01_Repository/Glide/docs/GLIDE_SHELL_KI_HANDBUCH.md` |
-| Grenzen, Phasen, Entscheidungen | `01_Repository/Glide/docs/GLIDE_SHELL_FRAMEWORK_KONZEPT.md`, `docs/ARBEITSRICHTUNG.md` (D86, D94–D99) |
+| Grenzen, Phasen, Entscheidungen | `01_Repository/Glide/docs/GLIDE_SHELL_FRAMEWORK_KONZEPT.md`, `docs/ARBEITSRICHTUNG.md` (D86, D94–D112) |
 | Schnittstellenvertrag | `01_Repository/Glide/tests/unit/test_shell_importregel.py` (`SHELL_MODULE`, T319) |
 | Design-Richtlinien | `01_Repository/Glide/docs/DESIGN_RICHTLINIEN.md` |
 | Arbeitsregeln | `01_Repository/Glide/AGENTS.md`, `CLAUDE.md` (Wurzel) |

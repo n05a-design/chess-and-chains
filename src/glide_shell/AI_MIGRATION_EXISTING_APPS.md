@@ -1,6 +1,6 @@
 # Glide Shell – moving an existing application onto the shell (guide and start prompt for AI agents)
 
-Status as of 29.11.2026 · Glide 1.2.1 · Glide-System V1.102 · Glide Shell 0.12.0 · Glide Bento 0.5.0 · [Deutsche Fassung](KI_MIGRATION_BESTEHENDE_ANWENDUNG.md)
+Status as of 04.12.2026 · Glide 1.3.0 (local development candidate; latest published prerelease v1.2.1) · Glide-System V1.116 · Glide Shell 0.13.0 · Glide Bento 0.5.2 · [Deutsche Fassung](KI_MIGRATION_BESTEHENDE_ANWENDUNG.md)
 
 This file is for applications that **already exist** with their own interface, such as STEPS or Chess & Chains. For a new project, use [AI_GUIDE_NEW_PROJECTS.md](AI_GUIDE_NEW_PROJECTS.md). Both files are part of the shell package and arrive with every takeover. The German version is authoritative.
 
@@ -8,7 +8,7 @@ This file is for applications that **already exist** with their own interface, s
 
 The Glide Shell is the application's foundation, not a library to pick single parts from. Wrong: the application keeps its own theme system, buttons and window handling and imports a few shell modules on the side. That gives you two theme systems, two kinds of buttons and conflicting rules. Right: the existing **domain logic** moves into the shell architecture in a controlled way, and the application's own general UI parts are replaced step by step. The domain logic is not rewritten.
 
-Binding: the [shell-first contract](DESIGN_RICHTLINIEN.md#5-shell-first-vertrag-d105-d106) (dependencies, decision order, exceptions), the design rules in [DESIGN_RICHTLINIEN.md](DESIGN_RICHTLINIEN.md) and the module table in [README.md](README.md).
+Binding: the [shell-first contract](DESIGN_RICHTLINIEN.md#5-shell-first-vertrag-d105-d106) (dependencies, decision order, exceptions), the design rules in [DESIGN_RICHTLINIEN.md](DESIGN_RICHTLINIEN.md) and the module table in [README.md](README.md). Since Shell 0.13.0, `HeaderCard` can provide the shared header/tools surface with host-populated `identity`, `compact` and `tools` areas; product content and actions remain host-owned.
 
 ## 2. Steps
 
@@ -22,7 +22,7 @@ Binding: the [shell-first contract](DESIGN_RICHTLINIEN.md#5-shell-first-vertrag-
 | 6 | Take over the shell (and Bento when needed): `python3 -B <glide>/01_Repository/Glide/scripts/pflege/shell_uebernehmen.py --mit-bento <project>/src/<app>` | `SHELL_MANIFEST.json`, `BENTO_MANIFEST.json` |
 | 7 | Build the host on `app_host` (main window, start checks, menu, shortcuts, quit) | start through the app host |
 | 8 | Connect domain logic: existing modules stay, the host calls them | no domain logic in shell or Bento |
-| 9 | Move views to shell modules one by one (`modal_session`, `custom_controls`, `desktop_adapter`, `window_geometry`, `command_history` …) | before/after note per view |
+| 9 | Move views to shell modules one by one (`modal_session`, `custom_controls`, `desktop_adapter`, `window_geometry`, `command_history`, `HeaderCard` …) | before/after note per view |
 | 10 | Pass colours as a role dictionary to shell and Bento (`system_appearance.resolve`, `BentoContext.for_host`) | one colour source |
 | 11 | Use Bento where cards or grids fit the domain | – |
 | 12 | Keep user data: back up before every switch, change formats only with migration and a way back | backup and test log |

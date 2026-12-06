@@ -6,7 +6,7 @@
 2. **Preservation first.** No silent deletion, `git reset --hard`, `git clean -fd`, force push, rebases that rewrite shared history, moving archival material, secret dumps or giant binary commits.
 3. **No automatic external writes.** Do not create GitHub repositories, push, merge, publish releases, alter other repositories or move files in OneDrive unless explicitly authorized in the current task.
 4. **Status honesty.** Distinguish PROPOSED / DECIDED / IMPLEMENTED / TESTED / RELEASED / BLOCKED. Never claim a passed test without executing it and recording command, environment, exit code and commit.
-5. **License gate.** Stockfish GPLv3; python-chess GPL; MPL-2.0 own source and Glide Shell 0.12.0. The owner approved Stockfish 19 and NNUE as required offline bundle components on 2026-12-02. Check the concrete distribution and Corresponding Source under `docs/legal/LICENSE_STRATEGY.md` before public redistribution. [ADR-006](docs/decisions/ADR-006_DISTRIBUTION.md) governs resource storage, the 20,000-puzzle bundle and separate first public product release approval. No unreviewed model weights or copyrighted puzzle screenshots.
+5. **License gate.** Stockfish GPLv3; python-chess GPL; MPL-2.0 own source and Glide Shell 0.13.0 / Bento 0.5.2. The owner approved Stockfish 19 and NNUE as required offline bundle components on 2026-12-02. Check the concrete distribution and Corresponding Source under `docs/legal/LICENSE_STRATEGY.md` before public redistribution. [ADR-006](docs/decisions/ADR-006_DISTRIBUTION.md) governs resource storage, the 20,000-puzzle bundle and separate first public product release approval. No unreviewed model weights or copyrighted puzzle screenshots.
 6. **Glide First.** Follow the [Glide development contract](GLIDE_DEVELOPMENT_CONTRACT.md) and the pinned [integration manifest](GLIDE_INTEGRATION_MANIFEST.json). Update Shell and Bento only with the verified checkpoint and shell_uebernehmen.py. Keep chess, game, engines and puzzles free of Tk and Framework imports.
 7. **Chess correctness.** Only legal moves, full game-state undo, verified FEN/PGN and draw rules. Engine computations must not block the UI event loop. `GameController` remains the single authoritative undo/redo source for chess moves.
 8. **Puzzle integrity.** `Rating >= 1000` for published standard packs; official Lichess FEN is before the first opponent move; apply first UCI move before asking player to solve. Validate every imported line.
@@ -19,7 +19,7 @@
 
 ## Glide Shell, Bento and Agent Skills
 
-Glide Shell 0.12.0 and Glide Bento 0.5.1 form the shared desktop foundation. Their pin and the mandatory 22-point closeout are recorded in the Glide development contract.
+Glide Shell 0.13.0 and Glide Bento 0.5.2 form the shared desktop foundation. Their pin and the mandatory 22-point closeout are recorded in the Glide development contract.
 
 - **KI-Anleitung für neue Projekte:** [`src/glide_shell/KI_ANLEITUNG_NEUE_PROJEKTE.md`](src/glide_shell/KI_ANLEITUNG_NEUE_PROJEKTE.md) (English: [`src/glide_shell/AI_GUIDE_NEW_PROJECTS.md`](src/glide_shell/AI_GUIDE_NEW_PROJECTS.md))
 - **Startprompt für KI-Sitzungen:** [`src/glide_shell/STARTPROMPT_KI.md`](src/glide_shell/STARTPROMPT_KI.md)

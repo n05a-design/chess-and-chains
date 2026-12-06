@@ -1,6 +1,6 @@
 # Chess & Chains – Designvertrag (Connected System × Glide Shell)
 
-Stand 04.12.2026 · Chess & Chains V.0.4.1 · Glide Shell 0.12.0 und Bento 0.5.1
+Stand 04.12.2026 · Chess & Chains V.0.4.1 · Glide Shell 0.13.0 und Bento 0.5.2
 
 Dieses Dokument verbindet den portablen Gestaltungs- und Interaktionsvertrag der **Glide Shell** ([`src/glide_shell/DESIGN_RICHTLINIEN.md`](../../src/glide_shell/DESIGN_RICHTLINIEN.md)) mit der Marken- und Produktidentität von **Chess & Chains** ([`CONNECTED_SYSTEM.md`](CONNECTED_SYSTEM.md)).
 
@@ -99,3 +99,16 @@ Im Brettbereich (`board_sheet`) befinden sich oberhalb und unterhalb des Schachb
 - **Darstellung:** Verwendet die originalen Chess-&-Chains-SVGs als 18-px-Miniaturen mit Originalfarben. Gleiche Figurentypen werden platzsparend gruppiert und mit Mengenangabe (z. B. `×2`) versehen; Sortierung nach Bauer → Springer → Läufer → Turm → Dame.
 - **Themenfarbe-Vorteilspille (`+N`):** Zeigt ausschließlich beim führenden Spieler die relative Punktedifferenz (`+N`) in der aktiven Themenfarbe (WCAG >= 3:1) an; bei Gleichstand entfällt die Zahl.
 - **Orientierung & Wiedergabe:** Schläge erscheinen immer auf der Seite des schlagenden Spielers (Normalorientierung: Schwarz oben, Weiß unten; bei Brettdrehung vertauscht); dieselbe Logik synchronisiert Zug für Zug in der Partiewiedergabe ([`ReplayDialog`](../../src/chess_and_chains/ui/replay.py)).
+
+## Kopfkarte und Bento-Flächen (Shell 0.13.0 / Bento 0.5.2, D112)
+
+Der Kopfbereich nutzt seit P1.3 die neutrale `glide_shell.controls.HeaderCard`.
+Logo, Titel, Modusanzeige und Kopfaktionen bleiben Chess-&-Chains-Inhalt im
+`identity`-Slot; Farbrollen liefert `shell_roles` (`bg` = Fenster, `card` =
+Papier, `line` = Kontur), der Radius folgt der Darstellungseinstellung. Die
+Kopfkarte ist keine Bento-Karte. Linke und rechte Außenkante fluchten mit dem
+Inhaltsbereich. Bento 0.5.2 färbt mit `BentoCard.fill_key` Außenfläche und
+Innenbereich gemeinsam; die Standardrolle `card` bleibt unverändert, ein
+Themewechsel aktualisiert beide. Glide-spezifische Produktfunktionen werden
+nicht übernommen.
+
