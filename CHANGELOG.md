@@ -1,5 +1,19 @@
 # Changelog
 
+## Unveröffentlicht – Agentenunabhängige Entwicklungsumgebung (2026-12-05)
+
+- `docs/development/DEVELOPMENT_SETUP.md`: kanonische Einrichtung für macOS
+  und Windows (Klon außerhalb von Sync-Ordnern, `.venv`, Tests, Offline-
+  Ressourcen, native Builds, Fehlerbilder).
+- `scripts/dev_environment.py check|setup`: Diagnose und reproduzierbare
+  `.venv` mit `pip install -e .[dev]`; verweigert Klone in OneDrive, iCloud,
+  Dropbox und Google Drive.
+- `pyproject.toml`: Extra `dev` mit `pytest>=8.4,<10`, gleich dem CI-Pin;
+  ein Test hält beide Angaben synchron. Die Laufzeit bleibt ohne
+  Drittabhängigkeiten.
+- Einstieg, Agentenregeln, Copilot-Anweisungen, Handover und Roadmap auf den
+  Stand nach PR #48 und #51–#54 gebracht.
+
 ## Unveröffentlicht – Paket 3.4 Offline-Erststart (2026-12-05)
 
 - Neues Tk-freies Modul `resources/bundled.py`: findet das mitgelieferte
@@ -27,6 +41,7 @@
   Plattform-Bundle aus den geprüften, gepinnten Build-Eingaben.
 - 19 neue Tests (`tests/test_offline_bundle.py`, `OfflineBundleUiTests`).
   Version bleibt V.0.4.1.
+
 ## Unveröffentlicht – Paket 4.1 Native Builds (2026-12-05)
 
 - `packaging/build_native.py`: PyInstaller-Einordner für macOS (App, ad-hoc

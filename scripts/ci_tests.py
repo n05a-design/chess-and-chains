@@ -24,6 +24,7 @@ SUITES = {
         "test_captured_material",
         "test_chess_core",
         "test_chess_golden",
+        "test_dev_environment",
         "test_endgames",
         "test_engine_analysis",
         "test_engine_registry",

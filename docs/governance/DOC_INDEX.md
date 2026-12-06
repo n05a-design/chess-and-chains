@@ -8,7 +8,7 @@
 
 **Produkt:** `docs/product/PRODUCT_BRIEF.md` · `docs/product/MVP_CONTRACT.md` · `docs/product/FEATURE_BACKLOG.md`.
 
-**Technik:** `docs/architecture/ARCHITECTURE.md` · `DATA_CONTRACTS.md` · `UCI_CONTRACT.md` · `integrations/glide_shell/INTEGRATION_GATE.md` · [Glide-/Bento-Integration](../architecture/GLIDE_ECOSYSTEM_HANDOVER.md).
+**Technik:** [Entwicklungsumgebung macOS/Windows](../development/DEVELOPMENT_SETUP.md) · `docs/architecture/ARCHITECTURE.md` · `DATA_CONTRACTS.md` · `UCI_CONTRACT.md` · `integrations/glide_shell/INTEGRATION_GATE.md` · [Glide-/Bento-Integration](../architecture/GLIDE_ECOSYSTEM_HANDOVER.md).
 
 **Entscheiden:** `docs/questions/OPEN_QUESTIONS.md` · `docs/decisions/ADR_INDEX.md` · `docs/legal/LICENSE_STRATEGY.md`.
 

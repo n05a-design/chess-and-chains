@@ -11,7 +11,10 @@ product acceptance.
 
 ## Safe start
 
-Use the reviewed local source checkout and an empty disposable profile. Do not
+Use a clean checkout outside OneDrive set up with the
+[development setup guide](../development/DEVELOPMENT_SETUP.md) (owner
+request 2026-12-05: `~/Developer/chess-and-chains-abnahme` with its own venv)
+and an empty disposable profile. Do not
 point the app at a personal profile or place profile data in the repository.
 On macOS, from the repository root:
 
