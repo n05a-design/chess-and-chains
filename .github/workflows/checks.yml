@@ -71,6 +71,9 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
           allow-prereleases: true
+      - name: Isolated developer setup on Windows
+        if: runner.os == 'Windows' && matrix.python == '3.14'
+        run: python -B scripts/dev_environment.py setup --venv "$env:RUNNER_TEMP/chess-chains-dev-venv"
       - name: Headless test suites
         run: python scripts/ci_tests.py headless
 

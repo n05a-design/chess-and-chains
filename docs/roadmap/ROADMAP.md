@@ -1,13 +1,14 @@
 # Chess & Chains – Roadmap
 
-**Projektstand V.0.4.1 · `main` `d82ef33beb9dd51d346382d08937985a4175e2ff` (05.12.2026):**
+**Projektstand V.0.4.1 · `main` `d21f885ac70efef1784a836b8037d818761b8ff5` (06.12.2026):**
 Seit dem Stand vom 04.12. sind PR #48 (Handover-Nachtrag), #51 (Paket 4.1
 native interne Builds), #52 (`.gitignore`-Sicherheitsregeln), #53
 (Owner-Vorgabe „Über Chess & Chains“) und #54 (zwei latente `NameError`)
 gemergt; der Main-CI-Lauf
 [47515961216](https://github.com/n05a-design/chess-and-chains/actions/runs/47515961216)
-bestand 20/20 Jobs. Offen als Entwurf sind PR #49 (Paket 3.4
-Offline-Erststart) und PR #50 (Paket 1.3 Glide Shell 0.13.0/Bento 0.5.2).
+bestand 20/20 Jobs. PR #49 integriert den Offline-Erststart. Die
+Framework-Angleichung in PR #50 (Shell 0.13.0/Bento 0.5.2) wartet
+auf die vollständige Upstream-Prüfung in Glide.
 Die Einrichtung jedes Arbeitsplatzes beschreibt die
 [Entwicklungsumgebung](../development/DEVELOPMENT_SETUP.md). E12 ist
 implementiert, seine automatisierte Akzeptanz bleibt partiell; native

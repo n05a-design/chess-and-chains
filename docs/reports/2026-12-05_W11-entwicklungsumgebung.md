@@ -46,4 +46,15 @@ angelegt (pytest 9.2.0), alle Läufe mit `.venv/bin/python`,
    (`~/Developer/chess-and-chains-abnahme`) und auf Windows ausführen und
    Ergebnis von `check` festhalten.
 2. Q-025 (Ablage und Aufräumen alter OneDrive-Checkouts) bleibt Owner-Entscheidung.
-3. Produktbuild mit Offline-Bundle erst nach PR #49.
+3. Produktbuild und native Installer-Abnahme mit dem integrierten Offline-Erststart bleiben eigene Prüfungen.
+
+
+## Folgeprüfung am 06.12.2026
+
+Auf macOS arm64 mit Python 3.14.5 und Tk 9.0 bestanden `check`, `setup`
+in einer separaten virtuellen Umgebung und ein erneutes `check` mit Exitcode 0.
+Der Import zeigte auf den Prüfcheckout. Die neun Tests aus
+`tests.test_dev_environment` bestanden mit Exitcode 0. Die Windows-Matrix
+führt `setup` mit Python 3.14 in einem Runner-Temp-Verzeichnis aus. Die
+gleichzeitigen Einträge zum integrierten Offline-Erststart wurden in
+Changelog, Agentenübergabe und Berichtsindex erhalten. Q-025 bleibt offen.

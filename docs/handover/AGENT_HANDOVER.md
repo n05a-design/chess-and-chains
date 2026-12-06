@@ -13,10 +13,9 @@ and start every session with `python3 scripts/dev_environment.py check`.
 
 - Repository: `n05a-design/chess-and-chains`; canonical integration branch:
   `main`.
-- Verified integrated `origin/main`:
-  `d82ef33beb9dd51d346382d08937985a4175e2ff` (merge of PR #54). Main-CI run
-  [47515961216](https://github.com/n05a-design/chess-and-chains/actions/runs/47515961216)
-  passed 20/20 jobs on that commit.
+- Latest verified merge at preparation was PR #49 at
+  `d21f885ac70efef1784a836b8037d818761b8ff5`. For newer work verify the
+  current GitHub head and its Checks run. The prior [main run for PR #54](https://github.com/n05a-design/chess-and-chains/actions/runs/47515961216) passed 20/20 jobs.
 - Merged since the 2026-12-04 snapshot, each by `n05a-design`:
 
   | PR | Content | Merge commit | Merged (UTC) |
@@ -27,14 +26,15 @@ and start every session with `python3 scripts/dev_environment.py check`.
   | [#53](https://github.com/n05a-design/chess-and-chains/pull/53) | Owner brief "About Chess & Chains and shared product catalog" | `f80c3bc` | 2026-12-05 11:34 |
   | [#54](https://github.com/n05a-design/chess-and-chains/pull/54) | Two latent `NameError`s in learning statistics and study analysis | `d82ef33` | 2026-12-05 11:43 |
 
-  Each merge commit's main-CI push run passed. Merges remain owner-only.
-- Open draft PRs, not in `main`: [#49](https://github.com/n05a-design/chess-and-chains/pull/49)
-  (P3.4 offline first start, `scripts/stage_offline_bundle.py`,
-  `--offline-check`) and [#50](https://github.com/n05a-design/chess-and-chains/pull/50)
-  (P1.3 Glide Shell 0.13.0 / Bento 0.5.2). Product candidate builds with the
-  offline bundle require #49.
-- History before 2026-12-04 (PRs #40–#47, R02, CI-history correction) is
-  recorded in the [R02 report](../reports/2026-12-04_R02-resource-handover-closure.md)
+  | [#49](https://github.com/n05a-design/chess-and-chains/pull/49) | P3.4 offline first start with integrity and user preference checks | `d21f885` | 2026-12-06 00:32 |
+
+- PR #49's reviewed head passed both regular workflows and the native build
+  matrix. Check the [main run for PR #49](https://github.com/n05a-design/chess-and-chains/actions/runs/47588266527)
+  for post-merge evidence. [PR #50](https://github.com/n05a-design/chess-and-chains/pull/50)
+  remains gated by the upstream Glide Windows full check.
+- History before 2026-12-05, including the cancelled macOS push job for
+  PR #47 and successful PR and main runs, is recorded in the
+  [R02 report](../reports/2026-12-04_R02-resource-handover-closure.md)
   and the [consolidation audit](../reports/2026-12-04_W00-W12-consolidation-audit.md).
 - Framework pins in `main`: Glide Shell 0.12.0 and Glide Bento 0.5.1. Do not
   edit managed framework files outside the verified checkpoint process.
@@ -73,6 +73,13 @@ study-to-learning restart journey remain open. See
 [E12 acceptance evidence](../reports/2026-12-02_E12-final-studio-integration.md).
 
 ## Build resources and integrity
+
+- Package 3.4 (owner-approved 2026-12-05): the app discovers the bundled
+  `offline/` directory relative to the program and provisions Stockfish 19
+  with NNUE and `lichess-core-20k` on first start without user action. Stage
+  it with `scripts/stage_offline_bundle.py`; a source start then finds
+  `build/offline-bundle/<platform>` automatically. See the
+  [package 3.4 report](../reports/2026-12-05_P34-offline-erststart.md).
 
 - Canonical resource manifest: [`packaging/offline-resources.json`](../../packaging/offline-resources.json).
 - Expected resource directory: `build/offline-resources/2026-12-02/`, selected
@@ -148,7 +155,7 @@ study-to-learning restart journey remain open. See
 - `packaging/macos/build_app.py` remains the quick development `.app` using
   the local python.org framework.
 - Not yet possible from `main`: product candidates with Stockfish, NNUE and
-  the 20k catalog (needs PR #49), universal macOS builds, signing and
+  the 20k catalog, universal macOS builds, signing and
   notarization, installer acceptance on clean machines, final per-installer
   SBOM and notices.
 - The product 20k ZIP is required in the end-user installer; the raw Lichess
@@ -164,7 +171,7 @@ study-to-learning restart journey remain open. See
 2. Inventory the OneDrive worktree, its branches and the seven worktrees
    without changing them; bring unmerged work to GitHub branches. Remove the
    system-Python editable install only after that inventory.
-3. Owner review of draft PRs #49 and #50; then build a product candidate with
+3. Verify the Glide gate for PR #50 and build a product candidate with
    `build_native.py --offline-bundle … --require-offline` on macOS arm64.
 4. Run the human acceptance checklist in
    [`HUMAN_ACCEPTANCE_PLAN.md`](HUMAN_ACCEPTANCE_PLAN.md) with an isolated
