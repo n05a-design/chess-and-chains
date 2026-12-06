@@ -5,6 +5,20 @@
 
 from __future__ import annotations
 
+from .bundled import (
+    BUNDLE_MANIFEST,
+    ENV_OFFLINE_BUNDLE_DIR,
+    BundleError,
+    BundleLookup,
+    BundledEngine,
+    BundledPuzzlePack,
+    OfflineBundle,
+    discover_bundle,
+    is_product_package,
+    load_bundle,
+    platform_key,
+    verify_bundle,
+)
 from .manager import (
     ENV_ENGINE_PATH,
     ENV_LM_STUDIO_MODEL,
@@ -19,6 +33,18 @@ from .manager import (
 )
 
 __all__ = [
+    "BUNDLE_MANIFEST",
+    "ENV_OFFLINE_BUNDLE_DIR",
+    "BundleError",
+    "BundleLookup",
+    "BundledEngine",
+    "BundledPuzzlePack",
+    "OfflineBundle",
+    "discover_bundle",
+    "is_product_package",
+    "load_bundle",
+    "platform_key",
+    "verify_bundle",
     "ENV_ENGINE_PATH",
     "ENV_LM_STUDIO_MODEL",
     "ENV_LM_STUDIO_URL",

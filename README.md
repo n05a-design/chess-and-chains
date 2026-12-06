@@ -118,12 +118,12 @@ Python desktop project with an original MPL-2.0 headless rules domain and a Tkin
 
 ## Quick start for contributors
 
-Requires **Python 3.11+** with Tk support for the desktop prototype.
+Requires **Python 3.11–3.14** with Tk support for the desktop prototype. Clone outside OneDrive/iCloud and follow the [development setup guide](docs/development/DEVELOPMENT_SETUP.md) (German, macOS and Windows).
 
 ```sh
-python -m unittest discover -s tests -v
-python scripts/verify_starter.py
-python -m pip install -e .
+python3 scripts/dev_environment.py setup   # .venv with editable install and pytest
+source .venv/bin/activate                  # Windows: .venv\Scripts\Activate.ps1
+python scripts/ci_tests.py headless
 python -m chess_and_chains --version
 python -m chess_and_chains --headless-check
 python -m chess_and_chains
@@ -142,7 +142,7 @@ python3 start_chess_and_chains.py          # isolates bytecode cache and starts 
 python3 packaging/macos/build_app.py && open "build/macos/Chess & Chains.app"
 ```
 
-After `python -m pip install --no-build-isolation --no-deps -e .`, `chess-and-chains` and `python -m chess_and_chains` also work globally from any directory without `PYTHONPATH=src`. `--version` prints the project version without loading Tk, and `--headless-check` reports the available prototype features. The default command opens the local Tk prototype. The chess domain has no runtime chess-library dependency.
+Inside the activated `.venv`, `chess-and-chains` and `python -m chess_and_chains` work from any directory without `PYTHONPATH=src`. `--version` prints the project version without loading Tk, and `--headless-check` reports the available prototype features. The default command opens the local Tk prototype. The chess domain has no runtime chess-library dependency.
 
 With Tk 9, preview a local vector board for one session with `python -m chess_and_chains --board-design assets/boards/source/board-template.svg`. The [SVG delivery guide](assets/boards/source/README.md) covers complete boards and collections of individual squares.
 

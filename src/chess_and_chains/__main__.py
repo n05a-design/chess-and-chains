@@ -22,6 +22,11 @@ def main(argv: list[str] | None = None) -> int:
         help="report the installed version without opening the desktop window",
     )
     parser.add_argument(
+        "--offline-check",
+        action="store_true",
+        help="verify the bundled offline engine and puzzle catalogue without opening a window",
+    )
+    parser.add_argument(
         "--board-design",
         type=Path,
         metavar="SVG_OR_DIRECTORY",
@@ -67,6 +72,15 @@ def main(argv: list[str] | None = None) -> int:
         except (OSError, StorageError, UnsafeDataPathError) as error:
             parser.error(str(error))
         return 0
+    if args.offline_check:
+        import json
+
+        from chess_and_chains.resources import discover_bundle
+        from chess_and_chains.resources.provisioning import self_check
+
+        report = self_check(discover_bundle())
+        print(json.dumps(report, indent=2, ensure_ascii=False))
+        return 0 if report["ok"] else 2
     design = None
     if args.board_design is not None:
         from chess_and_chains.ui.board_artwork import BoardArtworkError, load_board_design
@@ -76,10 +90,16 @@ def main(argv: list[str] | None = None) -> int:
         except (OSError, BoardArtworkError) as error:
             parser.error(str(error))
     if args.headless_check:
-        print(
-            f"Chess & Chains {DISPLAY_VERSION} — local GUI prototype available "
-            "(two players, mock bot, demo puzzles); no engine bundled."
-        )
+        from chess_and_chains.resources import discover_bundle
+
+        lookup = discover_bundle()
+        if lookup.bundle is not None:
+            bundle_state = f"offline bundle found ({lookup.bundle.source}); verify with --offline-check"
+        elif lookup.error:
+            bundle_state = f"offline bundle unusable: {lookup.error}"
+        else:
+            bundle_state = "no offline bundle found"
+        print(f"Chess & Chains {DISPLAY_VERSION} — local GUI prototype available; {bundle_state}.")
         return 0
 
     from chess_and_chains.ui import launch

@@ -71,6 +71,9 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
           allow-prereleases: true
+      - name: Isolated developer setup on Windows
+        if: runner.os == 'Windows' && matrix.python == '3.14'
+        run: python -B scripts/dev_environment.py setup --venv "$env:RUNNER_TEMP/chess-chains-dev-venv"
       - name: Headless test suites
         run: python scripts/ci_tests.py headless
 
@@ -150,8 +153,8 @@ jobs:
           python-version: "3.11"
       - name: Install Xvfb
         run: sudo apt-get update && sudo apt-get install -y xvfb
-      - name: Install measurement tools (development only)
-        run: python -m pip install "pytest>=8.4,<10" "coverage>=7.10,<8"
+      - name: Install measurement tools (development only, pins as in the dev extra)
+        run: python -m pip install "coverage>=7.10,<8" "pytest>=8.4,<10"
       - name: Measure headless suites
         run: python -m coverage run scripts/ci_tests.py headless
       - name: Measure serial GUI suites
