@@ -6,6 +6,7 @@
 
 Neue Berichte bitte in der passenden Gruppe ergänzen. `scripts/verify_document_links.py` prüft die Verweise.
 
+- 2026-12-06 · [QA – Testabdeckung, Coverage-Messung und Flaky-Analyse](2026-12-06_QA-testabdeckung-coverage.md)
 - 2026-12-05 · [P1.3 – Glide-Angleichung Shell 0.13.0 / Bento 0.5.2](2026-12-05_P13-glide-angleichung.md)
 - 2026-12-05 · [W02/W12 – Release-Recherche: Lizenzen, Signierung, Distribution, Positionierung](2026-12-05_W02-W12-release-recherche.md)
 - 2026-12-05 · [Agentenunabhängige Entwicklungsumgebung (macOS/Windows)](2026-12-05_W11-entwicklungsumgebung.md)

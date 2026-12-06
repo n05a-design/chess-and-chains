@@ -116,6 +116,34 @@ class MarbleGameTests(unittest.TestCase):
 
 
 class MarbleRequestTests(unittest.TestCase):
+    def test_rejected_uploads_are_consumed_before_the_reply(self):
+        """Unread request bodies turn the 400 reply into a TCP reset on Windows (CI flake 2026-12-02)."""
+        import io
+        from http.client import parse_headers
+        from app.marble_3d.server import MarbleRequest
+
+        with tempfile.TemporaryDirectory() as directory:
+            with MarbleServer(0, Path(directory), LocalGame()) as server:
+                for path, mime, body in (
+                    ("/api/import", "application/x-chess-fen", b"x" * 4097),
+                    ("/api/import", "text/plain", b"x" * 10),
+                    ("/api/game", "application/json", b"{}" * 2049),
+                    ("/api/game", "text/plain", b"{}"),
+                ):
+                    handler = MarbleRequest.__new__(MarbleRequest)
+                    handler.server, handler.path, handler.command = server, path, "POST"
+                    handler.request_version = handler.protocol_version = "HTTP/1.1"
+                    handler.requestline, handler.client_address = f"POST {path} HTTP/1.1", ("127.0.0.1", 0)
+                    handler.close_connection = True
+                    handler.headers = parse_headers(io.BytesIO((
+                        f"Host: {server.host}\r\nOrigin: {server.origin}\r\nContent-Type: {mime}\r\n"
+                        f"Content-Length: {len(body)}\r\nX-Board-Revision: 0\r\n\r\n").encode()))
+                    handler.rfile, handler.wfile = io.BytesIO(body), io.BytesIO()
+                    with self.subTest(path=path, mime=mime, size=len(body)):
+                        handler.do_POST()
+                        self.assertTrue(handler.wfile.getvalue().startswith(b"HTTP/1.1 400"))
+                        self.assertEqual(handler.rfile.tell(), len(body))
+
     def test_file_routes_enforce_origin_limits_and_follow_the_current_position(self):
         with tempfile.TemporaryDirectory() as directory:
             with MarbleServer(0, Path(directory), LocalGame()) as server:

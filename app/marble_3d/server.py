@@ -214,6 +214,8 @@ class MarbleRequest(BaseHTTPRequestHandler):
                           "application/x-chess-fen": ("fen", MAX_FEN_FILE_BYTES)}
                 kind, limit = limits.get(mime, ("", 0))
                 if not 0 < size <= limit:
+                    # Consume the rejected upload so the reply is not lost to a TCP reset.
+                    self._drain_body()
                     raise ValueError("Dateityp oder Dateigröße ist ungültig.")
                 revision = int(self.headers.get("X-Board-Revision", "-1"))
                 content = self.rfile.read(size)
@@ -222,6 +224,7 @@ class MarbleRequest(BaseHTTPRequestHandler):
                 result = self.server.game.import_file(kind, content, revision)
             else:
                 if not 0 < size <= 4096 or mime != "application/json":
+                    self._drain_body()
                     raise ValueError("Ungültige Anfrage.")
                 data = json.loads(self.rfile.read(size))
                 result = self.server.game.apply(data)

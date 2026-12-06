@@ -135,3 +135,60 @@ jobs:
         if: runner.os == 'macOS' && matrix.group == 'core'
         timeout-minutes: 2
         run: python scripts/probe_macos_file_dialogs.py
+
+  coverage:
+    timeout-minutes: 35
+    name: Coverage (headless + Tk GUI under Xvfb, py3.11)
+    runs-on: ubuntu-latest
+    env:
+      CHESS_AND_CHAINS_REQUIRE_DISPLAY: "1"
+      PYTHONFAULTHANDLER: "1"
+      # Line + branch coverage of src/chess_and_chains and app (pyproject [tool.coverage]).
+      # Raise the floor when coverage grows; never lower it to make a change pass.
+      COVERAGE_FLOOR: "78"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: Install Xvfb
+        run: sudo apt-get update && sudo apt-get install -y xvfb
+      - name: Install measurement tools (development only, pins as in the dev extra)
+        run: python -m pip install "coverage>=7.10,<8" "pytest>=8.4,<10"
+      - name: Measure headless suites
+        run: python -m coverage run scripts/ci_tests.py headless
+      - name: Measure serial GUI suites
+        run: xvfb-run -a python -m coverage run scripts/ci_tests.py gui
+      - name: Combine and report
+        if: always()
+        run: |
+          python -m coverage combine
+          python -m coverage xml -o coverage.xml
+          python -m coverage html -d htmlcov --skip-covered
+          {
+            echo "## Coverage (Zeilen + Zweige)"
+            echo
+            echo "| Bereich | Abdeckung |"
+            echo "|---|---|"
+            echo "| Gesamt | $(python -m coverage report --format=total --precision=1) % |"
+            echo "| Kernlogik ohne UI | $(python -m coverage report --format=total --precision=1 --include='src/chess_and_chains/*' --omit='src/chess_and_chains/ui/*') % |"
+            echo "| Tk-UI | $(python -m coverage report --format=total --precision=1 --include='src/chess_and_chains/ui/*') % |"
+            echo
+            echo "<details><summary>Module unter 100 %</summary>"
+            echo
+            python -m coverage report --format=markdown --skip-covered
+            echo
+            echo "</details>"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Coverage floor
+        run: python -m coverage report --format=total --fail-under="$COVERAGE_FLOOR"
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: coverage-report
+          path: |
+            coverage.xml
+            htmlcov/
+          retention-days: 14
+          if-no-files-found: ignore
