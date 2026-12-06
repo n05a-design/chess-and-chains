@@ -2881,6 +2881,50 @@ class ProductIntegrityUiTests(AppTestCase):
         self.assertEqual(workspace.editor.node_id, mainline_node.node_id)
         self.assertEqual(tuple(live_game.moves), live_moves)
 
+    def test_study_position_accepts_completed_saved_analysis_and_rejects_foreign_provenance(self):
+        from chess_and_chains.chess import ChessGame
+        from chess_and_chains.engines.analysis import (
+            AnalysisConfiguration, AnalysisLine, AnalysisProgress, AnalysisResult,
+            Evaluation, EvaluationKind, JobStatus, ScoreBound,
+        )
+
+        app = self.make_app()
+        game = ChessGame()
+        game.play(Move.from_uci("e2e4"))
+        reply = Move.from_uci("e7e5")
+        configuration = AnalysisConfiguration("sf19", "Stockfish 19", "test", "19", (), 250, 1, 1, False)
+
+        def progress(history):
+            result = AnalysisResult(
+                initial_fen=to_fen(game.initial_state), history=history, fen=to_fen(game.state),
+                turn=Color.BLACK, configuration=configuration,
+                lines=(AnalysisLine(1, (reply,), Evaluation(EvaluationKind.CENTIPAWNS, -20, ScoreBound.EXACT), depth=10),),
+                best_move=reply, elapsed_ms=20,
+            )
+            return AnalysisProgress("saved-run", JobStatus.COMPLETED, 1, (result,))
+
+        analysis = app._desktop.show("analysis")
+        context = dict(study_id="study", study_title="Study", game_id="game", node_id="node", revision=1)
+        analysis.set_study_position(game, progress=progress(tuple(game.moves)), **context)
+        self.assertEqual(analysis.study_context["node_id"], "node")
+        with self.assertRaises(ValueError):
+            analysis.set_study_position(game, progress=progress(()), **context)
+
+    def test_custom_learning_period_prompt_is_localised_and_cancellable(self):
+        from datetime import datetime, timezone
+
+        app = self.make_app()
+        now = datetime(2026, 11, 29, tzinfo=timezone.utc)
+        with patch("chess_and_chains.ui.app.simpledialog.askinteger", return_value=None) as ask, \
+                patch.object(app, "_choose_item") as choose:
+            app._show_custom_learning_period((), now)
+        self.assertEqual(ask.call_args.args, (app.t("learning.custom_period"), app.t("learning.custom_days")))
+        choose.assert_not_called()
+        with patch("chess_and_chains.ui.app.simpledialog.askinteger", return_value=14), \
+                patch.object(app, "_choose_item", side_effect=[0, None]) as choose:
+            app._show_custom_learning_period((), now)
+        self.assertEqual(choose.call_count, 2)
+
     def test_study_mate_exercise_opens_connected_learning_after_validated_save(self):
         from unittest.mock import patch
         from chess_and_chains.chess.study_pgn import parse_study_pgn
@@ -3015,3 +3059,63 @@ class ProductIntegrityUiTests(AppTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OfflineBundleUiTests(AppTestCase):
+    """Package 3.4: a fresh profile gets Stockfish and the full catalogue without user action."""
+
+    def test_fresh_profile_provisions_bundled_engine_and_catalogue(self):
+        from chess_and_chains.resources.bundled import discover_bundle, ENV_OFFLINE_BUNDLE_DIR
+        from tests.test_offline_bundle import build_bundle
+
+        with tempfile.TemporaryDirectory() as folder:
+            bundle_root = build_bundle(Path(folder) / "install" / "offline")
+            lookup = discover_bundle(environ={ENV_OFFLINE_BUNDLE_DIR: str(bundle_root)})
+            layout = DataLayout(Path(folder) / "profile")
+            app = self.make_app(data_layout=layout, offline_bundle=lookup)
+            self.pump_until(lambda: app.pack.manifest.pack_id == "lichess-core-20k"
+                            and app.settings.engine_profile_id is not None, timeout=30)
+            config = app._configured_engine(app.settings)
+            self.assertFalse(config.is_mock)
+            self.assertEqual(config.source, "bundled-offline")
+            self.assertEqual(app.settings.last_pack_id, "lichess-core-20k")
+            self.assertEqual(app.offline_problems, ())
+            app.close()  # release the profile lock before Windows removes the folder
+
+    def test_first_start_keeps_choices_made_while_provisioning_runs(self):
+        from chess_and_chains.resources.bundled import BundleLookup, load_bundle
+        from tests.test_offline_bundle import build_bundle
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            bundle = load_bundle(build_bundle(root / "install" / "offline"))
+            app = self.make_app(data_layout=DataLayout(root / "profile"))
+            with patch("chess_and_chains.ui.app.background.TaskQueue") as queue, \
+                    patch.object(app, "_start_pack_task") as open_pack:
+                app._start_offline_provisioning(BundleLookup(bundle, ()), open_pack=True)
+                worker, = queue.return_value.submit.call_args.args
+                result = worker()
+                self.assertTrue(result.ok, result.problems)
+                self.assertTrue(result.select_engine)
+                self.assertTrue(result.select_pack)
+                engine = app.engine_registry.register(sys.executable, display_name="User engine")
+                app._store_settings(engine_profile_id=engine.engine_id, engine_path=sys.executable,
+                                    last_pack_id="user-pack")
+                queue.return_value.submit.call_args.kwargs["on_done"](result)
+
+                self.assertEqual(app.settings.engine_profile_id, engine.engine_id)
+                self.assertEqual(app.settings.engine_path, sys.executable)
+                self.assertEqual(app.settings.last_pack_id, "user-pack")
+                open_pack.assert_not_called()
+            app.close()
+
+    def test_missing_bundle_in_product_package_is_reported_without_mock_fallback(self):
+        from chess_and_chains.resources.bundled import BundleLookup
+
+        with tempfile.TemporaryDirectory() as folder, \
+                patch("chess_and_chains.ui.app.is_product_package", return_value=True):
+            app = self.make_app(data_layout=DataLayout(Path(folder)), offline_bundle=BundleLookup(None, ()))
+            self.assertTrue(app.offline_problems)
+            self.assertIsNone(app.settings.engine_profile_id)
+            self.assertFalse(app.settings.development_mock)
+            app.close()

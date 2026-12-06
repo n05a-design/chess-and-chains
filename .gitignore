@@ -228,3 +228,23 @@ references/Glide-Shell-Framework/
 # Local asset installation packages
 /design/Chess-and-Chains-*-Austausch/
 /design/Chess-and-Chains-*-Austausch.zip
+
+# --- Sicherheit: Schlüssel, Zertifikate, Zugangsdaten (analog zu Glide)
+# .env und .envrc stehen bereits oben im Python-Block.
+.env.*
+.netrc
+*.pem
+*.key
+*.p8
+*.p12
+*.pfx
+*.cer
+*.crt
+*.keychain
+*.keychain-db
+*.mobileprovision
+*.provisionprofile
+*credentials*.json
+*secret*.json
+*token*.txt
+*.tmp

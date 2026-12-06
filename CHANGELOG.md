@@ -30,6 +30,63 @@
 - Linkprüfung behandelt die verwaltete Bento-Kopie wie die Shell-Kopie.
   Version bleibt V.0.4.1.
 
+## Unveröffentlicht – Agentenunabhängige Entwicklungsumgebung (2026-12-05)
+
+- `docs/development/DEVELOPMENT_SETUP.md`: kanonische Einrichtung für macOS
+  und Windows (Klon außerhalb von Sync-Ordnern, `.venv`, Tests, Offline-
+  Ressourcen, native Builds, Fehlerbilder).
+- `scripts/dev_environment.py check|setup`: Diagnose und reproduzierbare
+  `.venv` mit `pip install -e .[dev]`; verweigert Klone in OneDrive, iCloud,
+  Dropbox und Google Drive.
+- `pyproject.toml`: Extra `dev` mit `pytest>=8.4,<10`, gleich dem CI-Pin;
+  ein Test hält beide Angaben synchron. Die Laufzeit bleibt ohne
+  Drittabhängigkeiten.
+- Einstieg, Agentenregeln, Copilot-Anweisungen, Handover und Roadmap auf den
+  Stand nach PR #48 und #51–#54 gebracht.
+
+## Unveröffentlicht – Paket 3.4 Offline-Erststart (2026-12-05)
+
+- Neues Tk-freies Modul `resources/bundled.py`: findet das mitgelieferte
+  Offline-Bundle (`OFFLINE_RESOURCES_MANIFEST.json`) programmrelativ im
+  PyInstaller-Paket, im macOS-App-Bundle (`Contents/Resources/offline`), in
+  der Windows-Installation oder im Quellstart unter
+  `build/offline-bundle/<plattform>`; Override über
+  `CHESS_AND_CHAINS_OFFLINE_BUNDLE_DIR`. Nie arbeitsverzeichnis-, Cloud- oder
+  privatpfadabhängig.
+- Neue CLI-Option `--offline-check`: prüft das gefundene Bundle ohne Fenster
+  und ohne Profilzugriff (Hashes, UCI-Bereitschaft, 20.000er-Katalog; JSON,
+  Exitcode 0/2). `--headless-check` meldet den Bundle-Status statt fest
+  „no engine bundled“.
+- Neues Modul `resources/provisioning.py`: registriert beim Start Stockfish 19
+  mit NNUE (`EvalFile`), akzeptiert es nur bei passendem Binary- und
+  NNUE-SHA-256, installiert `lichess-core-20k` ins Profil bzw. veröffentlicht
+  eine kompatible neue Revision. Idempotent, behält explizit gewählte
+  Fremd-Engines und eigene Pakete, ersetzt veraltete Registrierungen nach
+  Verschieben oder Upgrade. Keine Mock-Ersatz-Engine, keine Downloads.
+- Die App provisioniert im Hintergrund und meldet fehlende oder beschädigte
+  Ressourcen; im Produktpaket entfällt die Mock-Schaltfläche.
+- Der OneDrive-Laufzeitzeiger `external_onedrive_path` im `ResourceManager`
+  wurde entfernt; der Manager kennt stattdessen das Bundle.
+- Neues Werkzeug `scripts/stage_offline_bundle.py` erzeugt das
+  Plattform-Bundle aus den geprüften, gepinnten Build-Eingaben.
+- 19 neue Tests (`tests/test_offline_bundle.py`, `OfflineBundleUiTests`).
+  Version bleibt V.0.4.1.
+
+## Unveröffentlicht – Paket 4.1 Native Builds (2026-12-05)
+
+- `packaging/build_native.py`: PyInstaller-Einordner für macOS (App, ad-hoc
+  signiert, DMG), Windows x64 (Inno Setup, sonst ZIP) und Linux (nur
+  Entwicklung). Bettet das Offline-Bundle aus Paket 3.4 programmrelativ ein,
+  prüft Paketdaten per SHA-256, startet die eingefrorene App mit isoliertem
+  Profil und schreibt eine Quittung. Keine Cross-Builds, keine Uploads.
+- `packaging/windows/chess-and-chains.iss`: stabiler AppId, per Benutzer ohne
+  Adminrechte oder per Maschine, Upgrade ersetzt `offline/`, Profil bleibt.
+- `packaging/license_notices.py` (aus STEPS portiert) sammelt Python-, Tcl/Tk-,
+  PyInstaller- und Projektlizenzen; `native-build-requirements.txt` pinnt die
+  Toolchain (PyInstaller 6.22.3 wie STEPS).
+- Workflow `native-builds.yml` baut macOS arm64 und Windows x64 ohne
+  Offline-Bundle und lädt nur Quittungen hoch.
+
 ## V.0.4.1 – Unveröffentlichte konsolidierte Patchfassung (2026-12-04)
 
 - The offline-resource verifier keeps all six manifest-pinned build inputs

@@ -1,5 +1,7 @@
 # macOS Local App Bundle
 
+Produktpfad seit Paket 4.1: [`packaging/build_native.py`](../build_native.py) (PyInstaller, eingebettete Python-/Tcl-/Tk-Runtime, Offline-Bundle unter `Contents/Resources/offline`, DMG). Das folgende Skript bleibt der schnelle Entwicklungsweg mit dem lokalen python.org-Framework.
+
 Build a local ad-hoc signed standalone `Chess & Chains.app` (`codesign` and the local python.org framework):
 
 ```sh

@@ -13,7 +13,7 @@ Logo 03 ([Logo-Vertrag](../../design/01_Logo/README.md)) liegt als Mehrfachaufl�
 
 Die laufende Tk-App setzt Logo 03 bereits über `branding.apply_window_icon()` als Fenster-, Dialog-, Taskleisten- und Alt-Tab-Symbol. Befund 26.11.2026 (Windows 11, Quellstart): Titelleiste und Alt-Tab zeigen Logo 03, die Taskleiste gruppiert das Fenster aber unter `python.exe` und zeigt dessen Symbol, weil keine AppUserModelID gesetzt ist. Lösung nach Inhaberentscheidung: eine eigene ID (z. B. per `SetCurrentProcessExplicitAppUserModelID` vor dem ersten Fenster) oder die künftige EXE mit ICO-Ressource. Systembenachrichtigungen gibt es nicht.
 
-Status: ICO IMPLEMENTED. EXE-Ressource, Installer und Verknüpfungen: OPEN, weil noch kein Windows-Build-System existiert.
+Status: ICO IMPLEMENTED. EXE-Ressource, Inno-Setup-Installer (per Benutzer, optional per Maschine), Startmenü- und Desktopverknüpfung: IMPLEMENTED als interner Build über [`packaging/build_native.py`](../build_native.py) und [`chess-and-chains.iss`](chess-and-chains.iss) (Paket 4.1). Installation, Upgrade und Deinstallation auf echtem Windows: NOT TESTED bis zur Owner-Abnahme. Signierung: OPEN (Owner-Gate).
 
 ## Reversible Offline-Prüfumgebung
 
