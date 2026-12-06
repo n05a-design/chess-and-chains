@@ -92,7 +92,15 @@ Nach D110 gehören beide Korrekturen in die kanonische Glide-Quelle (Vorschlag: 
 
 ## 6. Coverage
 
-COVERAGE_PLACEHOLDER
+Messmethode wie CI-Job „Coverage“ (`coverage run scripts/ci_tests.py headless` + `gui` unter Xvfb, `combine`, Zeilen + Zweige), Python 3.12.3 statt 3.11:
+
+| Bereich | Abdeckung |
+| --- | --- |
+| Gesamt | 79,8 % (Untergrenze 78 %) |
+| `ui/home.py` | 89 % |
+| `application/home_dashboard.py` | 98 % |
+
+Unter Coverage liefen 636 headless- und 213 GUI-Tests grün. Ein Vorher-Wert mit identischer Methode liegt in diesem Lauf nicht vor; die Zahl ist kein Vorher/Nachher-Vergleich.
 
 ## 7. Offene Entscheidungen und Risiken
 
