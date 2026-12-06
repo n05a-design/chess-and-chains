@@ -207,6 +207,10 @@ def _quarantine(path: Path) -> Path:
         except FileExistsError:
             continue
         except OSError:
+            # Windows answers O_EXCL on an existing directory with EACCES, not
+            # EEXIST: an occupied name is skipped, any other failure keeps the file.
+            if os.path.lexists(candidate):
+                continue
             return path
         os.close(fd)
         try:

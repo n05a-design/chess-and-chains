@@ -312,6 +312,22 @@ class SettingsQuarantineCollisionTests(unittest.TestCase):
         # Only an empty reservation may remain next to the untouched original.
         self.assertEqual(self.listing(), {"settings.json": b"{broken", self.base: b""})
 
+    def test_windows_eacces_on_occupied_name_moves_on_to_next_suffix(self):
+        # Windows reports O_EXCL on an existing directory as PermissionError.
+        (self.directory / self.base).mkdir()
+        real_open = settings_module.os.open
+
+        def windows_open(path, flags, mode=0o777):
+            if Path(path).is_dir():
+                raise PermissionError(13, "Permission denied", str(path))
+            return real_open(path, flags, mode)
+
+        with patch.object(settings_module.os, "open", side_effect=windows_open):
+            warning = self.quarantine(b"{new")
+        self.assertIn(f"kept at {self.base}-1.", warning)
+        self.assertEqual(self.listing(), {f"{self.base}-1": b"{new"})
+        self.assertTrue((self.directory / self.base).is_dir())
+
     def test_reservation_failure_keeps_original_in_place(self):
         with patch.object(settings_module.os, "open", side_effect=PermissionError("read-only")):
             warning = self.quarantine(b"{broken")

@@ -25,6 +25,8 @@ Das widersprach dem Docstring „quarantined, never deleted“.
 2. Jeder Kandidat wird zuerst mit `os.open(O_CREAT | O_EXCL)` reserviert. Das ist auf POSIX und Windows
    atomar; zwei Prozesse können denselben Namen nicht beide bekommen. Vorhandene Dateien oder Ordner
    werden übersprungen, nie geöffnet oder verändert.
+   Windows meldet `O_EXCL` auf einen vorhandenen Ordner als `PermissionError` statt `FileExistsError`
+   (gefunden in der Windows-CI); ein belegter Name wird deshalb auch dann übersprungen.
 3. `os.replace(path, Kandidat)` ersetzt nur die eigene leere Reservierung. Das verhält sich auf POSIX und
    Windows gleich (Windows `MoveFileEx` mit Ersetzen).
 4. Scheitert Reservierung oder Verschieben, bleibt das Original an seinem Platz, die Reservierung wird
@@ -35,7 +37,7 @@ Unverändert: Rückgabe `(Settings, Warnung)`, Warnungstext, Datenformat, `save_
 
 ## Tests
 
-Neu in `tests/test_settings_contract.py`, Klasse `SettingsQuarantineCollisionTests` (8 Tests, Uhr eingefroren):
+Neu in `tests/test_settings_contract.py`, Klasse `SettingsQuarantineCollisionTests` (9 Tests, Uhr eingefroren):
 
 | Fall | Test |
 |---|---|
@@ -43,6 +45,7 @@ Neu in `tests/test_settings_contract.py`, Klasse `SettingsQuarantineCollisionTes
 | Bereits vorhandene Sicherung | vorhandene Datei und vorhandener Ordner gleichen Namens bleiben unberührt |
 | Fehlgeschlagene Umbenennung | `os.replace` wirft → Original und frühere Sicherung unverändert, keine Reste |
 | Fehlgeschlagenes Aufräumen | zusätzlich `unlink` wirft → Standardwerte, Original unberührt, nur leere Reservierung |
+| Windows-Ordnerantwort | `PermissionError` auf belegten Namen → nächster Suffix |
 | Fehlgeschlagene Reservierung | `os.open` wirft → Original bleibt liegen |
 | Erschöpfte Suffixe | Obergrenze erreicht → Original bleibt, alle Sicherungen erhalten |
 | Wiederholte Recovery | Quarantäne, sauberer Neustart, Speichern, erneute Quarantäne → Verlauf vollständig |
