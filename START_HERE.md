@@ -1,34 +1,32 @@
 # Chess & Chains – Einstieg
 
-**V.0.4.1 · Stand 04.12.2026 · Unveröffentlichter Entwicklungsprototyp.**
+**V.0.4.1 · Stand 05.12.2026 · Unveröffentlichter Entwicklungsprototyp.**
 Das Repository `n05a-design/chess-and-chains` besteht seit dem 20.11.2026.
 Gearbeitet wird über Branches und Pull Requests gegen `main`.
 
 ## In fünf Minuten startklar
 
-```bash
-python -m pip install -e .
-python -m chess_and_chains --version
-python -m chess_and_chains
-```
-
-Voraussetzung ist Python 3.11 oder neuer mit Tk. Ohne Installation genügt
-`PYTHONPATH=src`. Die vollständigen Prüfungen:
+Klon außerhalb von OneDrive/iCloud anlegen (`~/Developer/chess-and-chains`
+bzw. `C:\dev\chess-and-chains`), dann:
 
 ```bash
-python -m unittest discover -s tests
-python scripts/verify_starter.py
-python scripts/verify_document_links.py
-python scripts/check_policy.py
+python3 scripts/dev_environment.py setup   # .venv + editierbares Paket + pytest
+python3 scripts/dev_environment.py check   # Diagnose, ändert nichts
+.venv/bin/python -m chess_and_chains       # Windows: .venv\Scripts\python
 ```
+
+Voraussetzung ist Python 3.11–3.14 mit Tk. Die vollständige Anleitung für
+macOS und Windows mit Prüfbefehlen, Offline-Ressourcen und nativen Builds
+steht in der [Entwicklungsumgebung](docs/development/DEVELOPMENT_SETUP.md).
+Ohne Installation genügt `PYTHONPATH=src`.
 
 ## Lesepfad
 
 | Wer | Zuerst lesen | Danach |
 | --- | --- | --- |
 | Inhaber | [Roadmap](docs/roadmap/ROADMAP.md) mit den nächsten Entscheidungen | [Offene Fragen](docs/questions/OPEN_QUESTIONS.md), [ADR-Index](docs/decisions/ADR_INDEX.md) |
-| Entwicklung | [README](README.de.md), [Architektur](docs/architecture/ARCHITECTURE.md) | [Datenverträge](docs/architecture/DATA_CONTRACTS.md), [Testplan](docs/qa/TEST_PLAN.md) |
-| KI-Agenten | [AGENTS.md](AGENTS.md), [Mastermanifest](MANIFEST.md) | [Work Packages](docs/roadmap/WORK_PACKAGES.md), [Statusmodell](docs/governance/STATUS_MODEL.md), [Übergabevorlage](docs/governance/AGENT_HANDOFF_TEMPLATE.md) |
+| Entwicklung | [Entwicklungsumgebung](docs/development/DEVELOPMENT_SETUP.md), [README](README.de.md), [Architektur](docs/architecture/ARCHITECTURE.md) | [Datenverträge](docs/architecture/DATA_CONTRACTS.md), [Testplan](docs/qa/TEST_PLAN.md) |
+| KI-Agenten | [AGENTS.md](AGENTS.md), [Agentenübergabe](docs/handover/AGENT_HANDOVER.md), [Mastermanifest](MANIFEST.md) | [Work Packages](docs/roadmap/WORK_PACKAGES.md), [Statusmodell](docs/governance/STATUS_MODEL.md), [Übergabevorlage](docs/governance/AGENT_HANDOFF_TEMPLATE.md) |
 | Design | [Designsystem](docs/design/DESIGN_SYSTEM_BRIEF.md) | [Assetregister](docs/design/ASSET_REGISTER.csv), [Brett-Lieferformate](assets/boards/source/README.md) |
 
 Alle Dokumente mit Zuständigkeit stehen im [Dokumentationsindex](docs/governance/DOC_INDEX.md).
@@ -58,12 +56,16 @@ Prüfnachweise liegen unter [docs/reports](docs/reports/README.md).
 belegt, `BLOCKED` = wartet auf eine Entscheidung. Einzelheiten im
 [Statusmodell](docs/governance/STATUS_MODEL.md).
 
-## Lokale Ablage in OneDrive
+## Lokale Ablage und OneDrive
 
-Git-Repositories in OneDrive erzeugen Konfliktkopien mit Gerätenamen und
-verändern Dateirechte. Vor dem Commit deshalb `git status` prüfen und reine
-Moduswechsel nicht übernehmen (`git -c core.fileMode=false status`).
-Befunde und Empfehlungen: [Dokumentations- und Ablageaudit](docs/reports/2026-11-21_W11-dokumentations-und-ablageaudit.md).
+Jeder Rechner hat einen eigenen Git-Klon außerhalb von Sync-Ordnern; der
+Abgleich läuft nur über GitHub. Ein `.git` wird nie über OneDrive zwischen
+Rechnern geteilt, weil das Konfliktkopien, Moduswechsel und CRLF-Drift
+erzeugt. OneDrive bleibt die physische Ablage für Ressourcen, Übergaben und
+Archive. Bestehende OneDrive-Checkouts nicht löschen, sondern nach
+[Q-025](docs/questions/OPEN_QUESTIONS.md) behandeln. Regeln und Umzug:
+[Entwicklungsumgebung](docs/development/DEVELOPMENT_SETUP.md#1-grundregeln-für-die-ablage) ·
+[Dokumentations- und Ablageaudit](docs/reports/2026-11-21_W11-dokumentations-und-ablageaudit.md).
 
 Die ursprüngliche ZIP-Anleitung zur Neuanlage (F0) ist
 [archiviert](docs/archive/f0-2026-11-19/START_HERE_F0.md).
