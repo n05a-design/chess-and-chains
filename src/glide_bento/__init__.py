@@ -32,7 +32,7 @@ from .card import BentoCard, BentoHeader
 from .grid import BentoGrid
 from .components import BentoMetric, BentoActions, BentoEmptyState, BentoDivider
 
-BENTO_VERSION = "0.5.1"
+BENTO_VERSION = "0.5.2"
 __version__ = BENTO_VERSION
 
 __all__ = [

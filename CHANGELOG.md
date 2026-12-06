@@ -1,5 +1,35 @@
 # Changelog
 
+## Unveröffentlicht – Startseiten-Prototyp nach Dashboard-Konzept (2026-12-05, PROPOSED)
+
+- Neue Karten „Rätsel des Tages“ (`daily_puzzle`) und „Auf diesem Gerät“
+  (`device`). Das Tagesrätsel wird Tk-frei in
+  `application/daily_puzzle.py` deterministisch aus Datum und Pack-ID gewählt
+  (SHA-256, ohne Netz und ohne neues Speicherformat); gelöst/Wiederholung
+  kommt aus den vorhandenen Trainings-IDs.
+- Kartentitel bleiben nach Sprach- oder Themenwechsel über dem Inhalt
+  (Bento 0.5.2 packt einen ersetzten Kopf ans Ende; hostseitig korrigiert).
+- Kartentexte umbrechen an der tatsächlichen Spaltenbreite statt fester 560 px.
+- Hero-Copy nennt die mitgelieferte Engine; „Engine prüfen“ nur noch als
+  Fehlerzustand. Vertrauenszeile „Offline · Ohne Konto · Ohne Telemetrie“,
+  Engine-Hinweis nur bei geprüfter Engine. Version bleibt V.0.4.1.
+
+## Unveröffentlicht – P1.3 Glide-Angleichung Shell 0.13.0 / Bento 0.5.2 (2026-12-05)
+
+- Shell 0.13.0 und Bento 0.5.2 aus dem eingefrorenen Framework-Checkpoint
+  `b5474990c630` (Glide-Commit `287a3a14afa7`, Glide-System V1.116) mit dem
+  Checkpoint-Übernahmewerkzeug und externer Sicherung übernommen; kein
+  manueller Patch in den verwalteten Paketen. Schnittstellenvergleich gegen
+  den alten Pin: nur hinzugefügte Namen (`HeaderCard`, `SpellCheckController`).
+- Kopfbereich nutzt `glide_shell.controls.HeaderCard`; Logo, Titel und
+  Kopfaktionen bleiben Chess-&-Chains-Inhalt. Hostseitiger Ausgleich für die
+  feste Body-Höhe der HeaderCard, als D110-Rückmeldung an Glide erfasst.
+- Integrationsmanifest, Prüfer, SBOM, Designvertrag, Skills (`.agents`/
+  `.claude` gespiegelt), Architektur-, Produkt- und Handover-Dokumente auf
+  den neuen Pin und die Glide-Quellen von `287a3a14afa7` gezogen.
+- Linkprüfung behandelt die verwaltete Bento-Kopie wie die Shell-Kopie.
+  Version bleibt V.0.4.1.
+
 ## Unveröffentlicht – Agentenunabhängige Entwicklungsumgebung (2026-12-05)
 
 - `docs/development/DEVELOPMENT_SETUP.md`: kanonische Einrichtung für macOS

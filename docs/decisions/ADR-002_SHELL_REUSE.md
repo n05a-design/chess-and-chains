@@ -1,6 +1,6 @@
 # ADR-002 – UI-Stack und Glide Shell
 
-**E07-B · Inhaberauftrag vom 30.11.2026.** Der aktive Framework-Pin ist Shell 0.12.0 und Bento 0.5.1 aus dem gemeinsamen E07-Checkpoint. Die Schicht Host → Bento → Shell ist im [Glide-Entwicklungsvertrag](../../GLIDE_DEVELOPMENT_CONTRACT.md) festgelegt. Die ursprüngliche Shell-Entscheidung bleibt als Historie erhalten.
+**E07-B · Inhaberauftrag vom 30.11.2026.** Der aktive Framework-Pin ist Shell 0.13.0 und Bento 0.5.2 aus dem gemeinsamen Checkpoint `b5474990c630` (Glide-Commit `287a3a14afa7`). Die Schicht Host → Bento → Shell ist im [Glide-Entwicklungsvertrag](../../GLIDE_DEVELOPMENT_CONTRACT.md) festgelegt. Die ursprüngliche Shell-Entscheidung bleibt als Historie erhalten.
 
 **Historischer Status: DECIDED (23.11.2026) – Technische Integration von Glide Shell 0.6.2 (Glide `v1.0.2`) freigegeben; CairoSVG-Runtime weiterhin gesperrt.**
 

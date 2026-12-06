@@ -1,6 +1,6 @@
 # Glide Shell – bestehende Anwendung in die Shell überführen (Anleitung und Startprompt für KI-Agenten)
 
-Stand 30.11.2026 · Glide 1.2.1 · Glide-System V1.102 · Glide Shell 0.12.0 · Glide Bento 0.5.0 · [English version](AI_MIGRATION_EXISTING_APPS.md)
+Stand 04.12.2026 · Glide 1.3.0 (lokaler Entwicklungskandidat; letzter veröffentlichter Prerelease v1.2.1) · Glide-System V1.116 · Glide Shell 0.13.0 · Glide Bento 0.5.2 · [English version](AI_MIGRATION_EXISTING_APPS.md)
 
 Diese Datei gilt für Anwendungen, die **schon existieren** und eine eigene Oberfläche haben, etwa STEPS oder Chess & Chains. Für ein neues Projekt gilt [KI_ANLEITUNG_NEUE_PROJEKTE.md](KI_ANLEITUNG_NEUE_PROJEKTE.md). Beide Dateien liegen im Shell-Paket und kommen mit jeder Übernahme ins Projekt.
 
@@ -8,7 +8,7 @@ Diese Datei gilt für Anwendungen, die **schon existieren** und eine eigene Ober
 
 Die Glide Shell ist das Fundament der Anwendung, keine Bibliothek, aus der man einzelne Teile holt. Falsch ist: Die Anwendung behält ihr eigenes Theme-System, ihre eigenen Knöpfe und ihre eigene Fensterverwaltung und importiert daneben ein paar Shell-Bausteine. Dann gibt es zwei Theme-Systeme, zwei Knopfarten und widersprüchliche Regeln. Richtig ist: Die vorhandene **Fachlogik** wandert kontrolliert in die Architektur der Shell, und die eigenen allgemeinen UI-Teile werden Schritt für Schritt abgelöst. Die Fachlogik wird dabei nicht neu geschrieben.
 
-Verbindlich sind der [Shell-First-Vertrag](DESIGN_RICHTLINIEN.md#5-shell-first-vertrag-d105-d106) (Abhängigkeiten, Entscheidungsreihenfolge, Ausnahmen), die Gestaltungsregeln in [DESIGN_RICHTLINIEN.md](DESIGN_RICHTLINIEN.md) und die Bausteintabelle in [README.de.md](README.de.md).
+Verbindlich sind der [Shell-First-Vertrag](DESIGN_RICHTLINIEN.md#5-shell-first-vertrag-d105-d106) (Abhängigkeiten, Entscheidungsreihenfolge, Ausnahmen), die Gestaltungsregeln in [DESIGN_RICHTLINIEN.md](DESIGN_RICHTLINIEN.md) und die Bausteintabelle in [README.de.md](README.de.md). Seit Shell 0.13.0 kann `HeaderCard` die gemeinsame Kopf-/Werkzeugfläche mit den hostbefüllten Bereichen `identity`, `compact` und `tools` bereitstellen; Produktinhalt und Aktionen bleiben beim Host.
 
 ## 2. Ablauf
 
@@ -22,7 +22,7 @@ Verbindlich sind der [Shell-First-Vertrag](DESIGN_RICHTLINIEN.md#5-shell-first-v
 | 6 | Shell (und bei Bedarf Bento) übernehmen: `python3 -B <glide>/01_Repository/Glide/scripts/pflege/shell_uebernehmen.py --mit-bento <projekt>/src/<app>` | `SHELL_MANIFEST.json`, `BENTO_MANIFEST.json` |
 | 7 | Host über `app_host` aufbauen (Hauptfenster, Startprüfung, Menü, Kürzel, Beenden) | Start über den App-Host |
 | 8 | Fachlogik anbinden: bestehende Module bleiben, der Host ruft sie | keine Fachlogik in Shell oder Bento |
-| 9 | Ansichten Stück für Stück auf Shell-Bausteine umstellen (`modal_session`, `custom_controls`, `desktop_adapter`, `window_geometry`, `command_history` …) | je Ansicht eine Vorher-/Nachher-Notiz |
+| 9 | Ansichten Stück für Stück auf Shell-Bausteine umstellen (`modal_session`, `custom_controls`, `desktop_adapter`, `window_geometry`, `command_history`, `HeaderCard` …) | je Ansicht eine Vorher-/Nachher-Notiz |
 | 10 | Farben als Rollenwörterbuch an Shell und Bento geben (`system_appearance.resolve`, `BentoContext.for_host`) | eine Farbquelle |
 | 11 | Bento einsetzen, wo Karten oder Raster fachlich passen | – |
 | 12 | Nutzerdaten erhalten: vor jeder Umstellung sichern, Format nur mit Migration und Rückweg ändern | Sicherung und Prüfprotokoll |

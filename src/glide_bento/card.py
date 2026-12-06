@@ -26,9 +26,11 @@ class BentoHeader(tk.Frame):
         icon: Any | None = None,
         subtitle: str | None = None,
         action: tuple[str, Callable, str] | None = None,
+        background_key: str = "card_bg",
         **kwargs,
     ):
-        bg = context.resolve_color("card_bg")
+        self.background_key = background_key
+        bg = context.resolve_color(background_key, context.resolve_color("card_bg"))
         super().__init__(master, bg=bg, bd=0, highlightthickness=0, **kwargs)
         self.context = context
         self.title_text = title or ""
@@ -44,7 +46,9 @@ class BentoHeader(tk.Frame):
         self._build_ui()
 
     def _build_ui(self) -> None:
-        bg = self.context.resolve_color("card_bg")
+        bg = self.context.resolve_color(
+            self.background_key, self.context.resolve_color("card_bg")
+        )
         fg = self.context.resolve_color("text_primary")
         fg_muted = self.context.resolve_color("text_muted")
         tokens = self.context.tokens
@@ -117,10 +121,12 @@ class BentoHeader(tk.Frame):
             )
             self._subtitle_label.pack(side="top", fill="x", pady=(2, 0))
 
-    def update_theme(self, context: BentoContext) -> None:
+    def update_theme(self, context: BentoContext, background_color: str | None = None) -> None:
         """Aktualisiert Theme-Farben und Schriften."""
         self.context = context
-        bg = context.resolve_color("card_bg")
+        bg = background_color or context.resolve_color(
+            self.background_key, context.resolve_color("card_bg")
+        )
         fg = context.resolve_color("text_primary")
         fg_muted = context.resolve_color("text_muted")
         tokens = context.tokens
@@ -199,9 +205,10 @@ class BentoCard(tk.Canvas):
         kwargs.pop("padding", None)
 
         bg = self.context.resolve_color("canvas_bg")
-        card_bg = self.context.resolve_color("card_bg")
         self.bg_color = bg
-        self.fill_color = card_bg
+        self.fill_color = self.context.resolve_color(
+            self.fill_key, self.context.resolve_color("card_bg")
+        )
         self.outline_color = self.context.resolve_color("card_border")
         self.glass_mode = self.context.glass_mode
         self.glass_highlight = self.context.glass_highlight
@@ -218,7 +225,7 @@ class BentoCard(tk.Canvas):
         )
 
         # Innerer Container für Widgets
-        self.inner = tk.Frame(self, bg=card_bg, bd=0, highlightthickness=0)
+        self.inner = tk.Frame(self, bg=self.fill_color, bd=0, highlightthickness=0)
         self._window_id = self.create_window(self.pad_x, self.pad_y, anchor="nw", window=self.inner)
 
         # Standard-Strukturbereiche
@@ -252,8 +259,7 @@ class BentoCard(tk.Canvas):
     def body(self) -> tk.Frame:
         """Liefert den primären Inhaltsbereich (erzeugt ihn bei Bedarf)."""
         if self._body is None:
-            card_bg = self.context.resolve_color("card_bg")
-            self._body = tk.Frame(self.inner, bg=card_bg, bd=0, highlightthickness=0)
+            self._body = tk.Frame(self.inner, bg=self.fill_color, bd=0, highlightthickness=0)
             pady_top = self.context.tokens.header_gap if self._header else 0
             self._body.pack(side="top", fill="both", expand=True, pady=(pady_top, 0))
         return self._body
@@ -262,8 +268,7 @@ class BentoCard(tk.Canvas):
     def footer(self) -> tk.Frame:
         """Liefert den Fußbereich (erzeugt ihn bei Bedarf)."""
         if self._footer is None:
-            card_bg = self.context.resolve_color("card_bg")
-            self._footer = tk.Frame(self.inner, bg=card_bg, bd=0, highlightthickness=0)
+            self._footer = tk.Frame(self.inner, bg=self.fill_color, bd=0, highlightthickness=0)
             self._footer.pack(side="bottom", fill="x", pady=(self.context.tokens.footer_gap, 0))
         return self._footer
 
@@ -284,6 +289,7 @@ class BentoCard(tk.Canvas):
             icon=icon,
             subtitle=subtitle,
             action=action,
+            background_key=self.fill_key,
         )
         self._header.pack(side="top", fill="x", pady=(0, self.context.tokens.header_gap))
         return self._header
@@ -347,7 +353,7 @@ class BentoCard(tk.Canvas):
         w = max(self.winfo_width(), 4)
         h = max(self.winfo_height(), 4)
 
-        card_bg = self.context.resolve_color("card_bg")
+        card_bg = self.fill_color
         border = self.context.resolve_color("card_border")
         tokens = self.context.tokens
 
@@ -432,7 +438,9 @@ class BentoCard(tk.Canvas):
         if isinstance(context_or_bg, BentoContext):
             self.context = context_or_bg
             self.bg_color = self.context.resolve_color("canvas_bg")
-            self.fill_color = self.context.resolve_color("card_bg")
+            self.fill_color = self.context.resolve_color(
+                self.fill_key, self.context.resolve_color("card_bg")
+            )
             self.outline_color = self.context.resolve_color("card_border")
         else:
             self.bg_color = str(context_or_bg)
@@ -442,13 +450,14 @@ class BentoCard(tk.Canvas):
                 self.outline_color = str(outline_color)
             if isinstance(self.context.theme, dict):
                 self.context.theme["bg"] = self.bg_color
-                self.context.theme["card"] = self.fill_color
+                if self.fill_key == "card":
+                    self.context.theme["card"] = self.fill_color
                 self.context.theme["line"] = self.outline_color
 
         self.configure(bg=self.bg_color)
         self.inner.configure(bg=self.fill_color)
         if self._header:
-            self._header.update_theme(self.context)
+            self._header.update_theme(self.context, self.fill_color)
         if self._body:
             self._body.configure(bg=self.fill_color)
         if self._footer:

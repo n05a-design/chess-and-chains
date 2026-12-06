@@ -131,7 +131,7 @@ SHELL_COMPONENTS = ("shell.canvas_label", "shell.checkbutton", "shell.radiobutto
                     "shell.scale", "shell.auto_scrollbar", "shell.text_fit", "shell.spellcheck",
                     "shell.action_handle", "shell.drop_indicator",
                     "shell.button", "shell.search_field", "shell.tooltip", "shell.toolbar", "shell.workspaces",
-                    "shell.theme_provider")
+                    "shell.header_card", "shell.theme_provider")
 
 
 def _theme(env):
@@ -198,6 +198,21 @@ def _build_toolbar(master, env):
         bearbeiten.add_button(text, lambda: None, size="small")
     bar.add_group("view").add_button("Zoom", lambda: None, size="small")
     return bar
+
+
+def _build_header_card(master, env):
+    import tkinter as tk
+    from glide_shell.controls import HeaderCard
+    roles = _theme(env)
+    card = HeaderCard(master, roles, radius=18, padding_x=10, padding_y=2)
+    tk.Label(card.identity, text="Project overview", bg=roles["card"],
+             fg=roles["text"], anchor="w").pack(side="left", fill="x", expand=True)
+    tk.Label(card.compact, text="Project overview", bg=roles["card"],
+             fg=roles["text"], anchor="w").pack(side="left", fill="x", expand=True)
+    tk.Label(card.tools, text="Search and existing tools", bg=roles["card"],
+             fg=roles["muted"], anchor="w").pack(fill="x")
+    card.tools.pack(fill="x")
+    return card
 
 
 def _build_workspaces(master, env):
@@ -424,6 +439,11 @@ def shell_entries(version=None):
                       summary="Grouped tool buttons with separators that flow onto rows when narrow.",
                       states=("one row", "wrapped"), sizes=("narrow", "wide"), theming="card, line + button roles",
                       build=_build_toolbar, **gemeinsam),
+        ShowcaseEntry("shell.header_card", "HeaderCard", module="glide_shell.controls",
+                      summary="One semantic card surface for identity, compact identity and an existing tools row.",
+                      states=("identity only", "identity + tools", "compact identity"),
+                      sizes=("fills host width",), theming="card, bg, line",
+                      build=_build_header_card, **gemeinsam),
         ShowcaseEntry("shell.workspaces", "WorkspaceHost", module="glide_shell.workspaces",
                       summary="Product areas as workspaces: sidebar navigation, lazy views, actions, status, teardown.",
                       states=("selected", "keep_alive", "rebuilt"), sizes=("sidebar 200 px",),

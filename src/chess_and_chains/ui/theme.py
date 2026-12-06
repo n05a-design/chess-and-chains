@@ -1,4 +1,4 @@
-"""Chess & Chains design system aligned with Glide Shell 0.12.0 / Bento 0.5.1 – V.0.4.1.
+"""Chess & Chains design system aligned with Glide Shell 0.13.0 / Bento 0.5.2 – V.0.4.1.
 
 All color palettes, typography scales, spacing tokens, corner radii, accent
 choices, background tints and Canvas widget primitives follow the pinned Glide

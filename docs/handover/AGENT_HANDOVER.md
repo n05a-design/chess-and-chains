@@ -30,12 +30,13 @@ and start every session with `python3 scripts/dev_environment.py check`.
 - PR #49's reviewed head passed both regular workflows and the native build
   matrix. Check the [main run for PR #49](https://github.com/n05a-design/chess-and-chains/actions/runs/47588266527)
   for post-merge evidence. [PR #50](https://github.com/n05a-design/chess-and-chains/pull/50)
-  remains gated by the upstream Glide Windows full check.
+  (P1.3 Glide alignment) was gated by the upstream Glide Windows full check;
+  that gate passed on Glide `main` `2d848ba` (2026-12-06).
 - History before 2026-12-05, including the cancelled macOS push job for
   PR #47 and successful PR and main runs, is recorded in the
   [R02 report](../reports/2026-12-04_R02-resource-handover-closure.md)
   and the [consolidation audit](../reports/2026-12-04_W00-W12-consolidation-audit.md).
-- Framework pins in `main`: Glide Shell 0.12.0 and Glide Bento 0.5.1. Do not
+- Framework pins: Glide Shell 0.13.0 and Glide Bento 0.5.2 (P1.3). Do not
   edit managed framework files outside the verified checkpoint process.
 - No dependencies, product features, storage migrations, public resources,
   installers, tags or releases are authorized by this handover. The `dev`

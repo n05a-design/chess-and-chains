@@ -1,6 +1,6 @@
 # Fachliche Schnittstellen für Glide Bento
 
-**Status: INTEGRIERT / native und fachliche Abnahme teilweise offen · V.0.4.1 · 04.12.2026.** Die Desktop-App verwendet Glide Shell 0.12.0 und Glide Bento 0.5.1 gemäß [Integrationsmanifest](../../GLIDE_INTEGRATION_MANIFEST.json). Dieser Vertrag beschreibt weiterhin die Tk-freien Fachschnittstellen; frühere Bento-Übernahme- und Upstream-Vergleiche weiter unten sind historische Planung, keine offene Framework-Migration. [Architektur](ARCHITECTURE.md) · [Datenvertrag](DATA_CONTRACTS.md) · [E07-B-Nachweis](../reports/2026-11-30_E07B-glide-integration.md)
+**Status: INTEGRIERT / native und fachliche Abnahme teilweise offen · V.0.4.1 · 04.12.2026.** Die Desktop-App verwendet Glide Shell 0.13.0 und Glide Bento 0.5.2 gemäß [Integrationsmanifest](../../GLIDE_INTEGRATION_MANIFEST.json). Dieser Vertrag beschreibt weiterhin die Tk-freien Fachschnittstellen; frühere Bento-Übernahme- und Upstream-Vergleiche weiter unten sind historische Planung, keine offene Framework-Migration. [Architektur](ARCHITECTURE.md) · [Datenvertrag](DATA_CONTRACTS.md) · [E07-B-Nachweis](../reports/2026-11-30_E07B-glide-integration.md)
 
 | Bereich | Befehle und Daten | Lebensdauer und Fehler |
 | --- | --- | --- |

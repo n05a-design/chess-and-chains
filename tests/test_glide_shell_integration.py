@@ -169,6 +169,67 @@ class GlideShellIntegrationTests(unittest.TestCase):
             finally:
                 app.close()
 
+    def test_home_cards_keep_titles_daily_puzzle_and_device_status(self):
+        from chess_and_chains.application.daily_puzzle import daily_puzzle, local_day
+        from datetime import datetime
+
+        with tempfile.TemporaryDirectory() as tmp:
+            app = launch(mainloop=False, data_layout=DataLayout(Path(tmp) / "data"))
+            try:
+                app.root.geometry("1280x800")
+                app.root.update()
+                home = app._desktop.view("home")
+                self.assertEqual(
+                    list(home._cards),
+                    ["play", "daily_puzzle", "training", "progress", "device",
+                     "analysis", "library", "openings", "ecosystem"],
+                )
+                for locale in ("en", "de"):
+                    app.t = Translator(locale)
+                    home._update_text()
+                    home.refresh()
+                    app.root.update()
+                    for key, card in home._cards.items():
+                        self.assertIs(card.inner.pack_slaves()[0], card.header, key)
+                    expected = daily_puzzle(
+                        app.pack.puzzles, app.pack.manifest.pack_id, local_day(datetime.now().astimezone()),
+                    )
+                    self.assertEqual(home.daily.puzzle.puzzle_id, expected.puzzle.puzzle_id)
+                    self.assertTrue(home.daily_preview.winfo_ismapped())
+                    self.assertIn(app.t("home.trust.offline"), home.trust.cget("text"))
+                    status = home.device_rows["network"][2].cget("text")
+                    self.assertEqual(status, app.t("home.device.not_needed"))
+                for label, *_rest in home._themed_labels:
+                    if label.winfo_ismapped() and _rest[-1] == "card_bg":
+                        self.assertLessEqual(int(label.cget("wraplength")), max(80, label.winfo_width()) + 2)
+
+                with patch.object(app, "_configured_engine", side_effect=ValueError("not configured")):
+                    home.refresh()
+                    self.assertEqual(home.device_rows["engine"][2].cget("text"), app.t("home.device.missing"))
+                    self.assertNotIn("·  " + app.t("home.trust.engine", engine=""), home.trust.cget("text"))
+                fake = EngineConfig(("stockfish",), "Stockfish 19", False, "settings")
+                with patch.object(app, "_configured_engine", return_value=fake):
+                    home.refresh()
+                    self.assertEqual(home.device_rows["engine"][2].cget("text"), app.t("home.device.ready"))
+                    self.assertIn(app.t("home.trust.engine", engine="Stockfish 19"), home.trust.cget("text"))
+
+                home.daily_action.invoke()
+                app.root.update()
+                self.assertEqual(app._desktop.current, "board")
+                self.assertEqual(app.active_panel, "puzzles")
+                self.assertEqual(app.puzzle.puzzle.puzzle_id, home.daily.puzzle.puzzle_id)
+
+                app._pack_loading = True
+                home.refresh()
+                self.assertFalse(home.daily_preview.winfo_manager())
+                self.assertFalse(home.daily_action.winfo_manager())
+                self.assertEqual(home.daily_task.cget("text"), app.t("home.daily.loading"))
+                app._pack_loading = False
+                home.refresh()
+                self.assertTrue(home.daily_action.winfo_manager())
+            finally:
+                app.close()
+
     def test_home_hero_uses_live_position_and_safe_bot_setup(self):
         with tempfile.TemporaryDirectory() as tmp:
             app = launch(mainloop=False, data_layout=DataLayout(Path(tmp) / "data"))
@@ -441,7 +502,7 @@ class GlideShellIntegrationTests(unittest.TestCase):
 
     def test_18_manifest_integrity_and_negative_tamper_checks(self):
         shell_dir = ROOT / "src" / "glide_shell"
-        self.assertEqual(SHELL_VERSION, "0.12.0")
+        self.assertEqual(SHELL_VERSION, "0.13.0")
         summary = selftest.check_manifest(folder=shell_dir)
         self.assertIn("47 files match manifest", summary)
 
@@ -744,11 +805,19 @@ class GlideShellIntegrationTests(unittest.TestCase):
                 root.deiconify()
                 root.update()
 
-                for card in (app._side_slot, app._board_slot, app._rail_slot, app.header_card):
+                for card in (app._side_slot, app._board_slot, app._rail_slot):
                     self.assertIsInstance(card, RoundedSurfaceCard)
                     self.assertEqual(card.bg_color, app.theme.window)
                     self.assertIn(card.fill_color, (app.theme.paper, app.theme.acetate))
                     self.assertEqual(card.radius, 12)
+                # Shell 0.13.0 HeaderCard (D112) carries the Chess identity with the same roles.
+                from glide_shell.controls import HeaderCard
+                self.assertIsInstance(app.header_card, HeaderCard)
+                self.assertEqual(app.header_card.roles["bg"], app.theme.window)
+                self.assertEqual(app.header_card.roles["card"], app.theme.paper)
+                self.assertEqual(app.header_card.roles["line"], app.theme.line)
+                self.assertEqual(app.header_card.radius, 12)
+                self.assertIs(app.header_frame.master, app.header_card.identity)
                 self.assertIsInstance(app.atlas_section, RoundedSurfaceCard)
                 self.assertEqual(app.atlas_section.bg_color, app.theme.paper)
                 self.assertEqual(app.atlas_section.fill_color, app.theme.paper)

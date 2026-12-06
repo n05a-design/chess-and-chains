@@ -1,12 +1,12 @@
 # Aktualisierung einer vorhandenen Shell-Kopie
 
-Stand 30.11.2026 · Glide 1.2.1 · Glide Shell 0.12.0 (Weg von 0.6.2) · Glide Bento 0.5.0 · Lizenz MPL-2.0 · [English version](UPDATING.md)
+Stand 04.12.2026 · Glide 1.3.0 (lokaler Entwicklungskandidat; letzter veröffentlichter Prerelease v1.2.1) · Glide Shell 0.13.0 (Weg von 0.6.2) · Glide Bento 0.5.2 · Lizenz MPL-2.0 · [English version](UPDATING.md)
 
 Dieser Vertrag gilt für Folgeprojekte, die `glide_shell` als verwaltete Kopie mit `SHELL_MANIFEST.json` führen (STEPS und Chess & Chains führen laut ihrem `SHELL_MANIFEST.json` Shell 0.6.2 aus Glide-Commit `7dcd8dc0`, geprüft am 28.11.2026). Er beschreibt, was sich ändert, wie aktualisiert wird und wie der vorherige Stand zurückkommt.
 
 ## 1. Kompatibilität
 
-- `SHELL_COMPAT_SINCE` bleibt **0.6.2**. Zwischen 0.6.2 und 0.12.0 wurde keine öffentliche Funktion, Klasse oder Methode entfernt, und kein Parameter wurde umbenannt oder umgestellt. Geprüft wird das maschinell über den Schnittstellenvergleich im Framework-Checkpoint (`interface_changes`: `removed` und `changed` leer).
+- `SHELL_COMPAT_SINCE` bleibt **0.6.2**. Zwischen 0.6.2 und 0.13.0 wurde keine öffentliche Funktion, Klasse oder Methode entfernt, und kein Parameter wurde umbenannt oder umgestellt. Geprüft wird das maschinell über den Schnittstellenvergleich im Framework-Checkpoint (`interface_changes`: `removed` und `changed` leer).
 - Ein Host, der nur die öffentlichen Namen von 0.6.2 nutzt, läuft nach der Aktualisierung unverändert. Das belegt T376 mit einem künstlichen 0.6.2-Host. Für STEPS und Chess & Chains selbst ist das **nicht** nachgewiesen; das prüft der jeweilige E07-Auftrag mit den eigenen Regressionstests.
 - Hinzugekommene Parameter haben Standardwerte (`AppHost(on_callback_error=None)`). Das Verhalten ohne diese Argumente ist unverändert.
 - Datenformate der Folgeprojekte sind nicht betroffen; die Shell schreibt keine Anwendungsdaten.
@@ -22,13 +22,15 @@ Dieser Vertrag gilt für Folgeprojekte, die `glide_shell` als verwaltete Kopie m
 | 0.10.0 | `color_roles`, `settings_registry`, `controls`, `workspaces`; `AppHost.add_shutdown`/`shutdown`/`on_callback_error`; Konformitätsregel `host-api` | Theme-Provider, Einstellungen, Knopf/Suchfeld/Tooltip/Werkzeugleiste, Arbeitsbereiche, geordnetes Beenden |
 | 0.11.0 | `software_catalog` (mit `ECOSYSTEM_CATALOG.json`), `symbols`, `symbol_picker`, `resources`, `background`; `showcase` mit Kategorie und Suche | Softwarekatalog und Weitere Programme, gemeinsame Symbolauswahl, begrenzte Caches, Hintergrundaufträge |
 | 0.12.0 | `brand_assets/*.{svg,png}`, `validate_asset_path`, `resolve_logo_path`, `Catalog.logo_path`, vollständiger `ECOSYSTEM_CATALOG.json` (`2026.11.29`) | Offizielle Produktlogos (Glide, STEPS, Chess & Chains) und vollständige GitHub-Beschreibungen DE/EN offline in allen Hosts |
+| 0.13.0 | `controls.HeaderCard` mit `identity`-, `compact`- und `tools`-Bereich | Gemeinsame neutrale Kopf-/Werkzeugfläche; Identität und Werkzeuge bleiben Inhalt und Verantwortung des Hosts |
 
-Glide Bento 0.5.0 verlangt Shell ≥ 0.12.0. Eine Bento-Übernahme neben einer älteren Shell lehnt das Werkzeug ab; Shell und Bento werden deshalb gemeinsam aktualisiert. Für STEPS und Chess & Chains ist es die erste Bento-Übernahme.
+Glide Bento 0.5.2 verlangt Shell ≥ 0.12.0. Eine Bento-Übernahme neben einer älteren Shell lehnt das Werkzeug ab; Shell und Bento werden deshalb gemeinsam aktualisiert. Für STEPS und Chess & Chains ist es die erste Bento-Übernahme.
 
 ## 3. Host-Anforderungen ab 0.10.0
 
 - Farben: ein Rollenwörterbuch mit `color_roles.CORE_ROLES`. `color_roles.validate` meldet fehlende Rollen und Kontraste unter WCAG 2.2 AA. Eine eigene Markenfarbe kommt über `with_accent` oder `ThemeProvider(accent=...)`, nie über Konstanten in Komponenten.
 - Schrift: wie bisher `custom_controls.set_font_provider`.
+- Kopfbereich: `HeaderCard` (seit 0.13.0) stellt die Bereiche `identity`, `compact` und `tools` bereit. Der Host wählt Inhalt und Aktionen; die Shell bleibt produktneutral und Bento-unabhängig.
 - Einstellungen: Der Host behält sein eigenes Speicherformat. `SettingsRegistry` beschreibt, prüft und gruppiert nur; unbekannte Schlüssel bleiben erhalten.
 - Arbeitsbereiche: Fachansichten werden als `Workspace(id, title, factory)` registriert. Die Shell kennt kein Datenmodell.
 

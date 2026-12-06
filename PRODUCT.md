@@ -48,7 +48,7 @@ The distributed product ships the default engine locally under [ADR-001](docs/de
   including current-position and declared-move draw claims. The local game library reopens
   games for two-player play or review, preserving the recorded result. Evidence and limits
   are in `docs/reports/2026-11-20_N02-follow-up.md`.
-- The Tk board runs on the pinned Glide Shell 0.12.0 and Glide Bento 0.5.1
+- The Tk board runs on the pinned Glide Shell 0.13.0 and Glide Bento 0.5.2
   ([integration manifest](GLIDE_INTEGRATION_MANIFEST.json)); ADR-002 records
   the earlier Shell reuse decision.
 - Product installation and normal play require no network access or separate engine setup.
