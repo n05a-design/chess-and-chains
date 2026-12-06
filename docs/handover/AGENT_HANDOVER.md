@@ -25,7 +25,6 @@ and start every session with `python3 scripts/dev_environment.py check`.
   | [#52](https://github.com/n05a-design/chess-and-chains/pull/52) | `.gitignore` security rules aligned with Glide | `554a602` | 2026-12-05 11:23 |
   | [#53](https://github.com/n05a-design/chess-and-chains/pull/53) | Owner brief "About Chess & Chains and shared product catalog" | `f80c3bc` | 2026-12-05 11:34 |
   | [#54](https://github.com/n05a-design/chess-and-chains/pull/54) | Two latent `NameError`s in learning statistics and study analysis | `d82ef33` | 2026-12-05 11:43 |
-
   | [#49](https://github.com/n05a-design/chess-and-chains/pull/49) | P3.4 offline first start with integrity and user preference checks | `d21f885` | 2026-12-06 00:32 |
 
 - PR #49's reviewed head passed both regular workflows and the native build
