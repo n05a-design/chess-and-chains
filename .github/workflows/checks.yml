@@ -51,6 +51,10 @@ jobs:
           python-version: "3.11"
       - name: Compile all sources
         run: python -m compileall -q src app scripts tests
+      - name: Install lint tool (development only, pin as in the dev extra)
+        run: python -m pip install "ruff==0.17.6"
+      - name: Ruff lint gate (F + E9, configuration in pyproject.toml)
+        run: python -m ruff check --output-format=github .
       - name: Policy scan (no shell=True, no network clients, no bundled engines)
         run: python scripts/check_policy.py
       - name: Python socket-audit smoke

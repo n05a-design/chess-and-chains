@@ -21,7 +21,7 @@ from ..i18n import Translator
 from .board import BoardCanvas
 from .captured_material import CapturedMaterialBar
 from .dialogs import bind_button_enter
-from .theme import FONT_SIZES, LIGHT_THEME, SPACING, ThemePalette
+from .theme import FONT_SIZES, LIGHT_THEME, ThemePalette
 
 
 def _style_listbox_from_ttk(lb: tk.Listbox, theme: ThemePalette | None = None) -> tuple[str, str, str, str]:

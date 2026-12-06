@@ -18,7 +18,6 @@ import argparse
 import random
 import sys
 import threading
-import time
 
 from ..chess import INITIAL_FEN, ChessRules, Move, parse_fen
 

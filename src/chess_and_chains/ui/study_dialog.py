@@ -4,7 +4,6 @@ SPDX-License-Identifier: MPL-2.0
 """
 from __future__ import annotations
 
-from dataclasses import replace
 from pathlib import Path
 from queue import Empty, SimpleQueue
 import sqlite3
@@ -19,7 +18,7 @@ from ..application.navigation import AppRoute, OpenIntent, WorkspaceArea
 from ..chess import Color, GameStatus, square_name, to_san
 from ..chess.annotations import ArrowMark, MarkColor, SquareMark, parse_board_marks, update_board_marks
 from ..chess.game import ChessGame
-from ..chess.studies import AnnotationAnchor, StudyAnnotation, StudyGame, StudyNode
+from ..chess.studies import AnnotationAnchor, StudyAnnotation, StudyGame
 from ..chess.study_pgn import export_study_pgn, parse_study_pgn, read_study_pgn
 from ..engines.analysis import AnalysisProgress, AnalysisRequest, JobStatus
 from ..puzzles.personal import ExerciseSource

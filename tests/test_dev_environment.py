@@ -69,6 +69,24 @@ class DevDependencyContractTests(unittest.TestCase):
         ci_pins = re.findall(r'pip install "(pytest[^"]+)"', workflow)
         self.assertEqual(ci_pins, [pytest_specs[0]])
 
+    def test_dev_extra_matches_ci_lint_pin(self):
+        pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        dev = pyproject["project"]["optional-dependencies"]["dev"]
+        ruff_specs = [spec for spec in dev if spec.startswith("ruff")]
+        self.assertEqual(len(ruff_specs), 1)
+        self.assertRegex(ruff_specs[0], r"^ruff==\d+\.\d+\.\d+$", "lint tool must be pinned exactly")
+        workflow = (ROOT / ".github" / "workflows" / "checks.yml").read_text(encoding="utf-8")
+        self.assertEqual(re.findall(r'pip install "(ruff[^"]+)"', workflow), ruff_specs)
+        self.assertIn("python -m ruff check --output-format=github .", workflow)
+
+    def test_lint_gate_scope(self):
+        ruff = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["tool"]["ruff"]
+        self.assertEqual(ruff["lint"]["select"], ["F", "E9"])
+        self.assertNotIn("ignore", ruff["lint"], "document exceptions as targeted noqa, not global ignores")
+        self.assertNotIn("per-file-ignores", ruff["lint"])
+        # Only the checkpoint-managed Glide copies are excluded from the project gate.
+        self.assertEqual(ruff["extend-exclude"], ["src/glide_shell", "src/glide_bento"])
+
     def test_runtime_has_no_dependencies(self):
         pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         self.assertEqual(pyproject["project"].get("dependencies", []), [])

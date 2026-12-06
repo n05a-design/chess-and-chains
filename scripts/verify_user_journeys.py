@@ -21,12 +21,10 @@ from chess_and_chains.application.learning_analytics import (
     LearningFilter,
     cohort_weakness_profile,
     compare_custom_periods,
-    summarize_chain_outcomes,
 )
 from chess_and_chains.application.navigation import WorkspaceArea
-from chess_and_chains.chess import ChessGame, Color, Move, parse_fen, parse_square, to_fen
-from chess_and_chains.chess.annotations import ArrowMark, MarkColor, SquareMark, parse_board_marks
-from chess_and_chains.chess.endgames import LOCAL_ENDGAME_FIXTURES, endgame_exercise
+from chess_and_chains.chess import ChessGame, Color, Move, parse_square, to_fen
+from chess_and_chains.chess.annotations import MarkColor
 from chess_and_chains.chess.openings import RepertoireRole, explore_opening_position, repertoire_exercise
 from chess_and_chains.chess.position_identity import PositionPath
 from chess_and_chains.chess.positions import PositionDraft
@@ -36,13 +34,11 @@ from chess_and_chains.engines.bot import UCIBot
 from chess_and_chains.engines.registry import EngineRegistry
 from chess_and_chains.game import GameController, GameSetup, PlayMode
 from chess_and_chains.puzzles import PackLibrary, PuzzleSession
-from chess_and_chains.puzzles.personal import ExerciseGoal, ExerciseSource
+from chess_and_chains.puzzles.personal import ExerciseGoal
 from chess_and_chains.puzzles.training import (
-    AttemptStatus,
     ChainKind,
     PuzzleKey,
     PuzzleSource,
-    TrainingAttempt,
     TrainingChain,
 )
 from chess_and_chains.storage import Database, DataLayout, Settings, save_settings
@@ -155,6 +151,7 @@ def run_journeys(registry: Path, engine_id: str, pack_dir: Path) -> dict[str, ob
             run1.start_next(base)
             rev1 = db.save_training_checkpoint(run1.checkpoint(), expected_revision=0, hint_stage=0, catalog=resolved_c1)
             cp_loaded, rev1b, _ = db.load_training_checkpoint("uj-c1")
+            require(rev1b == rev1, "UJ-05 checkpoint revision mismatch.")
             run_resumed = c1.resume(resolved_c1, cp_loaded)
             require(run_resumed.current is not None, "UJ-05 resume failed.")
             db.abort_training_session("uj-c1", expected_revision=rev1b, session_id=cp_loaded.session_id, aborted_at=base + timedelta(minutes=2))
