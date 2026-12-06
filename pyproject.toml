@@ -44,3 +44,27 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.coverage.run]
+# Development only: measured in the "Coverage" CI job, never a product dependency.
+branch = true
+source = ["src/chess_and_chains", "app"]
+parallel = true
+relative_files = true
+# Engine fixtures and the mock engine run as Python subprocesses.
+patch = ["subprocess"]
+data_file = ".coverage"
+
+[tool.coverage.paths]
+# Subprocesses started with PYTHONPATH=src record package-relative paths.
+chess_and_chains = ["src/chess_and_chains", "chess_and_chains", "*/src/chess_and_chains"]
+app = ["app", "*/app"]
+
+[tool.coverage.report]
+skip_covered = true
+sort = "Cover"
+exclude_also = [
+    "if __name__ == .__main__.:",
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+]
