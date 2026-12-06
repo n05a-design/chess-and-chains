@@ -53,9 +53,6 @@ with open(log, "a", encoding="utf-8") as record:
                 say("option name Hash type spin default 1 min low max 2")
             elif mode == "long-line":
                 say("x" * 20000)
-            elif mode == "flood":
-                for _ in range(1100):
-                    say("info string flood")
             say("option name Hash type spin default 16 min 1 max 64")
             say("option name Ponder type check default false")
             say("option name Clear Hash type button")
@@ -209,13 +206,25 @@ class HandshakeAndOptionTests(ScriptedEngineCase):
                     engine.start()
                 self.assertFalse(engine.running)
 
-    def test_output_limits_abort_the_handshake(self):
-        for mode in ("long-line", "flood"):
-            with self.subTest(mode=mode):
-                engine = self.engine(mode)
-                with self.assertRaisesRegex(EngineProtocolError, "protocol limit"):
-                    engine.start()
-                self.assertFalse(engine.running)
+    def test_overlong_output_line_aborts_the_handshake(self):
+        engine = self.engine("long-line")
+        with self.assertRaisesRegex(EngineProtocolError, "protocol limit"):
+            engine.start()
+        self.assertFalse(engine.running)
+
+    def test_unread_output_flood_ends_with_the_limit_marker(self):
+        # Whether a live engine outruns the consumer depends on scheduling, so the
+        # reader is driven directly with a bounded queue and no consumer.
+        import queue
+        from types import SimpleNamespace
+        from chess_and_chains.engines import uci
+
+        output = queue.Queue(maxsize=3)
+        process = SimpleNamespace(stdout=io.StringIO("info\n" * 10))
+        UCIEngine(["engine"])._read_output(process, output)
+        items = [output.get_nowait() for _ in range(output.qsize())]
+        self.assertEqual(items[-1], uci._OUTPUT_LIMIT)
+        self.assertEqual(len(items), 3)
 
 
 class PositionAndSearchTests(ScriptedEngineCase):
