@@ -118,7 +118,7 @@ class FoundationTests(unittest.TestCase):
         )
         self.assertEqual(completed.returncode, 0, completed.stderr)
         self.assertIn('GUI prototype available', completed.stdout)
-        self.assertIn('no engine bundled', completed.stdout)
+        self.assertIn('offline bundle', completed.stdout)
         self.assertIn(DISPLAY_VERSION, completed.stdout)
 
 
