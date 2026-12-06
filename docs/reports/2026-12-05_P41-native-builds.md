@@ -31,7 +31,7 @@ Der erste Lauf zeigte, dass `--collect-data` ohne `PYTHONPATH=src` still nichts 
 ## Bekannte Grenzen
 
 - Windows-`--windowed`-Programme haben kein stdout: die Quittung enthält dort nur Exitcodes, nicht den JSON-Bericht von `--offline-check`.
-- Mit Bundle setzt das Skript `--offline-check` voraus (PR #49). Bis zu dessen Merge sind nur Entwicklungsbuilds auf `main` möglich.
+- Mit Bundle setzt das Skript `--offline-check` aus Paket 3.4 voraus; beide Pakete sind im Branch von PR #49 zusammengeführt.
 - macOS-Builds sind arm64 (P1). Intel (P3) braucht einen eigenen Build oder einen nachgewiesenen Universal-Build mit Universal-Python und -Tk.
 - Linux hat kein gepinntes Stockfish und daher kein Produktbundle (späteres Paket).
 
