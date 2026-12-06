@@ -84,6 +84,8 @@ from ..game import BotStatus, GameController, GameSetup, GameView, PlayMode
 from ..game.clock import ClockTimeline, TimeControl
 from ..game.session import EngineChange, GameSessionSnapshot, SessionLifecycle, SessionPhase
 from ..i18n import Translator
+from ..resources.bundled import BundleLookup, discover_bundle, is_product_package
+from ..resources.provisioning import ProvisioningResult, provision
 from ..puzzles import DEMO_PACK_ID, PackError, PackLibrary, Puzzle, PuzzlePack, PuzzleSession, Verdict, load_demo_pack
 from ..puzzles.catalog import IndexedPuzzlePack, PuzzleSelection
 from ..puzzles.personal import ExerciseGoal, ExerciseSource, PersonalExercise, position_mate_exercise
@@ -310,6 +312,7 @@ class ChessApp:
         piece_renderer: PieceRenderer | None = None,
         host: app_host.AppHost | None = None,
         home_on_start: bool = False,
+        offline_bundle: BundleLookup | None = None,
     ) -> None:
         self.root = root
         self._host = host
@@ -404,6 +407,8 @@ class ChessApp:
         self.active_panel = "play"
         self._pack_library = PackLibrary(data_layout.packs) if data_layout is not None else None
         self._pack_queue: background.TaskQueue | None = None
+        self._provisioning_queue: background.TaskQueue | None = None
+        self.offline_problems: tuple[str, ...] = ()
         self._pack_loading = False
         self.pack = puzzle_pack or load_demo_pack()
         self._puzzle_selection = self.pack.puzzles
@@ -467,6 +472,8 @@ class ChessApp:
         saved_pack = self.settings.last_pack_id
         if puzzle_pack is None and self._pack_library is not None and saved_pack not in (None, DEMO_PACK_ID):
             self._start_pack_task(partial(self._pack_library.open_catalog, saved_pack))
+        if offline_bundle is not None:
+            self._start_offline_provisioning(offline_bundle, open_pack=puzzle_pack is None)
 
     # ----- compatibility with W06 API ---------------------------------
     @property
@@ -4440,6 +4447,59 @@ class ChessApp:
                     else partial(library.install_catalog, Path(folder)))
             self._start_pack_task(task)
 
+    def _start_offline_provisioning(self, lookup: BundleLookup, *, open_pack: bool) -> None:
+        """Make the bundled Stockfish and puzzle pack usable without user action (package 3.4)."""
+        bundle = lookup.bundle
+        if bundle is None:
+            if lookup.error or is_product_package():
+                self._report_offline_problems((lookup.error or self.t("offline.bundle_missing"),))
+            return
+        if self.layout is None:
+            return
+        registry = self.engine_registry
+        library = self._pack_library
+        initial_settings = self.settings
+
+        def task() -> ProvisioningResult:
+            return provision(
+                bundle, registry, library,
+                selected_profile_id=initial_settings.engine_profile_id,
+                last_pack_id=initial_settings.last_pack_id,
+            )
+
+        def done(result: ProvisioningResult | Exception) -> None:
+            if self._closed:
+                return
+            if isinstance(result, Exception):
+                self._report_offline_problems((str(result),))
+                return
+            changes: dict[str, object] = {}
+            engine_choice_unchanged = (
+                self.settings.engine_profile_id == initial_settings.engine_profile_id
+                and self.settings.engine_path == initial_settings.engine_path
+                and self.settings.development_mock == initial_settings.development_mock
+            )
+            if result.select_engine and result.engine_profile_id is not None and engine_choice_unchanged:
+                changes.update(engine_profile_id=result.engine_profile_id, engine_path=None, development_mock=False)
+            if changes:
+                self._store_settings(**changes)
+                self._provider_stale = True
+            if result.problems:
+                self._report_offline_problems(result.problems)
+            if (open_pack and result.select_pack and result.pack_id is not None and library is not None
+                    and self.settings.last_pack_id == initial_settings.last_pack_id):
+                self._start_pack_task(partial(library.open_catalog, result.pack_id))
+            self._refresh()
+
+        self._provisioning_queue = background.TaskQueue(self.root, workers=1, max_pending=1)
+        self._provisioning_queue.submit(task, on_done=done, on_error=done)
+
+    def _report_offline_problems(self, problems: tuple[str, ...]) -> None:
+        self.offline_problems = tuple(problems)
+        message = self.t("offline.problem", detail="; ".join(problems))
+        current = self.interaction_text.get()
+        self.interaction_text.set(f"{current}\n{message}" if current else message)
+
     def _start_pack_task(self, task: Callable[[], PuzzlePack | IndexedPuzzlePack]) -> None:
         if self._pack_loading:
             return
@@ -6113,6 +6173,8 @@ class ChessApp:
         del self._unsubscribe_view
         if self._pack_queue is not None:
             self._pack_queue.close()
+        if self._provisioning_queue is not None:
+            self._provisioning_queue.close()
         if self._puzzle_coach_cancel_event is not None:
             self._puzzle_coach_cancel_event.set()
         if self._puzzle_coach_queue is not None:
@@ -6192,7 +6254,9 @@ class EngineDialog:
         buttons.grid(row=4, column=0, columnspan=3, sticky="e")
         self.test_button = app._button(buttons, t("button.test_engine"), self.test, stretch=False)
         self.test_button.grid(row=0, column=0, padx=3)
-        app._button(buttons, t("button.use_mock"), self.use_mock, stretch=False).grid(row=0, column=1, padx=3)
+        if not is_product_package():
+            # Development aid only; a product package never offers or falls back to the mock engine.
+            app._button(buttons, t("button.use_mock"), self.use_mock, stretch=False).grid(row=0, column=1, padx=3)
         app._button(buttons, t("button.save"), self.save, role="new", stretch=False).grid(row=0, column=2, padx=3)
         app._button(buttons, t("button.cancel"), self.window.destroy, stretch=False).grid(row=0, column=3, padx=3)
         self.window.bind("<Escape>", lambda _e: self.window.destroy())
@@ -6314,7 +6378,8 @@ def launch(
         layout = DataLayout.default() if data_layout is None else data_layout
         try:
             return ChessApp(root, data_layout=layout, board_artwork=artwork, piece_renderer=renderer,
-                            host=host, home_on_start=board_design is None and renderer is None)
+                            host=host, home_on_start=board_design is None and renderer is None,
+                            offline_bundle=discover_bundle())
         except StorageError as error:
             messagebox.showerror("Chess & Chains", str(error), parent=root)
             root.destroy()

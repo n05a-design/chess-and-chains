@@ -11,7 +11,10 @@ product acceptance.
 
 ## Safe start
 
-Use the reviewed local source checkout and an empty disposable profile. Do not
+Use a clean checkout outside OneDrive set up with the
+[development setup guide](../development/DEVELOPMENT_SETUP.md) (owner
+request 2026-12-05: `~/Developer/chess-and-chains-abnahme` with its own venv)
+and an empty disposable profile. Do not
 point the app at a personal profile or place profile data in the repository.
 On macOS, from the repository root:
 
@@ -37,16 +40,21 @@ CHESS_AND_CHAINS_BUILD_RESOURCES_DIR="<local-resource-directory>" \
   python3 scripts/verify_offline_resources.py
 ```
 
-For Stockfish, use the macOS Universal archive and the separately pinned
-`nn-1a298aa575a0.nnue`; extract only to a disposable local staging directory.
-Register the extracted engine in the app's Engine Settings, select the
-separate network for `EvalFile` where offered, run **Test engine**, and save
-only in the disposable acceptance profile. For the puzzle pack, extract the
-`lichess-core-20k` ZIP to staging and use Puzzle Lab → **Rätselpakete…** →
-**Paketordner importieren…**. The app copies it into the acceptance profile
-and revalidates it. Do not add these resources to Git or use a personal
-profile. If any of these controls differ in the inspected build, stop and
-record the UI/commit rather than guessing.
+Since package 3.4 no manual engine registration or pack import is needed.
+Stage the platform bundle once from the verified resources; it lands in the
+git-ignored `build/offline-bundle/macos-universal/`:
+
+```bash
+CHESS_AND_CHAINS_BUILD_RESOURCES_DIR="<local-resource-directory>" \
+  python3 scripts/stage_offline_bundle.py
+```
+
+The next source start with an empty acceptance profile registers Stockfish 19
+with the separate NNUE as `EvalFile`, checks both SHA-256 values, installs the
+20,000-puzzle catalogue into the acceptance profile and selects both. Scenario
+1 therefore also checks that a fresh profile is immediately ready. Do not add
+these resources to Git or use a personal profile. If the app reports an
+offline-resource problem, stop and record message and commit.
 
 ## Resumable owner walkthrough
 
