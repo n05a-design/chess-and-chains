@@ -119,8 +119,13 @@ class SettingsDecodingTests(unittest.TestCase):
                 decode_settings(text)
 
     def test_deeply_nested_json_is_reported_as_settings_error(self):
-        with self.assertRaisesRegex(SettingsError, "nested"):
+        # Whether the parser recurses depends on the Python version (3.14 parses this
+        # depth iteratively), so the RecursionError branch is triggered explicitly.
+        with self.assertRaises(SettingsError):
             decode_settings("[" * 100_000 + "]" * 100_000)
+        with patch.object(settings_module.json, "loads", side_effect=RecursionError):
+            with self.assertRaisesRegex(SettingsError, "nested"):
+                decode_settings("{}")
 
     def test_unknown_keys_are_ignored_and_lists_become_tuples(self):
         data = self.encoded(future_option=True, registered_engine_paths=[ABSOLUTE])
