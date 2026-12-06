@@ -174,6 +174,12 @@ from .theme import (
 )
 
 POLL_MS = 40
+# Sidebar labels; the long workspace names stay as page titles (B11, dashboard finding B3).
+NAV_LABEL_KEYS = {
+    "home": "home.title", "board": "home.open_board", "training": "learning.workspace.title",
+    "analysis": "analysis.workspace.title", "studies": "study.workspace.title",
+    "openings": "opening.menu", "endgames": "endgame.title", "positions": "editor.title",
+}
 PANEL_GAP = SPACING[12]  # 12 px uniform outer margin and inter-card gap (Glide layout parity)
 PUZZLE_RATING_RANGES: tuple[tuple[int, int | None], ...] = (
     (1000, 1199), (1200, 1599), (1600, 1999), (2000, None), (2500, 2999), (3000, None),
@@ -640,8 +646,9 @@ class ChessApp:
             weight_choice=eff_weight,
         )
         self._desktop.set_theme(shell_roles(palette))
-        self._desktop.nav_buttons["home"].set_text(self.t("home.title"))
-        self._desktop.nav_buttons["board"].set_text(self.t("home.open_board"))
+        for workspace_id, key in NAV_LABEL_KEYS.items():
+            if workspace_id in self._desktop.nav_buttons:
+                self._desktop.nav_buttons[workspace_id].set_text(self.t(key))
         self._workspace_changed(self._desktop.current)
         self._sync_board_controls()
         if sidebar_changed:
@@ -980,7 +987,7 @@ class ChessApp:
             ),
             workspaces.Workspace(
                 "openings",
-                self.t("opening.title"),
+                self.t(NAV_LABEL_KEYS["openings"]),
                 lambda parent, _host: OpeningWorkspace(parent, self),
             ),
             workspaces.Workspace(

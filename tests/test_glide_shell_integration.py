@@ -182,7 +182,7 @@ class GlideShellIntegrationTests(unittest.TestCase):
                 self.assertEqual(
                     list(home._cards),
                     ["play", "daily_puzzle", "training", "progress", "device",
-                     "analysis", "library", "openings", "ecosystem"],
+                     "library", "analysis", "openings", "endgames", "ecosystem"],
                 )
                 for locale in ("en", "de"):
                     app.t = Translator(locale)
@@ -207,7 +207,9 @@ class GlideShellIntegrationTests(unittest.TestCase):
                     home.refresh()
                     self.assertEqual(home.device_rows["engine"][2].cget("text"), app.t("home.device.missing"))
                     self.assertNotIn("·  " + app.t("home.trust.engine", engine=""), home.trust.cget("text"))
-                fake = EngineConfig(("stockfish",), "Stockfish 19", False, "settings")
+                # Only a registry profile with a successful UCI probe may read as ready (V0.5.0 C2).
+                fake = EngineConfig(("stockfish",), "Stockfish 19", False, "settings",
+                                    registry_reference="registry:test", verified_version="Stockfish 19")
                 with patch.object(app, "_configured_engine", return_value=fake):
                     home.refresh()
                     self.assertEqual(home.device_rows["engine"][2].cget("text"), app.t("home.device.ready"))
