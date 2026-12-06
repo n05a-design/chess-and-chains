@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import stat
 import sys
 import tempfile
@@ -377,3 +378,103 @@ class StagingTests(unittest.TestCase):
             self.assertTrue((target / "licenses" / "stockfish" / "Copying.txt").is_file())
             self.assertTrue((target / "licenses" / "source" / "stockfish-sf_19-source.tar.gz").is_file())
             self.assertFalse(any(p.name.startswith(".stage-") for p in target.parent.iterdir()))
+
+
+def _load_staging_module():
+    import importlib.util
+
+    repo = Path(__file__).resolve().parents[1]
+    spec = importlib.util.spec_from_file_location("stage_offline_bundle", repo / "scripts" / "stage_offline_bundle.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+class BundleReplacementTests(unittest.TestCase):
+    """Final swap of a staged bundle: a failure must never lose the previous bundle."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.module = _load_staging_module()
+
+    def _dirs(self, tmp: str) -> tuple[Path, Path]:
+        target = Path(tmp) / "macos-universal"
+        target.mkdir()
+        (target / "marker").write_text("old", encoding="utf-8")
+        new = Path(tmp) / ".stage-x" / "bundle"
+        new.mkdir(parents=True)
+        (new / "marker").write_text("new", encoding="utf-8")
+        return new, target
+
+    def test_successful_replacement_installs_new_bundle_and_drops_backup(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            new, target = self._dirs(tmp)
+            self.module.replace_directory(new, target)
+            self.assertEqual((target / "marker").read_text(encoding="utf-8"), "new")
+            self.assertFalse(target.with_name(target.name + ".previous").exists())
+            self.assertFalse(new.exists())
+
+    def test_first_staging_without_previous_bundle(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            new, target = self._dirs(tmp)
+            shutil.rmtree(target)
+            self.module.replace_directory(new, target)
+            self.assertEqual((target / "marker").read_text(encoding="utf-8"), "new")
+
+    def test_failed_final_rename_restores_previous_bundle(self):
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as tmp:
+            new, target = self._dirs(tmp)
+            real_rename = Path.rename
+
+            def rename(self_path, destination):
+                if self_path == new:
+                    raise PermissionError("target locked")
+                return real_rename(self_path, destination)
+
+            with patch.object(Path, "rename", rename), self.assertRaises(PermissionError):
+                self.module.replace_directory(new, target)
+            self.assertEqual((target / "marker").read_text(encoding="utf-8"), "old")
+            self.assertFalse(target.with_name(target.name + ".previous").exists())
+            self.assertEqual((new / "marker").read_text(encoding="utf-8"), "new")
+
+    def test_failed_restore_keeps_previous_bundle_and_names_its_location(self):
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as tmp:
+            new, target = self._dirs(tmp)
+            backup = target.with_name(target.name + ".previous")
+            real_rename = Path.rename
+
+            def rename(self_path, destination):
+                if self_path in (new, backup):
+                    raise PermissionError("locked")
+                return real_rename(self_path, destination)
+
+            with patch.object(Path, "rename", rename), self.assertRaises(OSError) as caught:
+                self.module.replace_directory(new, target)
+            self.assertIn(str(backup), str(caught.exception))
+            self.assertEqual((backup / "marker").read_text(encoding="utf-8"), "old")
+            # The next staging run must not delete the only remaining copy.
+            self.module.replace_directory(new, target)
+            self.assertEqual((backup / "marker").read_text(encoding="utf-8"), "old")
+            self.assertEqual((target / "marker").read_text(encoding="utf-8"), "new")
+
+    def test_failed_backup_cleanup_does_not_fail_a_completed_swap(self):
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as tmp:
+            new, target = self._dirs(tmp)
+            real_rmtree = shutil.rmtree
+
+            def rmtree(path, ignore_errors=False, **kwargs):
+                if Path(path).name.endswith(".previous"):
+                    if ignore_errors:
+                        return None
+                    raise PermissionError("busy")
+                return real_rmtree(path, ignore_errors=ignore_errors, **kwargs)
+
+            with patch.object(self.module.shutil, "rmtree", rmtree):
+                self.module.replace_directory(new, target)
+            self.assertEqual((target / "marker").read_text(encoding="utf-8"), "new")

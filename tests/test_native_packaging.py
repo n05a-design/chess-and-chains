@@ -76,6 +76,58 @@ class OfflineManifestTests(unittest.TestCase):
                 build_native.load_offline_manifest(root, target)
 
 
+class InstallerRequirementTests(unittest.TestCase):
+    """A required Windows installer never degrades silently to a ZIP."""
+
+    def _resolve(self, target, iscc, **flags):
+        from unittest.mock import patch
+
+        with patch.object(build_native, "find_iscc", return_value=iscc):
+            return build_native.resolve_installer(target, **flags)
+
+    def test_default_windows_build_keeps_the_zip_fallback(self):
+        self.assertIsNone(self._resolve("windows", None, installer=True, require_installer=False))
+        iscc = Path("C:/Inno Setup 6/ISCC.exe")
+        self.assertEqual(self._resolve("windows", iscc, installer=True, require_installer=False), iscc)
+
+    def test_required_installer_fails_when_inno_setup_is_missing(self):
+        with self.assertRaises(SystemExit) as caught:
+            self._resolve("windows", None, installer=True, require_installer=True)
+        self.assertIn("ISCC.exe", str(caught.exception))
+
+    def test_required_installer_uses_inno_setup_when_present(self):
+        iscc = Path("C:/Inno Setup 6/ISCC.exe")
+        self.assertEqual(self._resolve("windows", iscc, installer=True, require_installer=True), iscc)
+
+    def test_required_installer_is_rejected_where_it_cannot_apply(self):
+        for target, installer in (("macos", True), ("linux", True), ("windows", False)):
+            with self.subTest(target=target, installer=installer), self.assertRaises(SystemExit):
+                self._resolve(target, Path("ISCC.exe"), installer=installer, require_installer=True)
+
+    def test_no_installer_and_require_installer_are_mutually_exclusive(self):
+        import contextlib
+        import io
+
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as caught:
+            build_native.main(["/tmp/out", "--no-installer", "--require-installer"])
+        self.assertEqual(caught.exception.code, 2)
+
+    def test_missing_inno_setup_fails_before_the_pyinstaller_run(self):
+        from unittest.mock import patch
+
+        with patch.object(build_native, "host_target", return_value="windows"), \
+                patch.object(build_native, "find_iscc", return_value=None), \
+                patch.object(build_native, "check_toolchain", side_effect=AssertionError("toolchain reached")), \
+                self.assertRaises(SystemExit):
+            build_native.build("windows", Path("/tmp/out"), offline_bundle=None, require_offline=False,
+                               require_installer=True)
+
+    def test_windows_ci_job_requires_the_installer(self):
+        workflow = (ROOT / ".github" / "workflows" / "native-builds.yml").read_text(encoding="utf-8")
+        self.assertIn('installer_flag="--require-installer"', workflow)
+        self.assertIn("$installer_flag", workflow)
+
+
 class InstallerScriptTests(unittest.TestCase):
     ISS = (ROOT / "packaging" / "windows" / "chess-and-chains.iss").read_text(encoding="utf-8")
 
