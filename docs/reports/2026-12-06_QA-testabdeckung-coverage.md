@@ -38,6 +38,8 @@ Die neuen Module sind Tk-frei, laufen in der Headless-Suite (`scripts/ci_tests.p
 
 Unter **Tk 9.0.3** schlagen lokal sechs GUI-Tests fehl, die in der CI (Tk 8.6) grün sind. Zwei davon zeigen eine echte Kompatibilitätslücke: `ttk.Combobox.current()` liefert in Tk 9 ohne Auswahl `""` statt `-1`, `tkinter` wirft dann `TclError: expected integer but got ""` (`ui/app.py` `_matching_puzzles`, `ui/glide_views.py` `show_ply`). Relevant, sobald ein Zielsystem Tk 9 mitbringt. Vorschlag: eigenes Paket mit Tk-9-Matrix in der CI; hier bewusst nicht angefasst (Produktverhalten, parallele Glide-Angleichung #50).
 
+Zweiter Randbefund aus der Windows-CI: `load_settings` benennt eine defekte Einstellungsdatei nach `settings.json.invalid-<UTC-Zeitstempel mit Mikrosekunden>` um. Unter Windows ist die Uhrauflösung grob; zwei Quarantänen kurz hintereinander erhalten denselben Namen, die zweite Umbenennung scheitert und die Datei bleibt an ihrem Ort (Rückfall wie vorgesehen). Unter POSIX würde `rename` die frühere Quarantänekopie still überschreiben. Praktisch selten (zwei defekte Dateien in derselben Mikrosekunde), widerspricht aber dem Docstring „never deleted“. Nicht geändert; Vorschlag: eindeutiger Suffix oder `os.link`-basiertes exklusives Anlegen.
+
 ## Coverage in der CI
 
 Neuer Job **„Coverage (headless + Tk GUI under Xvfb, py3.11)“** in `.github/workflows/checks.yml`: misst Headless- und GUI-Suite, schreibt eine Tabelle in die Job-Zusammenfassung, lädt `coverage.xml` und `htmlcov/` als Artefakt (14 Tage) hoch und erzwingt eine Untergrenze (`COVERAGE_FLOOR`, Start 78 %). Die Grenze nur anheben. Konfiguration in `pyproject.toml` unter `[tool.coverage.*]`; `coverage` ist reines Entwicklungswerkzeug und keine Laufzeitabhängigkeit.

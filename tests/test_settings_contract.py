@@ -191,14 +191,19 @@ class SettingsFileTests(unittest.TestCase):
         self.assertEqual(quarantined[0].stat().st_size, MAX_SETTINGS_BYTES + 1)
 
     def test_invalid_utf8_and_wrong_types_are_quarantined(self):
-        self.path.parent.mkdir(parents=True)
-        for payload in (b"\xff\xfe\x00", json.dumps({"locale": 5}).encode(), b'{"locale": "de", "sidebar_visible": "yes"}'):
-            self.path.write_bytes(payload)
+        # One folder per payload: quarantine names carry a timestamp whose resolution
+        # is coarse on Windows, so two quarantines in a row could share a name.
+        for index, payload in enumerate((b"\xff\xfe\x00", json.dumps({"locale": 5}).encode(),
+                                         b'{"locale": "de", "sidebar_visible": "yes"}')):
+            path = self.directory / str(index) / "settings.json"
+            path.parent.mkdir(parents=True)
+            path.write_bytes(payload)
             with self.subTest(payload=payload[:20]):
-                settings, warning = load_settings(self.path)
+                settings, warning = load_settings(path)
                 self.assertEqual(settings, Settings())
                 self.assertIsNotNone(warning)
-                self.assertFalse(self.path.exists())
+                self.assertFalse(path.exists())
+                self.assertEqual(len(list(path.parent.glob("settings.json.invalid-*"))), 1)
 
     def test_quarantine_rename_failure_keeps_original_in_place(self):
         self.path.parent.mkdir(parents=True)
