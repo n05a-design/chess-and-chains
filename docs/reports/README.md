@@ -7,6 +7,7 @@
 Neue Berichte bitte in der passenden Gruppe ergänzen. `scripts/verify_document_links.py` prüft die Verweise.
 
 - 2026-12-05 · [P1.3 – Glide-Angleichung Shell 0.13.0 / Bento 0.5.2](2026-12-05_P13-glide-angleichung.md)
+- 2026-12-05 · [Agentenunabhängige Entwicklungsumgebung (macOS/Windows)](2026-12-05_W11-entwicklungsumgebung.md)
 - 2026-12-05 · [Paket 3.4 – Offline-Erststart mit gebündelten Ressourcen](2026-12-05_P34-offline-erststart.md)
 - 2026-12-05 · [P4.1 – Native Builds (PyInstaller, Inno Setup, DMG)](2026-12-05_P41-native-builds.md)
 - 2026-12-04 · [R02 – Ressourcenverifier und Abnahmeübergabe](2026-12-04_R02-resource-handover-closure.md)
