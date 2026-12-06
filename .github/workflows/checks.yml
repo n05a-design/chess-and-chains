@@ -105,6 +105,41 @@ jobs:
           xvfb-run -a python -B -m glide_shell.selftest
           xvfb-run -a python -B -m glide_bento.selftest
 
+  gui-linux-tk9:
+    timeout-minutes: 20
+    # Python 3.11/3.12 with Tk 9 is the pair where ttk.Combobox.current() raises
+    # on "no selection" (CPython 3.13+ normalizes it). setup-python links Tk 8.6
+    # on Linux and macOS/Windows py3.11 ship Tk 8.6, so no other job covers it.
+    # python-build-standalone (uv) ships Tk 9 without Xft; see
+    # docs/development/TK9_COMPATIBILITY.md for the one expected font skip.
+    name: Tk 9 GUI tests under Xvfb (py${{ matrix.python }}, ${{ matrix.group }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12"]
+        group: [core, integration]
+    env:
+      CHESS_AND_CHAINS_REQUIRE_DISPLAY: "1"
+      PYTHONFAULTHANDLER: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: Install Xvfb and uv (development only)
+        run: |
+          sudo apt-get update && sudo apt-get install -y xvfb
+          python -m pip install "uv==0.11.32"
+      - name: Install python-build-standalone ${{ matrix.python }} and require Tk 9
+        run: |
+          uv python install ${{ matrix.python }}
+          echo "TK9_PYTHON=$(uv python find --managed-python ${{ matrix.python }})" >> "$GITHUB_ENV"
+      - name: Verify Tk 9 runtime
+        run: xvfb-run -a "$TK9_PYTHON" -c "import tkinter, sys; root = tkinter.Tk(); v = root.tk.call('info', 'patchlevel'); print('Tk', v); root.destroy(); sys.exit(0 if str(v).startswith('9.') else 1)"
+      - name: Serial GUI tests on Tk 9 (${{ matrix.group }})
+        run: xvfb-run -a "$TK9_PYTHON" scripts/ci_tests.py gui --group ${{ matrix.group }}
+
   gui-native:
     timeout-minutes: 20
     name: Tk GUI tests native (${{ matrix.os }}, py${{ matrix.python }}, ${{ matrix.group }})

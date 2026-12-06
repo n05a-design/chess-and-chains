@@ -25,6 +25,7 @@ from ..storage import StorageError
 from ..storage.exchange import write_atomic_export
 from .board import BoardCanvas
 from .pieces import OwnerSvgPieces
+from .tk_compat import combobox_index
 
 _LOCAL_ERRORS = (ValueError, StorageError, sqlite3.Error, RuntimeError, OSError, KeyError)
 
@@ -191,7 +192,7 @@ class OpeningLabDialog:
             modal_session.remember_focus(w, app.root)
 
     def _source_filter(self) -> str:
-        index = self.source_box.current()
+        index = combobox_index(self.source_box)
         return self._source_filter_ids[index] if 0 <= index < len(self._source_filter_ids) else "all"
 
     def _load_repertoires(self, *, repertoire_id: str | None = None) -> None:
@@ -205,7 +206,7 @@ class OpeningLabDialog:
                 self.repertoire = None
 
     def _select_repertoire(self) -> None:
-        idx = self.rep_picker.current()
+        idx = combobox_index(self.rep_picker)
         if 0 <= idx < len(self._repertoires):
             self.repertoire = self.db.repertoires.load(self._repertoires[idx].repertoire_id)
             self.board.set_orientation("white" if self.repertoire.metadata.color is Color.WHITE else "black")
@@ -445,7 +446,7 @@ class OpeningLabDialog:
             self.status.configure(text=str(error))
 
     def _open_selected_source(self) -> None:
-        index = self.related_source_box.current()
+        index = combobox_index(self.related_source_box)
         if not 0 <= index < len(self._source_refs):
             return
         ref = self._source_refs[index]
