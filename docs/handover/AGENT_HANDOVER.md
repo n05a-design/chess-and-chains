@@ -56,6 +56,12 @@ and start every session with `python3 scripts/dev_environment.py check`.
   (`~/Developer/chess-and-chains-abnahme`, own venv). Existing branches and
   seven worktrees, possibly owned by the Windows PC, are kept and only
   inventoried. Cleanup remains [Q-025](../questions/OPEN_QUESTIONS.md).
+- 2026-12-06 inventory ([V0.5.0-A report](../reports/2026-12-06_A-bestandsabgleich-v05.md)):
+  the acceptance checkout exists and was fast-forwarded to `4711789`; the
+  OneDrive worktree is 127 commits behind with CRLF drift only (plus the old
+  `app_host.py`). Of the four Codex follow-ups, the #49/#50 preview is
+  integrated; the Inno Setup requirement and bundle-swap recovery were
+  re-implemented; the full Windows offline bundle needs the Windows PC.
 
 ## Integrated product areas
 

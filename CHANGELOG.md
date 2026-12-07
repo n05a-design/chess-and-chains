@@ -1,5 +1,19 @@
 # Changelog
 
+## Unveröffentlicht – V0.5.0-A: Installer-Pflicht und Bundle-Recovery (2026-12-06, IMPLEMENTED)
+
+- `packaging/build_native.py --require-installer`: Fehlt Inno Setup (ISCC),
+  bricht der Windows-Build vor dem PyInstaller-Lauf ab, statt still ein ZIP
+  zu liefern. Der Windows-Job der nativen CI setzt die Option; lokale Builds
+  behalten den ZIP-Rückfall, `--no-installer` bleibt unverändert.
+- `scripts/stage_offline_bundle.py`: Scheitert der abschließende
+  Verzeichniswechsel, wird das bisherige Bundle wiederhergestellt; ein
+  fehlgeschlagenes Aufräumen der Sicherung macht einen gelungenen Austausch
+  nicht mehr zum Fehler. Ein nach gescheiterter Wiederherstellung allein
+  verbliebenes `.previous` wird von keinem Folgelauf gelöscht.
+- Beide Codex-Folgekorrekturen waren auf dem Mac und in OneDrive nicht als
+  Datei auffindbar und wurden daher mit Regressionstests neu umgesetzt.
+
 ## Unveröffentlicht – Kollisionssichere Settings-Quarantäne (2026-12-06)
 
 - Eine defekte `settings.json` überschreibt bei gleichem Zeitstempel keine
