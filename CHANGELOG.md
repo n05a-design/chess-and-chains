@@ -14,6 +14,13 @@
   Roadmap und Skills verweisen auf die ADRs. Keine Codeänderung; Version
   bleibt 0.4.1.
 
+## Unveröffentlicht – Kollisionssichere Settings-Quarantäne (2026-12-06)
+
+- Eine defekte `settings.json` überschreibt bei gleichem Zeitstempel keine
+  frühere Quarantänekopie mehr (POSIX) und bleibt nicht mehr liegen
+  (Windows). Namen werden exklusiv reserviert, bei Belegung folgen `-1`,
+  `-2` …; Datenformat und Warnungsvertrag bleiben. Version bleibt V.0.4.1.
+
 ## Unveröffentlicht – Tk-9-Kompatibilität der Combobox-Auswahl (2026-12-06)
 
 - Python 3.11/3.12 mit Tk 9 warf `TclError`, sobald eine `ttk.Combobox`
@@ -437,8 +444,6 @@ Aktiv sind die Master **V.2** des Inhabers (26.11.2026); V.1 (25.11.2026) liegt 
 ## V.0.2.0 – Full Glide Design Language (ttk Styles, Tokens, Dark/Light) (2026-11-24)
 
 (Former V.0.3.0 content — see above for the definitive V.0.3.0 changelog.)
-
-
 
 - **`install_ttk_theme(root, palette)`** in `theme.py`: configures all `ttk` widget styles
   (`TButton`, `TEntry`, `TLabel`, `TFrame`, `TCheckbutton`, `TRadiobutton`, `TScrollbar`,

@@ -180,13 +180,49 @@ def load_settings(path: Path) -> tuple[Settings, str | None]:
     except FileNotFoundError:
         return Settings(), None
     except (OSError, ValueError, TypeError) as error:
-        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
-        quarantine = path.with_name(f"{path.name}.invalid-{stamp}")
-        try:
-            path.rename(quarantine)
-        except OSError:
-            quarantine = path
+        quarantine = _quarantine(path)
         return Settings(), f"Settings were invalid ({error}); defaults loaded, original kept at {quarantine.name}."
+
+
+# Upper bound for same-timestamp suffixes; reaching it keeps the file in place.
+MAX_QUARANTINE_ATTEMPTS = 100
+
+
+def _quarantine(path: Path) -> Path:
+    """Move a broken settings file aside without ever overwriting an earlier copy.
+
+    The name stays ``<name>.invalid-<UTC stamp>``; when that name is taken (same
+    clock tick, coarse Windows clock, leftovers) ``-1``, ``-2`` … are appended.
+    Each candidate is first reserved with ``O_CREAT | O_EXCL``, which is atomic
+    on POSIX and Windows, so two processes cannot pick the same name. The file
+    then replaces only its own empty reservation. If the move fails, the
+    reservation is removed and the original stays where it was (returned path).
+    """
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+    for attempt in range(MAX_QUARANTINE_ATTEMPTS):
+        suffix = "" if attempt == 0 else f"-{attempt}"
+        candidate = path.with_name(f"{path.name}.invalid-{stamp}{suffix}")
+        try:
+            fd = os.open(candidate, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        except FileExistsError:
+            continue
+        except OSError:
+            # Windows answers O_EXCL on an existing directory with EACCES, not
+            # EEXIST: an occupied name is skipped, any other failure keeps the file.
+            if os.path.lexists(candidate):
+                continue
+            return path
+        os.close(fd)
+        try:
+            os.replace(path, candidate)
+        except OSError:
+            try:
+                candidate.unlink(missing_ok=True)
+            except OSError:
+                pass  # An empty reservation is harmless; the original is untouched.
+            return path
+        return candidate
+    return path
 
 
 def save_settings(path: Path, settings: Settings) -> None:
