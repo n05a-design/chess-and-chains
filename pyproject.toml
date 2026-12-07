@@ -23,7 +23,7 @@ classifiers = [
 # Development only, never product runtime. Keep the pins identical to the
 # install steps in .github/workflows/checks.yml (tested in test_dev_environment).
 # Ruff is pinned exactly so that a new release cannot turn the lint gate red.
-dev = ["pytest>=8.4,<10", "coverage>=7.10,<8", "ruff==0.17.6"]
+dev = ["pytest>=8.4,<10", "coverage>=7.10,<8", "ruff==0.17.6", "mypy==2.1.0"]
 
 [project.scripts]
 chess-and-chains = "chess_and_chains.__main__:main"

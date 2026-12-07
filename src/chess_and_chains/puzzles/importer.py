@@ -17,6 +17,7 @@ import hashlib
 import io
 import re
 import sqlite3
+import sys
 import tempfile
 from collections import Counter
 from contextlib import closing
@@ -340,15 +341,17 @@ def _iter_lichess_csv(
 
 def open_puzzle_source(path: Path) -> BinaryIO:
     """Open ``.csv`` or (when the Python build supports it) ``.csv.zst`` files."""
-    if path.suffix == ".zst":
+    if path.suffix != ".zst":
+        return path.open("rb")
+    if sys.version_info >= (3, 14):
         try:
-            from compression import zstd  # Python 3.14+
+            from compression import zstd
         except ImportError as error:
             raise PuzzleImportError(
                 "This Python build cannot read .zst; decompress the file first."
             ) from error
         return zstd.open(path, "rb")  # type: ignore[return-value]
-    return path.open("rb")
+    raise PuzzleImportError("This Python build cannot read .zst; decompress the file first.")
 
 
 def import_lichess_file(
