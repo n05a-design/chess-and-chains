@@ -68,8 +68,9 @@ MACOS_SIZES = (16, 32, 64, 128, 256, 512, 1024)
 # Apple icon grid: the 824 px body sits centred on a transparent 1024 px canvas.
 MACOS_BODY_RATIO = 824.0 / 1024.0
 
-# Wordmark files in brand_assets are not derived from the logo masters.
-RUNTIME_UNMANAGED = {"wordmark.svg", "wordmark.png"}
+# Wordmark and Manufacturing Consent display headline path outlines (ADR-008 E1)
+# in brand_assets are not derived from the three logo masters.
+RUNTIME_UNMANAGED = {"wordmark.svg", "wordmark.png", "home-headline-de.svg", "home-headline-en.svg"}
 PUBLIC_MANAGED_DIRS = ("icons", "favicon", "emblem", "signet")
 
 

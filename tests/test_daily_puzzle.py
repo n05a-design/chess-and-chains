@@ -103,6 +103,18 @@ class DailyPuzzleTests(unittest.TestCase):
         self.assertIsNone(result.mate_in)
         self.assertEqual(result.display_themes, ("fork", "pin"))
 
+    def test_restart_and_catalogue_update_behave_deterministically(self):
+        day = date(2026, 12, 7)
+        first = daily_puzzle(self.puzzles, "lichess-core", day)
+        reloaded = daily_puzzle(tuple(_puzzle(f"p{index:03d}") for index in range(40)), "lichess-core", day)
+        self.assertEqual(first.puzzle.puzzle_id, reloaded.puzzle.puzzle_id)
+        expanded = tuple(_puzzle(f"p{index:03d}") for index in range(55))
+        updated = daily_puzzle(expanded, "lichess-core", day)
+        self.assertIn(updated.puzzle, expanded)
+        self.assertEqual(updated.puzzle.puzzle_id, daily_puzzle(expanded, "lichess-core", day).puzzle.puzzle_id)
+        next_day = daily_puzzle(self.puzzles, "lichess-core", day + timedelta(days=1))
+        self.assertEqual(next_day.day, day + timedelta(days=1))
+
 
 if __name__ == "__main__":
     unittest.main()

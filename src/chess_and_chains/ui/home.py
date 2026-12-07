@@ -44,6 +44,7 @@ from ..puzzles.catalog import IndexedPuzzlePack
 from ..puzzles.pack import DEMO_PACK_ID
 from ..puzzles.training import ChainKind
 from ..storage import StorageError
+from . import branding
 from .glide_views import BoardPreview, ScrollPane, bento_context
 
 # Reading order: continue -> new today -> keep going -> find again -> discover.
@@ -222,6 +223,9 @@ class ChessHome(ScrollPane):
         )
         self.trust.pack(anchor="w", fill="x", pady=(8, 0))
         self._headline_size = 28
+        self._headline_photo = None
+        self._headline_render_key = None
+        self._render_headline()
         self.header.bind("<Configure>", self._fit_header, add="+")
 
         self.dashboard = BentoGrid(self.content, context)
@@ -299,6 +303,42 @@ class ChessHome(ScrollPane):
                 (label, key, role, size if label is self.headline else old, emphasis, bg)
                 for label, key, role, old, emphasis, bg in self._themed_labels
             ]
+        self._render_headline(max_width=max(120, event.width - 4))
+
+    def _render_headline(self, *, max_width: int | None = None):
+        """Render the Manufacturing Consent Regular display headline (ADR-008 E1).
+
+        Keeps ``text=app.t("home.headline")`` on the label for assistive
+        technologies and falls back cleanly to system text if rasterisation fails.
+        """
+        app = self.app
+        locale = app.t.locale
+        color = self._theme_context.resolve_color("text_primary")
+        resolved_font = self._theme_context.resolve_font(self._headline_size, "bold")
+        scaled_pts = abs(int(resolved_font[1])) if len(resolved_font) > 1 else self._headline_size
+        target_height = max(16, min(96, round(scaled_pts * 1.35)))
+        if max_width is None:
+            header_width = self.header.winfo_width()
+            if header_width > 40:
+                max_width = max(120, header_width - 4)
+        clamped_height = target_height
+        if max_width is not None:
+            aspect = branding.headline_aspect(locale)
+            if clamped_height * aspect > max_width:
+                clamped_height = max(14, int(max_width / aspect))
+        render_key = (locale, clamped_height, color)
+        if render_key == self._headline_render_key and self._headline_photo is not None:
+            return
+        try:
+            photo = branding.home_headline_photo(self.headline, locale, clamped_height, color)
+        except (tk.TclError, ValueError, OSError):
+            self._headline_photo = None
+            self._headline_render_key = None
+            self.headline.configure(image="", text=app.t("home.headline"))
+            return
+        self._headline_photo = photo
+        self._headline_render_key = render_key
+        self.headline.configure(image=photo, text=app.t("home.headline"))
 
     def _button(self, parent, key, callback, role="neutral"):
         button = self._theme_context.make_button(parent, self.app.t(key), callback, role)
@@ -895,6 +935,7 @@ class ChessHome(ScrollPane):
                                strict=True):
             metric.label_str = app.t(key)
             metric._text_label.configure(text=metric.label_str)
+        self._render_headline()
 
     def _apply_theme(self, context, roles):
         card_bg = context.resolve_color("card_bg")
@@ -936,6 +977,7 @@ class ChessHome(ScrollPane):
         self.route_canvas.set_theme(theme)
         self.heatmap.set_theme(theme)
         self.trust.configure(bg=context.resolve_color("canvas_bg"), fg=context.resolve_color("text_muted"))
+        self._render_headline()
         for _key, (dot, detail, status, state) in self.device_rows.items():
             dot.configure(bg=card_bg)
             detail.configure(bg=card_bg, fg=context.resolve_color("text_muted"), font=context.resolve_font(9, "normal"))

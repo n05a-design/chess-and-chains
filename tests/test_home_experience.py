@@ -22,12 +22,15 @@ from chess_and_chains.chess import ChessGame, Move  # noqa: E402
 from chess_and_chains.chess.positions import PositionDraft  # noqa: E402
 from chess_and_chains.engines.bot import EngineConfig  # noqa: E402
 from chess_and_chains.i18n import Translator  # noqa: E402
+from chess_and_chains.puzzles.pack import load_demo_pack  # noqa: E402
 from chess_and_chains.puzzles.training import (  # noqa: E402
+    DEMO_MATE_CHAIN,
     AttemptStatus,
     PuzzleKey,
     TrainingAttempt,
     TrainingChain,
     TrainingCheckpoint,
+    demo_chain_catalog,
 )
 from chess_and_chains.storage import DataLayout, StorageError  # noqa: E402
 from chess_and_chains.ui import glide_views  # noqa: E402
@@ -195,6 +198,60 @@ class HomeExperienceTests(unittest.TestCase):
             self.assertEqual(app._desktop.nav_buttons[workspace_id].text, Translator("de")(key), workspace_id)
         for key, card in home._cards.items():
             self.assertIs(card.inner.pack_slaves()[0], card.header, key)
+
+    def test_e1_manufacturing_consent_headline_renders_light_dark_locales_and_scaling(self):
+        home, app = self.home, self.app
+        self.assertIsNotNone(home._headline_photo)
+        self.assertTrue(home.headline.cget("image"))
+        self.assertEqual(home.headline.cget("text"), app.t("home.headline"))
+        light_key = home._headline_render_key
+        app.apply_theme("dark", persist=False)
+        self.root.update()
+        self.assertNotEqual(home._headline_render_key, light_key)
+        self.assertEqual(home.headline.cget("text"), app.t("home.headline"))
+        app.apply_appearance(locale="de", font_scale_choice="large", persist=False)
+        self.root.update()
+        self.assertEqual(home.headline.cget("text"), "Dein nächster Zug.")
+        self.assertEqual(home._headline_render_key[0], "de")
+        self.assertGreater(home._headline_render_key[1], light_key[1])
+        app.apply_appearance(locale="en", font_scale_choice="extra_large", persist=False)
+        self.root.geometry("560x600")
+        self.root.update()
+        self.assertEqual(home.headline.cget("text"), "Your next move.")
+        self.assertLessEqual(home._headline_photo.width(), home.header.winfo_width() + 2)
+
+    def test_e2_daily_puzzle_card_never_shows_catalogue_rating(self):
+        home, app = self.home, self.app
+        self.assertIsNotNone(home.daily)
+        rating_str = str(home.daily.puzzle.rating)
+        for label in (home.daily_task, home.daily_themes, home.daily_state, home.daily_footer):
+            self.assertNotIn(rating_str, label.cget("text"))
+        app.apply_appearance(locale="de", persist=False)
+        self.root.update()
+        for label in (home.daily_task, home.daily_themes, home.daily_state, home.daily_footer):
+            self.assertNotIn(rating_str, label.cget("text"))
+
+    def test_e3_daily_selection_does_not_mutate_active_training_chain(self):
+        home, app = self.home, self.app
+        chain = DEMO_MATE_CHAIN
+        checkpoint = chain.open(demo_chain_catalog(load_demo_pack())).checkpoint()
+        app.db.save_training_checkpoint(checkpoint, expected_revision=0, hint_stage=0)
+        before = app.db.load_training_checkpoint(chain.chain_id)
+        home.refresh()
+        after = app.db.load_training_checkpoint(chain.chain_id)
+        self.assertEqual(before, after)
+
+    def test_e4_dashboard_dialog_retired_and_e5_ecosystem_card_compact_at_end(self):
+        home, app = self.home, self.app
+        self.assertFalse(hasattr(app, "_open_dashboard"))
+        self.assertEqual(list(home._cards)[-1], "ecosystem")
+        self.assertEqual(home._cards["ecosystem"].spec.variant, "compact")
+        opened = []
+        dialog = glide_views.software_view(app, modal=False, opener=opened.append)
+        self.addCleanup(lambda: dialog.winfo_exists() and dialog.destroy())
+        self.root.update()
+        self.assertTrue({"glide", "steps", "chess-and-chains"}.issubset(set(dialog.portfolio.cards)))
+        self.assertEqual(opened, [])
 
 
 if __name__ == "__main__":

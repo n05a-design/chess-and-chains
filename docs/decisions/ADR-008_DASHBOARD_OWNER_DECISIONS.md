@@ -107,11 +107,11 @@ angepasst, E1–E5 aber nicht entschieden.
 
 | ID | Owner approved | Implemented | Tested | Integrated (`main`) | Visuell abgenommen | Native Produktabnahme | Rechtliche Vertriebsfreigabe |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| E1 | 2026-12-07 | – (Headline nutzt Systemschrift fett 28 mit Schmalfenster-Verkleinerung in `ui/home.py`) | – | – | – | – | – (OFL-1.1-Prüfung der Einbettungsform offen) |
-| E2 | 2026-12-07 | Ja, seit PR #55: Karte zeigt Seite, Ziel, Motive, Status, keine Wertung | Teilweise: `tests/test_daily_puzzle.py` prüft Aufgabenfakten; ein Regressionstest „keine Wertung auf der Karte“ fehlt | Ja (PR #55, `7511e53`) | – | – | nicht erforderlich |
-| E3 | 2026-12-07 | Ja, seit PR #55: `application/daily_puzzle.py` | Teilweise: Index stabil/datums- und paketabhängig, lokale Zone, leerer Katalog, Status aus Trainings-IDs. Offen: Neustart, Katalog-Update, unveränderte aktive Kette | Ja (PR #55, `7511e53`) | – | – | nicht erforderlich |
-| E4 | 2026-12-07 (bedingt) | – (Dialog besteht; Paritätsmatrix fehlt) | – | – | – | – | nicht erforderlich |
-| E5 | 2026-12-07 | Teilweise: kompakte Karte `ecosystem` öffnet den Katalog (`show_software`); Abgleich mit PR-#53-Vertrag offen | – | Ja (Karte), Vertragsabgleich – | – | – | Markenexporte nach ADR-005 |
+| E1 | 2026-12-07 | Ja (`home-headline-de.svg`/`en.svg` aus Manufacturing Consent Regular, `ui/branding.py`, `ui/home.py`, kein Font-Binary in der App) | Ja (`test_e1_manufacturing_consent_headline_renders_light_dark_locales_and_scaling`, `build_brand_assets.py --check`) | – (in Finalisierungs-PR) | – | – | OFL-1.1 Pfad-Outline dokumentiert (`ASSET_REGISTER.csv`) |
+| E2 | 2026-12-07 | Ja, seit PR #55: Karte zeigt Seite, Ziel, Motive, Status, keine Wertung | Ja (`tests/test_daily_puzzle.py`, `test_e2_daily_puzzle_card_never_shows_catalogue_rating`) | Ja (PR #55, `7511e53`; Test im Finalisierungs-PR) | – | – | nicht erforderlich |
+| E3 | 2026-12-07 | Ja, seit PR #55: `application/daily_puzzle.py` | Ja (inkl. Neustart, Katalog-Update, unveränderte aktive Kette) | Ja (PR #55, `7511e53`; Tests im Finalisierungs-PR) | – | – | nicht erforderlich |
+| E4 | 2026-12-07 (bedingt) | Ja (`DashboardDialog` entfernt, `retired_duplicates` aktualisiert, Paritätsmatrix in `docs/reports/2026-12-07_E1-E5-dashboard-finalisierung.md`) | Ja (`test_e4_dashboard_dialog_retired_and_e5_ecosystem_card_compact_at_end`, `verify_glide_integration.py`) | – (in Finalisierungs-PR) | – | – | nicht erforderlich |
+| E5 | 2026-12-07 | Ja: kompakte Karte `ecosystem` öffnet den gemeinsamen Produktkatalog (`show_software`) offline | Ja (`test_e4_dashboard_dialog_retired_and_e5_ecosystem_card_compact_at_end`) | Ja (Karte; Test im Finalisierungs-PR) | – | – | Markenexporte nach ADR-005 |
 
 ## Auswirkungen, Lizenzen, Risiken
 
