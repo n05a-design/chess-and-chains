@@ -1,6 +1,6 @@
 # Design System Brief – Chess & Chains
 
-**Status: PARTIALLY DECIDED.** [Connected System](CONNECTED_SYSTEM.md) und Manufacturing Consent für Wortmarke und große Überschriften sind vom Inhaber festgelegt. Die Figuren sind für die App unter MPL-2.0 freigegeben. Die folgende W06-Exploration dokumentiert die Entstehung. Weitere Einzelfreigaben stehen im [Owner-Review](OWNER_DESIGN_REVIEW.md).
+**Status: PARTIALLY DECIDED.** [Connected System](CONNECTED_SYSTEM.md) und Manufacturing Consent für Wortmarke und große Überschriften sind vom Inhaber festgelegt. Die Figuren sind für die App unter MPL-2.0 freigegeben. Seit 07.12.2026 ist Manufacturing Consent verbindlich für die große Dashboard-Headline entschieden, ausschließlich als Display-Schrift ([ADR-008](../decisions/ADR-008_DASHBOARD_OWNER_DECISIONS.md), E1; Umsetzung und Sichtabnahme offen). Die folgende W06-Exploration dokumentiert die Entstehung. Weitere Einzelfreigaben stehen im [Owner-Review](OWNER_DESIGN_REVIEW.md).
 
 ## Ziel
 
@@ -9,7 +9,7 @@ Eigenständige, hochwertige Desktop-UI zwischen konzentriertem Schachspiel und p
 ## Konzeptionelle Design-Tokens (nicht final)
 
 - `color.surface`, `color.panel`, `color.board.light`, `color.board.dark`, `color.accent`, `color.focus`, `color.check`, `color.legalMove`, `color.hint`.
-- `type.display`, `type.body`, `type.mono`; jede Schrift auf Lizenz und Runtime-Verfügbarkeit prüfen.
+- `type.display`, `type.body`, `type.mono`; jede Schrift auf Lizenz und Runtime-Verfügbarkeit prüfen. `type.display` = Manufacturing Consent nur für Wortmarke und Dashboard-Headline, nie für Fließtext, Tabellen, Eingabefelder oder Bedienelemente (E1).
 - `motion.quick`, `motion.board`, `motion.reduced`; System-Reduce-Motion respektieren.
 - `spacing`, `radius`, `border`, `elevation`, `density`, `board.scale` als neutrale Settings.
 

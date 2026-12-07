@@ -55,7 +55,8 @@ and start every session with `python3 scripts/dev_environment.py check`.
 - The owner requested a separate clean acceptance checkout
   (`~/Developer/chess-and-chains-abnahme`, own venv). Existing branches and
   seven worktrees, possibly owned by the Windows PC, are kept and only
-  inventoried. Cleanup remains [Q-025](../questions/OPEN_QUESTIONS.md).
+  inventoried. Their retirement follows the non-destructive sequence in
+  [ADR-009](../decisions/ADR-009_GIT_ONEDRIVE_STORAGE.md) (Q-025, decided 2026-12-07).
 - 2026-12-06 inventory ([V0.5.0-A report](../reports/2026-12-06_A-bestandsabgleich-v05.md)):
   the acceptance checkout exists and was fast-forwarded to `4711789`; the
   OneDrive worktree is 127 commits behind with CRLF drift only (plus the old
@@ -125,6 +126,13 @@ study-to-learning restart journey remain open. See
   their separate legal and integrity gates.
 - A complete physical local project/resource/handover copy belongs in the
   owner-designated OneDrive project folder.
+- 2026-12-07: dashboard decisions E1–E5 are OWNER APPROVED in
+  [ADR-008](../decisions/ADR-008_DASHBOARD_OWNER_DECISIONS.md) (E4 only after
+  proven feature parity); Q-025 is decided in
+  [ADR-009](../decisions/ADR-009_GIT_ONEDRIVE_STORAGE.md): one Git clone per
+  machine, the shared OneDrive `.git` is retired only after a verified
+  backup, OneDrive stays the complete project copy. Approval is not
+  implementation or acceptance; both ADRs track those states separately.
 - The R02 task and current consolidation order authorize code/document
   commits, pushes and PRs. They do not authorize a merge, resource upload,
   installer publication, release or tags.
@@ -140,9 +148,10 @@ study-to-learning restart journey remain open. See
   details; Q-016: Apple Developer ID; Q-017: documented repository
   visibility confirmation; Q-018: canonical editable-artwork location.
 - Q-019: general future agent push/PR authority remains per-task; Q-023: bot
-  calibration; Q-025: repository placement and cleanup of OneDrive conflict
-  copies/branches. The present order settles the full-copy requirement, not
-  the remaining Q-025 cleanup choices.
+  calibration.
+- Q-025 migration (ADR-009 steps 1–10) is NOT STARTED. It needs access to
+  the owner's machines; the Windows PC is currently unreachable. Unsaved work
+  on an unreachable machine does not count as consolidated.
 - No owner-led human acceptance has been recorded. Native visual,
   accessibility, Windows/Linux, offline runtime-network trace and installer
   acceptance remain separate gates. Product release is not approved.
@@ -183,5 +192,8 @@ study-to-learning restart journey remain open. See
    [`HUMAN_ACCEPTANCE_PLAN.md`](HUMAN_ACCEPTANCE_PLAN.md) with an isolated
    profile and the locally verified engine/catalog. Do not mark owner
    acceptance on the owner's behalf.
-5. Continue only the remaining human/platform/release gates. Do not start
+5. Dashboard finalisation PR on `main` (PR #65 is merged): E1 headline, E2/E3 missing
+   regression tests, E4 parity matrix before removing `DashboardDialog`, E5
+   check against the PR #53 contract ([ADR-008](../decisions/ADR-008_DASHBOARD_OWNER_DECISIONS.md)).
+6. Continue only the remaining human/platform/release gates. Do not start
    E13/E14 or repeat completed feature work without a new owner order.

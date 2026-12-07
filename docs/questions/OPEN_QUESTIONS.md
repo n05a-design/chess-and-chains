@@ -1,6 +1,6 @@
 # Offene Rückfragen & Entscheidungsregister
 
-**Single Source of Truth für offene Owner-Fragen.** Stand V.0.4.1 · 04.12.2026. Entscheidungen nach Owner-Antwort mit Referenz im passenden ADR und hier dokumentieren.
+**Single Source of Truth für offene Owner-Fragen.** Stand V.0.4.1 · 07.12.2026. Entscheidungen nach Owner-Antwort mit Referenz im passenden ADR und hier dokumentieren.
 
 | ID | Priorität | Rückfrage an Owner | Vorgeschlagene Default-Richtung | Gate/Status |
 | --- | --- | --- | --- | --- |
@@ -28,7 +28,23 @@
 | Q-022 | MEDIUM | Darf der offizielle CC0-Puzzle-Export verarbeitet und das 20k-Paket integriert werden? | IV-B erlaubte zunächst die lokale Verarbeitung und Abnahme. Am 02.12.2026 folgte die Freigabe zur Ressourcenintegration und Packaging-Vorbereitung. | ADR-003 / DECIDED. Öffentliche Produktveröffentlichung nach ADR-006 separat |
 | Q-023 | MEDIUM | Sollen die sechs Bot-Stufen (Level 1–6) nach Kalibrierung mit **gemessenen Elo-Spannen** beschriftet werden oder dauerhaft neutral bleiben? | Neutral bis ein reproduzierbarer Benchmark (`docs/qa/BOT_CALIBRATION_PLAN.md`) vorliegt. | ADR-007 / OPEN (N02) |
 | Q-024 | MEDIUM | Darf der Agent den Entwicklungsbranch **pushen und einen PR** nach `main` erstellen (Konkretisierung von Q-019 für N02)? | Nur nach ausdrücklicher Freigabe im Chat; kein Merge. | Governance / CLOSED am 20.11.2026 für Push und PR des N02-Folgebranches. Freigabe im Projektchat. |
-| Q-025 | MEDIUM | Soll das Arbeitsrepository **außerhalb von OneDrive** liegen (z. B. `~/Developer/chess-and-chains`) und OneDrive nur noch Design-Masterdateien enthalten? Dürfen die OneDrive-Konfliktkopien (`*-MacBook Pro Max Ultra*`) und die abgeschlossenen lokalen Branches aufgeräumt werden? | Klon außerhalb von OneDrive; Konfliktkopien zuerst archivieren, dann entfernen; nur in `main` enthaltene lokale Branches löschen. Nicht versionierte Arbeitsdateien vorher sichten. | W11 / OPEN · [Ablageaudit](../reports/2026-11-21_W11-dokumentations-und-ablageaudit.md) |
+| Q-025 | MEDIUM | Soll das Arbeitsrepository **außerhalb von OneDrive** liegen (z. B. `~/Developer/chess-and-chains`) und OneDrive nur noch Design-Masterdateien enthalten? Dürfen die OneDrive-Konfliktkopien (`*-MacBook Pro Max Ultra*`) und die abgeschlossenen lokalen Branches aufgeräumt werden? | Entschieden am 07.12.2026: eigener Git-Klon je Rechner, GitHub kanonisch, gemeinsames OneDrive-`.git` nach vollständiger Sicherung kontrolliert stilllegen. OneDrive bleibt **vollständiger** Projektbestand und wird nicht auf Artwork reduziert. Keine pauschale Löschfreigabe für ungesicherte Inhalte. [ADR-009](../decisions/ADR-009_GIT_ONEDRIVE_STORAGE.md) | W11 / DECIDED (OWNER APPROVED 07.12.2026) · Migration NOT STARTED, eigener Status in ADR-009 · [Ablageaudit](../reports/2026-11-21_W11-dokumentations-und-ablageaudit.md) |
+
+## Owner-Entscheidungen zum Dashboard (07.12.2026)
+
+Die fünf Fragen des Dashboard-Konzepts sind entschieden. Führende Quelle mit
+Anforderungen und getrennter Statusmatrix (OWNER APPROVED · IMPLEMENTED ·
+TESTED · INTEGRATED · visuell abgenommen · native Produktabnahme · rechtliche
+Vertriebsfreigabe) ist [ADR-008](../decisions/ADR-008_DASHBOARD_OWNER_DECISIONS.md).
+Eine Freigabe gilt nicht als Umsetzung oder Abnahme.
+
+| ID | Entscheidung | Status |
+| --- | --- | --- |
+| E1 | Große Dashboard-Headline in Manufacturing Consent („Dein nächster Zug.“ / „Your next move.“), nur als Display-Schrift | OWNER APPROVED · nicht umgesetzt · visuelle Ausführung Teil der Produktabnahme |
+| E2 | Keine Katalogwertung auf „Rätsel des Tages“; Puzzle Lab unverändert | OWNER APPROVED · umgesetzt seit PR #55 · Regressionstest fehlt |
+| E3 | Tagesrätsel deterministisch nach lokalem Datum aus dem Offline-Katalog | OWNER APPROVED · umgesetzt seit PR #55 · Regressionstests teilweise |
+| E4 | `DashboardDialog` entfernen, erst nach nachgewiesener Funktionsparität | OWNER APPROVED unter Abnahmebedingung · Paritätsmatrix offen |
+| E5 | Kompakte Karte „Weitere Programme“ am Ende des Dashboards nach PR-#53-Vertrag | OWNER APPROVED · Karte vorhanden · Vertragsabgleich offen |
 
 ## Antwort-Format
 

@@ -18,20 +18,24 @@ Windows x64. Linux dient nur als CI- und Container-Umgebung.
 2. **Arbeitsbaum außerhalb von Sync-Ordnern.** Empfohlen sind
    `~/Developer/chess-and-chains` auf macOS und `C:\dev\chess-and-chains` auf
    Windows. Unter Windows kann OneDrive die Ordner *Dokumente* und *Desktop*
-   umleiten; deshalb einen kurzen Pfad direkt unter `C:\` wählen. Die
-   endgültige Ablageentscheidung bleibt [Q-025](../questions/OPEN_QUESTIONS.md)
-   des Inhabers; diese Anleitung setzt die dort vorgeschlagene Antwort als
-   technische Empfehlung um.
+   umleiten; deshalb einen kurzen Pfad direkt unter `C:\` wählen. Der
+   Inhaber hat die Ablage am 07.12.2026 entschieden
+   ([ADR-009](../decisions/ADR-009_GIT_ONEDRIVE_STORAGE.md), Q-025). Die
+   tatsächlichen Pfade vor Änderungen am jeweiligen Rechner prüfen.
 3. **OneDrive bleibt Datenablage, nicht Arbeitsbaum.** Der vom Inhaber
    bestimmte OneDrive-Projektordner bleibt die vollständige physische Kopie
-   für Ressourcen, Übergaben und Archive ([AGENTS.md](../../AGENTS.md),
+   des Projekts (Quellstand, Ressourcen, Master, Verträge, Übergaben,
+   Protokolle und Archive; Liste in ADR-009) und wird nicht auf Artwork
+   reduziert ([AGENTS.md](../../AGENTS.md),
    Regel 1). Build-Ressourcen werden von dort **kopiert** (Abschnitt 6),
    nicht aus dem Arbeitsbaum heraus referenziert. Die App hat keine
    Laufzeitabhängigkeit von OneDrive.
 4. **Bestehende OneDrive-Checkouts nicht löschen.** Vorhandene Branches,
    Worktrees und Konfliktkopien zuerst inventarisieren und nicht gemergte
-   Arbeit über einen Branch nach GitHub bringen. Aufräumen nur nach
-   ausdrücklicher Freigabe (Q-025).
+   Arbeit über einen Branch nach GitHub bringen. Das gemeinsame `.git` wird
+   nur nach der nicht destruktiven Reihenfolge aus ADR-009 (Sicherung,
+   Wiederherstellungsprobe, Klone je Rechner, Bestandsnachweis) stillgelegt.
+   Das ist keine Löschfreigabe für ungesicherte Inhalte.
 5. **Nie echte Nutzerdaten.** Für manuelle Läufe ein temporäres Profil über
    `CHESS_AND_CHAINS_DATA_DIR` setzen (Abschnitt 5). Die App lehnt Profile im
    Checkout oder in Programmordnern ab.
@@ -250,6 +254,6 @@ Owner-Gates stehen in [START_HERE.md](../../START_HERE.md#arbeitsablauf) und
 | `No module named 'tkinter'` | Python ohne Tk. python.org-Installer verwenden oder `brew install python-tk@3.x` passend zur Python-Version. |
 | Tests importieren alten Code | Editable-Install eines anderen Checkouts im System-Python. `python -m pip uninstall chess-and-chains` im System-Python, dann nur die venv nutzen. |
 | `git status` zeigt hunderte geänderte Dateien ohne Inhaltsänderung | Zeilenenden oder Dateirechte durch Sync oder `autocrlf`. Klon außerhalb von OneDrive neu anlegen, unter Windows `core.autocrlf=false`. |
-| Dateien mit Gerätenamen im Namen | OneDrive-Konfliktkopien. Nicht committen; inventarisieren und nach Q-025 behandeln. |
+| Dateien mit Gerätenamen im Namen | OneDrive-Konfliktkopien. Nicht committen; inventarisieren und nach ADR-009 behandeln. |
 | `verify_offline_resources.py` meldet Größenabweichung | Datei war nur ein OneDrive-Platzhalter. Lokal verfügbar machen und erneut kopieren. |
 | `setup` bricht mit Sync-Ordner ab | Gewollt. Neu klonen nach Abschnitt 3. `--allow-cloud-path` nur für eine bewusste Ausnahme. |

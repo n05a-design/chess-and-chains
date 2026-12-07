@@ -156,8 +156,8 @@ Native platform and release acceptance remain open.
 | W07 | Reale Engine auf weiteren Plattformen abnehmen und Kalibrierumfang festlegen | Plattformartefakte, ADR-007, Q-023 |
 | W08 | 20k-Paket beim Offline-Erststart eines vollständigen Installers prüfen | Native Installationspakete |
 | W09 | Native Dialoge macOS/Linux, Profilmodell | Q-012, ADR-004 |
-| W10 | Skalierung, Screenreader, Ziffernblock nativ prüfen | Gerät |
-| W11 | Installations- und Offline-Abnahme | W12-Artefakte |
+| W10 | Skalierung, Screenreader, Ziffernblock nativ prüfen; Dashboard-Entscheidungen E1–E5 umsetzen und absichern ([ADR-008](../decisions/ADR-008_DASHBOARD_OWNER_DECISIONS.md)) | Gerät |
+| W11 | Installations- und Offline-Abnahme; Q-025-Migration nach [ADR-009](../decisions/ADR-009_GIT_ONEDRIVE_STORAGE.md) | W12-Artefakte; Zugriff auf die Rechner des Inhabers |
 | W12 | Vollständige Installer bauen, Lizenzbestand und Offline-Erststart prüfen | Plattformauswahl, Lizenz- und Assetprüfung |
 
 ## Masterprogramm II

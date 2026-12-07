@@ -12,5 +12,7 @@ Only the owner may change status from **PROPOSED** to **ACCEPTED**. Approved dec
 | ADR-005 | Branding, Assets und Design-Eigentum | PARTIALLY DECIDED | W04/W06 |
 | ADR-006 | Repository, Ressourcen und Produkt-Releases | DECIDED (Strategie) / Plattformfreigaben offen | W12 |
 | ADR-007 | Bot-Profile und Schwierigkeitskalibrierung | OPEN | W07 |
+| [ADR-008](ADR-008_DASHBOARD_OWNER_DECISIONS.md) | Dashboard-Entscheidungen E1–E5 | DECIDED (07.12.2026; E4 an Funktionsparität gebunden) / Umsetzung getrennt geführt | W03/W06/W10 |
+| [ADR-009](ADR-009_GIT_ONEDRIVE_STORAGE.md) | Git- und OneDrive-Ablagevertrag (Q-025) | DECIDED (07.12.2026) / Migration NOT STARTED | W11 |
 
-Do not silently treat README suggestions as accepted ADRs. Use `ADR_TEMPLATE.md` for new decisions.
+Owner approval of a decision is not implementation, test, integration or acceptance evidence; ADR-008 and ADR-009 keep those states in separate columns. Do not silently treat README suggestions as accepted ADRs. Use `ADR_TEMPLATE.md` for new decisions.

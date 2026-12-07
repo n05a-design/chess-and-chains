@@ -1,6 +1,6 @@
 # Chess & Chains – Einstieg
 
-**V.0.4.1 · Stand 05.12.2026 · Unveröffentlichter Entwicklungsprototyp.**
+**V.0.4.1 · Stand 07.12.2026 · Unveröffentlichter Entwicklungsprototyp.**
 Das Repository `n05a-design/chess-and-chains` besteht seit dem 20.11.2026.
 Gearbeitet wird über Branches und Pull Requests gegen `main`.
 
@@ -54,7 +54,9 @@ Prüfnachweise liegen unter [docs/reports](docs/reports/README.md).
 `PROPOSED` = Arbeitsrichtung, `DECIDED`/`ACCEPTED` = nur durch den Inhaber,
 `IMPLEMENTED` = Code vorhanden, `TESTED` = mit Befehl, Umgebung und Exitcode
 belegt, `BLOCKED` = wartet auf eine Entscheidung. Einzelheiten im
-[Statusmodell](docs/governance/STATUS_MODEL.md).
+[Statusmodell](docs/governance/STATUS_MODEL.md). Owner-Entscheidungen führen OWNER APPROVED, IMPLEMENTED, TESTED,
+INTEGRATED, visuelle Abnahme, native Produktabnahme und rechtliche
+Vertriebsfreigabe getrennt.
 
 ## Lokale Ablage und OneDrive
 
@@ -62,8 +64,10 @@ Jeder Rechner hat einen eigenen Git-Klon außerhalb von Sync-Ordnern; der
 Abgleich läuft nur über GitHub. Ein `.git` wird nie über OneDrive zwischen
 Rechnern geteilt, weil das Konfliktkopien, Moduswechsel und CRLF-Drift
 erzeugt. OneDrive bleibt die physische Ablage für Ressourcen, Übergaben und
-Archive. Bestehende OneDrive-Checkouts nicht löschen, sondern nach
-[Q-025](docs/questions/OPEN_QUESTIONS.md) behandeln. Regeln und Umzug:
+Archive und wird nicht auf Artwork reduziert. Das gemeinsame OneDrive-`.git`
+wird nach [ADR-009](docs/decisions/ADR-009_GIT_ONEDRIVE_STORAGE.md) (Q-025,
+entschieden 07.12.2026) erst nach geprüfter Sicherung stillgelegt; die
+Migration ist noch nicht erfolgt. Bestehende OneDrive-Checkouts nicht löschen. Regeln und Umzug:
 [Entwicklungsumgebung](docs/development/DEVELOPMENT_SETUP.md#1-grundregeln-für-die-ablage) ·
 [Dokumentations- und Ablageaudit](docs/reports/2026-11-21_W11-dokumentations-und-ablageaudit.md).
 

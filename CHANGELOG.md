@@ -10,6 +10,20 @@
   von SQLite gelöscht. Migrations- und Restore-Sicherungen sind ebenfalls
   kollisionsfrei. Datenformat unverändert, Version bleibt V.0.4.1.
 
+## Unveröffentlicht – Owner-Entscheidungen E1–E5 und Q-025 (2026-12-07)
+
+- ADR-008 hält die Dashboard-Entscheidungen E1–E5 fest (Manufacturing-
+  Consent-Headline, keine Katalogwertung auf dem Tagesrätsel, Auswahl nach
+  lokalem Datum, `DashboardDialog` erst nach Funktionsparität entfernen,
+  kompakte Katalogkarte) und führt Freigabe, Umsetzung, Prüfung, Integration
+  und Abnahmen getrennt.
+- ADR-009 entscheidet Q-025: ein Git-Klon je Rechner, GitHub kanonisch,
+  gemeinsames OneDrive-`.git` erst nach geprüfter Sicherung stilllegen,
+  OneDrive bleibt vollständiger Projektbestand. Migration noch nicht erfolgt.
+- Statusmodell, Register, Designverträge, Agentenanweisungen, Abnahmeplan,
+  Roadmap und Skills verweisen auf die ADRs. Keine Codeänderung; Version
+  bleibt 0.4.1.
+
 ## Unveröffentlicht – P3.2 Startseite: Product Experience (2026-12-06, PROPOSED)
 
 - Startseite in `ui/home.py`, Tk-freie Projektionen in
