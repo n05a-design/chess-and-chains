@@ -20,10 +20,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
+from threading import Event
 
 from ..engines.registry import EngineAvailability, EngineProfile, EngineRegistry, inspect_engine
 from ..engines.bot import EngineConfigError
-from ..puzzles import DEMO_PACK_ID, PackError, PackLibrary, read_pack
+from ..puzzles import DEMO_PACK_ID, PackCancelled, PackError, PackLibrary, read_pack
 from .bundled import BundleLookup, OfflineBundle, file_sha256, verify_bundle
 
 BUNDLED_ORIGIN = "bundled-offline"
@@ -108,20 +109,30 @@ def provision_engine(
 
 
 def provision_puzzle_pack(
-    bundle: OfflineBundle, library: PackLibrary, last_pack_id: str | None,
+    bundle: OfflineBundle,
+    library: PackLibrary,
+    last_pack_id: str | None,
+    *,
+    cancel_event: Event | None = None,
 ) -> tuple[str | None, bool, tuple[str, ...]]:
+    if cancel_event is not None and cancel_event.is_set():
+        return None, False, ()
     pack = bundle.puzzle_pack
     if pack is None:
         return None, False, ("The offline bundle has no puzzle pack.",)
     puzzles = pack.directory / "puzzles.jsonl"
     try:
         installed = pack.pack_id in library.ids()
-        current = library.open_catalog(pack.pack_id) if installed else None
+        current = library.open_catalog(pack.pack_id, cancel_event=cancel_event) if installed else None
         if current is None or current.manifest.version != pack.version:
+            if cancel_event is not None and cancel_event.is_set():
+                return None, False, ()
             if file_sha256(puzzles) != pack.puzzles_sha256:
                 return None, False, ("Bundled puzzle pack SHA-256 does not match the bundle manifest.",)
-            current = (library.install_revision(pack.pack_id, pack.directory) if installed
-                       else library.install_catalog(pack.directory))
+            current = (library.install_revision(pack.pack_id, pack.directory, cancel_event=cancel_event) if installed
+                       else library.install_catalog(pack.directory, cancel_event=cancel_event))
+    except PackCancelled:
+        return None, False, ()
     except (PackError, OSError) as error:
         return None, False, (f"Bundled puzzle pack could not be installed: {error}",)
     count = len(current.puzzles)
@@ -133,18 +144,25 @@ def provision_puzzle_pack(
 def provision(
     bundle: OfflineBundle, registry: EngineRegistry, library: PackLibrary | None, *,
     selected_profile_id: str | None, last_pack_id: str | None, timeout: float = 10.0,
+    cancel_event: Event | None = None,
 ) -> ProvisioningResult:
     """Provision engine and puzzles; both parts run even if the other fails."""
+    if cancel_event is not None and cancel_event.is_set():
+        return ProvisioningResult()
     problems = [p for p in bundle.problems]
     if problems:
         return ProvisioningResult(problems=tuple(problems))
     engine_id, select_engine, engine_problems = provision_engine(
         bundle, registry, selected_profile_id, timeout=timeout,
     )
+    if cancel_event is not None and cancel_event.is_set():
+        return ProvisioningResult(engine_id, select_engine, problems=engine_problems)
     if library is None:
         pack_id, select_pack, pack_problems = None, False, ("No profile is available for the puzzle pack.",)
     else:
-        pack_id, select_pack, pack_problems = provision_puzzle_pack(bundle, library, last_pack_id)
+        pack_id, select_pack, pack_problems = provision_puzzle_pack(
+            bundle, library, last_pack_id, cancel_event=cancel_event,
+        )
     return ProvisioningResult(engine_id, select_engine, pack_id, select_pack, (*engine_problems, *pack_problems))
 
 

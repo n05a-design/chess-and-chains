@@ -299,6 +299,28 @@ class IntegrationReferenceTests(unittest.TestCase):
             self.assertIn(info["sha256"], text)
         self.assertTrue(re.search(r"build_brand_assets\.py --check", text))
 
+    def test_brand_raster_bounded_caching_reuses_svg_and_coverage_across_themes(self):
+        svg_bytes = (RUNTIME / "signet.svg").read_bytes()
+        br.parse_svg.cache_clear()
+        br._cached_coverage.cache_clear()
+
+        doc_a = br.parse_svg(svg_bytes)
+        doc_b = br.parse_svg(svg_bytes)
+        self.assertIs(doc_a, doc_b)
+        parse_info = br.parse_svg.cache_info()
+        self.assertIsNotNone(parse_info.maxsize)
+        self.assertEqual(parse_info.hits, 1)
+
+        frame = br.Frame.fit(br.signet_visible_box(doc_a), 36, 36)
+        dark_rows = br.render(br.signet_layers(doc_a, ((17, 24, 39), (17, 24, 39))), frame)
+        miss_after_dark = br._cached_coverage.cache_info().misses
+        light_rows = br.render(br.signet_layers(doc_a, ((255, 255, 255), (255, 255, 255))), frame)
+        cov_info = br._cached_coverage.cache_info()
+        self.assertIsNotNone(cov_info.maxsize)
+        self.assertEqual(cov_info.misses, miss_after_dark)
+        self.assertGreater(cov_info.hits, 0)
+        self.assertEqual(len(dark_rows), len(light_rows))
+
 
 if __name__ == "__main__":
     unittest.main()

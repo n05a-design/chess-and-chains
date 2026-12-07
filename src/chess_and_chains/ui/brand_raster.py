@@ -26,6 +26,7 @@ even-odd filling, strokes and erase compositing.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import lru_cache
 from itertools import groupby
 import math
 import re
@@ -228,6 +229,7 @@ def _check_bytes(content: bytes) -> None:
             raise UnsupportedSvg(f"Forbidden SVG construct {marker.decode()!r}.")
 
 
+@lru_cache(maxsize=16)
 def parse_svg(content: bytes) -> Document:
     """Parse a logo master into painting-order shapes (user space)."""
     _check_bytes(content)
@@ -338,8 +340,11 @@ class Frame:
         return cls(bx - (width / scale - bw) / 2, by - (height / scale - bh) / 2, scale, width, height)
 
 
-def coverage(subpaths: tuple[tuple[Point, ...], ...], frame: Frame, rule: str = "nonzero") -> dict[int, list[float]]:
-    """Return ``{row: coverage}`` of a filled shape (``nonzero`` or ``evenodd``)."""
+@lru_cache(maxsize=64)
+def _cached_coverage(
+    subpaths: tuple[tuple[Point, ...], ...], frame: Frame, rule: str,
+) -> tuple[tuple[int, tuple[float, ...]], ...]:
+    """Scan-convert filled ``subpaths`` once per immutable geometry + frame."""
     width, height = frame.width, frame.height
     crossings: dict[int, list[tuple[float, int]]] = {}
     limit = height * SUBSAMPLES - 1
@@ -387,15 +392,26 @@ def coverage(subpaths: tuple[tuple[Point, ...], ...], frame: Frame, rule: str = 
                     area[last_pixel] += (right - last_pixel) * weight
                 step[first_pixel + 1] += weight
                 step[last_pixel] -= weight
-    rows: dict[int, list[float]] = {}
-    for row, area in partial.items():
+    rows: list[tuple[int, tuple[float, ...]]] = []
+    for row in sorted(partial):
+        area = partial[row]
         running, values = 0.0, []
         srow = steps[row]
         for column in range(width):
             running += srow[column]
             values.append(min(1.0, area[column] + running))
-        rows[row] = values
-    return rows
+        rows.append((row, tuple(values)))
+    return tuple(rows)
+
+
+def coverage(subpaths: tuple[tuple[Point, ...], ...], frame: Frame, rule: str = "nonzero") -> dict[int, list[float]]:
+    """Return ``{row: coverage}`` of a filled shape (``nonzero`` or ``evenodd``)."""
+    key_paths = (
+        subpaths
+        if isinstance(subpaths, tuple) and all(isinstance(path, tuple) for path in subpaths)
+        else tuple(tuple((float(pt[0]), float(pt[1])) for pt in path) for path in subpaths)
+    )
+    return {row: list(values) for row, values in _cached_coverage(key_paths, frame, rule)}
 
 
 def _merge(first: dict[int, list[float]], second: dict[int, list[float]]) -> dict[int, list[float]]:

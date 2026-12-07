@@ -76,6 +76,13 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(Translator("de").puzzle_theme_label("localStudy"), "Kennung: localStudy")
         self.assertEqual(Translator("en").puzzle_theme_label("localStudy"), "Tag: localStudy")
 
+    def test_learning_workspace_keys_match_language(self):
+        en, de = Translator("en"), Translator("de")
+        self.assertEqual(en("learning.workspace.title"), "Training")
+        self.assertEqual(en("learning.puzzle_lab"), "Puzzle Lab")
+        self.assertEqual(de("learning.workspace.title"), "Lerntraining")
+        self.assertEqual(de("learning.puzzle_lab"), "Rätsel-Labor")
+
 
 if __name__ == "__main__":
     unittest.main()

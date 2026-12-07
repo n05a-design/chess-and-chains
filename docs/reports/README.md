@@ -6,6 +6,7 @@
 
 Neue Berichte bitte in der passenden Gruppe ergänzen. `scripts/verify_document_links.py` prüft die Verweise.
 
+- 2026-12-07 · [V0.5.0 – Shutdown-Stabilität, Caching, i18n-Korrektur & Design-Reaudit](2026-12-07_V05-stabilitaet-caching-i18n-reaudit.md)
 - 2026-12-07 · [D2 – Fachkern-Typisierung (`chess`, `game`, `engines`, `puzzles`) und `mypy`-Gate](2026-12-07_D2-fachkern-typisierung.md)
 - 2026-12-07 · [E12 – Durchgängige Nutzerabläufe F04, F07, F11 und F12](2026-12-07_E12-ende-zu-ende-nutzerablaeufe.md)
 - 2026-12-07 · [Global Spacing, Alignment & Bento Design Compliance Audit (D112/D32)](2026-12-07_global-spacing-alignment-bento-audit.md)

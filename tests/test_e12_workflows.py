@@ -447,6 +447,46 @@ class E12WorkflowTests(unittest.TestCase):
         finally:
             self._close_app(root2, app2)
 
+    def test_close_during_first_start_provisioning_cancels_and_joins_worker(self):
+        import threading
+        from chess_and_chains.resources.bundled import BundleLookup
+        from chess_and_chains.puzzles.pack import PackCancelled
+
+        root, app = self._open_app()
+        started = threading.Event()
+        observed = []
+        worker_threads: list[threading.Thread] = []
+
+        def fake_provision(*_args, cancel_event=None, **_kwargs):
+            worker_threads.append(threading.current_thread())
+            started.set()
+            assert cancel_event is not None
+            cancel_event.wait(timeout=5.0)
+            observed.append(cancel_event.is_set())
+            raise PackCancelled("cancelled during shutdown test")
+
+        with patch("chess_and_chains.ui.app.provision", side_effect=fake_provision):
+            fake_bundle = BundleLookup(bundle=object(), searched=())
+            app._start_offline_provisioning(fake_bundle, open_pack=True)
+            self.assertTrue(started.wait(timeout=3.0))
+            app.close()
+
+        self.assertEqual(observed, [True])
+        self.assertEqual(len(worker_threads), 1)
+        self.assertFalse(worker_threads[0].is_alive())
+        self.assertTrue(app._closed)
+
+    def test_theme_and_font_switch_settle_header_card_without_errors(self):
+        root, app = self._open_app()
+        try:
+            app.apply_appearance(theme_id="dark", font_scale_choice="large", persist=False)
+            root.update_idletasks()
+            app.apply_appearance(theme_id="light", font_scale_choice="standard", persist=False)
+            root.update_idletasks()
+            self.assertEqual(app.t("learning.workspace.title"), "Lerntraining" if app.t.locale == "de" else "Training")
+        finally:
+            self._close_app(root, app)
+
 
 if __name__ == "__main__":
     unittest.main()

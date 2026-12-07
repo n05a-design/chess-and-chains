@@ -14,10 +14,14 @@ import random
 import re
 import sqlite3
 import tempfile
+from threading import Event
 
 from ..chess import to_fen
 from .model import Puzzle, ValidationStatus
-from .pack import PACK_SCHEMA, PackError, PackManifest, PuzzlePack, _MANIFEST_LIMIT, _PACK_LIMIT, _atomic_write, read_pack
+from .pack import (
+    PACK_SCHEMA, PackCancelled, PackError, PackManifest, PuzzlePack, _MANIFEST_LIMIT, _PACK_LIMIT, _atomic_write,
+    _check_cancelled, read_pack,
+)
 
 CATALOG_SCHEMA = 1
 _PAGE_SIZE = 48
@@ -42,11 +46,12 @@ CREATE TABLE themes (
 """
 
 
-def _digest(path: Path, limit: int) -> str:
+def _digest(path: Path, limit: int, *, cancel_event: Event | None = None) -> str:
     checksum = hashlib.sha256()
     with path.open("rb") as handle:
         total = 0
         while block := handle.read(256 * 1024):
+            _check_cancelled(cancel_event)
             total += len(block)
             if total > limit:
                 raise PackError("Puzzle catalogue exceeds the file size limit.")
@@ -84,15 +89,22 @@ class PuzzleCatalog:
 
     @classmethod
     def open(
-        cls, source: Path, cache: Path, pack_id: str, *, validated: PuzzlePack | None = None,
+        cls,
+        source: Path,
+        cache: Path,
+        pack_id: str,
+        *,
+        validated: PuzzlePack | None = None,
+        cancel_event: Event | None = None,
     ) -> IndexedPuzzlePack:
         try:
+            _check_cancelled(cancel_event)
             if any((source / name).is_symlink() for name in ("manifest.json", "puzzles.jsonl")):
                 raise PackError("Installed puzzle sources must not be redirected.")
             manifest, manifest_hash = _source_manifest(source / "manifest.json")
             if manifest.pack_id != pack_id or type(manifest.count) is not int or manifest.count < 1:
                 raise PackError("Invalid installed puzzle pack identity or count.")
-            payload_hash = _digest(source / "puzzles.jsonl", _PACK_LIMIT)
+            payload_hash = _digest(source / "puzzles.jsonl", _PACK_LIMIT, cancel_event=cancel_event)
             if payload_hash != manifest.sha256:
                 raise PackError("Pack checksum mismatch; the pack is corrupt or modified.")
             if cache.resolve() != cache:
@@ -115,7 +127,7 @@ class PuzzleCatalog:
                     if not isinstance(index_hash, str) or not _DIGEST.fullmatch(index_hash):
                         raise PackError("Invalid local puzzle catalogue receipt.")
                     index = cache / f"{index_hash}.sqlite3"
-                    if index.is_symlink() or _digest(index, _INDEX_LIMIT) != index_hash:
+                    if index.is_symlink() or _digest(index, _INDEX_LIMIT, cancel_event=cancel_event) != index_hash:
                         raise PackError("Local puzzle catalogue failed its integrity check.")
                     catalog = cls(index)
                     with closing(catalog._connect()) as conn:
@@ -123,19 +135,26 @@ class PuzzleCatalog:
                             raise PackError("Unsupported puzzle catalogue schema.")
                     return IndexedPuzzlePack(manifest, catalog)
 
-            pack = read_pack(source) if validated is None else validated
+            pack = read_pack(source, cancel_event=cancel_event) if validated is None else validated
             if pack.manifest != manifest or _source_manifest(source / "manifest.json")[1] != manifest_hash:
                 raise PackError("Installed puzzle pack changed during validation.")
-            return cls._build(cache, pack.manifest, pack.puzzles, manifest_hash)
+            return cls._build(cache, pack.manifest, pack.puzzles, manifest_hash, cancel_event=cancel_event)
         except (OSError, ValueError, TypeError, KeyError, OverflowError, RecursionError, sqlite3.Error) as error:
-            if isinstance(error, PackError):
+            if isinstance(error, (PackCancelled, PackError)):
                 raise
             raise PackError(f"Cannot open puzzle catalogue '{pack_id}': {error}") from error
 
     @classmethod
     def _build(
-        cls, cache: Path, manifest: PackManifest, puzzles: Sequence[Puzzle], manifest_hash: str,
+        cls,
+        cache: Path,
+        manifest: PackManifest,
+        puzzles: Sequence[Puzzle],
+        manifest_hash: str,
+        *,
+        cancel_event: Event | None = None,
     ) -> IndexedPuzzlePack:
+        _check_cancelled(cancel_event)
         cache.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix=".index-", dir=cache) as temporary:
             staged = Path(temporary) / "catalog.sqlite3"
@@ -143,6 +162,8 @@ class PuzzleCatalog:
                 conn.executescript(_SCHEMA)
                 with conn:
                     for ordinal, puzzle in enumerate(puzzles):
+                        if (ordinal & 63) == 0:
+                            _check_cancelled(cancel_event)
                         record = puzzle.to_record()
                         content = (to_fen(puzzle.initial_state()), record["moves"])
                         content_id = hashlib.sha256(json.dumps(content, separators=(",", ":")).encode()).hexdigest()
@@ -151,11 +172,11 @@ class PuzzleCatalog:
                                       json.dumps(record, ensure_ascii=False, separators=(",", ":"))))
                         conn.executemany("INSERT INTO themes VALUES (?, ?)",
                                          ((theme, ordinal) for theme in sorted(set(puzzle.themes))))
-            index_hash = _digest(staged, _INDEX_LIMIT)
+            index_hash = _digest(staged, _INDEX_LIMIT, cancel_event=cancel_event)
             index = cache / f"{index_hash}.sqlite3"
             if not index.exists():
                 staged.replace(index)
-            elif index.is_symlink() or _digest(index, _INDEX_LIMIT) != index_hash:
+            elif index.is_symlink() or _digest(index, _INDEX_LIMIT, cancel_event=cancel_event) != index_hash:
                 raise PackError("Local puzzle catalogue failed its integrity check.")
             receipt = {"schema": CATALOG_SCHEMA, "manifest": manifest_hash,
                        "payload": manifest.sha256, "index": index_hash}

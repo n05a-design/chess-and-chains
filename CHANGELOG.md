@@ -1,5 +1,20 @@
 # Changelog
 
+## Unveröffentlicht – Shutdown-Stabilität, Caching, i18n-Korrektur & Design-Reaudit (2026-12-07)
+
+- Erststart-Shutdown-Regression (`PyEval_RestoreThread`) behoben: kooperative
+  `cancel_event`-Prüfung (`PackCancelled`) beim Entpacken, Validieren und
+  SQLite-Indizieren von Rätselpaketen (`pack.py`, `catalog.py`, `provisioning.py`),
+  geordnetes `close(wait=True)` in `ChessApp._release_resources()` sowie saubere
+  `SIGTERM`/`SIGINT`-Behandlung in `launch()`.
+- `_settle_header_card()` nach Übernahme von Glide Shell `0.13.3` (`height=0`
+  auf `HeaderCard._body_window`) ohne synchrones `update_idletasks()` optimiert.
+- Begrenztes Caching (`@lru_cache`) für SVG-Parsing (`maxsize=16`) und
+  Subsampling-Coverage (`maxsize=64`) in `brand_raster.py` ergänzt.
+- DE/EN-Vertauschung von `learning.workspace.title` und `learning.puzzle_lab`
+  in `i18n/catalog.py` korrigiert sowie app-weites Design-Reaudit unter
+  Glide `0.13.3` / Bento `0.5.6` durchgeführt. Version bleibt V.0.4.1.
+
 ## Unveröffentlicht – D2 Fachkern-Typisierung und `mypy`-CI-Gate (2026-12-07)
 
 - Alle 48 `mypy`-Befunde in den vier Tk-freien Kernpaketen `chess/`, `game/`,

@@ -10,6 +10,7 @@ are applied by polling on the Tk main thread.
 
 from __future__ import annotations
 
+import signal
 import sqlite3
 import threading
 import tkinter as tk
@@ -84,7 +85,9 @@ from ..game.session import EngineChange, GameSessionSnapshot, SessionLifecycle, 
 from ..i18n import Translator
 from ..resources.bundled import BundleLookup, discover_bundle, is_product_package
 from ..resources.provisioning import ProvisioningResult, provision
-from ..puzzles import DEMO_PACK_ID, PackError, PackLibrary, Puzzle, PuzzlePack, PuzzleSession, Verdict, load_demo_pack
+from ..puzzles import (
+    DEMO_PACK_ID, PackCancelled, PackError, PackLibrary, Puzzle, PuzzlePack, PuzzleSession, Verdict, load_demo_pack,
+)
 from ..puzzles.catalog import IndexedPuzzlePack, PuzzleSelection
 from ..puzzles.personal import ExerciseGoal, ExerciseSource, PersonalExercise, position_mate_exercise
 from ..puzzles.training import (
@@ -396,7 +399,11 @@ class ChessApp:
         self.active_panel = "play"
         self._pack_library = PackLibrary(data_layout.packs) if data_layout is not None else None
         self._pack_queue: background.TaskQueue | None = None
+        self._pack_cancel_event: threading.Event | None = None
         self._provisioning_queue: background.TaskQueue | None = None
+        self._provisioning_cancel_event: threading.Event | None = None
+        self._shutdown_requested = threading.Event()
+        self._shutdown_poll_job = None
         self.offline_problems: tuple[str, ...] = ()
         self._pack_loading = False
         self.pack = puzzle_pack or load_demo_pack()
@@ -651,13 +658,11 @@ class ChessApp:
         return palette
 
     def _settle_header_card(self) -> None:
-        """Re-fit the HeaderCard after font, radius or theme changes.
+        """Schedule a HeaderCard relayout after font, radius, or theme changes.
 
-        Shell 0.13.0 ``HeaderCard`` fixes its body window to the last measured
-        height and is not notified when nested content requests more space
-        (reported to Glide per D110). Let pending geometry settle, then relayout.
+        Shell 0.13.3 sets ``HeaderCard._body_window`` to ``height=0`` so dynamic
+        height growth propagates naturally without a synchronous ``update_idletasks()``.
         """
-        self.root.update_idletasks()
         self.header_card.schedule_layout()
 
     def apply_theme(self, theme_id: str, *, persist: bool = True) -> ThemePalette:
@@ -4388,9 +4393,12 @@ class ChessApp:
         key = "puzzle.pack_update" if revision_of is not None else "puzzle.pack_install"
         folder = filedialog.askdirectory(parent=self.root, title=self.t(key), mustexist=True)
         if folder:
-            task = (partial(library.install_revision, revision_of, Path(folder)) if revision_of is not None
-                    else partial(library.install_catalog, Path(folder)))
-            self._start_pack_task(task)
+            cancel_event = threading.Event()
+            self._pack_cancel_event = cancel_event
+            task = (partial(library.install_revision, revision_of, Path(folder), cancel_event=cancel_event)
+                    if revision_of is not None
+                    else partial(library.install_catalog, Path(folder), cancel_event=cancel_event))
+            self._start_pack_task(task, cancel_event=cancel_event)
 
     def _start_offline_provisioning(self, lookup: BundleLookup, *, open_pack: bool) -> None:
         """Make the bundled Stockfish and puzzle pack usable without user action (package 3.4)."""
@@ -4404,16 +4412,19 @@ class ChessApp:
         registry = self.engine_registry
         library = self._pack_library
         initial_settings = self.settings
+        cancel_event = threading.Event()
+        self._provisioning_cancel_event = cancel_event
 
         def task() -> ProvisioningResult:
             return provision(
                 bundle, registry, library,
                 selected_profile_id=initial_settings.engine_profile_id,
                 last_pack_id=initial_settings.last_pack_id,
+                cancel_event=cancel_event,
             )
 
         def done(result: ProvisioningResult | Exception) -> None:
-            if self._closed:
+            if self._closed or cancel_event.is_set():
                 return
             if isinstance(result, Exception):
                 self._report_offline_problems((str(result),))
@@ -4433,7 +4444,12 @@ class ChessApp:
                 self._report_offline_problems(result.problems)
             if (open_pack and result.select_pack and result.pack_id is not None and library is not None
                     and self.settings.last_pack_id == initial_settings.last_pack_id):
-                self._start_pack_task(partial(library.open_catalog, result.pack_id))
+                open_cancel = threading.Event()
+                self._pack_cancel_event = open_cancel
+                self._start_pack_task(
+                    partial(library.open_catalog, result.pack_id, cancel_event=open_cancel),
+                    cancel_event=open_cancel,
+                )
             self._refresh()
 
         self._provisioning_queue = background.TaskQueue(self.root, workers=1, max_pending=1)
@@ -4445,9 +4461,16 @@ class ChessApp:
         current = self.interaction_text.get()
         self.interaction_text.set(f"{current}\n{message}" if current else message)
 
-    def _start_pack_task(self, task: Callable[[], PuzzlePack | IndexedPuzzlePack]) -> None:
+    def _start_pack_task(
+        self,
+        task: Callable[[], PuzzlePack | IndexedPuzzlePack],
+        *,
+        cancel_event: threading.Event | None = None,
+    ) -> None:
         if self._pack_loading:
             return
+        if cancel_event is not None:
+            self._pack_cancel_event = cancel_event
         if self._pack_queue is None:
             self._pack_queue = background.TaskQueue(self.root, workers=1, max_pending=1)
         queued = self._pack_queue.submit(task, on_done=self._finish_pack_task, on_error=self._finish_pack_task)
@@ -4461,6 +4484,8 @@ class ChessApp:
     def _finish_pack_task(self, result: PuzzlePack | IndexedPuzzlePack | Exception) -> None:
         self._pack_loading = False
         self.puzzle_pack_button.configure(state=tk.NORMAL)
+        if self._closed or isinstance(result, PackCancelled):
+            return
         if isinstance(result, Exception):
             self._set_pack_feedback(self.t("puzzle.pack_error", error=result))
         else:
@@ -6108,18 +6133,50 @@ class ChessApp:
             except tk.TclError:
                 pass
 
+    def request_shutdown(self) -> None:
+        """Signal cooperative cancellation for background provisioning and close cleanly."""
+        self._shutdown_requested.set()
+        if self._provisioning_cancel_event is not None:
+            self._provisioning_cancel_event.set()
+        if self._pack_cancel_event is not None:
+            self._pack_cancel_event.set()
+        if self._puzzle_coach_cancel_event is not None:
+            self._puzzle_coach_cancel_event.set()
+
+    def _start_shutdown_signal_poll(self) -> None:
+        def poll() -> None:
+            if self._closed or self.scope.closed:
+                return
+            if self._shutdown_requested.is_set():
+                self.close()
+                return
+            self._shutdown_poll_job = self.scope.after(150, poll)
+
+        if self._shutdown_poll_job is None and not self.scope.closed:
+            self._shutdown_poll_job = self.scope.after(150, poll)
+
     def _release_resources(self) -> None:
         self._exercise_generation += 1
+        self._shutdown_requested.set()
+        if self._shutdown_poll_job is not None:
+            self._shutdown_poll_job.cancel()
+            self._shutdown_poll_job = None
         if self._exercise_job is not None:
             self._exercise_job.cancel()
         if self._analysis_dialog_job is not None:
             self._analysis_dialog_job.cancel()
-        self._unsubscribe_view()
-        del self._unsubscribe_view
+        unsubscribe = getattr(self, "_unsubscribe_view", None)
+        if unsubscribe is not None:
+            unsubscribe()
+            del self._unsubscribe_view
+        if self._pack_cancel_event is not None:
+            self._pack_cancel_event.set()
         if self._pack_queue is not None:
-            self._pack_queue.close()
+            self._pack_queue.close(wait=True)
+        if self._provisioning_cancel_event is not None:
+            self._provisioning_cancel_event.set()
         if self._provisioning_queue is not None:
-            self._provisioning_queue.close()
+            self._provisioning_queue.close(wait=True)
         if self._puzzle_coach_cancel_event is not None:
             self._puzzle_coach_cancel_event.set()
         if self._puzzle_coach_queue is not None:
@@ -6308,6 +6365,23 @@ def launch(
 ) -> ChessApp:
     """Launch Chess & Chains through ``glide_shell.app_host.AppHost``."""
     host = create_app_host()
+    active_app: list[ChessApp] = []
+    previous_handlers: dict[int, object] = {}
+    install_signals = mainloop and threading.current_thread() is threading.main_thread()
+
+    if install_signals:
+        def _on_signal(_signum: int, _frame: object) -> None:
+            for app in active_app:
+                app.request_shutdown()
+
+        for sig_name in ("SIGTERM", "SIGINT"):
+            sig = getattr(signal, sig_name, None)
+            if sig is not None:
+                try:
+                    previous_handlers[sig] = signal.getsignal(sig)
+                    signal.signal(sig, _on_signal)
+                except (OSError, RuntimeError, ValueError):
+                    pass
 
     def build_app(root: tk.Tk) -> ChessApp:
         artwork = None
@@ -6322,12 +6396,25 @@ def launch(
         renderer = OwnerSvgPieces(piece_set=chosen_set) if chosen_set is not None else None
         layout = DataLayout.default() if data_layout is None else data_layout
         try:
-            return ChessApp(root, data_layout=layout, board_artwork=artwork, piece_renderer=renderer,
-                            host=host, home_on_start=board_design is None and renderer is None,
-                            offline_bundle=discover_bundle())
+            app = ChessApp(root, data_layout=layout, board_artwork=artwork, piece_renderer=renderer,
+                           host=host, home_on_start=board_design is None and renderer is None,
+                           offline_bundle=discover_bundle())
         except StorageError as error:
             messagebox.showerror("Chess & Chains", str(error), parent=root)
             root.destroy()
             raise
+        active_app.append(app)
+        if install_signals:
+            app._start_shutdown_signal_poll()
+        return app
 
-    return host.run(build_app, mainloop=mainloop)
+    try:
+        return host.run(build_app, mainloop=mainloop)
+    finally:
+        for sig, handler in previous_handlers.items():
+            try:
+                signal.signal(sig, handler)  # type: ignore[arg-type]
+            except (OSError, RuntimeError, ValueError):
+                pass
+        if mainloop and active_app and not active_app[0]._closed:
+            active_app[0]._release_resources()
