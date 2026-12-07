@@ -11,8 +11,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "tests"))
 
+from glide_bento.tokens import BentoTokens  # noqa: E402
+
 from chess_and_chains.storage import DataLayout  # noqa: E402
-from chess_and_chains.ui.app import ChessApp  # noqa: E402
+from chess_and_chains.ui.app import PANEL_GAP, ChessApp  # noqa: E402
 from chess_and_chains.ui.glide_views import WORKSPACE_MARGIN, software_view  # noqa: E402
 from tk_support import create_root  # noqa: E402
 
@@ -33,24 +35,35 @@ class SpacingDesignComplianceTests(unittest.TestCase):
             self.root.update_idletasks()
             self.root.update()
 
-    def test_d112_header_card_uses_single_padding_without_nested_double_padding(self):
+    def test_d112_header_card_uses_canonical_single_padding_across_modes(self):
         app = self.app
-        self.assertEqual(app.header_card.padding_x, 18)
-        self.assertEqual(int(app.header_frame.cget("padx")), 0)
-        self.assertEqual(int(app.header_frame.cget("pady")), 0)
-        for geometry, expected_pad_y in (("1440x900", 15), ("1280x800", 12), ("860x700", 8)):
+        tokens = BentoTokens()
+        self.assertEqual(WORKSPACE_MARGIN, PANEL_GAP)
+        self.assertEqual(WORKSPACE_MARGIN, tokens.gap_default)
+        # Normal mode across sizes and compact mode must keep identical canonical D112 card padding
+        for geometry in ("1280x800", "860x700"):
             self.root.geometry(geometry)
             self._settle()
-            self.assertEqual(app.header_card.padding_y, expected_pad_y, geometry)
+            self.assertEqual(app.header_card.padding_x, tokens.card_padding_x, geometry)
+            self.assertEqual(app.header_card.padding_y, tokens.card_padding_y, geometry)
+            self.assertEqual(int(app.header_frame.cget("padx")), 0, geometry)
             self.assertEqual(int(app.header_frame.cget("pady")), 0, geometry)
+        app.toggle_compact_mode()
+        self._settle()
+        self.assertEqual(app.header_card.padding_x, tokens.card_padding_x)
+        self.assertEqual(app.header_card.padding_y, tokens.card_padding_y)
+        self.assertEqual(int(app.header_frame.cget("padx")), 0)
+        self.assertEqual(int(app.header_frame.cget("pady")), 0)
+        app.toggle_compact_mode()
 
-    def test_d112_radius_tokens_stay_synchronized_across_header_bento_and_catalog(self):
+    def test_d112_radius_tokens_stay_synchronized_across_header_bento_board_and_catalog(self):
         app = self.app
         home = app._desktop.view("home")
         for choice, expected in (("large", 18), ("standard", 12), ("subtle", 6), ("flat", 0)):
             app.apply_appearance(radius_choice=choice, persist=False)
             self._settle()
             self.assertEqual(app.header_card.radius, expected, choice)
+            self.assertEqual(app._board_slot.radius, expected, choice)
             self.assertEqual(home.dashboard.context.tokens.card_radius, expected, choice)
             for key, card in home._cards.items():
                 self.assertEqual(card.context.tokens.card_radius, expected, f"{choice}:{key}")
@@ -78,7 +91,7 @@ class SpacingDesignComplianceTests(unittest.TestCase):
                 self.assertEqual(card.inner.winfo_rooty() - card.winfo_rooty(), expected_py, f"{geometry}:{key}")
                 self.assertEqual(card.body.winfo_rootx() - card.winfo_rootx(), expected_px, f"{geometry}:{key}")
 
-    def test_all_bento_workspaces_and_board_use_consistent_outer_alignment(self):
+    def test_all_productive_workspaces_keep_consistent_outer_alignment_and_no_double_padding(self):
         app = self.app
         area_left = app._desktop.area.winfo_rootx()
         hc_right = app.header_card.winfo_rootx() + app.header_card.winfo_width()
@@ -92,17 +105,26 @@ class SpacingDesignComplianceTests(unittest.TestCase):
             self._settle()
             self.assertEqual(grid.winfo_rootx() - area_left, WORKSPACE_MARGIN, ws_id)
 
+        for ws_id in ("studies", "openings", "endgames", "positions"):
+            app._desktop.show(ws_id)
+            self._settle()
+            view = app._desktop.view(ws_id)
+            self.assertIsNotNone(view, ws_id)
+            self.assertGreater(view.winfo_width(), 200, ws_id)
+
         app.show_board()
         self._settle()
         board_right = app._board_slot.winfo_rootx() + app._board_slot.winfo_width()
         self.assertEqual(board_right, hc_right)
 
-    def test_d32_top_chrome_stays_within_fifteen_percent_at_1280x800(self):
+    def test_d32_total_top_chrome_above_content_stays_within_fifteen_percent(self):
         app = self.app
         self.root.geometry("1280x800")
         self._settle()
-        chrome_px = (app.header_card.winfo_rooty() + app.header_card.winfo_height()) - self.root.winfo_rooty()
-        self.assertLessEqual(chrome_px / max(1, self.root.winfo_height()), 0.15)
+        # Full D32 measurement: top of root window down to the actual content area top
+        # (includes masthead top margin, HeaderCard, and masthead-to-desktop gap).
+        total_chrome_px = app._desktop.area.winfo_rooty() - self.root.winfo_rooty()
+        self.assertLessEqual(total_chrome_px, 120)  # <= 15% of canonical 800 px height
 
 
 if __name__ == "__main__":

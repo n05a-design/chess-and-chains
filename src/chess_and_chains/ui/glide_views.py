@@ -46,7 +46,7 @@ def shell_roles(palette):
     }}).roles()
 
 
-WORKSPACE_MARGIN = 12  # Matches app.PANEL_GAP (SPACING[12]) for unified outer alignment (D112)
+WORKSPACE_MARGIN = BentoTokens().gap_default  # 12 px; matches app.PANEL_GAP (SPACING[12]) for unified outer alignment (D112)
 
 
 def bento_context(app, owner):

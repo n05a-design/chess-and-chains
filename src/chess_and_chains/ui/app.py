@@ -36,6 +36,7 @@ from glide_shell import (
     workspaces,
     window_lifetime,
 )
+from glide_bento.tokens import BentoTokens
 from glide_shell.controls import HeaderCard
 from glide_shell.custom_controls import (
     GlideCheckbutton,
@@ -876,9 +877,14 @@ class ChessApp:
 
         self.masthead = masthead = tk.Frame(self.root, background=theme.window, padx=PANEL_GAP, pady=0)
         masthead.grid(row=0, column=0, sticky="ew", pady=(PANEL_GAP, 0))
-        # Shell 0.13.0 HeaderCard (D112): neutral structural surface with single card
-        # padding (18 px horizontal = Bento card_padding_x, no nested double padding).
-        self.header_card = HeaderCard(masthead, shell_roles(theme), self._corner_radius, SPACING[18], SPACING[12])
+        # Shell 0.13.0 HeaderCard (D112): neutral structural surface using the canonical
+        # global card padding scale (card_padding_x=18, card_padding_y=15), applied once
+        # on HeaderCard with zero nested padding on header_frame.
+        card_tokens = BentoTokens()
+        self.header_card = HeaderCard(
+            masthead, shell_roles(theme), self._corner_radius,
+            card_tokens.card_padding_x, card_tokens.card_padding_y,
+        )
         self.header_card.pack(fill="x", pady=0)
         self.header_frame = header = tk.Frame(self.header_card.identity, background=theme.paper, padx=0, pady=0)
         header.pack(fill="x")
@@ -1844,18 +1850,8 @@ class ChessApp:
         return self._header_density
 
     def sync_height_density(self, height: int | None = None) -> str:
+        """Track responsive height density while keeping canonical D112 HeaderCard padding."""
         self._height_density = self.height_density(height)
-        if not hasattr(self, "header_card"):
-            return self._height_density
-        if self._height_density == "full":
-            pad_y = SPACING[15]
-        elif self._height_density == "compact":
-            pad_y = SPACING[12]
-        else:
-            pad_y = SPACING[8]
-        if self.header_card.padding_y != pad_y:
-            self.header_card.padding_y = pad_y
-            self.header_card.schedule_layout()
         return self._height_density
 
     def _on_root_configure(self, event: tk.Event) -> None:
