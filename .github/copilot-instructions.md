@@ -11,7 +11,10 @@ UCI engine support with a mock fallback, Puzzle Lab, studios and a SQLite game l
 It is not released. Stockfish 19 and Lichess 20k have local verification evidence. Fetch `origin/main` before starting, because
 local branches and the OneDrive folder are not synchronized automatically, and
 never work in a checkout inside OneDrive or share a `.git` between machines through sync. Preserve the documented work-package order, acceptance gates, and
-open owner decisions. Do not mark proposals as accepted or tests as passed
+open owner decisions. Owner decisions of 2026-12-07 are recorded in
+[ADR-008](../docs/decisions/ADR-008_DASHBOARD_OWNER_DECISIONS.md) (dashboard E1–E5) and
+[ADR-009](../docs/decisions/ADR-009_GIT_ONEDRIVE_STORAGE.md) (Git/OneDrive storage, Q-025);
+an approval is not implementation, test or acceptance evidence. Do not mark proposals as accepted or tests as passed
 without evidence.
 
 The owner-designated OneDrive project folder is the physical local project,

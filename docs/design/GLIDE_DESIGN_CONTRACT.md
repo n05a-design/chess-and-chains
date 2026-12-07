@@ -42,6 +42,7 @@ Der [Bento-Designvertrag](../../src/glide_bento/BENTO_DESIGN_CONTRACT.md) gilt f
 Glide Shell ist ausschließlich technisches Desktop-Fundament. Die visuelle Produktidentität bleibt vollständig bei **Connected System – Think in connections**:
 
 - **Markenzeichen:** Drei Logo-Master des Inhabers in [`design/01_Logo/svg/`](../../design/01_Logo/README.md) (01 In-App-Signet, 02 Markenemblem, 03 App-Symbol) und die Wortmarke in *Manufacturing Consent Regular* ([`src/chess_and_chains/ui/brand_assets/`](../../src/chess_and_chains/ui/brand_assets/)). Das frühere orthogonale Kettensignet ist historisch.
+- **Display-Schrift (E1, [ADR-008](../decisions/ADR-008_DASHBOARD_OWNER_DECISIONS.md)):** *Manufacturing Consent* setzt die Wortmarke und die große Dashboard-Headline („Dein nächster Zug.“ / „Your next move.“). Für Fließtext, Tabellen, Eingabefelder und gewöhnliche Bedienelemente gelten die Schriftrollen aus 5.1. Die Headline bleibt in Light/Dark gleich, skaliert bei 100/150/200 % ohne Abschneiden (B11, B15), hat eine zugängliche Textentsprechung und wird ohne Laufzeit-Download aus lokalen Assets gerendert.
 - **Schachfiguren & Bretter:** Inhaber-SVGs V.02 (Vorderansicht), Draufsicht-SVGs, PNG-Fallbacks und 3D-Marmorbrett ([`src/chess_and_chains/ui/piece_assets/`](../../src/chess_and_chains/ui/piece_assets/)).
 - **Puzzle Atlas:** Kartografische Routenansicht im Puzzle Lab (`ui/atlas.py`) mit Knoten- und Statusrollen.
 - **Ausdrücklich ausgeschlossen:** Glide-Logos, Gismo-Maskottchen, Glide-To-do-Aufgabenlayouts oder Glide-Violett (`#9E4AC8`).
@@ -112,3 +113,9 @@ Innenbereich gemeinsam; die Standardrolle `card` bleibt unverändert, ein
 Themewechsel aktualisiert beide. Glide-spezifische Produktfunktionen werden
 nicht übernommen.
 
+Für die Startseite gelten zusätzlich die Owner-Entscheidungen E2–E5 aus
+[ADR-008](../decisions/ADR-008_DASHBOARD_OWNER_DECISIONS.md): keine
+Katalogwertung auf „Rätsel des Tages“, Auswahl nach lokalem Datum, Entfernung
+des `DashboardDialog` erst nach nachgewiesener Funktionsparität und die
+kompakte Karte „Weitere Programme“ am Ende ohne Dominanz gegenüber den
+Schachfunktionen.

@@ -37,3 +37,23 @@ Release-Reife. Native Abnahmen und offene Punkte gehören in
 `open_gate_items`. Nachweiskette: lokaler Code → lokaler Test → Commit →
 Push → CI → Merge → native Plattformabnahme → öffentlicher Release; jede Stufe
 wird in `docs/reports/` getrennt belegt.
+
+## Stufen für Owner-Entscheidungen (seit 07.12.2026)
+
+Für Owner-Entscheidungen (zum Beispiel E1–E5 in
+[ADR-008](../decisions/ADR-008_DASHBOARD_OWNER_DECISIONS.md) und Q-025 in
+[ADR-009](../decisions/ADR-009_GIT_ONEDRIVE_STORAGE.md)) führen die Register
+diese Stufen in getrennten Spalten. Keine Stufe folgt automatisch aus einer
+anderen.
+
+| Stufe | Bedeutung | Gesetzt durch |
+| --- | --- | --- |
+| OWNER APPROVED | Entscheidung freigegeben | Inhaber, mit Datum und Referenz |
+| IMPLEMENTED | Code oder Dokument für den Umfang vorhanden | Agent/Entwicklung, mit Pfad |
+| TESTED | Automatisierte Prüfung besteht | Agent/Entwicklung, mit Befehl, Umgebung, Exitcode |
+| INTEGRATED | In `main` gemergt | mit PR und Merge-Commit |
+| Visuell abgenommen | Sichtprüfung durch den Inhaber | nur Inhaber |
+| Native Produktabnahme | Abnahme am Zielgerät nach [Abnahmeplan](../handover/HUMAN_ACCEPTANCE_PLAN.md) | nur Inhaber |
+| Rechtliche Vertriebsfreigabe | Lizenz-/Markenprüfung für die konkrete Distribution | Inhaber nach fachkundiger Prüfung |
+
+Die letzten drei Stufen setzt nie ein Agent.

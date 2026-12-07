@@ -6,6 +6,7 @@
 
 Neue Berichte bitte in der passenden Gruppe ergänzen. `scripts/verify_document_links.py` prüft die Verweise.
 
+- 2026-12-07 · [Owner-Entscheidungen E1–E5 und Q-025 in die Projektverträge übernommen](2026-12-07_GOV-owner-entscheidungen-e1-e5-q025.md)
 - 2026-12-06 · [P3.2 – Startseite: Product Experience](2026-12-06_P32-dashboard-experience.md)
 - 2026-12-06 · [V0.5.0-A – Bestandsabgleich, Installer-Pflicht und Bundle-Recovery](2026-12-06_A-bestandsabgleich-v05.md)
 - 2026-12-06 · [B – Kollisionssichere Quarantäne beschädigter Einstellungen](2026-12-06_B-settings-quarantaene.md)
