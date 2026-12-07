@@ -876,11 +876,11 @@ class ChessApp:
 
         self.masthead = masthead = tk.Frame(self.root, background=theme.window, padx=PANEL_GAP, pady=0)
         masthead.grid(row=0, column=0, sticky="ew", pady=(PANEL_GAP, 0))
-        # Shell 0.13.0 HeaderCard (D112): neutral structural surface; identity, title and
-        # header tools stay Chess & Chains content in the identity slot.
-        self.header_card = HeaderCard(masthead, shell_roles(theme), self._corner_radius, 4, 4)
+        # Shell 0.13.0 HeaderCard (D112): neutral structural surface with single card
+        # padding (18 px horizontal = Bento card_padding_x, no nested double padding).
+        self.header_card = HeaderCard(masthead, shell_roles(theme), self._corner_radius, SPACING[18], SPACING[12])
         self.header_card.pack(fill="x", pady=0)
-        self.header_frame = header = tk.Frame(self.header_card.identity, background=theme.paper, padx=SPACING[16], pady=SPACING[10])
+        self.header_frame = header = tk.Frame(self.header_card.identity, background=theme.paper, padx=0, pady=0)
         header.pack(fill="x")
 
         self.header_logo = HeaderLogoCanvas(
@@ -1845,14 +1845,17 @@ class ChessApp:
 
     def sync_height_density(self, height: int | None = None) -> str:
         self._height_density = self.height_density(height)
-        if not hasattr(self, "header_frame"):
+        if not hasattr(self, "header_card"):
             return self._height_density
         if self._height_density == "full":
-            self.header_frame.configure(pady=SPACING[12])
+            pad_y = SPACING[15]
         elif self._height_density == "compact":
-            self.header_frame.configure(pady=SPACING[8])
+            pad_y = SPACING[12]
         else:
-            self.header_frame.configure(pady=SPACING[6])
+            pad_y = SPACING[8]
+        if self.header_card.padding_y != pad_y:
+            self.header_card.padding_y = pad_y
+            self.header_card.schedule_layout()
         return self._height_density
 
     def _on_root_configure(self, event: tk.Event) -> None:

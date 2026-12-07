@@ -1,5 +1,20 @@
 # Changelog
 
+## Unveröffentlicht – Global Spacing, Alignment & Bento Design Compliance (2026-12-07)
+
+- D112 `HeaderCard`-Doppelpadding beseitigt (`HeaderCard` trägt `padding_x=18`
+  analog `card_padding_x` und höhenabhängiges `padding_y` einmalig;
+  `header_frame` auf `padx=0, pady=0`).
+- `bento_context()` übergibt den aktiven Host-Eckenradius (`card_radius`) an
+  `BentoTokens`, sodass `HeaderCard`, `BentoCard`, `RoundedSurfaceCard` und
+  `PortfolioView` über alle vier Radiusstufen synchron bleiben.
+- Einheitliche Außenflucht (`WORKSPACE_MARGIN=12`) für `ChessHome` (Headline
+  bündig 0 px zu Bento-Karten), `ConnectedLearningWorkspace` und
+  `AnalysisStudio`.
+- Dauerhafte automatisierte Geometrie-Regressionstests in
+  `tests/test_spacing_design_compliance.py` (in CI-GUI-Gruppe `core`
+  registriert). Version bleibt V.0.4.1.
+
 ## Unveröffentlicht – Dashboard-Finalisierung E1–E5 (2026-12-07)
 
 - Dashboard-Headline nutzt *Manufacturing Consent Regular* als reine

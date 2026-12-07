@@ -19,6 +19,7 @@ from glide_bento.grid import BentoGrid
 from glide_bento.marketing import PortfolioView
 from glide_bento.showcase import bento_entries
 from glide_bento.specs import BentoCardSpec
+from glide_bento.tokens import BentoTokens
 from glide_shell import background, modal_session, software_catalog, window_lifetime
 from glide_shell.color_roles import ThemeProvider
 from glide_shell.controls import ShellButton
@@ -45,6 +46,9 @@ def shell_roles(palette):
     }}).roles()
 
 
+WORKSPACE_MARGIN = 12  # Matches app.PANEL_GAP (SPACING[12]) for unified outer alignment (D112)
+
+
 def bento_context(app, owner):
     scale = app.settings.font_scale_choice
     weight = app.settings.font_weight_choice
@@ -57,7 +61,8 @@ def bento_context(app, owner):
         return ShellButton(master, text, command, roles, variant=variant, font=font(10, "normal"))
 
     roles = shell_roles(app.theme)
-    return BentoContext(theme=roles, font_provider=font, button_factory=button,
+    tokens = BentoTokens.from_host({"card_radius": app._corner_radius})
+    return BentoContext(theme=roles, tokens=tokens, font_provider=font, button_factory=button,
                         after_scope=window_lifetime.scope_for(owner))
 
 
@@ -193,7 +198,7 @@ class ConnectedLearningWorkspace(ScrollPane):
         self.context = context
 
         header = tk.Frame(self.content, bg=app.theme.window)
-        header.pack(fill="x", padx=20, pady=(20, 14))
+        header.pack(fill="x", padx=WORKSPACE_MARGIN, pady=(16, 12))
         eyebrow = tk.Label(
             header, text=app.t("learning.workspace.eyebrow"), anchor="w",
             bg=app.theme.window, fg=context.resolve_color("text_muted"),
@@ -217,7 +222,7 @@ class ConnectedLearningWorkspace(ScrollPane):
                               (intro, "learning.workspace.intro"))
 
         grid = BentoGrid(self.content, context)
-        grid.pack(fill="x", padx=20, pady=(0, 20))
+        grid.pack(fill="x", padx=WORKSPACE_MARGIN, pady=(0, WORKSPACE_MARGIN))
         card_specs = (
             ("continue", "learning.workspace.continue", "featured", 2, 4),
             ("progress", "learning.workspace.progress", "standard", 1, 2),
@@ -756,7 +761,7 @@ class AnalysisStudio(ScrollPane):
         self.context = context
 
         header = tk.Frame(self.content, bg=app.theme.window)
-        header.pack(fill="x", padx=20, pady=(20, 14))
+        header.pack(fill="x", padx=WORKSPACE_MARGIN, pady=(16, 12))
         self.eyebrow = tk.Label(
             header, text=app.t("analysis.workspace.eyebrow"), anchor="w",
             bg=app.theme.window, fg=context.resolve_color("text_muted"),
@@ -802,7 +807,7 @@ class AnalysisStudio(ScrollPane):
         self.position_button.pack(side="left")
 
         grid = BentoGrid(self.content, context)
-        grid.pack(fill="x", padx=20, pady=(0, 20))
+        grid.pack(fill="x", padx=WORKSPACE_MARGIN, pady=(0, WORKSPACE_MARGIN))
         specs = (
             ("board", "analysis.workspace.board", "featured", 2, 4),
             ("inspector", "analysis.workspace.inspector", "standard", 1, 2),

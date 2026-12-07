@@ -6,6 +6,7 @@
 
 Neue Berichte bitte in der passenden Gruppe ergänzen. `scripts/verify_document_links.py` prüft die Verweise.
 
+- 2026-12-07 · [Global Spacing, Alignment & Bento Design Compliance Audit (D112/D32)](2026-12-07_global-spacing-alignment-bento-audit.md)
 - 2026-12-07 · [E1–E5 – Dashboard-Finalisierung und Paritätsmatrix (`DashboardDialog`)](2026-12-07_E1-E5-dashboard-finalisierung.md)
 - 2026-12-07 · [B2 – Kollisionssichere Quarantäne beschädigter Datenbanken](2026-12-07_B2-datenbank-recovery.md)
 - 2026-12-07 · [Owner-Entscheidungen E1–E5 und Q-025 in die Projektverträge übernommen](2026-12-07_GOV-owner-entscheidungen-e1-e5-q025.md)
