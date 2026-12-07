@@ -176,8 +176,8 @@ class ChessRules:
         ep = state.en_passant
         if ep is not None and not any(
             move.to_square == ep
-            and state.board[move.from_square] is not None
-            and state.board[move.from_square].kind is PieceType.PAWN
+            and (origin := state.board[move.from_square]) is not None
+            and origin.kind is PieceType.PAWN
             for move in self.legal_moves(state)
         ):
             ep = None

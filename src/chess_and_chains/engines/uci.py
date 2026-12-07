@@ -478,8 +478,9 @@ class UCIEngine:
             return " ".join(values[0]) if values and values[0] else None
 
         try:
-            minimum = int(field("min")) if field("min") is not None else None
-            maximum = int(field("max")) if field("max") is not None else None
+            min_text, max_text = field("min"), field("max")
+            minimum = int(min_text) if min_text is not None else None
+            maximum = int(max_text) if max_text is not None else None
         except ValueError as error:
             raise EngineProtocolError(
                 f"Malformed UCI option bounds: {line!r}."

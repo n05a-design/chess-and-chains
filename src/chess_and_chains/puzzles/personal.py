@@ -179,6 +179,7 @@ class PersonalExercise:
                 if index < len(line) and line[:index] in terminals:
                     raise ValueError("A solved exercise cannot have further moves.")
             if self.method is ProofMethod.RULES:
+                assert self.mate_in is not None
                 outcome = game.outcome()
                 if (outcome.status is not GameStatus.CHECKMATE or outcome.winner is not attacker
                         or len(line) > 2 * self.mate_in - 1):
@@ -189,6 +190,7 @@ class PersonalExercise:
     def verify_rule_proof(self) -> None:
         if self.method is not ProofMethod.RULES:
             return
+        assert self.mate_in is not None and self.nodes is not None
         proof = prove_forced_mate(parse_fen(self.initial_fen), self.history,
                                   max_moves=self.mate_in, node_budget=self.nodes)
         if proof is None or proof.mate_in != self.mate_in or proof.lines != self.lines:

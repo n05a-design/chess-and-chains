@@ -48,6 +48,7 @@ def opening_position_key(state: GameState, rules: ChessRules | None = None) -> s
     """Serialize the core repetition key for an already validated state."""
     core = rules if rules is not None else ChessRules()
     _, _, _, legal_ep = core.position_key(state)
+    assert legal_ep is None or type(legal_ep) is int
     normalized = replace(state, en_passant=legal_ep)
     return to_fen(normalized).rsplit(" ", 2)[0]
 

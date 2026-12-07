@@ -213,9 +213,9 @@ def _parse_game(current, advance, limits: PGNLimits, available_nodes: int) -> tu
     nodes = [root]
     notes: dict[str, list[StudyAnnotation]] = {}
     frames: list[tuple[StudyNode, int, str]] = []
-    parent = root.node_id
-    last = None
-    pending = []
+    parent: str = root.node_id
+    last: StudyNode | None = None
+    pending: list[StudyAnnotation] = []
     after_number = False
     warnings: list[str] = []
     while True:
@@ -255,6 +255,7 @@ def _parse_game(current, advance, limits: PGNLimits, available_nodes: int) -> tu
                 raise PGNError("Invalid or excessively nested variation.")
             frames.append((last, len(game.moves) - 1, parent))
             game.undo()
+            assert last.parent_id is not None
             parent = last.parent_id
             last = None
         elif token.kind == ")":
@@ -263,6 +264,7 @@ def _parse_game(current, advance, limits: PGNLimits, available_nodes: int) -> tu
             last, depth, parent = frames.pop()
             while len(game.moves) > depth:
                 game.undo()
+            assert last.move is not None
             game.play(last.move)
             after_number = False
         else:
@@ -314,7 +316,7 @@ def export_study_pgn(games: tuple[StudyGame, ...]) -> str:
             headers.append(f'[{name} "{value}"]')
         movetext = [_comment(note) for note in game.root.annotations if note.anchor is AnnotationAnchor.ROOT]
         initial = children.get(game.root.node_id, ())
-        tasks = [(initial[0], initial[1:])] if initial else []
+        tasks: list[str | tuple[StudyNode, tuple[StudyNode, ...]]] = [(initial[0], initial[1:])] if initial else []
         while tasks:
             task = tasks.pop()
             if isinstance(task, str):
@@ -344,6 +346,7 @@ def _comment(note: StudyAnnotation) -> str:
     if note.nag is not None:
         return f"${note.nag}"
     text = note.text
+    assert text is not None
     if "}" in text:
         if "\n" in text:
             raise PGNError("A multiline comment containing a closing brace cannot be exported losslessly.")

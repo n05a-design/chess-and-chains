@@ -383,6 +383,7 @@ def import_lichess_file(
 
             if seed is None:
                 return list(_iter_lichess_csv(stream, report, register_id, source=source, limit=limit)), report
+            assert limit is not None
 
             def rank(puzzle: Puzzle) -> tuple[bytes, str]:
                 puzzle_id = puzzle.puzzle_id
