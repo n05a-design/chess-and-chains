@@ -45,7 +45,7 @@ from ..puzzles.pack import DEMO_PACK_ID
 from ..puzzles.training import ChainKind
 from ..storage import StorageError
 from . import branding
-from .glide_views import BoardPreview, ScrollPane, bento_context
+from .glide_views import WORKSPACE_MARGIN, BoardPreview, ScrollPane, bento_context
 
 # Reading order: continue -> new today -> keep going -> find again -> discover.
 HOME_CARDS = (
@@ -208,7 +208,7 @@ class ChessHome(ScrollPane):
         self._locale = app.t.locale
 
         self.header = tk.Frame(self.content, bg=app.theme.window)
-        self.header.pack(fill="x", padx=20, pady=(20, 14))
+        self.header.pack(fill="x", padx=WORKSPACE_MARGIN, pady=(16, 12))
         self._themed_frames.append((self.header, "canvas_bg"))
         self.eyebrow = self._label(self.header, "home.eyebrow", "text_muted", 9, "bold", "canvas_bg")
         self.eyebrow.pack(anchor="w", fill="x")
@@ -229,7 +229,7 @@ class ChessHome(ScrollPane):
         self.header.bind("<Configure>", self._fit_header, add="+")
 
         self.dashboard = BentoGrid(self.content, context)
-        self.dashboard.pack(fill="x")
+        self.dashboard.pack(fill="x", padx=WORKSPACE_MARGIN, pady=(0, WORKSPACE_MARGIN))
         self.training_progress = None
         self.training_empty = None
         self.progress_empty = None
