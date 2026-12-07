@@ -1,5 +1,12 @@
 # Changelog
 
+## Unveröffentlicht – Kollisionssichere Settings-Quarantäne (2026-12-06)
+
+- Eine defekte `settings.json` überschreibt bei gleichem Zeitstempel keine
+  frühere Quarantänekopie mehr (POSIX) und bleibt nicht mehr liegen
+  (Windows). Namen werden exklusiv reserviert, bei Belegung folgen `-1`,
+  `-2` …; Datenformat und Warnungsvertrag bleiben. Version bleibt V.0.4.1.
+
 ## Unveröffentlicht – Tk-9-Kompatibilität der Combobox-Auswahl (2026-12-06)
 
 - Python 3.11/3.12 mit Tk 9 warf `TclError`, sobald eine `ttk.Combobox`
