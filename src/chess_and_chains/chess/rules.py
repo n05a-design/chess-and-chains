@@ -59,14 +59,52 @@ class ChessRules:
         return to_fen(state)
 
     def legal_moves(self, state: GameState) -> tuple[Move, ...]:
+        king_sq = state.king_square(state.turn)
+        opponent = state.turn.opposite
         legal: list[Move] = []
         for move in self._pseudo_moves(state):
-            child = self._apply_unchecked(state, move)
-            if not self.is_square_attacked(
-                child.board, child.king_square(state.turn), state.turn.opposite
-            ):
+            if not self._leaves_king_in_check(state, move, king_sq, opponent):
                 legal.append(move)
         return tuple(legal)
+
+    def has_legal_move(self, state: GameState) -> bool:
+        king_sq = state.king_square(state.turn)
+        opponent = state.turn.opposite
+        for move in self._pseudo_moves(state):
+            if not self._leaves_king_in_check(state, move, king_sq, opponent):
+                return True
+        return False
+
+    def _leaves_king_in_check(
+        self, state: GameState, move: Move, king_sq: Square, opponent: Color
+    ) -> bool:
+        board = list(state.board)
+        moving = board[move.from_square]
+        if moving is None:
+            return True
+        captured = board[move.to_square]
+        board[move.from_square] = None
+        if (
+            moving.kind is PieceType.PAWN
+            and move.to_square == state.en_passant
+            and captured is None
+            and move.from_square % 8 != move.to_square % 8
+        ):
+            capture_square = move.to_square - 8 if moving.color is Color.WHITE else move.to_square + 8
+            board[capture_square] = None
+        board[move.to_square] = Piece(moving.color, move.promotion) if move.promotion is not None else moving
+        next_king = king_sq
+        if moving.kind is PieceType.KING:
+            next_king = move.to_square
+            if abs(move.to_square - move.from_square) == 2:
+                rank_base = 0 if moving.color is Color.WHITE else 56
+                if move.to_square % 8 == 6:
+                    rook_from, rook_to = rank_base + 7, rank_base + 5
+                else:
+                    rook_from, rook_to = rank_base, rank_base + 3
+                board[rook_to] = board[rook_from]
+                board[rook_from] = None
+        return self.is_square_attacked(board, next_king, opponent)
 
     def apply(self, state: GameState, move: Move) -> GameState:
         if move in self._pseudo_moves(state):
@@ -81,46 +119,57 @@ class ChessRules:
 
     @staticmethod
     def is_square_attacked(
-        board: tuple[Piece | None, ...], target: Square, by_color: Color
+        board: tuple[Piece | None, ...] | list[Piece | None], target: Square, by_color: Color
     ) -> bool:
-        target_file, target_rank = target % 8, target // 8
-        for source, piece in enumerate(board):
-            if piece is None or piece.color is not by_color:
-                continue
-            file_delta = target_file - source % 8
-            rank_delta = target_rank - source // 8
-            abs_file, abs_rank = abs(file_delta), abs(rank_delta)
-            if piece.kind is PieceType.PAWN:
-                direction = 1 if by_color is Color.WHITE else -1
-                if abs_file == 1 and rank_delta == direction:
+        tf, tr = target % 8, target // 8
+        # Pawns attacking target come from one rank behind in the attacker's direction
+        pawn_rank = tr - 1 if by_color is Color.WHITE else tr + 1
+        if 0 <= pawn_rank < 8:
+            base = pawn_rank * 8
+            if tf > 0:
+                p = board[base + tf - 1]
+                if p is not None and p.color is by_color and p.kind is PieceType.PAWN:
                     return True
-            elif piece.kind is PieceType.KNIGHT:
-                if (abs_file, abs_rank) in ((1, 2), (2, 1)):
+            if tf < 7:
+                p = board[base + tf + 1]
+                if p is not None and p.color is by_color and p.kind is PieceType.PAWN:
                     return True
-            elif piece.kind is PieceType.KING:
-                if max(abs_file, abs_rank) == 1:
+        # Knights
+        for df, dr in ((-2, -1), (-2, 1), (-1, -2), (-1, 2), (1, -2), (1, 2), (2, -1), (2, 1)):
+            nf, nr = tf + df, tr + dr
+            if 0 <= nf < 8 and 0 <= nr < 8:
+                p = board[nr * 8 + nf]
+                if p is not None and p.color is by_color and p.kind is PieceType.KNIGHT:
                     return True
-            elif piece.kind in (PieceType.BISHOP, PieceType.ROOK, PieceType.QUEEN):
-                diagonal = abs_file == abs_rank and abs_file > 0
-                straight = (file_delta == 0) != (rank_delta == 0)
-                if piece.kind is PieceType.BISHOP and not diagonal:
-                    continue
-                if piece.kind is PieceType.ROOK and not straight:
-                    continue
-                if piece.kind is PieceType.QUEEN and not (diagonal or straight):
-                    continue
-                step_file = (file_delta > 0) - (file_delta < 0)
-                step_rank = (rank_delta > 0) - (rank_delta < 0)
-                file_pos, rank_pos = source % 8 + step_file, source // 8 + step_rank
-                blocked = False
-                while (file_pos, rank_pos) != (target_file, target_rank):
-                    if board[rank_pos * 8 + file_pos] is not None:
-                        blocked = True
-                        break
-                    file_pos += step_file
-                    rank_pos += step_rank
-                if not blocked:
+        # King
+        for df, dr in ((-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)):
+            nf, nr = tf + df, tr + dr
+            if 0 <= nf < 8 and 0 <= nr < 8:
+                p = board[nr * 8 + nf]
+                if p is not None and p.color is by_color and p.kind is PieceType.KING:
                     return True
+        # Diagonal rays (bishop / queen)
+        for df, dr in ((-1, -1), (-1, 1), (1, -1), (1, 1)):
+            nf, nr = tf + df, tr + dr
+            while 0 <= nf < 8 and 0 <= nr < 8:
+                p = board[nr * 8 + nf]
+                if p is not None:
+                    if p.color is by_color and (p.kind is PieceType.BISHOP or p.kind is PieceType.QUEEN):
+                        return True
+                    break
+                nf += df
+                nr += dr
+        # Orthogonal rays (rook / queen)
+        for df, dr in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            nf, nr = tf + df, tr + dr
+            while 0 <= nf < 8 and 0 <= nr < 8:
+                p = board[nr * 8 + nf]
+                if p is not None:
+                    if p.color is by_color and (p.kind is PieceType.ROOK or p.kind is PieceType.QUEEN):
+                        return True
+                    break
+                nf += df
+                nr += dr
         return False
 
     def position_key(self, state: GameState) -> tuple[object, ...]:

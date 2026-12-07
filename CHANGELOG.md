@@ -2,18 +2,29 @@
 
 ## Unveröffentlicht – Global Spacing, Alignment & Bento Design Compliance (2026-12-07)
 
-- D112 `HeaderCard`-Doppelpadding beseitigt (`HeaderCard` trägt `padding_x=18`
-  analog `card_padding_x` und höhenabhängiges `padding_y` einmalig;
-  `header_frame` auf `padx=0, pady=0`).
+- D112 `HeaderCard`-Doppelpadding beseitigt (`HeaderCard` trägt durchgängig
+  das kanonische Karten-Padding `card_padding_x=18` × `card_padding_y=15`
+  aus `BentoTokens` einmalig, auch im Kompaktmodus; `header_frame` auf
+  `padx=0, pady=0`).
 - `bento_context()` übergibt den aktiven Host-Eckenradius (`card_radius`) an
   `BentoTokens`, sodass `HeaderCard`, `BentoCard`, `RoundedSurfaceCard` und
   `PortfolioView` über alle vier Radiusstufen synchron bleiben.
-- Einheitliche Außenflucht (`WORKSPACE_MARGIN=12`) für `ChessHome` (Headline
-  bündig 0 px zu Bento-Karten), `ConnectedLearningWorkspace` und
-  `AnalysisStudio`.
+- Einheitliche Außenflucht (`WORKSPACE_MARGIN = BentoTokens().gap_default = 12`)
+  für `ChessHome` (Headline bündig 0 px zu Bento-Karten),
+  `ConnectedLearningWorkspace` und `AnalysisStudio`.
 - Dauerhafte automatisierte Geometrie-Regressionstests in
   `tests/test_spacing_design_compliance.py` (in CI-GUI-Gruppe `core`
   registriert). Version bleibt V.0.4.1.
+
+## Unveröffentlicht – Paket E: Performance-Baseline und Erststart-Optimierung (2026-12-07)
+
+- Reproduzierbare Performance-Baseline mit realem Stockfish 19, NNUE und
+  20.000 Lichess-Rätseln erstellt (`scripts/perf_baseline.py`).
+- Erststart-Validierung des 20.000er-Rätselkatalogs durch allokationsfreie
+  Königssicherheitsprüfung (`_leaves_king_in_check`), strahlenbasiertes
+  `is_square_attacked` und `has_legal_move` von 38,9 s auf 10,5–11,0 s
+  (3,55–3,71× schneller) verkürzt — ohne jede Abschwächung von Hash-, Regel-
+  oder Integritätsprüfungen. Version bleibt V.0.4.1.
 
 ## Unveröffentlicht – Dashboard-Finalisierung E1–E5 (2026-12-07)
 
