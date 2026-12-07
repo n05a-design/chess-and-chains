@@ -1,5 +1,21 @@
 # Changelog
 
+## Unveröffentlicht – P3.2 Startseite: Product Experience (2026-12-06, PROPOSED)
+
+- Startseite in `ui/home.py`, Tk-freie Projektionen in
+  `application/home_dashboard.py`. Reihenfolge Weitermachen → Heute neu →
+  Dranbleiben → Wiederfinden → Entdecken.
+- Neu: Wiederaufnahme-Zeile der laufenden Partie, Atlas-Route der aktiven
+  Kette mit „Kette fortsetzen“ und „Wiederholen (n)“, Aktivitätskalender über
+  12 Wochen, Zuletzt-Liste (Partien, Analysen, Studien, Stellungen),
+  letzte Analyse, Karte Endspielwerkstatt. Nur lokale Daten, keine
+  Wertungszahl, keine Serien.
+- Gerätestatus: Engine nur nach erfolgreichem UCI-Probe „Bereit“, sonst
+  „Ungeprüft“, „Prüfung …“, „Fehler“ oder „Fehlt“; Demo-Paket als „Nur Demo“.
+- Kopfband bricht in schmalen Fenstern um; Kurzlabel „Eröffnungswerkstatt“
+  in der Leiste, alle Navigationslabels folgen dem Sprachwechsel.
+  Version bleibt 0.4.1.
+
 ## Unveröffentlicht – V0.5.0-A: Installer-Pflicht und Bundle-Recovery (2026-12-06, IMPLEMENTED)
 
 - `packaging/build_native.py --require-installer`: Fehlt Inno Setup (ISCC),
