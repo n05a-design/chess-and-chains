@@ -12,14 +12,11 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from chess_and_chains.chess import (  # noqa: E402
     CapturedGroup,
-    CapturedMaterial,
     ChessGame,
     Color,
-    GameState,
     Move,
     Piece,
     PieceType,
-    calculate_captured_material,
     parse_fen,
     parse_pgn,
 )

@@ -21,7 +21,7 @@ from ..chess.openings import (
     RepertoireSummary,
 )
 from ..chess.positions import PositionDraft, PositionLaunchRequest, PositionValidationReport
-from ..chess.studies import StudyAnnotation, StudyGame, StudyNode
+from ..chess.studies import StudyAnnotation, StudyGame
 from ..puzzles.personal import PersonalExercise
 from ..storage.positions import SavedPosition
 from ..storage.studies import StoredStudyAnalysis, StudyGameSummary, StudyLibrarySummary

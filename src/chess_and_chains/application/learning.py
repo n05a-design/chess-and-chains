@@ -13,7 +13,7 @@ from random import Random
 from ..puzzles import DEMO_PACK_ID, PackLibrary, load_demo_pack
 from ..puzzles.training import PuzzleKey, PuzzleSource, TrainingTask, demo_chain_catalog, summarize_attempts
 from ..storage.database import Database
-from .learning_analytics import LearningFilter, cohort_weakness_profile, learning_statistics, weakness_profile
+from .learning_analytics import LearningFilter, cohort_weakness_profile
 
 
 class TrainingCatalog:

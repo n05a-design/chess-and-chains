@@ -24,6 +24,7 @@ from ..storage.positions import SavedPosition
 from .board import BoardCanvas
 from .glide_views import shell_roles
 from .pieces import OwnerSvgPieces
+from .tk_compat import combobox_index, combobox_selection
 
 
 def position_outcome_label(translator, status: GameStatus, winner: Color) -> str:
@@ -254,7 +255,7 @@ class PositionEditorDialog:
             self.board.focus_set()
 
     def _square(self, square):
-        choice = self.palette.current()
+        choice = combobox_index(self.palette)
         draft = self.editor.draft
         if choice == 1:
             self._apply(draft.place(square, None))
@@ -267,7 +268,7 @@ class PositionEditorDialog:
             self.board.set_hint(square)
 
     def _drag(self, source, target):
-        if self.palette.current() == 0:
+        if combobox_index(self.palette) == 0:
             self._apply(self.editor.draft.move_piece(source, target))
         else:
             self._square(target)
@@ -282,7 +283,7 @@ class PositionEditorDialog:
             if any(len(text) > 7 or not text.isascii() or not text.isdecimal() for text in counters):
                 raise ValueError(self.t("editor.issue.counters"))
             draft = replace(
-                self.editor.draft, turn=Color.WHITE if self.turn.current() == 0 else Color.BLACK,
+                self.editor.draft, turn=Color.WHITE if combobox_index(self.turn) == 0 else Color.BLACK,
                 castling_rights=CastlingRights(sum((1 << i) for i, var in enumerate(self.flags) if var.get())),
                 en_passant=None if self.ep.get().strip() in ("", "-") else parse_square(self.ep.get().strip()),
                 halfmove_clock=int(counters[0]), fullmove_number=int(counters[1]),
@@ -383,7 +384,9 @@ class PositionEditorDialog:
             selected = []
 
             def accept():
-                selected.append(entries[picker.current()])
+                index = combobox_selection(picker, len(entries))
+                if index is not None:
+                    selected.append(entries[index])
                 choice.destroy()
 
             ttk.Button(choice, text=self.t("editor.open"), command=accept).pack(pady=(0, 12))

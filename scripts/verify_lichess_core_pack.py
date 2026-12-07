@@ -148,7 +148,7 @@ def main() -> None:
         validated = measure(metrics, "local_install_and_complete_validation_ms", lambda: library.install(args.pack))
         require(validated.manifest.pack_id == PACK_ID and len(validated.puzzles) == 20_000,
                 "Incorrect product pack or puzzle count.")
-        measure(metrics, "index_publication_ms", lambda: library._open_catalog(PACK_ID, validated=validated))
+        measure(metrics, "index_publication_ms", lambda validated=validated: library._open_catalog(PACK_ID, validated=validated))
         del validated
         indexed = measure(metrics, "warm_index_open_ms", lambda: library.open_catalog(PACK_ID))
         catalog = indexed.catalog

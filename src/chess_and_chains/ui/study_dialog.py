@@ -4,7 +4,6 @@ SPDX-License-Identifier: MPL-2.0
 """
 from __future__ import annotations
 
-from dataclasses import replace
 from pathlib import Path
 from queue import Empty, SimpleQueue
 import sqlite3
@@ -19,7 +18,7 @@ from ..application.navigation import AppRoute, OpenIntent, WorkspaceArea
 from ..chess import Color, GameStatus, square_name, to_san
 from ..chess.annotations import ArrowMark, MarkColor, SquareMark, parse_board_marks, update_board_marks
 from ..chess.game import ChessGame
-from ..chess.studies import AnnotationAnchor, StudyAnnotation, StudyGame, StudyNode
+from ..chess.studies import AnnotationAnchor, StudyAnnotation, StudyGame
 from ..chess.study_pgn import export_study_pgn, parse_study_pgn, read_study_pgn
 from ..engines.analysis import AnalysisProgress, AnalysisRequest, JobStatus
 from ..puzzles.personal import ExerciseSource
@@ -28,6 +27,7 @@ from ..storage.exchange import write_atomic_export
 from .analysis_dialog import AnalysisDialog
 from .board import BoardCanvas
 from .pieces import OwnerSvgPieces
+from .tk_compat import combobox_selection
 
 
 _LOCAL_ERRORS = (ValueError, StorageError, sqlite3.Error, RuntimeError, OSError, KeyError)
@@ -240,8 +240,8 @@ class StudyDialog:
             self._select(node_id)
 
     def _open_study(self):
-        index = self.study_picker.current()
-        if index >= 0:
+        index = combobox_selection(self.study_picker, len(self.studies))
+        if index is not None:
             self.study = self.store.get(self.studies[index].study_id)
             self._undo = None
             self._refresh_games(wanted=self._initial_game_id)
@@ -421,8 +421,8 @@ class StudyDialog:
         return " · ".join(value for value in (tags.get("Event"), tags.get("White"), tags.get("Black"), game.result) if value)
 
     def _open_game(self):
-        index = self.game_picker.current()
-        if index >= 0:
+        index = combobox_selection(self.game_picker, len(self.games))
+        if index is not None:
             try:
                 self._cancel_analysis()
                 self.game = self.store.load_game(self.games[index].game_id)

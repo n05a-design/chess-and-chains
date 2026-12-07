@@ -20,6 +20,7 @@ Every code or documentation change must be verified with actual command executio
    - `python3 scripts/verify_document_links.py`
    - `python3 scripts/check_policy.py`
    - `python3 -m compileall -q src app scripts tests`
+   - `python3 -m ruff check .` (dev extra; gate F + E9, zero findings; exceptions only as commented line `noqa`)
 4. CLI & Packaging Checks (using isolated `CHESS_AND_CHAINS_DATA_DIR`):
    - `PYTHONPATH=src python3 -m chess_and_chains --version`
    - `PYTHONPATH=src python3 -m chess_and_chains --headless-check`

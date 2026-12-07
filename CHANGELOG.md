@@ -7,6 +7,26 @@
   (Windows). Namen werden exklusiv reserviert, bei Belegung folgen `-1`,
   `-2` …; Datenformat und Warnungsvertrag bleiben. Version bleibt V.0.4.1.
 
+## Unveröffentlicht – Tk-9-Kompatibilität der Combobox-Auswahl (2026-12-06)
+
+- Python 3.11/3.12 mit Tk 9 warf `TclError`, sobald eine `ttk.Combobox`
+  keine Auswahl hatte (Rätselfilter, Bibliotheksauswahl, Analysevarianten).
+  Alle Lesestellen nutzen jetzt `ui/tk_compat.py`; drei Stellen, die bei
+  fehlender Auswahl still das letzte Element gewählt hätten, sind abgesichert.
+- Neuer CI-Job `gui-linux-tk9` prüft Python 3.11/3.12 mit Tk 9. Vertrag:
+  `docs/development/TK9_COMPATIBILITY.md`. Version bleibt V.0.4.1.
+
+## Unveröffentlicht – D1 Ruff-Lint-Gate (2026-12-06, PROPOSED)
+
+- CI-Pflichtschritt `ruff check .` mit engem Regelumfang `F` + `E9`;
+  Konfiguration in `pyproject.toml`, verwaltete Glide-Kopien ausgenommen.
+- `ruff==0.17.6` im `dev`-Extra, exakt gleich dem CI-Pin (Vertragstest).
+- 98 Befunde behoben: ungenutzte Importe und Variablen, doppelte Importe
+  (Audit A05), fragile `del`-/Lambda-Bindung in zwei Skripten; eine
+  dokumentierte Ausnahme (Tk-Rückruf in `pump_until`). Kein
+  Formatierungslauf, keine Verhaltensänderung. Version bleibt 0.4.1.
+- Upstream-Befund an Glide: toter Umfärbe-Code in `glide_bento/card.py`.
+
 ## Unveröffentlicht – Startseiten-Prototyp nach Dashboard-Konzept (2026-12-05, PROPOSED)
 
 - Neue Karten „Rätsel des Tages“ (`daily_puzzle`) und „Auf diesem Gerät“

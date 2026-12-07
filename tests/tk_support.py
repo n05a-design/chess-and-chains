@@ -43,3 +43,23 @@ def create_root(testcase) -> tk.Tk:
             str(root.tk.call("tk", "windowingsystem")),
         )
     return root
+
+
+UNSCALABLE_FONT_SKIP = "Tk without Xft: core X11 fonts cannot scale named fonts"
+
+
+def unscalable_font_reason(root: tk.Tk) -> str | None:
+    """Name the gap when this Tk build renders text only with core X11 fonts.
+
+    python-build-standalone (uv) ships Tk 9 for Linux without Xft. Every named
+    font then falls back to the bitmap font ``fixed`` at one size, so tests of
+    font-size proportionality cannot measure anything. Native Aqua/Win32 Tk
+    and Xft builds (CI Tk 8.6) return ``None`` and keep the full assertion.
+    """
+    if str(root.tk.call("tk", "windowingsystem")) != "x11":
+        return None
+    try:
+        backend = str(root.tk.call("::tk::pkgconfig", "get", "fontsystem"))
+    except tk.TclError:
+        return None
+    return None if backend == "xft" else f"{UNSCALABLE_FONT_SKIP} (fontsystem {backend})"

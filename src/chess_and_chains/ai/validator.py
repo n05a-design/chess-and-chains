@@ -10,7 +10,7 @@ import json
 import re
 from typing import Any
 
-from ..chess import ChessError, ChessGame, Move, parse_fen, to_fen, to_san
+from ..chess import ChessError, ChessGame, parse_fen, to_fen, to_san
 from ..engines.analysis import AnalysisResult, EvaluationKind, ScoreBound
 from .models import AIStatus, ValidatedExplanation
 

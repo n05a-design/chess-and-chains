@@ -23,6 +23,10 @@ from ..application.library import (
     library_metadata,
 )
 from ..storage import StorageError
+from .tk_compat import combobox_selection
+
+# Order matches the labels of the sort combobox; index 0 is the default.
+SORT_KEYS = ("date_desc", "title_asc")
 
 
 class UnifiedLibraryDialog:
@@ -123,7 +127,7 @@ class UnifiedLibraryDialog:
         try:
             query = LibraryQuery(
                 kinds=kinds, text=self.query_var.get().strip(), limit=100,
-                sort_by=("date_desc", "title_asc")[self.sort_box.current()],
+                sort_by=SORT_KEYS[combobox_selection(self.sort_box, len(SORT_KEYS)) or 0],
                 favorites_only=self.favorites.get(), include_archived=self.archived.get(),
             )
         except ValueError as error:
