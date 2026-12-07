@@ -26,13 +26,14 @@ from glide_shell.showcase import ShowcaseEnv, ShowcaseRegistry, shell_entries
 
 from ..application.learning_analytics import learning_statistics, review_summary, weakness_profile
 from ..application.analysis import build_analysis_studio_view
-from ..chess import ChessError, ChessGame, Color, Move, to_fen, to_san
-from ..engines.analysis import AnalysisProgress, AnalysisResult, JobStatus, critical_moments
+from ..chess import ChessError, ChessGame, Color, to_fen, to_san
+from ..engines.analysis import AnalysisProgress, JobStatus, critical_moments
 from ..puzzles.training import ChainKind
 from ..storage import StorageError
 from .board import screen_cell
 from .board import BoardCanvas
 from .theme import font_spec
+from .tk_compat import combobox_index, combobox_selection
 
 
 def shell_roles(palette):
@@ -1170,7 +1171,7 @@ class AnalysisStudio(ScrollPane):
                     choices.append(f"#{line.rank} · {display}")
                 self.variant_label.configure(text="\n".join(lines))
                 self.variant_choice.configure(values=tuple(choices))
-                if self.variant_choice.current() < 0:
+                if combobox_index(self.variant_choice) < 0:
                     self.variant_choice.current(0)
             else:
                 self.variant_choice.configure(values=())
@@ -1190,7 +1191,7 @@ class AnalysisStudio(ScrollPane):
     def _select_variant(self, _event=None):
         if self.game is None or self.progress is None:
             return
-        index = self.variant_choice.current()
+        index = combobox_index(self.variant_choice)
         result = next(
             (item for item in self.progress.results if len(item.history) == self.index),
             None,
@@ -1537,7 +1538,10 @@ def component_gallery(app):
     def render(_event=None):
         for widget in pane.content.winfo_children():
             widget.destroy()
-        item = entries[picker.current()]
+        index = combobox_selection(picker, len(entries))
+        if index is None:
+            return
+        item = entries[index]
         view = item.build(pane.content, environment)
         view.pack(fill="x", padx=12, pady=12)
         pane.track_actions(view)

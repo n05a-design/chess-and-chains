@@ -92,7 +92,8 @@ class AppTestCase(unittest.TestCase):
             if reached:
                 self.root.quit()
             else:
-                check_job = self.root.after(5, check)
+                # Self-reference is intentional; `del check` below breaks the cycle after the loop.
+                check_job = self.root.after(5, check)  # noqa: F821
 
         stop_job = self.root.after(int(timeout * 1000), self.root.quit)
         check_job = self.root.after(0, check)
@@ -2643,7 +2644,6 @@ class ProductIntegrityUiTests(AppTestCase):
 
         # Test opening Pos Alpha vs Pos Beta
         opened_positions: list[tuple[str, str, int]] = []
-        original_open_pos = app._open_position_editor
 
         def capture_pos(game=None, *, source=None, saved_position=None):
             opened_positions.append((saved_position.position_id, saved_position.title, saved_position.revision))

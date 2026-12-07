@@ -22,7 +22,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import shutil
 import stat
 import sys
@@ -161,16 +160,36 @@ def stage(resource_dir: Path, key: str, target: Path, *, verify_inputs: bool = T
                                              machine="x86_64"), deep=True)
         if problems:
             raise ValueError("; ".join(problems))
-        if target.exists():
-            backup = target.with_name(target.name + ".previous")
-            if backup.exists():
-                shutil.rmtree(backup)
-            target.rename(backup)
-            out.rename(target)
-            shutil.rmtree(backup)
-        else:
-            out.rename(target)
+        replace_directory(out, target)
     return bundle_manifest
+
+
+def replace_directory(new: Path, target: Path) -> None:
+    """Move the verified ``new`` bundle to ``target`` without losing the previous one.
+
+    The previous bundle is parked next to the target and restored when the final
+    rename fails, so a failed swap leaves the last working bundle in place. Once the
+    new bundle is in place, a failing cleanup of the parked copy no longer matters.
+    """
+    if not target.exists():
+        new.rename(target)
+        return
+    backup = target.with_name(target.name + ".previous")
+    if backup.exists():
+        shutil.rmtree(backup)
+    target.rename(backup)
+    try:
+        new.rename(target)
+    except BaseException as error:
+        try:
+            backup.rename(target)
+        except OSError as restore_error:
+            raise OSError(
+                f"Replacing {target} failed ({error}); restoring the previous bundle also failed "
+                f"({restore_error}). It is kept unchanged at {backup}."
+            ) from error
+        raise
+    shutil.rmtree(backup, ignore_errors=True)
 
 
 def main() -> None:

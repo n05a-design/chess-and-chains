@@ -9,7 +9,6 @@ from typing import Protocol
 
 from .model import (
     CastlingRights,
-    ChessError,
     Color,
     GameState,
     IllegalMoveError,

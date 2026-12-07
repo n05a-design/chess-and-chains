@@ -10,7 +10,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from chess_and_chains.chess import ChessGame, ChessRules, Color, GameState, Move, parse_fen, to_fen
+from chess_and_chains.chess import ChessGame, ChessRules, Color, Move, parse_fen, to_fen
 from chess_and_chains.chess.openings import (
     OpeningObservation,
     OpeningSourceKind,

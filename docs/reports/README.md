@@ -7,6 +7,10 @@
 Neue Berichte bitte in der passenden Gruppe ergänzen. `scripts/verify_document_links.py` prüft die Verweise.
 
 - 2026-12-06 · [P3.2 – Startseite: Product Experience](2026-12-06_P32-dashboard-experience.md)
+- 2026-12-06 · [V0.5.0-A – Bestandsabgleich, Installer-Pflicht und Bundle-Recovery](2026-12-06_A-bestandsabgleich-v05.md)
+- 2026-12-06 · [B – Kollisionssichere Quarantäne beschädigter Einstellungen](2026-12-06_B-settings-quarantaene.md)
+- 2026-12-06 · [B – Tk-9-Kompatibilität der Combobox-Auswahl und CI-Job Tk 9](2026-12-06_B-tk9-kompatibilitaet.md)
+- 2026-12-06 · [D1 – Ruff-Lint-Gate (F + E9) in der CI](2026-12-06_D1-ruff-lint-gate.md)
 - 2026-12-06 · [QA – Testabdeckung, Coverage-Messung und Flaky-Analyse](2026-12-06_QA-testabdeckung-coverage.md)
 - 2026-12-05 · [P1.3 – Glide-Angleichung Shell 0.13.0 / Bento 0.5.2](2026-12-05_P13-glide-angleichung.md)
 - 2026-12-05 · [W02/W12 – Release-Recherche: Lizenzen, Signierung, Distribution, Positionierung](2026-12-05_W02-W12-release-recherche.md)

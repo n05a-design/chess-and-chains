@@ -16,6 +16,47 @@
   in der Leiste, alle Navigationslabels folgen dem Sprachwechsel.
   Version bleibt 0.4.1.
 
+## Unveröffentlicht – V0.5.0-A: Installer-Pflicht und Bundle-Recovery (2026-12-06, IMPLEMENTED)
+
+- `packaging/build_native.py --require-installer`: Fehlt Inno Setup (ISCC),
+  bricht der Windows-Build vor dem PyInstaller-Lauf ab, statt still ein ZIP
+  zu liefern. Der Windows-Job der nativen CI setzt die Option; lokale Builds
+  behalten den ZIP-Rückfall, `--no-installer` bleibt unverändert.
+- `scripts/stage_offline_bundle.py`: Scheitert der abschließende
+  Verzeichniswechsel, wird das bisherige Bundle wiederhergestellt; ein
+  fehlgeschlagenes Aufräumen der Sicherung macht einen gelungenen Austausch
+  nicht mehr zum Fehler. Ein nach gescheiterter Wiederherstellung allein
+  verbliebenes `.previous` wird von keinem Folgelauf gelöscht.
+- Beide Codex-Folgekorrekturen waren auf dem Mac und in OneDrive nicht als
+  Datei auffindbar und wurden daher mit Regressionstests neu umgesetzt.
+
+## Unveröffentlicht – Kollisionssichere Settings-Quarantäne (2026-12-06)
+
+- Eine defekte `settings.json` überschreibt bei gleichem Zeitstempel keine
+  frühere Quarantänekopie mehr (POSIX) und bleibt nicht mehr liegen
+  (Windows). Namen werden exklusiv reserviert, bei Belegung folgen `-1`,
+  `-2` …; Datenformat und Warnungsvertrag bleiben. Version bleibt V.0.4.1.
+
+## Unveröffentlicht – Tk-9-Kompatibilität der Combobox-Auswahl (2026-12-06)
+
+- Python 3.11/3.12 mit Tk 9 warf `TclError`, sobald eine `ttk.Combobox`
+  keine Auswahl hatte (Rätselfilter, Bibliotheksauswahl, Analysevarianten).
+  Alle Lesestellen nutzen jetzt `ui/tk_compat.py`; drei Stellen, die bei
+  fehlender Auswahl still das letzte Element gewählt hätten, sind abgesichert.
+- Neuer CI-Job `gui-linux-tk9` prüft Python 3.11/3.12 mit Tk 9. Vertrag:
+  `docs/development/TK9_COMPATIBILITY.md`. Version bleibt V.0.4.1.
+
+## Unveröffentlicht – D1 Ruff-Lint-Gate (2026-12-06, PROPOSED)
+
+- CI-Pflichtschritt `ruff check .` mit engem Regelumfang `F` + `E9`;
+  Konfiguration in `pyproject.toml`, verwaltete Glide-Kopien ausgenommen.
+- `ruff==0.17.6` im `dev`-Extra, exakt gleich dem CI-Pin (Vertragstest).
+- 98 Befunde behoben: ungenutzte Importe und Variablen, doppelte Importe
+  (Audit A05), fragile `del`-/Lambda-Bindung in zwei Skripten; eine
+  dokumentierte Ausnahme (Tk-Rückruf in `pump_until`). Kein
+  Formatierungslauf, keine Verhaltensänderung. Version bleibt 0.4.1.
+- Upstream-Befund an Glide: toter Umfärbe-Code in `glide_bento/card.py`.
+
 ## Unveröffentlicht – Startseiten-Prototyp nach Dashboard-Konzept (2026-12-05, PROPOSED)
 
 - Neue Karten „Rätsel des Tages“ (`daily_puzzle`) und „Auf diesem Gerät“
