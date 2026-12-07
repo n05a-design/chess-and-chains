@@ -31,7 +31,6 @@ from glide_shell import (
     desktop_adapter,
     modal_session,
     motion,
-    software_catalog,
     window_geometry,
     workspaces,
     window_lifetime,
@@ -100,7 +99,7 @@ from .appearance_dialog import AppearanceDialog
 from .atlas import PuzzleAtlas
 from .board import BoardCanvas, Orientation
 from .board_artwork import BoardArtwork, BoardArtworkError, BoardDesign
-from .branding import apply_window_icon, draw_signet_canvas, emblem_image
+from .branding import apply_window_icon, draw_signet_canvas
 from .captured_material import CapturedMaterialBar
 from .coach_setup_dialog import CoachSetupDialog
 from .glide_views import (

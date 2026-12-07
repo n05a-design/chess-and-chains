@@ -16,7 +16,7 @@ from glide_bento.data import Point, Series, series
 from glide_bento.components import BentoMetric
 from glide_bento.context import BentoContext
 from glide_bento.grid import BentoGrid
-from glide_bento.marketing import PortfolioView, ProductAboutView, default_texts
+from glide_bento.marketing import ProductAboutView, default_texts
 from glide_bento.showcase import bento_entries
 from glide_bento.specs import BentoCardSpec
 from glide_bento.tokens import BentoTokens
@@ -1505,7 +1505,7 @@ def software_view(app, *, modal=True, system=False, opener=None, on_close=None):
     pane.pack(fill="both", expand=True)
     texts = default_texts(t.locale)
     texts["links"].update({
-        "repository": t("about.github"),
+        "repository": t("about.source_code"),
         "website": t("about.website"),
     })
     app_info = AppInfo(
