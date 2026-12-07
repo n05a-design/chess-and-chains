@@ -281,11 +281,32 @@ def _portfolio(master, env):
                          include_current=True, on_link=lambda _url: None)
 
 
+def _product_about(master, env):
+    from glide_shell import software_catalog
+    from .marketing import ProductAboutView
+    katalog = software_catalog.load_ecosystem()
+    info = software_catalog.AppInfo(product_id="glide", name="Glide", version="1.3.0", status="prerelease")
+    return ProductAboutView(
+        master,
+        _ctx(env),
+        katalog,
+        current_id="glide",
+        app_info=info,
+        language="en",
+        credits=("♥ AI-assisted code", "♥ Human design"),
+        on_link=lambda _url: None,
+    )
+
+
 RAW += [
     ("product-card", "Product card", "Marketing", ("ProductCard", "BentoCard"), "software_catalog.Product", "official logo, description and click-only links",
      ("more programs", "about"), _product_card, "Product from the shared catalogue with official logo and GitHub description; links only after a click."),
     ("portfolio", "Portfolio", "Marketing", ("PortfolioView", "BentoGrid", "ProductCard"), "software_catalog.Catalog", "responsive grid with current-app badge",
      ("more programs",), _portfolio, "All products of the ecosystem including the current app with official logos and full descriptions."),
+    ("product-about", "Product about & family", "Marketing", ("ProductAboutView", "BentoCard", "PortfolioView", "BentoTable"),
+     "software_catalog.Catalog + AppInfo", "hero card, sibling products without duplication, technical info table",
+     ("about", "more programs"), _product_about,
+     "Unified About and Ecosystem Product Family view: main product hero card, other ecosystem products without duplication, and runtime technical details."),
 ]
 
 COMPOSITION_IDS = tuple(f"bento.viz.{r[0]}" for r in RAW)

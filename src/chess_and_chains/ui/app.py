@@ -1922,64 +1922,12 @@ class ChessApp:
                 pass
 
     def show_about_dialog(self, *, modal: bool = True) -> tk.Toplevel:
-        t = self.t
-        theme = self.theme
-        dialog = modal_session.create_dialog(
-            self.root,
-            t("about.title"),
-            background=theme.acetate,
-            transient=True,
-            resizable=(False, False),
-        )
-        remembered_focus = modal_session.remember_focus(self.root, dialog, self.board)
-        dialog.configure(padx=SPACING[22], pady=SPACING[18])
-        # Logo 02: full-colour internal brand emblem (never tinted by the theme colour).
-        emblem = emblem_image(dialog, 88)
-        dialog._about_emblem = emblem  # keep PhotoImage alive while dialog exists
-        header_row = tk.Frame(dialog, background=theme.acetate)
-        header_row.pack(fill="x", anchor="w")
-        tk.Label(header_row, image=emblem, background=theme.acetate, borderwidth=0, highlightthickness=0).pack(
-            side="left", padx=(0, SPACING[16]),
-        )
-        title_box = tk.Frame(header_row, background=theme.acetate)
-        title_box.pack(side="left", fill="both", expand=True)
-        tk.Label(
-            title_box, text=t("app.title"), background=theme.acetate, foreground=theme.view_title,
-            font=font_spec("section", "bold", scale_choice=self.settings.font_scale_choice, weight_choice=self.settings.font_weight_choice),
-            anchor="w", justify="left",
-        ).pack(fill="x", anchor="w")
-        tk.Label(
-            title_box, text=DISPLAY_VERSION, background=theme.acetate, foreground=theme.muted_ink,
-            font=font_spec("caption", "bold", scale_choice=self.settings.font_scale_choice, weight_choice=self.settings.font_weight_choice, mono=True),
-            anchor="w", justify="left",
-        ).pack(fill="x", anchor="w")
-        tk.Label(
-            dialog, text=t("about.body"), background=theme.acetate, foreground=theme.ink,
-            font=font_spec("body", scale_choice=self.settings.font_scale_choice, weight_choice=self.settings.font_weight_choice),
-            anchor="w", justify="left", wraplength=380,
-        ).pack(fill="x", pady=(SPACING[12], SPACING[14]))
-        facts = software_catalog.system_info(self.root)
-        tk.Label(
-            dialog, text=f"Python {facts['python']} · Tk {facts['tk']} · Shell {facts['glide_shell']} · Bento {facts['glide_bento']}",
-            background=theme.acetate, foreground=theme.muted_ink, justify="left", wraplength=380,
-            font=font_spec("caption", scale_choice=self.settings.font_scale_choice,
-                           weight_choice=self.settings.font_weight_choice),
-        ).pack(fill="x", anchor="w", pady=(0, SPACING[12]))
+        from . import glide_views
 
-        def close_dialog() -> None:
+        def _clear_ref():
             self.about_dialog = None
-            if not getattr(dialog, modal_session.ACTIVE_ATTRIBUTE, False):
-                modal_session.return_focus(self.root, dialog, remembered_focus)
-            try:
-                dialog.destroy()
-            except tk.TclError:
-                pass
 
-        close_btn = self._button(dialog, t("button.cancel"), close_dialog, stretch=False)
-        close_btn.pack(side="right")
-        self._button(dialog, t("home.software"), self.show_software, stretch=False).pack(side="left")
-        dialog.bind("<Escape>", lambda _e: (close_dialog(), "break")[1])
-        dialog.protocol("WM_DELETE_WINDOW", close_dialog)
+        dialog = glide_views.software_view(self, modal=modal, system=True, on_close=_clear_ref)
         self.about_dialog = dialog
 
         def _cleanup(event: tk.Event) -> None:
@@ -1987,11 +1935,6 @@ class ChessApp:
                 self.about_dialog = None
 
         dialog.bind("<Destroy>", _cleanup, add="+")
-        modal_session.ensure_min_width(dialog)
-        modal_session.bring_to_front(dialog)
-        close_btn.focus_set()
-        if modal:
-            modal_session.wait_modal(self.root, dialog, parent=self.root)
         return dialog
 
     def _label(self, master, *, text=None, var=None, role="body", bold=False, muted=False) -> tk.Label:

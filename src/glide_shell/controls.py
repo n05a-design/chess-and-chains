@@ -493,7 +493,12 @@ class HeaderCard(tk.Canvas):
             self.coords(self._body_window, self.padding_x + 1, self.padding_y + 1)
             self.itemconfigure(self._body_window, width=inner_width)
             body_height = max(1, self.body.winfo_reqheight())
-            self.itemconfigure(self._body_window, height=body_height)
+            # Keine feste Fensterhöhe: Mit height=0 folgt das Canvas-Fenster der
+            # Wunschhöhe von body. Wächst ein Slotinhalt, ändert sich body und
+            # löst <Configure> und damit ein neues Layout aus. Eine feste Höhe
+            # klemmte body und seine Zeilen auf den alten Wert, sodass kein
+            # Ereignis mehr kam (Rückmeldung Chess & Chains, 07.12.2026).
+            self.itemconfigure(self._body_window, height=0)
             height = body_height + 2 * self.padding_y + 2
             if int(self.cget("height")) != height:
                 self.configure(height=height)

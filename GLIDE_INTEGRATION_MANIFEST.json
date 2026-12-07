@@ -2,20 +2,20 @@
   "schema_version": 1,
   "project_id": "chess-and-chains",
   "repository": "https://github.com/n05a-design/glide-to-do",
-  "source_commit": "287a3a14afa7597015346e918cfd1b59cb761f92",
-  "snapshot": "b5474990c63092a6bceb6abbd4951a83434670b67efebb5766e0eaf93237a887",
+  "source_commit": "bd67a96ded47f40a6c5ce14d6ddf3aef22fb2e88",
+  "snapshot": "3e7a65d85da90cc4c87562ef98123081bcdaaa8b84d512a79bdede375d261608",
   "source_byte_contract": "git-blobs",
   "source_has_local_changes": false,
   "packages": {
     "glide_shell": {
-      "version": "0.13.0",
+      "version": "0.13.3",
       "manifest": "src/glide_shell/SHELL_MANIFEST.json",
-      "manifest_sha256": "68e965869eff0977caa27d4818728ba319317d157232df6ec484702c6b28dadb"
+      "manifest_sha256": "d1c96400afd6a1ba6d4eeab22c467c7887c886b7c68aec327e99435f029aeedc"
     },
     "glide_bento": {
-      "version": "0.5.2",
+      "version": "0.5.6",
       "manifest": "src/glide_bento/BENTO_MANIFEST.json",
-      "manifest_sha256": "0802cf4fd67812e9f9eb3cc42981a8852aedcc79102b8a291dd8b86dcf3376f6"
+      "manifest_sha256": "50fb621d92180a183df84d017549c816668a52915d4030567f9f7b53770593cb"
     }
   },
   "compatibility": {
@@ -23,11 +23,11 @@
     "bento_shell_min": "0.12.0",
     "python_min": "3.11"
   },
-  "system_register": "https://github.com/n05a-design/glide-to-do/blob/287a3a14afa7597015346e918cfd1b59cb761f92/01_Repository/Glide/src/glide/README.md",
-  "system_register_version": "1.116",
-  "catalog_version": "2026.11.29",
-  "design_source": "https://github.com/n05a-design/glide-to-do/blob/287a3a14afa7597015346e918cfd1b59cb761f92/01_Repository/Glide/docs/DESIGN_RICHTLINIEN.md",
-  "process_source": "https://github.com/n05a-design/glide-to-do/blob/287a3a14afa7597015346e918cfd1b59cb761f92/01_Repository/Glide/docs/ARBEITSRICHTUNG.md",
+  "system_register": "https://github.com/n05a-design/glide-to-do/blob/bd67a96ded47f40a6c5ce14d6ddf3aef22fb2e88/01_Repository/Glide/src/glide/README.md",
+  "system_register_version": "1.122",
+  "catalog_version": "2026.12.07",
+  "design_source": "https://github.com/n05a-design/glide-to-do/blob/bd67a96ded47f40a6c5ce14d6ddf3aef22fb2e88/01_Repository/Glide/docs/DESIGN_RICHTLINIEN.md",
+  "process_source": "https://github.com/n05a-design/glide-to-do/blob/bd67a96ded47f40a6c5ce14d6ddf3aef22fb2e88/01_Repository/Glide/docs/ARBEITSRICHTUNG.md",
   "release_template": "https://github.com/n05a-design/glide-to-do/releases/tag/v1.2.1",
   "required_skills": [
     ".agents/skills/design-richtlinien/SKILL.md",
@@ -54,6 +54,7 @@
     "BentoCard",
     "BentoMetric",
     "PortfolioView",
+    "ProductAboutView",
     "TaskQueue",
     "BoundedCache",
     "SymbolPicker"

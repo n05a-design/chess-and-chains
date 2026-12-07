@@ -1,8 +1,8 @@
 {
   "format": "glide-software-catalog",
   "version": 1,
-  "catalog_version": "2026.11.29",
-  "_note": "Verified offline snapshot of the three official GitHub repositories fetched on 2026-11-29. Original brand logos live under brand_assets/ (sanitized SVG + 256px transparent PNG fallback). Missing fields remain unknown. No network access at runtime.",
+  "catalog_version": "2026.12.07",
+  "_note": "Verified offline snapshot of the three official GitHub repositories verified on 2026-12-07. Original brand logos live under brand_assets/ (sanitized SVG + 256px transparent PNG fallback). Missing fields remain unknown. No network access at runtime.",
   "products": [
     {
       "id": "glide",
@@ -53,13 +53,13 @@
         "macos",
         "linux"
       ],
-      "version": "1.0.3",
+      "version": "1.2.1",
       "status": "prerelease",
       "languages": [
         "de",
         "en"
       ],
-      "_sources": "GitHub repository n05a-design/glide-to-do fetched 2026-11-29 (description, MPL-2.0 licence, releases); local VERSION 1.0.3",
+      "_sources": "GitHub repository n05a-design/glide-to-do verified 2026-12-07 (description, MPL-2.0 licence, latest published prerelease v1.2.1; development candidate 1.3.0 reported by running host)",
       "_logo_provenance": {
         "master": "Logo_Glide-03.svg",
         "master_sha256": "3a9079b352a3596bafa09d527e336f79d8489e24d13a3db255c7a544eb338e4e",
@@ -71,12 +71,12 @@
       "id": "steps",
       "name": "STEPS",
       "summary": {
-        "de": "Akkord- und Schlagzeugfolgen erstellen, Harmonik erkunden, MIDI exportieren",
-        "en": "Create chord and drum progressions, explore harmony and export MIDI"
+        "de": "Akkordfolgen erstellen, Harmonik erkunden, MIDI exportieren und Musiktheorie lernen",
+        "en": "Create chord progressions, explore harmony, export MIDI files and learn music theory"
       },
       "description": {
-        "en": "Steps – An independent, open-source app for creating chord and drum progressions, exploring harmony, exporting MIDI files, and learning music theory.",
-        "de": "Steps – Eine unabhängige Open-Source-Anwendung zum Erstellen von Akkord- und Schlagzeugfolgen, Erkunden von Harmonik, Exportieren von MIDI-Dateien und Lernen von Musiktheorie."
+        "en": "STEPS – An independent, open-source desktop app for creating chord progressions, exploring harmony, exporting MIDI files, and learning music theory.",
+        "de": "STEPS – Eine unabhängige Open-Source-Desktop-Anwendung zum Erstellen von Akkordfolgen, Erkunden von Harmonik, Exportieren von MIDI-Dateien und Lernen von Musiktheorie."
       },
       "category": {
         "de": "Musik",
@@ -84,16 +84,20 @@
       },
       "features": [
         {
-          "de": "Akkord- und Schlagzeugfolgen",
-          "en": "Chord and drum progressions"
+          "de": "Akkordfolgen und geführte Komposition",
+          "en": "Chord progressions and guided composition"
         },
         {
           "de": "Harmonische Analyse und Musiktheorie",
           "en": "Harmonic analysis and music theory"
         },
         {
-          "de": "MIDI-Export",
-          "en": "MIDI export"
+          "de": "MIDI-Export für DAWs",
+          "en": "MIDI export for DAWs"
+        },
+        {
+          "de": "Offline-fähig ohne Konto und Cloud",
+          "en": "Offline-first without account or cloud"
         }
       ],
       "brand_color": "#209F95",
@@ -109,7 +113,7 @@
         "de",
         "en"
       ],
-      "_sources": "GitHub repository n05a-design/steps fetched 2026-11-29 (description, MPL-2.0 licence, latest release v0.1.0 on 2026-11-17)",
+      "_sources": "GitHub repository n05a-design/steps verified 2026-12-07 (main b03f78a1, MPL-2.0 licence, latest published release v0.1.0, active development 0.10.0-dev; only implemented features listed)",
       "_logo_provenance": {
         "master": "Logo_Steps-03.svg",
         "master_sha256": "3ef4e5b10dda816add78bfc404a6fb9e95651136c5dea0522a192cacc039efa9",
@@ -121,12 +125,12 @@
       "id": "chess-and-chains",
       "name": "Chess & Chains",
       "summary": {
-        "de": "Offline-fähige Desktop-Schach-Anwendung mit eigenen SVG-Figuren",
-        "en": "Offline-first desktop chess app with local games, puzzles and original SVG pieces"
+        "de": "Offline-fähige Desktop-Schach-Anwendung mit lokalen Partien, Puzzle Lab, Studien und eigenen SVG-Figuren",
+        "en": "Offline-first desktop chess app with local games, Puzzle Lab, studies and original SVG pieces"
       },
       "description": {
-        "en": "Offline-first desktop chess project with local two-player games, demo puzzles and original SVG pieces. Development prototype.",
-        "de": "Offline-fähiges Desktop-Schachprojekt mit lokalen Zweispielerpartien, Demo-Rätseln und eigenen SVG-Figuren. Entwicklungsprototyp."
+        "en": "Offline-first desktop chess app for local games, Puzzle Lab training, local study editing and original SVG pieces – no account, no cloud.",
+        "de": "Offline-fähige Desktop-Schach-Anwendung für lokale Partien, Training im Puzzle Lab, lokale Studien und eigene SVG-Figuren – ohne Konto, ohne Cloud."
       },
       "category": {
         "de": "Spiele und Lernen",
@@ -134,16 +138,20 @@
       },
       "features": [
         {
-          "de": "Lokale Zweispielerpartien",
-          "en": "Local two-player games"
+          "de": "Lokale Partien und Puzzle Lab",
+          "en": "Local games and Puzzle Lab"
         },
         {
-          "de": "Demo-Rätsel und Puzzle Lab",
-          "en": "Demo puzzles and Puzzle Lab"
+          "de": "Studien-Arbeitsbereich, Eröffnungen und Endspiel-Labor",
+          "en": "Study Workspace, Openings and Endgame Lab"
         },
         {
-          "de": "Eigene SVG-Figuren",
-          "en": "Original SVG pieces"
+          "de": "Eigene SVG-Figuren und anpassbares Brett",
+          "en": "Original SVG pieces and customizable board"
+        },
+        {
+          "de": "Offline-fähig ohne Konto und Cloud",
+          "en": "Offline-first without account or cloud"
         }
       ],
       "brand_color": "#2447D8",
@@ -157,13 +165,13 @@
         "macos",
         "linux"
       ],
-      "version": "0.3.0",
+      "version": "0.4.1",
       "status": "development",
       "languages": [
         "de",
         "en"
       ],
-      "_sources": "GitHub repository n05a-design/chess-and-chains fetched 2026-11-29 (description, MPL-2.0 licence, no published release)",
+      "_sources": "GitHub repository n05a-design/chess-and-chains verified 2026-12-07 (main 71a8c21d, V.0.4.1 development snapshot, MPL-2.0 licence, no published release)",
       "_logo_provenance": {
         "master": "Logo_Chess-&-Chains-03.svg",
         "master_sha256": "228a289fade583e92206aa9b69cd9f7b329640809f593a250373192fbb637618",

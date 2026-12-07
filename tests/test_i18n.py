@@ -30,7 +30,7 @@ class CatalogTests(unittest.TestCase):
 
     def test_no_empty_or_untranslated_values(self):
         same_ok = {"app.title", "header.mode.puzzle", "board.design.standard", "board.piece_set.original",
-                   "home.trust.offline", "home.device.engine"}
+                   "home.trust.offline", "home.device.engine", "about.instagram"}
         for key, text in CATALOGS["de"].items():
             with self.subTest(key=key):
                 self.assertTrue(text.strip())

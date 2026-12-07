@@ -1,6 +1,6 @@
 # Bento Design Contract – Portabler Gestaltungsvertrag
 
-Stand 04.12.2026 · Glide 1.3.0 · Bento Version 0.5.2 · Glide Shell ≥ 0.12.0 · Glide-System V1.116 · Entscheidungen D100, D106, D110, D112
+Stand 07.12.2026 · Glide 1.3.0 · Bento Version 0.5.6 · Glide Shell ≥ 0.12.0 · Glide-System V1.122 · Entscheidungen D100, D106, D110, D112
 
 Ergänzend gilt der [Shell-First-Vertrag](../glide_shell/DESIGN_RICHTLINIEN.md#5-shell-first-vertrag-d105-d106): Bento nutzt nur öffentliche Shell-Module, deklariert `SHELL_MIN_VERSION` und beschreibt jede Komponente in `glide_bento.showcase`.
 
@@ -54,7 +54,7 @@ Für eine erkennbare gemeinsame Kartenfamilie liefert der Host in beiden Ebenen 
 
 Die äußeren Kanten der Kopfkarte und des Hauptinhalts fluchten links und rechts. Der Abstand zur Inhaltskarte folgt dem bereits gültigen Hostvertrag (in Glide `CONTENT_TOOLBAR_GAP = 10 px`) und darf nicht durch zusätzliche Packränder oder eine künstliche Kopfzeile vergrößert werden. Themewechsel müssen beide semantischen Flächenrollen synchron aktualisieren; Titel- und Überschrift-Widgets verwenden jeweils dieselbe semantische Kartenfläche wie ihr Träger, statt im Light-/Dark-Theme die Fensterfläche durchscheinen zu lassen. Responsive Layouts bleiben Host-/Shell-Verantwortung und verändern nicht die fachliche Konfiguration dynamischer Bento-Karten. Im Kompaktmodus entsteht keine zusätzliche Werkzeugzeile.
 
-Prüfbar sind gemeinsame Rollen und Kontur, linke/rechte Außenflucht, Abstand zur Inhaltskarte, dynamischer Themewechsel, sichtbare vorhandene Aktionen, keine leeren Zeilen und die unveränderte Bento-Unabhängigkeit. Die konkrete Glide-Geometrie gehört in den [D112-QA-Nachweis](../../../docs/07_QA_BERICHT.md#unified-header-card-d112); der Shell-Containervertrag steht im [Shell-Designvertrag](../glide_shell/DESIGN_RICHTLINIEN.md#headercard-shell-0130).
+Prüfbar sind gemeinsame Rollen und Kontur, linke/rechte Außenflucht, Abstand zur Inhaltskarte, dynamischer Themewechsel, sichtbare vorhandene Aktionen, keine leeren Zeilen und die unveränderte Bento-Unabhängigkeit. Die konkrete Glide-Geometrie gehört in den [D112-QA-Nachweis](https://github.com/n05a-design/glide-to-do/blob/b914da634b60314c054a4ea6c742e3179414dcaf/01_Repository/Glide/docs/07_QA_BERICHT.md#unified-header-card-d112); der Shell-Containervertrag steht im [Shell-Designvertrag](../glide_shell/DESIGN_RICHTLINIEN.md#headercard-shell-0130).
 
 ---
 
@@ -132,3 +132,12 @@ Für einen produktiven Startseiteneinstieg gilt der [gemeinsame Startseitenvertr
 - **Interaktion ehrlich:** Hover zeigt den Wert, `on_select(element_id)` meldet die stabile Kennung, Tastatur (Pfeile, Eingabe, Escape) bewegt die Auswahl; Zoom/Pan nur im Liniendiagramm. Bedeutung nie nur über Farbe (Beschriftung, Muster, Text).
 - **Layout ohne Kaskaden:** Neuzeichnen einmal je Leerlauf; unveränderte Größen lösen nichts aus.
 - **Galerie:** Jede Komposition nennt Kategorie, Grundkomponenten, Datenvertrag, Interaktion und Einsatz; Beispieldaten sind künstlich und nur in der Galerie.
+
+## Gemeinsame Über- und Produktfamilienansicht (Bento 0.5.6)
+
+`glide_bento.marketing.ProductAboutView` bündelt die Produktidentität, die weiteren Programme der Glide-Produktfamilie und die technischen Laufzeitangaben in einer portierbaren Bento-Komponente:
+
+1. **Hauptprodukt-Hero-Karte (volle Breite):** offizielles Produktlogo (`CatalogLogoProvider` mit Monogramm-Rückfall), Produktname, tatsächliche Laufzeitversion und Status aus `AppInfo`, Lizenz, Claim/Kurzbeschreibung, Host-Credits sowie validierte Klick-Links (`software_catalog.open_link`).
+2. **Weitere Programme des Ökosystems (`PortfolioView` mit `include_current=False`):** stellt ausschließlich die Schwesterprodukte der Produktfamilie ohne Doppelung der eigenen Anwendung dar und bewahrt je Produkt eigenes Logo, Markenfarbe und verifizierte Katalogangaben.
+3. **Technische Informationen (volle Breite, `BentoTable`):** laufende App-Version, Glide Shell, Glide Bento, Python, Tk, Betriebssystem, Lizenz sowie optionale Host-Zusatzzeilen.
+4. **Host-Neutralität & Offline-Vertrag:** keine hartkodierten Produkttexte oder Netzabfragen; vollständige DE/EN-Lokalisierung, dynamischer Themewechsel (`update_theme`) und sichere Ressourcenfreigabe bei `<Destroy>`.

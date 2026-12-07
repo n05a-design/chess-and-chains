@@ -1,6 +1,6 @@
 # Aktualisierung einer vorhandenen Shell-Kopie
 
-Stand 04.12.2026 · Glide 1.3.0 (lokaler Entwicklungskandidat; letzter veröffentlichter Prerelease v1.2.1) · Glide Shell 0.13.0 (Weg von 0.6.2) · Glide Bento 0.5.2 · Lizenz MPL-2.0 · [English version](UPDATING.md)
+Stand 04.12.2026 · Glide 1.3.0 (lokaler Entwicklungskandidat; letzter veröffentlichter Prerelease v1.2.1) · Glide Shell 0.13.2 (Weg von 0.6.2) · Glide Bento 0.5.4 · Lizenz MPL-2.0 · [English version](UPDATING.md)
 
 Dieser Vertrag gilt für Folgeprojekte, die `glide_shell` als verwaltete Kopie mit `SHELL_MANIFEST.json` führen (STEPS und Chess & Chains führen laut ihrem `SHELL_MANIFEST.json` Shell 0.6.2 aus Glide-Commit `7dcd8dc0`, geprüft am 28.11.2026). Er beschreibt, was sich ändert, wie aktualisiert wird und wie der vorherige Stand zurückkommt.
 
@@ -22,6 +22,8 @@ Dieser Vertrag gilt für Folgeprojekte, die `glide_shell` als verwaltete Kopie m
 | 0.10.0 | `color_roles`, `settings_registry`, `controls`, `workspaces`; `AppHost.add_shutdown`/`shutdown`/`on_callback_error`; Konformitätsregel `host-api` | Theme-Provider, Einstellungen, Knopf/Suchfeld/Tooltip/Werkzeugleiste, Arbeitsbereiche, geordnetes Beenden |
 | 0.11.0 | `software_catalog` (mit `ECOSYSTEM_CATALOG.json`), `symbols`, `symbol_picker`, `resources`, `background`; `showcase` mit Kategorie und Suche | Softwarekatalog und Weitere Programme, gemeinsame Symbolauswahl, begrenzte Caches, Hintergrundaufträge |
 | 0.12.0 | `brand_assets/*.{svg,png}`, `validate_asset_path`, `resolve_logo_path`, `Catalog.logo_path`, vollständiger `ECOSYSTEM_CATALOG.json` (`2026.11.29`) | Offizielle Produktlogos (Glide, STEPS, Chess & Chains) und vollständige GitHub-Beschreibungen DE/EN offline in allen Hosts |
+| 0.13.2 | HeaderCard | HeaderCard folgt wachsendem und schrumpfendem Inhalt der Slots. Python-Quellkodierungen im Hostscan bleiben unterstützt. |
+| 0.13.1 | Hostscan | Der Hostscan liest Python-Quellen gemäß BOM und Kodierungsdeklaration. Fehlende Shell-Namen und Syntaxfehler bleiben Befunde. |
 | 0.13.0 | `controls.HeaderCard` mit `identity`-, `compact`- und `tools`-Bereich | Gemeinsame neutrale Kopf-/Werkzeugfläche; Identität und Werkzeuge bleiben Inhalt und Verantwortung des Hosts |
 
 Glide Bento 0.5.2 verlangt Shell ≥ 0.12.0. Eine Bento-Übernahme neben einer älteren Shell lehnt das Werkzeug ab; Shell und Bento werden deshalb gemeinsam aktualisiert. Für STEPS und Chess & Chains ist es die erste Bento-Übernahme.
