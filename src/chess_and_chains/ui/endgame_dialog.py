@@ -316,7 +316,8 @@ class EndgameLabDialog:
         if self._selected is None:
             return
         path = PositionPath(self._selected.fen, ())
-        self.window.destroy()
+        if not self.embedded:
+            self.window.destroy()
         self.app._open_studies(StudyGame.from_path(path), origin="authored")
 
     def _create_exercise(self) -> None:
