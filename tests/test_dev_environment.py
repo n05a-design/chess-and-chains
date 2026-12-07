@@ -87,6 +87,29 @@ class DevDependencyContractTests(unittest.TestCase):
         # Only the checkpoint-managed Glide copies are excluded from the project gate.
         self.assertEqual(ruff["extend-exclude"], ["src/glide_shell", "src/glide_bento"])
 
+    def test_dev_extra_matches_ci_typecheck_pin(self):
+        pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        dev = pyproject["project"]["optional-dependencies"]["dev"]
+        mypy_specs = [spec for spec in dev if spec.startswith("mypy")]
+        self.assertEqual(len(mypy_specs), 1)
+        self.assertRegex(mypy_specs[0], r"^mypy==\d+\.\d+\.\d+$", "typecheck tool must be pinned exactly")
+        workflow = (ROOT / ".github" / "workflows" / "checks.yml").read_text(encoding="utf-8")
+        self.assertEqual(re.findall(r'pip install "(mypy[^"]+)"', workflow), mypy_specs)
+        self.assertIn("python -m mypy", workflow)
+
+    def test_typecheck_gate_scope(self):
+        mypy_cfg = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["tool"]["mypy"]
+        self.assertEqual(mypy_cfg["python_version"], "3.11")
+        self.assertEqual(
+            mypy_cfg["files"],
+            [
+                "src/chess_and_chains/chess",
+                "src/chess_and_chains/game",
+                "src/chess_and_chains/engines",
+                "src/chess_and_chains/puzzles",
+            ],
+        )
+
     def test_runtime_has_no_dependencies(self):
         pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         self.assertEqual(pyproject["project"].get("dependencies", []), [])

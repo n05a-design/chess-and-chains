@@ -23,7 +23,7 @@ classifiers = [
 # Development only, never product runtime. Keep the pins identical to the
 # install steps in .github/workflows/checks.yml (tested in test_dev_environment).
 # Ruff is pinned exactly so that a new release cannot turn the lint gate red.
-dev = ["pytest>=8.4,<10", "coverage>=7.10,<8", "ruff==0.17.6"]
+dev = ["pytest>=8.4,<10", "coverage>=7.10,<8", "ruff==0.17.6", "mypy==2.4.1"]
 
 [project.scripts]
 chess-and-chains = "chess_and_chains.__main__:main"
@@ -59,6 +59,16 @@ extend-exclude = ["src/glide_shell", "src/glide_bento"]
 # Narrow gate: Pyflakes (undefined names, unused imports/variables, redefinitions)
 # plus syntax errors. Widen only through a separate, measured change.
 select = ["F", "E9"]
+
+[tool.mypy]
+# Development only: the "Mypy typecheck gate" step in the static-security CI job.
+python_version = "3.11"
+files = [
+    "src/chess_and_chains/chess",
+    "src/chess_and_chains/game",
+    "src/chess_and_chains/engines",
+    "src/chess_and_chains/puzzles",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
