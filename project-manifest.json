@@ -301,7 +301,8 @@
       ],
       "open_gate_items": [
         "Native 150/200 percent scaling, full visual review, and screen reader acceptance",
-        "Physical keypad Enter check"
+        "Physical keypad Enter check",
+        "Dashboard owner decisions E1-E5 (ADR-008, approved 2026-12-07): E1 headline implementation, E2/E3 regression tests, E4 parity matrix before removing DashboardDialog, E5 contract check, owner visual acceptance"
       ]
     },
     {
@@ -332,7 +333,8 @@
         "docs/reports/2026-12-04_R02-resource-handover-closure.md"
       ],
       "open_gate_items": [
-        "Manual platform, offline installation and distributable artifact acceptance"
+        "Manual platform, offline installation and distributable artifact acceptance",
+        "Q-025 storage migration per ADR-009 (decided 2026-12-07, NOT STARTED): inventory, verified Git backup, one clone per machine, OneDrive inventory, retirement of the shared .git"
       ]
     },
     {

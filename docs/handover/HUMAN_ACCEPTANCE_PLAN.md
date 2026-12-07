@@ -83,6 +83,10 @@ NOT TESTED.
 | 16 | Settings: change language/theme/piece set and verify persistence after restart. Default language is open (Q-010). |  | NOT TESTED |
 | 17 | Offline: with network disabled at OS/device level, start, play, analyze with local engine, use full catalog, save and reopen. Capture a runtime network trace separately. |  | NOT TESTED |
 | 18 | Native accessibility: keyboard-only navigation, focus visibility/order, dialogs, scaling, high contrast/theme, screen reader and relevant physical keys. |  | NOT TESTED |
+| 19 | Dashboard headline (E1, [ADR-008](../decisions/ADR-008_DASHBOARD_OWNER_DECISIONS.md)): Manufacturing Consent “Dein nächster Zug.” / “Your next move.” in Light and Dark, at 100/150/200 % and the smallest window, no clipping, screen reader reads the text. Visual execution is the owner's personal acceptance. |  | NOT TESTED |
+| 20 | Puzzle of the day (E2/E3): no catalogue rating on the card; same puzzle after restart on the same day; new puzzle after the date changes; solved state shown; empty state without catalogue; an active training chain is unchanged. Puzzle Lab still shows ratings and filters. |  | NOT TESTED |
+| 21 | Overview dialog parity (E4): every function of the former overview dialog is reachable from Home or a workspace by mouse and keyboard, per the parity matrix, before the dialog is removed. |  | NOT TESTED |
+| 22 | More software card (E5): compact card at the end of Home shows Glide, STEPS and Chess & Chains offline; external pages open only after a deliberate click; no network request at start. |  | NOT TESTED |
 
 ## Acceptance boundary and follow-up
 

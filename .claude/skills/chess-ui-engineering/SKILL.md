@@ -21,5 +21,6 @@ Chess & Chains uses **Glide Shell 0.13.0 and Glide Bento 0.5.2** (`src/glide_she
 - Keep `GameController` as the single authoritative source of truth for chess move undo/redo; never maintain a second conflicting move undo stack.
 - Keep `chess_and_chains.chess`, `game`, `engines`, and `puzzles` completely free of `tkinter` and `glide_shell` imports.
 - Never edit files inside `src/glide_shell/` manually; update only via `shell_uebernehmen.py`.
+- Remove `DashboardDialog` (`ui/dashboard_dialog.py`) only after a documented parity matrix proves every function, entry point, shortcut and empty/error state is available on Home or in a workspace (owner decision E4, [ADR-008](../../../docs/decisions/ADR-008_DASHBOARD_OWNER_DECISIONS.md)). Visual similarity alone is no reason to remove it.
 
 The [Glide development contract](../../../GLIDE_DEVELOPMENT_CONTRACT.md) governs shared components and the 22-point closeout.

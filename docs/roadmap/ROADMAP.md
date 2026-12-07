@@ -58,7 +58,7 @@ Diese Owner-Entscheidungen geben die meiste blockierte Arbeit frei. Antwortforma
 | 5 | Mock-Bot in Vorschau-Builds sichtbar oder ausgeblendet | Verhalten des Bot-Modus ohne echte Engine | Q-021 |
 | 6 | Finale SVG-Bretter liefern | Abschluss der Brettgestaltung in W06 | Q-004, [Lieferformate](../../assets/boards/source/README.md) |
 | 7 | Plattformpriorität und Apple Developer ID | Reihenfolge und Signatur der Installer | Q-007, Q-016, [ADR-006](../decisions/ADR-006_DISTRIBUTION.md) |
-| 8 | Ablage des Arbeitsrepositorys außerhalb von OneDrive und Aufräumen der alten Checkouts | Die [Entwicklungsumgebung](../development/DEVELOPMENT_SETUP.md) setzt den Vorschlag technisch um; Aufräumen der Konfliktkopien und Worktrees | Q-025 |
+| 8 | Ablage des Arbeitsrepositorys außerhalb von OneDrive und Aufräumen der alten Checkouts | **Entschieden 07.12.2026** ([ADR-009](../decisions/ADR-009_GIT_ONEDRIVE_STORAGE.md)). Offen ist die praktische Migration: Inventar, Git-Sicherung, Klone je Rechner, Bestandsnachweis, Stilllegung des gemeinsamen `.git` | Q-025 |
 
 ## Nächste Aufgaben
 
@@ -72,6 +72,8 @@ Nur offene Arbeit. Erledigte Punkte stehen unten unter „Abgeschlossen“.
 
 | Priorität | Arbeit | Nächster Nachweis |
 | --- | --- | --- |
+| 0 | Dashboard-Finalisierung (E1–E5, [ADR-008](../decisions/ADR-008_DASHBOARD_OWNER_DECISIONS.md)) | Nach Integration von PR #65: Manufacturing-Consent-Headline, fehlende E2/E3-Regressionstests, Paritätsmatrix vor Entfernung des `DashboardDialog`, Katalogkarte gegen PR-#53-Vertrag prüfen. Sichtnachweise Light/Dark, DE/EN, 560/1280 px. |
+| 0 | Q-025-Migration ([ADR-009](../decisions/ADR-009_GIT_ONEDRIVE_STORAGE.md)) | Schritte 1–10 je Rechner mit Bericht; braucht Zugriff auf den Mac des Inhabers, Windows-PC derzeit nicht erreichbar. |
 | 1 | W10/W11 · Native Bedienabnahme | Manuelle Prüfung auf Windows und macOS bei 100/150/200 %, Screenreader-Stichprobe und physischer Ziffernblock. Regression und Protokollvorlage stehen im [Bediennachweis](../reports/2026-11-22_W10-W11-bedienabnahme.md). |
 | 2 | W06 · Finale Brettgestaltung | Nach Lieferung der Inhaber-SVGs: Partie, Rätsel und beide Figurenansichten mit den Brettern prüfen, Assetregister mit Hashes ergänzen. |
 | 3 | W05 · Tote Stellungen allgemein | Weitere verblockte Materialkombinationen und längere oder verzweigte Zwangsfolgen. Golden-Fixtures mit Quelle. [Bauernsperren](../reports/2026-11-21_W05-bauernsperren.md) |
@@ -130,7 +132,7 @@ Lizenz-Gate → echte Engine → Kalibrierung → Installer → native Plattform
 | Risiko | Wirkung | Gegenmaßnahme |
 | --- | --- | --- |
 | Konkrete Vertriebs-Lizenzprüfung offen | Öffentliche Weitergabe der Engine und des Installers gesperrt | Passende Quellen und konkrete Lizenzpflichten am Artefakt prüfen |
-| Git-Repository in OneDrive | Konfliktkopien, Moduswechsel, CRLF-Drift, veraltete lokale Branches (am 05.12. 74 Commits Rückstand) | Klon je Rechner außerhalb von Sync-Ordnern nach der [Entwicklungsumgebung](../development/DEVELOPMENT_SETUP.md); Aufräumen nach Q-025 |
+| Git-Repository in OneDrive | Konfliktkopien, Moduswechsel, CRLF-Drift, veraltete lokale Branches (am 05.12. 74 Commits Rückstand) | Klon je Rechner außerhalb von Sync-Ordnern nach der [Entwicklungsumgebung](../development/DEVELOPMENT_SETUP.md); Stilllegung nach [ADR-009](../decisions/ADR-009_GIT_ONEDRIVE_STORAGE.md) |
 | Native Abnahme nur manuell möglich | TESTED ohne Plattformbeleg | Prüfprotokolle je Gerät unter `docs/reports/` |
 | Kein Apple Developer ID | Unsigniertes macOS-Paket | Q-016 vor 0.9.0 klären |
 
