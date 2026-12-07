@@ -51,6 +51,7 @@ SUITES = {
         "test_storage",
         "test_study_pgn",
         "test_study_position",
+        "test_tk_compat",
         "test_training",
         "test_uci_engine",
     ),
@@ -63,6 +64,7 @@ SUITES = {
         "test_final_audit",
         "test_glide_shell_integration",
         "test_regression_audit",
+        "test_tk_compat_ui",
     ),
     "pytest": ("test_piece_sets",),
 }
@@ -73,6 +75,7 @@ GUI_GROUPS = {
         "test_final_audit",
         "test_glide_shell_integration",
         "test_regression_audit",
+        "test_tk_compat_ui",
     ),
     "integration": ("test_app_integration", "test_analysis_explain_ui", "test_master_iv_ui_acceptance"),
 }
@@ -183,6 +186,13 @@ def main() -> int:
         "tests.test_regression_audit.Marble2DArtworkFallbackTests.test_svg_path_returns_correct_dimensions":
             "SVG not supported in this Tk build",
     }
+    if sys.platform == "linux":
+        # Only the Tk 9 job (python-build-standalone, no Xft) reaches this skip;
+        # the Tk 8.6 Xvfb jobs use Xft and still run the full assertion.
+        allowed_skips[
+            "tests.test_glide_shell_integration.GlideShellIntegrationTests."
+            "test_31_monochrome_header_logo_all_themes_accents_and_font_scales"
+        ] = "Tk without Xft: "
     if sys.platform == "win32":
         allowed_skips[
             "tests.test_puzzles.PackTests.test_local_library_rejects_redirected_library_and_pack_folders"
