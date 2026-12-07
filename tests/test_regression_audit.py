@@ -28,11 +28,9 @@ sys.path.insert(0, str(ROOT))
 from chess_and_chains.chess import Color, Piece, PieceType
 from chess_and_chains.chess import CapturedGroup
 from chess_and_chains.i18n import Translator
-from chess_and_chains.storage import DataLayout, save_settings, load_settings, Settings
+from chess_and_chains.storage import DataLayout, load_settings
 from chess_and_chains.ui.board_artwork import (
     Marble2DArtwork,
-    _probe_svg_support,
-    _checkerboard_photo,
 )
 from chess_and_chains.ui.captured_material import CapturedMaterialBar
 from chess_and_chains.ui.theme import (
@@ -41,12 +39,6 @@ from chess_and_chains.ui.theme import (
     LIGHT_THEME,
     DARK_THEME,
 )
-
-try:
-    from chess_and_chains.chess import PlayerMaterial
-    _HAS_PLAYER_MATERIAL = True
-except ImportError:
-    _HAS_PLAYER_MATERIAL = False
 
 from tests.tk_support import create_root  # noqa: E402
 
@@ -61,7 +53,7 @@ def _sha256(path: Path) -> str:
 
 def _make_player_material(advantage: int | None = None, captures=(), color=None, score=None):
     """Build a minimal PlayerMaterial for testing."""
-    from chess_and_chains.chess import PlayerMaterial, CapturedGroup, Piece, PieceType, Color
+    from chess_and_chains.chess import PlayerMaterial, Color
     if color is None:
         color = Color.WHITE
     if advantage is not None and advantage > 0:
@@ -194,7 +186,6 @@ class Marble2DArtworkFallbackTests(unittest.TestCase):
 
     def test_previous_state_preserved_on_render_error(self) -> None:
         """If rendering fails, the last valid cached image must be returned and survive."""
-        import chess_and_chains.ui.board_artwork as ba
         art = Marble2DArtwork()
         art._images.clear()
         good_img = art.image(self.root, 16, flipped=False)

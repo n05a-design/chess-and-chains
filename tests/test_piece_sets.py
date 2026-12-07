@@ -10,13 +10,11 @@ from pathlib import Path
 import pytest
 
 from chess_and_chains.__main__ import main as cli_main
-from chess_and_chains.chess import Color, Move, Piece, PieceType, to_fen
+from chess_and_chains.chess import Move, to_fen
 from chess_and_chains.game import GameController, GameSetup
-from chess_and_chains.storage.settings import DEFAULT_PIECE_SET, PIECE_SET_CHOICES, Settings, load_settings, save_settings
+from chess_and_chains.storage.settings import Settings, load_settings, save_settings
 from chess_and_chains.ui.piece_contract import validate_svg_piece_set
 from chess_and_chains.ui.pieces import (
-    PIECE_FILE_NAMES,
-    PIECE_SETS,
     OwnerSvgPieces,
     get_piece_set,
     list_piece_sets,

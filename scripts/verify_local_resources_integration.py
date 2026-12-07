@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import sys
 import tempfile
 import time
@@ -19,13 +18,12 @@ from chess_and_chains.ai import (
     AIStatus,
     ExplanationLevel,
     LMStudioProvider,
-    LocalChessCoach,
     PromptTemplateId,
     build_context_packet,
     render_prompt,
     validate_explanation,
 )
-from chess_and_chains.chess import ChessGame, Move, parse_fen, to_fen, to_san
+from chess_and_chains.chess import ChessGame, Move, parse_fen, to_fen
 from chess_and_chains.engines.analysis import (
     AnalysisMode,
     AnalysisRequest,
@@ -37,7 +35,6 @@ from chess_and_chains.engines.analysis_report import decode_report, encode_repor
 from chess_and_chains.engines.registry import EngineAvailability, EngineRegistry
 from chess_and_chains.engines.uci import UCIEngine
 from chess_and_chains.puzzles.catalog import PuzzleCatalog
-from chess_and_chains.puzzles.model import Puzzle
 from chess_and_chains.puzzles.session import PuzzleSession
 from chess_and_chains.resources import ENV_RESOURCES_DIR, ResourceManager, ResourceStatus
 from chess_and_chains.storage.database import Database

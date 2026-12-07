@@ -18,7 +18,7 @@ from dataclasses import dataclass, replace
 import tkinter as tk
 from tkinter import font as tkfont
 from types import MappingProxyType
-from typing import Callable, Sequence
+from typing import Sequence
 
 from glide_shell import custom_controls, system_appearance, text_fit, window_lifetime
 

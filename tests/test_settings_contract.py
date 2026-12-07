@@ -208,11 +208,13 @@ class SettingsFileTests(unittest.TestCase):
     def test_quarantine_rename_failure_keeps_original_in_place(self):
         self.path.parent.mkdir(parents=True)
         self.path.write_text("{broken", encoding="utf-8")
-        with patch.object(Path, "rename", side_effect=OSError("read-only")):
+        with patch.object(settings_module.os, "replace", side_effect=OSError("read-only")):
             settings, warning = load_settings(self.path)
         self.assertEqual(settings, Settings())
         self.assertIn("original kept at settings.json.", warning)
         self.assertEqual(self.path.read_text(encoding="utf-8"), "{broken")
+        # The name reservation is withdrawn again; nothing else appears.
+        self.assertEqual(sorted(p.name for p in self.path.parent.iterdir()), ["settings.json"])
 
     def test_failed_write_removes_temporary_file_and_keeps_previous_bytes(self):
         save_settings(self.path, replace(Settings(), locale="de"))
@@ -243,6 +245,121 @@ class SettingsFileTests(unittest.TestCase):
         settings, warning = load_settings(self.path)
         self.assertEqual(settings, Settings())
         self.assertIsNotNone(warning)
+
+
+
+class _FixedClock:
+    """Freeze ``datetime.now`` in the settings module (coarse Windows clock)."""
+
+    STAMP = "20261206T120000000000Z"
+
+    @staticmethod
+    def now(tz=None):
+        from datetime import datetime, timezone
+        return datetime(2026, 12, 6, 12, 0, 0, tzinfo=timezone.utc)
+
+
+class SettingsQuarantineCollisionTests(unittest.TestCase):
+    """Quarantine never overwrites or loses an earlier copy (06.12.2026, Abschnitt B)."""
+
+    def setUp(self):
+        self.directory = Path(self.enterContext(TemporaryDirectory()))
+        self.path = self.directory / "settings.json"
+        self.enterContext(patch.object(settings_module, "datetime", _FixedClock))
+        self.base = f"settings.json.invalid-{_FixedClock.STAMP}"
+
+    def quarantine(self, payload: bytes):
+        self.path.write_bytes(payload)
+        settings, warning = load_settings(self.path)
+        self.assertEqual(settings, Settings())
+        self.assertIsNotNone(warning)
+        return warning
+
+    def listing(self):
+        return {p.name: p.read_bytes() for p in self.directory.iterdir() if p.is_file()}
+
+    def test_identical_timestamps_get_distinct_names_and_keep_every_copy(self):
+        payloads = (b"{one", b"{two", b"{three")
+        warnings = [self.quarantine(payload) for payload in payloads]
+        self.assertEqual(self.listing(), {
+            self.base: b"{one", f"{self.base}-1": b"{two", f"{self.base}-2": b"{three",
+        })
+        self.assertIn(f"kept at {self.base}-2.", warnings[-1])
+        self.assertEqual(len(list(self.directory.glob("settings.json.invalid-*"))), 3)
+
+    def test_existing_backup_file_and_directory_are_never_touched(self):
+        (self.directory / self.base).write_bytes(b"earlier backup")
+        (self.directory / f"{self.base}-1").mkdir()
+        warning = self.quarantine(b"{new")
+        self.assertEqual((self.directory / self.base).read_bytes(), b"earlier backup")
+        self.assertTrue((self.directory / f"{self.base}-1").is_dir())
+        self.assertEqual((self.directory / f"{self.base}-2").read_bytes(), b"{new")
+        self.assertIn(f"kept at {self.base}-2.", warning)
+        self.assertFalse(self.path.exists())
+
+    def test_failed_move_keeps_original_and_earlier_backups(self):
+        (self.directory / self.base).write_bytes(b"earlier backup")
+        with patch.object(settings_module.os, "replace", side_effect=PermissionError("locked")):
+            warning = self.quarantine(b"{broken")
+        self.assertIn("kept at settings.json.", warning)
+        self.assertEqual(self.listing(), {"settings.json": b"{broken", self.base: b"earlier backup"})
+
+    def test_failed_move_and_failed_cleanup_still_return_defaults(self):
+        with patch.object(settings_module.os, "replace", side_effect=OSError("busy")), \
+                patch.object(Path, "unlink", side_effect=OSError("denied")):
+            warning = self.quarantine(b"{broken")
+        self.assertIn("kept at settings.json.", warning)
+        # Only an empty reservation may remain next to the untouched original.
+        self.assertEqual(self.listing(), {"settings.json": b"{broken", self.base: b""})
+
+    def test_windows_eacces_on_occupied_name_moves_on_to_next_suffix(self):
+        # Windows reports O_EXCL on an existing directory as PermissionError.
+        (self.directory / self.base).mkdir()
+        real_open = settings_module.os.open
+
+        def windows_open(path, flags, mode=0o777):
+            if Path(path).is_dir():
+                raise PermissionError(13, "Permission denied", str(path))
+            return real_open(path, flags, mode)
+
+        with patch.object(settings_module.os, "open", side_effect=windows_open):
+            warning = self.quarantine(b"{new")
+        self.assertIn(f"kept at {self.base}-1.", warning)
+        self.assertEqual(self.listing(), {f"{self.base}-1": b"{new"})
+        self.assertTrue((self.directory / self.base).is_dir())
+
+    def test_reservation_failure_keeps_original_in_place(self):
+        with patch.object(settings_module.os, "open", side_effect=PermissionError("read-only")):
+            warning = self.quarantine(b"{broken")
+        self.assertIn("kept at settings.json.", warning)
+        self.assertEqual(self.listing(), {"settings.json": b"{broken"})
+
+    def test_exhausted_suffixes_keep_original_and_all_backups(self):
+        with patch.object(settings_module, "MAX_QUARANTINE_ATTEMPTS", 3):
+            for payload in (b"{a", b"{b", b"{c"):
+                self.quarantine(payload)
+            warning = self.quarantine(b"{d")
+        self.assertIn("kept at settings.json.", warning)
+        self.assertEqual(self.listing(), {
+            "settings.json": b"{d", self.base: b"{a", f"{self.base}-1": b"{b", f"{self.base}-2": b"{c",
+        })
+
+    def test_repeated_recovery_keeps_history_and_then_starts_clean(self):
+        self.quarantine(b"{first")
+        self.assertEqual(load_settings(self.path), (Settings(), None))  # file gone: clean defaults
+        save_settings(self.path, replace(Settings(), locale="de"))
+        self.assertEqual(load_settings(self.path)[0].locale, "de")
+        self.quarantine(b"{second")
+        self.assertEqual(self.listing(), {self.base: b"{first", f"{self.base}-1": b"{second"})
+
+    def test_quarantine_uses_the_real_platform_rename_semantics(self):
+        # No mocks for the file system: os.open(O_EXCL) and os.replace onto the
+        # own reservation must behave the same on Linux, macOS and Windows CI.
+        for index in range(5):
+            self.quarantine(f"{{copy {index}".encode())
+        names = sorted(self.listing())
+        self.assertEqual(names, sorted([self.base, *(f"{self.base}-{i}" for i in range(1, 5))]))
+        self.assertEqual({self.listing()[name] for name in names}, {f"{{copy {i}".encode() for i in range(5)})
 
 
 if __name__ == "__main__":

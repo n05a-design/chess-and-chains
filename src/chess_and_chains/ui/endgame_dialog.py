@@ -25,6 +25,7 @@ from ..chess.studies import StudyGame
 from ..engines.analysis import AnalysisMode
 from .board import BoardCanvas
 from .pieces import OwnerSvgPieces
+from .tk_compat import combobox_index
 
 
 class EndgameLabDialog:
@@ -152,7 +153,7 @@ class EndgameLabDialog:
             modal_session.remember_focus(w, app.root)
 
     def _update_theme_options(self) -> None:
-        selected = self.theme_box.current()
+        selected = combobox_index(self.theme_box)
         selected_theme = self._theme_ids[selected] if 0 <= selected < len(self._theme_ids) else "all"
         themes = tuple(sorted({
             theme for item in (*LOCAL_ENDGAME_FIXTURES, *self._extra_items)
@@ -198,9 +199,9 @@ class EndgameLabDialog:
         self._select_fixture(position.endgame_id)
 
     def _refresh(self) -> None:
-        category_index = self.category_box.current()
+        category_index = combobox_index(self.category_box)
         category_id = self._category_ids[category_index] if 0 <= category_index < len(self._category_ids) else "all"
-        theme_index = self.theme_box.current()
+        theme_index = combobox_index(self.theme_box)
         theme_id = self._theme_ids[theme_index] if 0 <= theme_index < len(self._theme_ids) else "all"
         cat_filter = None if category_id == "all" else EndgameCategory(category_id)
         theme_filter = None if theme_id == "all" else theme_id

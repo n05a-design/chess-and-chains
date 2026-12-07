@@ -263,7 +263,6 @@ class AppearanceDialog(tk.Toplevel):
             self._relayout_rows()
 
     def _populate_sections(self) -> None:
-        t = self.t
         is_de = self.locale_var.get() == "de"
 
         # Existing persisted values remain the source of truth. The registry describes

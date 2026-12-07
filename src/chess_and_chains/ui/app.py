@@ -28,7 +28,6 @@ from glide_shell import (
     app_host,
     background,
     command_history,
-    custom_controls,
     desktop_adapter,
     modal_session,
     motion,
@@ -43,19 +42,18 @@ from glide_shell.custom_controls import (
     GlideListbox,
     GlideRadiobutton,
     ThemedAutoScrollbar,
-    rounded_rect_points,
 )
 
 from .. import DISPLAY_VERSION
 from ..application.commands import (
     ApplicationBus, CommandAvailability, CommandContext, CommandId, CommandResult, CommandStatus, ConfirmationPrompt,
 )
-from ..application.errors import AppErrorInfo, CommandInputError, ErrorCategory, RecoveryAction, map_exception
+from ..application.errors import AppErrorInfo, CommandInputError, ErrorCategory, map_exception
 from ..application.learning import TrainingCatalog, adaptive_queue
 from ..application.library import LibraryKind, LibraryQuery, query_unified_library, require_library_revision
 from ..application.navigation import AppRoute, NavigationState, OpenIntent, WorkspaceArea
 from ..application.learning_analytics import (
-    LearningFilter, cohort_weakness_profile, compare_custom_periods, compare_learning_periods,
+    LearningFilter, cohort_weakness_profile, compare_custom_periods,
     difficulty_advice, learning_statistics, review_summary, summarize_chain_outcomes, weakness_profile,
 )
 from ..chess import (
@@ -112,57 +110,43 @@ from .glide_views import (
 from .dialogs import (
     PositionDialog, ask_archive_tag, ask_exercise_details, ask_time_control, bind_button_enter as _bind_button_enter,
 )
-from .endgame_dialog import EndgameLabDialog
 from .knowledge_dialog import KnowledgeDialog
 from .library_dialog import UnifiedLibraryDialog
 from .resources_dialog import ResourcesDialog
 from .marble_board import MarbleBoardCanvas
-from .opening_dialog import OpeningLabDialog
 from .pieces import OwnerSvgPieces, PieceRenderer, get_piece_set
 from .position_editor import PositionEditorDialog, position_outcome_label
 from .replay import ReplayDialog
 from .studio_views import EndgameWorkspace, OpeningWorkspace, PositionWorkspace
 from .text_board import TextBoardDialog
+from .tk_compat import combobox_index, combobox_selection
 from .theme import (
     ACCENT_CHOICES,
-    ACETATE,
     BACKGROUND_CHOICES,
-    BRAND_BLUE,
     BUTTON_ROLES,
-    CHROME_YELLOW,
     COMPACT_DEFAULT_HEIGHT,
     COMPACT_DEFAULT_WIDTH,
     COMPACT_MIN,
-    DISABLED_INK,
     FONT_SCALE_CHOICES,
-    FONT_SIZES,
     FONT_WEIGHT_CHOICES,
-    HEADER_CAPTURE_MIN_WIDTH,
     HEADER_DENSITY_COMPACT,
     HEADER_DENSITY_FULL,
     HEIGHT_DENSITY_COMPACT,
     HEIGHT_DENSITY_FULL,
-    INK,
     LIGHT_THEME,
-    MUTED_INK,
     NORMAL_MIN,
-    PAPER,
     RADII,
     RADIUS_CHOICES,
     RADIUS_MAP,
-    SHADOW,
     SIDEBAR_AUTO_NARROW_WIDTH,
     SIDEBAR_AUTO_RESTORE_WIDTH,
     SIDEBAR_RAIL_WIDTH,
     SIDEBAR_WIDTH,
     SPACING,
-    TAB_IDLE,
     THEME_OPTIONS,
-    WINDOW,
     RoundedButton,
     RoundedSurfaceCard,
     ThemePalette,
-    apply_listbox_theme,
     apply_optionmenu_theme,
     clip_button_text,
     flush_legacy_ttk_events,
@@ -3019,8 +3003,8 @@ class ChessApp:
 
         def accept(callback: Callable[[int | None], None] | None = None) -> None:
             nonlocal chosen, action
-            index = selection.current()
-            chosen = visible[index] if index >= 0 else None
+            index = combobox_selection(selection, len(visible))
+            chosen = visible[index] if index is not None else None
             action = callback
             close()
 
@@ -3063,8 +3047,8 @@ class ChessApp:
 
             def filter_games(*_trace: str) -> None:
                 terms = query.get().casefold().split()
-                current = selection.current()
-                previous = visible[current] if current >= 0 else None
+                current = combobox_selection(selection, len(visible))
+                previous = visible[current] if current is not None else None
                 visible[:] = [index for index, label in enumerate(normalized)
                               if all(term in label for term in terms)]
                 selection.configure(values=[labels[index] for index in visible],
@@ -4677,11 +4661,11 @@ class ChessApp:
                 self._set_pack_feedback(self.t("puzzle.pack_preference_error"))
 
     def _matching_puzzles(self) -> tuple[Puzzle, ...] | PuzzleSelection:
-        theme_choice = self.puzzle_theme_filter.current()
+        theme_choice = combobox_index(self.puzzle_theme_filter)
         theme = self._puzzle_themes[theme_choice - 1] if theme_choice > 0 else None
-        rating_choice = self.puzzle_rating_filter.current()
+        rating_choice = combobox_index(self.puzzle_rating_filter)
         lower, upper = PUZZLE_RATING_RANGES[rating_choice - 1] if rating_choice > 0 else (0, None)
-        status_choice = self.puzzle_status_filter.current()
+        status_choice = combobox_index(self.puzzle_status_filter)
         due: set[str] = set()
         if status_choice == 3 and self.db is not None:
             try:
@@ -4745,7 +4729,7 @@ class ChessApp:
             self._advance_mate_chain()
             return
         following = self.puzzle_index + 1
-        if self.puzzle_status_filter.current() > 0 and self.puzzle_status_filter.instate(("!disabled",)):
+        if combobox_index(self.puzzle_status_filter) > 0 and self.puzzle_status_filter.instate(("!disabled",)):
             previous = self._puzzle_selection
             self._puzzle_selection = self._matching_puzzles()
             if isinstance(previous, PuzzleSelection) and isinstance(self._puzzle_selection, PuzzleSelection):
@@ -5590,9 +5574,9 @@ class ChessApp:
 
     def _create_learning_chain(self, kind: ChainKind) -> None:
         resolver = TrainingCatalog(self.db, self._pack_library)
-        theme_index = self.puzzle_theme_filter.current()
+        theme_index = combobox_index(self.puzzle_theme_filter)
         theme = self._puzzle_themes[theme_index - 1] if theme_index > 0 else None
-        rating_index = self.puzzle_rating_filter.current()
+        rating_index = combobox_index(self.puzzle_rating_filter)
         minimum, maximum = PUZZLE_RATING_RANGES[rating_index - 1] if rating_index > 0 else (0, None)
         now = datetime.now(timezone.utc)
         if kind is ChainKind.THEMATIC and theme is None:
@@ -5811,7 +5795,7 @@ class ChessApp:
                 tasks=cw.tasks,
                 priority=self.t(f"learning.priority.{cw.priority}"),
             ))
-        rating_index = self.puzzle_rating_filter.current()
+        rating_index = combobox_index(self.puzzle_rating_filter)
         lower, upper = PUZZLE_RATING_RANGES[rating_index - 1] if rating_index > 0 else (0, None)
         advice = difficulty_advice(history, minimum_rating=lower, maximum_rating=upper)
         if advice.direction != "insufficient-data":

@@ -13,7 +13,6 @@ as ``ChessAndChains.icns``, generated platform-independently by
 from __future__ import annotations
 
 import argparse
-import os
 import plistlib
 import shutil
 import subprocess

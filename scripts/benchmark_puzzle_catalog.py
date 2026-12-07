@@ -43,7 +43,7 @@ def main() -> None:
             source, puzzles, pack_id=pack_id, version="1", source="Project benchmark fixtures", license_note="MPL-2.0",
         ))
         validated = measure(timings, "complete_validation_ms", lambda: read_pack(source))
-        measure(timings, "index_publication_ms", lambda: PuzzleCatalog.open(source, cache, pack_id, validated=validated))
+        measure(timings, "index_publication_ms", lambda validated=validated: PuzzleCatalog.open(source, cache, pack_id, validated=validated))
         del validated
         indexed = measure(timings, "reopen_ms", lambda: PuzzleCatalog.open(source, cache, pack_id))
         selection = measure(timings, "combined_filter_ms",

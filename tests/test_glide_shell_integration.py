@@ -25,13 +25,10 @@ sys.path.insert(0, str(ROOT))
 from glide_shell import (  # noqa: E402
     SHELL_VERSION,
     action_picker,
-    app_host,
     command_history,
     modal_session,
-    motion,
     runtime_paths,
     selftest,
-    system_appearance,
     text_fit,
     window_geometry,
     window_lifetime,
@@ -70,7 +67,7 @@ from chess_and_chains.ui.theme import (  # noqa: E402
     hex_rgb,
     resolve_theme,
 )
-from tests.tk_support import create_root  # noqa: E402
+from tests.tk_support import create_root, unscalable_font_reason  # noqa: E402
 
 
 class GlideShellIntegrationTests(unittest.TestCase):
@@ -966,7 +963,11 @@ class GlideShellIntegrationTests(unittest.TestCase):
             self.assertEqual(logo._logo_color, pal.view_title)
             self.assertEqual(app.title_row.cget("foreground"), pal.view_title)
 
-        # Font scaling resizes the optical logo height proportionally
+        # Font scaling resizes the optical logo height proportionally. A Tk
+        # build without Xft (python-build-standalone on Linux) cannot scale the
+        # named fonts at all; there the proportionality check is reported as a
+        # skip at the end of the test instead of being silently passed.
+        font_backend_gap = unscalable_font_reason(root)
         heights: list[int] = []
         for scale in ("compact", "standard", "large"):
             app.apply_appearance(theme_id="light", accent_choice="accent", font_scale_choice=scale, persist=False)
@@ -975,8 +976,9 @@ class GlideShellIntegrationTests(unittest.TestCase):
             self.assertEqual(logo._logo_height, opt_h)
             self.assertAlmostEqual(logo.winfo_width() / logo.winfo_height(), signet_aspect(), delta=0.12)
             heights.append(opt_h)
-        self.assertLess(heights[0], heights[1])
-        self.assertLess(heights[1], heights[2])
+        if font_backend_gap is None:
+            self.assertLess(heights[0], heights[1])
+            self.assertLess(heights[1], heights[2])
 
         # Responsive minimal header hides logo < 900 px and click opens About dialog
         app.sync_header_density(800)
@@ -1004,6 +1006,8 @@ class GlideShellIntegrationTests(unittest.TestCase):
                 if not png_photo.transparency_get(x, y)
             }
             self.assertEqual(opaque_colors, {(0, 217, 255)})
+        if font_backend_gap is not None:
+            self.skipTest(font_backend_gap)
 
 
     def test_32_decoupled_board_design_perspective_piece_view_and_persistence(self):
