@@ -84,7 +84,7 @@ für Build-Ressourcen ([ADR-006](ADR-006_DISTRIBUTION.md)).
 | Schritt | Status | Nachweis |
 | --- | --- | --- |
 | Entscheidung | DECIDED 2026-12-07 | dieses ADR |
-| Inventar Sitzungen, Worktrees, Branches (1–4) | NOT STARTED | Teilbefund 05.12.: sieben Worktrees, Windows-PC des Inhabers als möglicher Besitzer |
+| Inventar Sitzungen, Worktrees, Branches (1–4) | PARTIAL (macOS teilweise inventarisiert, Windows offen, keine Sicherung) | Teilbefunde: 05.12. sieben Worktrees, Windows-PC des Inhabers als möglicher Besitzer; [Bestandsabgleich 06.12.](../reports/2026-12-06_A-bestandsabgleich-v05.md) (Abnahme-Checkout vorhanden, OneDrive-Arbeitsbaum 127 Commits zurück) |
 | Git-Sicherung und Wiederherstellungsprobe (5–6) | NOT STARTED | – |
 | Klone je Rechner (7–8) | NOT STARTED; macOS-Abnahme-Checkout vom Inhaber angefordert | – |
 | OneDrive-Bestandsnachweis (9) | NOT STARTED | – |

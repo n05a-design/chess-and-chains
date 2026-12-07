@@ -7,6 +7,8 @@ One code path for every target:
 * ``macos``   – ``Chess & Chains.app`` (onedir, ad-hoc signed) plus a DMG.
 * ``windows`` – ``ChessAndChains\\ChessAndChains.exe`` (onedir) plus an
   Inno Setup installer when ``ISCC.exe`` is available, otherwise a ZIP.
+  ``--require-installer`` turns a missing Inno Setup into an error instead
+  of the ZIP fallback (CI and release-candidate builds).
 * ``linux``   – onedir folder plus ``.tar.gz`` (development only, P4).
 
 The platform offline bundle from ``scripts/stage_offline_bundle.py``
@@ -398,10 +400,24 @@ def build_receipt(result: BuildResult, *, version: str, pyinstaller: str, offlin
     }
 
 
+def resolve_installer(target_key: str, *, installer: bool, require_installer: bool) -> Path | None:
+    """Inno Setup compiler to use, ``None`` for a ZIP; fails early when one is required."""
+    if require_installer and (target_key != "windows" or not installer):
+        raise SystemExit("--require-installer applies only to Windows builds with the Inno Setup installer.")
+    if target_key != "windows" or not installer:
+        return None
+    iscc = find_iscc()
+    if iscc is None and require_installer:
+        raise SystemExit("--require-installer: Inno Setup 6 (ISCC.exe) was not found; "
+                         "install it instead of shipping a ZIP.")
+    return iscc
+
+
 def build(target_key: str, output: Path, *, offline_bundle: Path | None, require_offline: bool,
-          installer: bool = True) -> BuildResult:
+          installer: bool = True, require_installer: bool = False) -> BuildResult:
     if target_key != host_target():
         raise SystemExit(f"PyInstaller cannot cross-build: {target_key} must be built on {target_key}.")
+    iscc = resolve_installer(target_key, installer=installer, require_installer=require_installer)
     target = TARGETS[target_key]
     output = validate_output(output)
     pyinstaller = check_toolchain()
@@ -444,7 +460,7 @@ def build(target_key: str, output: Path, *, offline_bundle: Path | None, require
     if target_key == "macos":
         artifact = output / f"{base_name}.dmg"
         make_dmg(app_root, artifact, stage)
-    elif target_key == "windows" and installer and (iscc := find_iscc()) is not None:
+    elif iscc is not None:
         artifact = make_installer(iscc, app_root, version, output, base_name)
     elif target_key == "windows":
         artifact = output / f"{base_name}.zip"
@@ -471,10 +487,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--target", choices=sorted(TARGETS), default=host_target())
     parser.add_argument("--offline-bundle", type=Path, help="staged build/offline-bundle/<platform> folder")
     parser.add_argument("--require-offline", action="store_true", help="fail without an offline bundle")
-    parser.add_argument("--no-installer", action="store_true", help="Windows: ZIP instead of Inno Setup")
+    installer_mode = parser.add_mutually_exclusive_group()
+    installer_mode.add_argument("--no-installer", action="store_true", help="Windows: ZIP instead of Inno Setup")
+    installer_mode.add_argument("--require-installer", action="store_true",
+                                help="Windows: fail when Inno Setup is missing instead of falling back to a ZIP")
     args = parser.parse_args(argv)
     result = build(args.target, args.output, offline_bundle=args.offline_bundle,
-                   require_offline=args.require_offline, installer=not args.no_installer)
+                   require_offline=args.require_offline, installer=not args.no_installer,
+                   require_installer=args.require_installer)
     print(json.dumps({"artifact": str(result.artifact), "receipt": str(result.receipt),
                       "app": str(result.app_root)}, indent=2))
     return 0

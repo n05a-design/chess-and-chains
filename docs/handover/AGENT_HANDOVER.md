@@ -57,6 +57,12 @@ and start every session with `python3 scripts/dev_environment.py check`.
   seven worktrees, possibly owned by the Windows PC, are kept and only
   inventoried. Their retirement follows the non-destructive sequence in
   [ADR-009](../decisions/ADR-009_GIT_ONEDRIVE_STORAGE.md) (Q-025, decided 2026-12-07).
+- 2026-12-06 inventory ([V0.5.0-A report](../reports/2026-12-06_A-bestandsabgleich-v05.md)):
+  the acceptance checkout exists and was fast-forwarded to `4711789`; the
+  OneDrive worktree is 127 commits behind with CRLF drift only (plus the old
+  `app_host.py`). Of the four Codex follow-ups, the #49/#50 preview is
+  integrated; the Inno Setup requirement and bundle-swap recovery were
+  re-implemented; the full Windows offline bundle needs the Windows PC.
 
 ## Integrated product areas
 

@@ -119,6 +119,11 @@ installiert den Rätselkatalog ins Profil. Das Installationsverzeichnis darf
 schreibgeschützt sein. Linux hat noch kein gepinntes Stockfish-Artefakt und
 deshalb kein Bundle (späteres Arbeitspaket).
 
+Ein erneutes Staging ersetzt ein vorhandenes Bundle erst nach vollständiger
+Prüfung. Scheitert der abschließende Verzeichniswechsel, stellt das Skript das
+bisherige Bundle wieder her; gelingt auch das nicht, bleibt es unverändert
+unter `<ziel>.previous` und die Fehlermeldung nennt diesen Ort.
+
 `chess-and-chains --offline-check` prüft das gefundene Bundle ohne Fenster und
 ohne Profilschreibzugriff: alle SHA-256-Werte, UCI-Bereitschaft von Stockfish
 mit NNUE und den vollständigen Rätselkatalog. Ausgabe ist JSON, Exitcode 0 bei
@@ -137,7 +142,7 @@ python -m venv ../cc-build-venv && ../cc-build-venv/bin/pip install -r packaging
 | Ziel | Ergebnis | Bundle-Ort |
 | --- | --- | --- |
 | macOS (P1 Apple Silicon, P3 Intel) | `Chess & Chains.app`, ad-hoc signiert, DMG | `Contents/Resources/offline` |
-| Windows x64 (P2) | `ChessAndChains\ChessAndChains.exe`, Inno-Setup-Installer ([Skript](windows/chess-and-chains.iss)), ohne ISCC ZIP | `offline\` neben der EXE |
+| Windows x64 (P2) | `ChessAndChains\ChessAndChains.exe`, Inno-Setup-Installer ([Skript](windows/chess-and-chains.iss)), ohne ISCC ZIP; mit `--require-installer` bricht der Build ohne ISCC ab (CI) | `offline\` neben der EXE |
 | Linux (P4, später) | Ordner und `.tar.gz`, nur Entwicklung | `offline/` neben der Programmdatei |
 
 Das Skript prüft vor dem Verpacken, dass alle Paketdaten (Figuren, Marke,
