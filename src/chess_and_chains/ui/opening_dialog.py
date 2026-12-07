@@ -10,7 +10,7 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 
 from glide_shell import modal_session, window_lifetime
 
-from ..chess import ChessGame, Color, GameState, Move, parse_fen, to_fen, to_san
+from ..chess import ChessGame, Color, Move, parse_fen, to_fen, to_san
 from ..chess.openings import (
     DEFAULT_OPENING_MAX_PLIES,
     OpeningExplorerView,

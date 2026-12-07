@@ -10,8 +10,6 @@ from enum import StrEnum
 from .game import ChessGame
 from .model import ChessError, Color, GameState, GameStatus, Move, PieceType
 from .notation import parse_fen, to_fen
-from .position_identity import PositionPath
-from .rules import ChessRules
 from ..puzzles.mate_proof import prove_forced_mate
 
 

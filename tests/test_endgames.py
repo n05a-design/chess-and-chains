@@ -29,7 +29,7 @@ from chess_and_chains.chess.study_pgn import parse_study_pgn
 from chess_and_chains.engines.uci import UCIEngine
 from chess_and_chains.puzzles import DEMO_PACK_ID, PackLibrary, load_demo_pack
 from chess_and_chains.puzzles.personal import ExerciseSource, position_mate_exercise
-from chess_and_chains.puzzles.training import ChainKind, PuzzleKey, TrainingChain, TrainingSession
+from chess_and_chains.puzzles.training import ChainKind, PuzzleKey, TrainingChain
 from chess_and_chains.storage import Database
 
 

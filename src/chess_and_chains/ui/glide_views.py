@@ -28,9 +28,9 @@ from ..application.viewmodels import build_dashboard_view
 from ..application.daily_puzzle import DailyPuzzleState, daily_puzzle, local_day
 from ..application.learning_analytics import learning_statistics, review_summary, weakness_profile
 from ..application.analysis import build_analysis_studio_view
-from ..chess import ChessError, ChessGame, Color, Move, to_fen, to_san
+from ..chess import ChessError, ChessGame, Color, to_fen, to_san
 from ..engines.bot import EngineConfigError
-from ..engines.analysis import AnalysisProgress, AnalysisResult, JobStatus, critical_moments
+from ..engines.analysis import AnalysisProgress, JobStatus, critical_moments
 from ..puzzles.training import ChainKind
 from ..puzzles.catalog import IndexedPuzzlePack
 from ..storage import StorageError

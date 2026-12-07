@@ -86,7 +86,7 @@ verwenden, ebenfalls außerhalb von Sync-Ordnern.
 ## 4. Umgebung anlegen
 
 Ein Befehl legt `.venv` an, installiert das Paket editierbar mit den
-Entwicklungswerkzeugen (`.[dev]`, derzeit nur pytest) und prüft danach die
+Entwicklungswerkzeugen (`.[dev]`: pytest, coverage, ruff) und prüft danach die
 Umgebung:
 
 ```bash
@@ -114,7 +114,7 @@ python3 -m venv .venv
 ```
 
 Die Laufzeit hat **keine** Drittabhängigkeiten. `pip install -e` braucht
-einmalig Netzwerk für das Build-Backend (setuptools ≥ 77) und pytest. Ohne
+einmalig Netzwerk für das Build-Backend (setuptools ≥ 77) und die Entwicklungswerkzeuge. Ohne
 Netzwerk läuft alles außer den pytest-Schritten auch mit `PYTHONPATH=src`
 ohne Installation. Ein Editable-Install ins System-Python ist zu vermeiden,
 weil er still einen anderen Checkout importieren kann.
@@ -156,6 +156,7 @@ aktiver venv ist `PYTHONPATH` nicht nötig; die CI setzt `PYTHONPATH=src`.
 | pytest-Suite | `python scripts/ci_tests.py pytest` | Sekunden |
 | Tk-Suiten | `python scripts/ci_tests.py gui --group core` und `--group integration` | Minuten, braucht Display |
 | Framework-Selbsttests | `python -B -m glide_shell.selftest`, `python -B -m glide_bento.selftest` (je 16/16) | Sekunden |
+| Lint-Gate (F + E9) | `python -m ruff check .` (Konfiguration in `pyproject.toml`, Glide-Kopien ausgenommen) | Sekunden |
 | Policy und Offline-Audit | `python scripts/check_policy.py`, `python scripts/verify_python_offline.py` | Sekunden |
 | Markenableitungen | `python -B scripts/build_brand_assets.py --check` | Sekunden |
 

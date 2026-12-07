@@ -5,7 +5,7 @@ from __future__ import annotations
 import tkinter as tk
 from typing import Callable, Literal, Sequence
 
-from ..chess import GameState, Move, Piece, PieceType, parse_square, square_name
+from ..chess import GameState, Move, PieceType, parse_square, square_name
 from ..chess.annotations import ArrowMark, MarkColor, SquareMark
 from ..i18n import Translator
 from .board_artwork import MAX_BOARD_PREVIEW_SIZE, BoardArtwork, Marble2DArtwork
