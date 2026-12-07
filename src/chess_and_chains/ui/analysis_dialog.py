@@ -13,6 +13,7 @@ from glide_shell import background as glide_background, modal_session, window_li
 from ..ai.models import ValidatedExplanation
 from ..engines.analysis import AnalysisJob, AnalysisProgress, AnalysisResult, CriticalMoment, EvaluationKind, JobStatus, ScoreBound, critical_moments
 from ..i18n import Translator
+from .tk_compat import combobox_selection
 
 
 class AnalysisDialog:
@@ -237,8 +238,8 @@ class AnalysisDialog:
         choices.current(0)
 
         def save() -> None:
-            index = choices.current()
-            if index >= 0:
+            index = combobox_selection(choices, len(moments))
+            if index is not None:
                 self.status.set(save_position(positions[moments[index].ply - 1]))
 
         ttk.Button(content, text=self.t("analysis.save_position"), command=save).grid(row=2, column=0, sticky="e")

@@ -52,6 +52,8 @@ Homebrew-Python baut nur für die eigene Architektur.
 
 Tk 9 rendert die Figuren direkt aus SVG, ältere Tk-Versionen nutzen den
 PNG-Atlas. Beides ist unterstützt; `check` (Abschnitt 4) meldet die Version.
+Python 3.11/3.12 mit Tk 9 braucht für Combobox-Auswahlen den Helfer aus
+[Tk-9-Kompatibilität](TK9_COMPATIBILITY.md); dort steht auch die lokale Tk-9-Prüfung.
 
 ## 3. Klonen
 
