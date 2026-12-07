@@ -192,7 +192,7 @@ study-to-learning restart journey remain open. See
    [`HUMAN_ACCEPTANCE_PLAN.md`](HUMAN_ACCEPTANCE_PLAN.md) with an isolated
    profile and the locally verified engine/catalog. Do not mark owner
    acceptance on the owner's behalf.
-5. Dashboard finalisation PR after PR #65: E1 headline, E2/E3 missing
+5. Dashboard finalisation PR on `main` (PR #65 is merged): E1 headline, E2/E3 missing
    regression tests, E4 parity matrix before removing `DashboardDialog`, E5
    check against the PR #53 contract ([ADR-008](../decisions/ADR-008_DASHBOARD_OWNER_DECISIONS.md)).
 6. Continue only the remaining human/platform/release gates. Do not start

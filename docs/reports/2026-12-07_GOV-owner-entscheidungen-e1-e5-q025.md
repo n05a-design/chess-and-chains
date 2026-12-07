@@ -36,7 +36,7 @@ Code und Tests (Umsetzung im Dashboard-Finalisierungs-PR nach PR #65).
 
 ## Bestandsbefund zu E1–E5 (Code auf `main` `75fb0b8`)
 
-- E1: Headline `home.headline` nutzt Systemschrift fett 28 (`ui/glide_views.py`). Nicht umgesetzt.
+- E1: Headline `home.headline` nutzt Systemschrift fett 28 (`ui/glide_views.py`; seit PR #65 `ui/home.py`). Nicht umgesetzt.
 - E2: Karte zeigt Seite am Zug, Ziel, Motive, Status; keine Wertung (seit PR #55). Regressionstest dafür fehlt.
 - E3: `application/daily_puzzle.py`, 10 Tests in `tests/test_daily_puzzle.py`. Nicht abgedeckt: Neustart, Katalog-Update, unveränderte aktive Kette.
 - E4: `DashboardDialog` besteht (Menüeintrag `dashboard.title` → `_open_dashboard`). Paritätsmatrix fehlt.

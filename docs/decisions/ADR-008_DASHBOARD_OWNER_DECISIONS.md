@@ -101,12 +101,13 @@ entschieden.
 ## Statusmatrix
 
 Spalten nach dem Owner-Auftrag vom 07.12.2026. Ein Eintrag gilt erst mit Beleg.
-`–` heißt: nicht erreicht. Stand: `main` `75fb0b8` (nach PR #61); PR #65 ist
-offen und ändert Headline-Layout und Karten, nicht E1–E5.
+`–` heißt: nicht erreicht. Stand: `main` `5c69036` (nach PR #65). PR #65 hat
+die Startseite nach `ui/home.py` verlegt und die Headline an schmale Fenster
+angepasst, E1–E5 aber nicht entschieden.
 
 | ID | Owner approved | Implemented | Tested | Integrated (`main`) | Visuell abgenommen | Native Produktabnahme | Rechtliche Vertriebsfreigabe |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| E1 | 2026-12-07 | – (Headline nutzt Systemschrift fett 28 in `ui/glide_views.py`) | – | – | – | – | – (OFL-1.1-Prüfung der Einbettungsform offen) |
+| E1 | 2026-12-07 | – (Headline nutzt Systemschrift fett 28 mit Schmalfenster-Verkleinerung in `ui/home.py`) | – | – | – | – | – (OFL-1.1-Prüfung der Einbettungsform offen) |
 | E2 | 2026-12-07 | Ja, seit PR #55: Karte zeigt Seite, Ziel, Motive, Status, keine Wertung | Teilweise: `tests/test_daily_puzzle.py` prüft Aufgabenfakten; ein Regressionstest „keine Wertung auf der Karte“ fehlt | Ja (PR #55, `7511e53`) | – | – | nicht erforderlich |
 | E3 | 2026-12-07 | Ja, seit PR #55: `application/daily_puzzle.py` | Teilweise: Index stabil/datums- und paketabhängig, lokale Zone, leerer Katalog, Status aus Trainings-IDs. Offen: Neustart, Katalog-Update, unveränderte aktive Kette | Ja (PR #55, `7511e53`) | – | – | nicht erforderlich |
 | E4 | 2026-12-07 (bedingt) | – (Dialog besteht; Paritätsmatrix fehlt) | – | – | – | – | nicht erforderlich |
@@ -125,8 +126,8 @@ offen und ändert Headline-Layout und Karten, nicht E1–E5.
 
 ## Verifikation / Rückbauplan
 
-Umsetzung in einem abgegrenzten Dashboard-Finalisierungs-PR nach Integration
-von PR #65. Nachweis unter `docs/reports/` mit Befehl, Umgebung, Exitcode und
+Umsetzung in einem abgegrenzten Dashboard-Finalisierungs-PR auf Basis von
+`main` nach PR #65. Nachweis unter `docs/reports/` mit Befehl, Umgebung, Exitcode und
 Commit; Sichtnachweise Light/Dark, DE/EN, 560 px und 1280 px. Rückbau über Revert
 des Finalisierungs-PR; E2/E3 bleiben dabei unverändert.
 

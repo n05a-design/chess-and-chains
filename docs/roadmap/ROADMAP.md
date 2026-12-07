@@ -72,7 +72,7 @@ Nur offene Arbeit. Erledigte Punkte stehen unten unter „Abgeschlossen“.
 
 | Priorität | Arbeit | Nächster Nachweis |
 | --- | --- | --- |
-| 0 | Dashboard-Finalisierung (E1–E5, [ADR-008](../decisions/ADR-008_DASHBOARD_OWNER_DECISIONS.md)) | Nach Integration von PR #65: Manufacturing-Consent-Headline, fehlende E2/E3-Regressionstests, Paritätsmatrix vor Entfernung des `DashboardDialog`, Katalogkarte gegen PR-#53-Vertrag prüfen. Sichtnachweise Light/Dark, DE/EN, 560/1280 px. |
+| 0 | Dashboard-Finalisierung (E1–E5, [ADR-008](../decisions/ADR-008_DASHBOARD_OWNER_DECISIONS.md)) | Auf `main` nach PR #65: Manufacturing-Consent-Headline, fehlende E2/E3-Regressionstests, Paritätsmatrix vor Entfernung des `DashboardDialog`, Katalogkarte gegen PR-#53-Vertrag prüfen. Sichtnachweise Light/Dark, DE/EN, 560/1280 px. |
 | 0 | Q-025-Migration ([ADR-009](../decisions/ADR-009_GIT_ONEDRIVE_STORAGE.md)) | Schritte 1–10 je Rechner mit Bericht; braucht Zugriff auf den Mac des Inhabers, Windows-PC derzeit nicht erreichbar. |
 | 1 | W10/W11 · Native Bedienabnahme | Manuelle Prüfung auf Windows und macOS bei 100/150/200 %, Screenreader-Stichprobe und physischer Ziffernblock. Regression und Protokollvorlage stehen im [Bediennachweis](../reports/2026-11-22_W10-W11-bedienabnahme.md). |
 | 2 | W06 · Finale Brettgestaltung | Nach Lieferung der Inhaber-SVGs: Partie, Rätsel und beide Figurenansichten mit den Brettern prüfen, Assetregister mit Hashes ergänzen. |
