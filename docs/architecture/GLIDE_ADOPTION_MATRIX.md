@@ -57,7 +57,7 @@ F setzt eine ausdrücklich freigegebene Ausnahme voraus. Der aktuelle Stand enth
 | [gallery](../../src/glide_bento/gallery.py) | B | Noch keine Referenzgalerie | Kanonische Kompositionen im Komponentenmenü | Galerie-Smoke |
 | [grid](../../src/glide_bento/grid.py) | B | Lokales Raster in Brett- und Dialogoberflächen | Produktiv in Home und Softwarekatalog | 1/2/3 Spalten |
 | [layout](../../src/glide_bento/layout.py) | A | Keine allgemeine Bento-Planung | BentoGrid verwendet denselben Planner | Breakpoints und Span 2 |
-| [marketing](../../src/glide_bento/marketing.py) | B | Lokales About-Emblem | PortfolioView mit CatalogLogoProvider und ProductCard. App-Emblem im About bleibt erhalten | Drei Produktidentitäten |
+| [marketing](../../src/glide_bento/marketing.py) | B | Lokales About-Emblem | `ProductAboutView` (`include_current_in_family=False`), `PortfolioView`, `CatalogLogoProvider` und `ProductCard`. App-Emblem im About bleibt erhalten | Drei Produktidentitäten |
 | [selftest](../../src/glide_bento/selftest.py) | A | Kein Bento-Test | 16 Prüfungen ergänzt | Windows und CI |
 | [showcase](../../src/glide_bento/showcase.py) | A | Keine gemeinsame Galerie | Kanonische Registry für den Chess-Host | Galerie-Smoke |
 | [specs](../../src/glide_bento/specs.py) | A | Fachliche Navigation und Listen | BentoCardSpec mit unterschiedlich gewichteten Aktionen und Kennzahlen | Produktive Größe/Hierarchie |

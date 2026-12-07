@@ -16,11 +16,12 @@ from glide_bento.data import Point, Series, series
 from glide_bento.components import BentoMetric
 from glide_bento.context import BentoContext
 from glide_bento.grid import BentoGrid
-from glide_bento.marketing import PortfolioView
+from glide_bento.marketing import ProductAboutView, default_texts
 from glide_bento.showcase import bento_entries
 from glide_bento.specs import BentoCardSpec
 from glide_bento.tokens import BentoTokens
 from glide_shell import background, modal_session, software_catalog, window_lifetime
+from glide_shell.software_catalog import AppInfo
 from glide_shell.color_roles import ThemeProvider
 from glide_shell.controls import ShellButton
 from glide_shell.showcase import ShowcaseEnv, ShowcaseRegistry, shell_entries
@@ -153,6 +154,8 @@ class ScrollPane(tk.Frame):
         self.content.bind("<Configure>", lambda _event: self.canvas.configure(scrollregion=self.canvas.bbox(item)))
         for key, direction in (("Prior", -1), ("Next", 1)):
             self.canvas.bind(f"<{key}>", lambda _event, delta=direction: self.canvas.yview_scroll(delta, "pages"))
+        self.canvas.bind("<Home>", lambda _event: (self.canvas.yview_moveto(0.0), "break")[1])
+        self.canvas.bind("<End>", lambda _event: (self.canvas.yview_moveto(1.0), "break")[1])
         self.canvas.bind("<MouseWheel>", self._mousewheel)
         self.canvas.bind("<Button-4>", lambda _event: self.canvas.yview_scroll(-1, "units"))
         self.canvas.bind("<Button-5>", lambda _event: self.canvas.yview_scroll(1, "units"))
@@ -1482,43 +1485,85 @@ def update_training_progress(bar, stats, translate):
     bar.set_value(solved if attempted else None)
 
 
-def software_view(app, *, modal=True, system=False, opener=open_new_tab):
+def software_view(app, *, modal=True, system=False, opener=None, on_close=None):
+    from .. import __version__
+    from .branding import emblem_image
+
+    link_opener = opener or open_new_tab
+
     t = app.t
-    dialog = modal_session.create_dialog(app.root, t("home.system" if system else "home.software"),
+    dialog = modal_session.create_dialog(app.root, t("about.title" if system else "home.software"),
                                          background=app.theme.window, transient=True)
     remembered = modal_session.remember_focus(app.root, dialog, app.board)
     context = bento_context(app, dialog)
     catalog = software_catalog.load_ecosystem()
-    info = software_catalog.system_info(app.root)
-    dialog.geometry("900x650")
-    dialog.minsize(360, 330)
-    close = context.make_button(dialog, t("button.close"), dialog.destroy, "neutral")
-    close.pack(side="bottom", anchor="e", padx=12, pady=8)
-    if system:
-        summary = f"Python {info['python']} · Tk {info['tk']} · Shell {info['glide_shell']} · Bento {info['glide_bento']}"
-        tk.Label(dialog, text=summary, bg=app.theme.window, fg=app.theme.ink, justify="left",
-                 wraplength=340).pack(anchor="w", padx=12, pady=8)
+    dialog.geometry("980x780")
+    dialog.minsize(560, 480)
+    close = context.make_button(dialog, t("button.cancel" if system else "button.close"), dialog.destroy, "neutral")
+    close.pack(side="bottom", anchor="e", padx=16, pady=(4, 12))
     pane = ScrollPane(dialog, app.theme.window)
     pane.pack(fill="both", expand=True)
-    portfolio = PortfolioView(pane.content, context, catalog, current_id="chess-and-chains",
-                              include_current=True, language=t.locale, on_link=opener)
-    portfolio.pack(fill="x")
-    pane.track_actions(portfolio)
-    dialog.portfolio = portfolio
+    texts = default_texts(t.locale)
+    texts["links"].update({
+        "repository": t("about.source_code"),
+        "website": t("about.website"),
+    })
+    app_info = AppInfo(
+        product_id="chess-and-chains",
+        name="Chess & Chains",
+        version=__version__,
+        status="development",
+    )
+    about_view = ProductAboutView(
+        pane.content,
+        context,
+        catalog,
+        current_id="chess-and-chains",
+        app_info=app_info,
+        language=t.locale,
+        tagline=t("about.body"),
+        credits=(t("about.credit_code"), t("about.credit_design")),
+        extra_links=(
+            (t("about.github"), "https://github.com/n05a-design"),
+            (t("about.website"), "https://shaye.de/"),
+            (t("about.instagram"), "https://www.instagram.com/off.shaye/"),
+        ),
+        license_text="MPL-2.0",
+        on_link=link_opener,
+        hero_logo_size=96,
+        card_logo_size=80,
+        texts=texts,
+        include_current_in_family=False,
+    )
+    about_view.pack(
+        fill="both",
+        expand=True,
+        padx=context.tokens.grid_margin,
+        pady=context.tokens.grid_margin,
+    )
+    pane.track_actions(about_view)
+    dialog.about_view = about_view
+    dialog.portfolio = about_view.family_view
+    dialog._about_emblem = about_view.hero_logo_image or emblem_image(dialog, 88)
 
     def finish(_event=None):
+        if callable(on_close):
+            on_close()
         if not getattr(dialog, modal_session.ACTIVE_ATTRIBUTE, False):
             modal_session.return_focus(app.root, dialog, remembered)
-        dialog.destroy()
+        try:
+            dialog.destroy()
+        except tk.TclError:
+            pass
         return "break"
 
     close.command = finish
     dialog.bind("<Escape>", finish)
     dialog.protocol("WM_DELETE_WINDOW", finish)
     modal_session.bring_to_front(dialog)
-    pane.canvas.focus_set()
+    close.focus_set() if system else pane.canvas.focus_set()
     if modal:
-        modal_session.wait_modal(app.root, dialog)
+        modal_session.wait_modal(app.root, dialog, parent=app.root if system else None)
     return dialog
 
 

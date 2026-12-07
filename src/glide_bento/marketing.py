@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MPL-2.0
-"""Bento marketing: product cards, official brand logo loader and portfolio view (Bento 0.5.0).
+"""Bento marketing: product cards, brand logo loader, portfolio and unified About view (Bento 0.5.5).
 
 Presents `glide_shell.software_catalog.Product` entries in the host's design:
 surrounding controls use colours from the Bento context, while each product
@@ -23,6 +23,11 @@ Public interface:
   logo_size=80)` – a `BentoGrid` with one `ProductCard` per product; `cards`
   maps id -> card. Defaults to `include_current=True` and loads official catalog
   logos automatically via `CatalogLogoProvider` unless overridden.
+- `ProductAboutView(master, context, catalog, current_id=None, app_info=None,
+  language="en", ...)` – unified, portable About & Ecosystem Product Family view
+  composed of: (A) Main Product Hero Card, (B) Other Products in the Ecosystem
+  (`PortfolioView` excluding `current_id` by default), and (C) Technical
+  Information Card (`BentoTable`).
 - `default_texts(language="en")`, `monogram(name)`, `TEXTS`, `DEFAULT_LOGO_SIZE`.
 """
 from __future__ import annotations
@@ -33,11 +38,13 @@ import tkinter as tk
 from glide_shell import color_roles, resources, software_catalog, symbols
 
 from .card import BentoCard
+from .charts import BentoTable
 from .components import BentoActions
 from .grid import BentoGrid
-from .specs import BentoCardSpec
+from .specs import BentoCardSpec, BentoGridSpec
 
 DEFAULT_LOGO_SIZE = 80
+DEFAULT_HERO_LOGO_SIZE = 96
 _MAX_LOGO_PX = 256
 _MIN_LOGO_PX = 24
 
@@ -59,6 +66,18 @@ TEXTS = {
     "license": "Licence",
     "version": "Version",
     "this_app": "This app",
+    "about_prefix": "About",
+    "family_heading": "More programs in the Glide ecosystem",
+    "family_intro": "All free, offline-first programs from the Glide software family. Links open in your browser only when clicked.",
+    "technical_heading": "Technical information",
+    "component_column": "Component",
+    "value_column": "Version / Value",
+    "python": "Python",
+    "tk": "Tk",
+    "os": "OS",
+    "glide_shell": "Glide Shell",
+    "glide_bento": "Glide Bento",
+    "glide_system": "Glide System",
 }
 
 TEXTS_DE = {
@@ -79,6 +98,18 @@ TEXTS_DE = {
     "license": "Lizenz",
     "version": "Version",
     "this_app": "Diese Anwendung",
+    "about_prefix": "Über",
+    "family_heading": "Weitere Programme im Glide-Ökosystem",
+    "family_intro": "Alle freien, offline-fähigen Programme aus der Glide-Produktfamilie. Links öffnen sich erst nach deinem Klick im Browser.",
+    "technical_heading": "Technische Informationen",
+    "component_column": "Komponente",
+    "value_column": "Version / Wert",
+    "python": "Python",
+    "tk": "Tk",
+    "os": "Betriebssystem",
+    "glide_shell": "Glide Shell",
+    "glide_bento": "Glide Bento",
+    "glide_system": "Glide-System",
 }
 
 
@@ -86,11 +117,8 @@ def default_texts(language="en"):
     """Return default DE or EN marketing UI labels."""
     base = TEXTS_DE if str(language).casefold().startswith("de") else TEXTS
     return {
-        "status": dict(base["status"]),
-        "links": dict(base["links"]),
-        "license": base["license"],
-        "version": base["version"],
-        "this_app": base["this_app"],
+        key: dict(val) if isinstance(val, dict) else val
+        for key, val in base.items()
     }
 
 
@@ -212,6 +240,16 @@ class CatalogLogoProvider:
             if not ok:
                 self.problems.append(f"{product.id}: unsafe svg rejected ({'; '.join(probs)})")
                 return None
+            # Tk's built-in nanosvg does not apply CSS <style> rules (renders class-styled paths solid black).
+            # When a verified sibling PNG exists, prefer it for accurate brand colours.
+            if b"<style" in raw.lower():
+                png_path = (
+                    self.catalog.logo_path(product, prefer_png=True)
+                    if self.catalog is not None
+                    else software_catalog.resolve_logo_path(product, prefer_png=True)
+                )
+                if png_path is not None and png_path != path:
+                    return self._load_png(product, png_path, px, key)
             try:
                 svg_sized = _resize_svg_root(raw.decode("utf-8"), px)
                 photo = tk.PhotoImage(master=self.master, data=svg_sized, format="svg")
@@ -430,12 +468,57 @@ class ProductCard(BentoCard):
                 lbl.configure(wraplength=body_w)
 
         self.body.bind("<Configure>", _update_wraps, add="+")
+        self._head_frame = kopf
+        self._title_frame = titel
+        self._name_label = titel.winfo_children()[0]
+        self._badge_row = self.current_badge.master if self.current_badge is not None else None
+
+    def set_theme(self, context_or_bg, fill_color=None, outline_color=None, **options):
+        """Re-apply semantic surface and text colours after a host theme switch."""
+        super().set_theme(context_or_bg, fill_color=fill_color, outline_color=outline_color, **options)
+        if not hasattr(context_or_bg, "resolve_color"):
+            return
+        context = context_or_bg
+        bg = context.resolve_color("card_bg")
+        text = context.resolve_color("text_primary")
+        muted = context.resolve_color("text_muted")
+        accent = context.resolve_color("accent")
+        for frame in (self._head_frame, self._title_frame, self._badge_row):
+            if frame is not None and frame.winfo_exists():
+                frame.configure(bg=bg)
+        if self.has_logo and self.logo_widget is not None and self.logo_widget.winfo_exists():
+            self.logo_widget.configure(bg=bg)
+        elif not self.has_logo and self.logo_widget is not None and self.logo_widget.winfo_exists():
+            farbe = self.product.brand_color or accent
+            self.logo_widget.configure(bg=farbe, fg=_on_color(farbe))
+        if self._name_label is not None and self._name_label.winfo_exists():
+            self._name_label.configure(bg=bg, fg=text)
+        if self.current_badge is not None and self.current_badge.winfo_exists():
+            self.current_badge.configure(bg=accent, fg=_on_color(accent))
+        for lbl in (self.meta_label, self.license_label, *self.feature_labels):
+            if lbl is not None and lbl.winfo_exists():
+                lbl.configure(bg=bg, fg=muted)
+        if self.summary_label is not None and self.summary_label is not self.description_label and self.summary_label.winfo_exists():
+            self.summary_label.configure(bg=bg, fg=muted)
+        if self.description_label is not None and self.description_label.winfo_exists():
+            self.description_label.configure(bg=bg, fg=text)
+        if self.actions is not None and hasattr(self.actions, "update_theme"):
+            self.actions.update_theme(context)
+
+    def update_theme(self, context):
+        """Alias for `set_theme(context)` for BentoGrid/host callers."""
+        self.set_theme(context)
 
 
 class PortfolioView(BentoGrid):
     def __init__(self, master, context, catalog, current_id=None, language="en", logo_provider=None, on_link=None,
-                 texts=None, include_current=True, logo_size=DEFAULT_LOGO_SIZE):
-        super().__init__(master, context=context)
+                 texts=None, include_current=True, logo_size=DEFAULT_LOGO_SIZE, max_columns=None,
+                 grid_margin=None, grid_gap=None):
+        self._max_columns = max(1, int(max_columns)) if max_columns is not None else None
+        self._grid_margin = grid_margin
+        self._grid_gap = grid_gap
+        spec = BentoGridSpec(margin=grid_margin, gap=grid_gap) if (grid_margin is not None or grid_gap is not None) else None
+        super().__init__(master, context=context, spec=spec)
         self.cards = {}
         self.current_id = current_id
         self.include_current = bool(include_current)
@@ -466,6 +549,513 @@ class PortfolioView(BentoGrid):
             self.cards[product.id] = karte
             self.add_card(karte)
 
+    def _execute_layout(self) -> None:
+        if self._max_columns is not None:
+            try:
+                avail = self.winfo_width()
+            except tk.TclError:
+                avail = 0
+            if avail <= 1:
+                avail = self.winfo_reqwidth()
+            auto_cols = self.planner.compute_column_count(avail)
+            cols = max(1, min(self._max_columns, auto_cols))
+            self.grid_spec = BentoGridSpec(columns=cols, margin=self._grid_margin, gap=self._grid_gap)
+        super()._execute_layout()
+
     def _on_destroy_cleanup(self, event):
         if event.widget is self and self._owns_logo_provider and self.logo_provider is not None:
             self.logo_provider.clear()
+
+
+class ProductAboutView(tk.Frame):
+    """Unified, portable About & Ecosystem Product Family view (Bento 0.5.5).
+
+    Structured into three clear Bento sections without duplicating the current product:
+      A. Main Product Hero Card (full width): official logo, product name,
+         runtime version & status, licence, tagline/description, credits,
+         and validated click-only external links.
+      B. Further Products in the Ecosystem (`PortfolioView` with
+         `include_current=False` by default): sibling `ProductCard`s retaining
+         their own brand logos and verified catalog descriptions.
+      C. Technical Information Card (full width `BentoTable`):
+         app runtime version, host metadata, Glide Shell, Glide Bento,
+         Python, Tk, OS, and licence.
+
+    Host-neutral: contains no hardcoded product text or domain dependencies.
+    """
+
+    def __init__(
+        self,
+        master,
+        context,
+        catalog,
+        current_id=None,
+        app_info=None,
+        *,
+        language="en",
+        tagline=None,
+        description_title=None,
+        description=None,
+        credits=None,
+        extra_links=None,
+        license_text=None,
+        system_rows=None,
+        on_link=None,
+        logo_provider=None,
+        hero_logo_size=DEFAULT_HERO_LOGO_SIZE,
+        card_logo_size=DEFAULT_LOGO_SIZE,
+        texts=None,
+        include_current_in_family=False,
+    ):
+        self.context = context
+        self.catalog = catalog
+        self.current_id = current_id or (app_info.product_id if app_info is not None else None)
+        self.app_info = app_info
+        self.language = language
+        self.texts = _merge_texts(language, texts)
+        self.hero_logo_size = max(_MIN_LOGO_PX, min(_MAX_LOGO_PX, int(hero_logo_size)))
+        self.card_logo_size = max(_MIN_LOGO_PX, min(_MAX_LOGO_PX, int(card_logo_size)))
+        self._owns_hero_logo_provider = False
+        self._owns_card_logo_provider = False
+
+        canvas_bg = context.resolve_color("canvas_bg")
+        super().__init__(master, bg=canvas_bg)
+
+        tokens = context.tokens
+        gap_section = tokens.gap_default
+        gap_compact = tokens.gap_compact
+        card_bg = context.resolve_color("card_bg")
+        text_primary = context.resolve_color("text_primary")
+        text_muted = context.resolve_color("text_muted")
+        accent = context.resolve_color("accent")
+
+        if logo_provider is None:
+            self.hero_logo_provider = CatalogLogoProvider(self, catalog=catalog, size=self.hero_logo_size)
+            self._owns_hero_logo_provider = True
+            self.logo_provider = CatalogLogoProvider(self, catalog=catalog, size=self.card_logo_size)
+            self._owns_card_logo_provider = True
+            self.bind("<Destroy>", self._on_destroy_cleanup, add="+")
+        elif logo_provider is False:
+            self.hero_logo_provider = None
+            self.logo_provider = None
+        else:
+            self.hero_logo_provider = logo_provider
+            self.logo_provider = logo_provider
+
+        product = catalog.get(self.current_id) if (catalog is not None and self.current_id) else None
+        self.product = product
+
+        product_name = (
+            (app_info.name if app_info is not None and app_info.name else None)
+            or (product.name if product is not None else None)
+            or (self.current_id or "")
+        )
+        runtime_version = (
+            (app_info.version if app_info is not None and app_info.version else None)
+            or (product.known("version") if product is not None else None)
+        )
+        runtime_status = (
+            (app_info.status if app_info is not None and app_info.status and app_info.status != software_catalog.UNKNOWN else None)
+            or (product.status if product is not None and product.status != software_catalog.UNKNOWN else None)
+        )
+        resolved_license = (
+            (license_text if isinstance(license_text, str) and license_text.strip() else None)
+            or (product.known("license") if product is not None else None)
+        )
+        resolved_tagline = (
+            (tagline.strip() if isinstance(tagline, str) and tagline.strip() else None)
+            or (software_catalog.text(product.summary, language).strip() if product is not None else None)
+        )
+        resolved_description = (
+            (description.strip() if isinstance(description, str) and description.strip() else None)
+            or (software_catalog.text(product.description, language).strip() if product is not None else None)
+        )
+        if resolved_description == resolved_tagline:
+            resolved_description = None
+
+        # --- Section A: Main Product Hero Card --------------------------------
+        hero_title = f"{self.texts['about_prefix']} {product_name}".strip() if product_name else None
+        self.hero_card = BentoCard(
+            self,
+            context=context,
+            spec=BentoCardSpec("product-about-hero", title=hero_title, span=2),
+        )
+        self.hero_card.pack(fill="x", pady=(0, gap_section))
+
+        hero_top = tk.Frame(self.hero_card.body, bg=card_bg)
+        hero_top.pack(fill="x")
+        self._hero_top = hero_top
+
+        hero_logo = self.hero_logo_provider(product) if (product is not None and self.hero_logo_provider is not None) else None
+        self.hero_logo_image = hero_logo
+        self.has_hero_logo = hero_logo is not None
+        if hero_logo is not None:
+            logo_lbl = tk.Label(hero_top, image=hero_logo, bg=card_bg, bd=0, highlightthickness=0)
+            logo_lbl.image = hero_logo
+            self.hero_logo_widget = logo_lbl
+        else:
+            farbe = (product.brand_color if product is not None and product.brand_color else accent)
+            logo_lbl = tk.Label(
+                hero_top,
+                text=monogram(product_name or "App"),
+                width=4,
+                height=2,
+                bg=farbe,
+                fg=_on_color(farbe),
+                font=context.resolve_font(tokens.font_size_headline, "bold"),
+            )
+            self.hero_logo_widget = logo_lbl
+        logo_lbl.pack(side="left", anchor="n", padx=(0, tokens.gap_relaxed))
+
+        hero_text = tk.Frame(hero_top, bg=card_bg)
+        hero_text.pack(side="left", fill="both", expand=True, anchor="n")
+        self._hero_text = hero_text
+
+        self.hero_name_label = tk.Label(
+            hero_text,
+            text=product_name,
+            bg=card_bg,
+            fg=text_primary,
+            anchor="w",
+            justify="left",
+            font=context.resolve_font(tokens.font_size_headline, "bold"),
+        )
+        self.hero_name_label.pack(fill="x")
+
+        if resolved_tagline:
+            self.hero_tagline_label = tk.Label(
+                hero_text,
+                text=resolved_tagline,
+                bg=card_bg,
+                fg=text_muted,
+                anchor="w",
+                justify="left",
+                wraplength=520,
+                font=context.resolve_font(tokens.font_size_body),
+            )
+            self.hero_tagline_label.pack(fill="x", pady=(2, 0))
+        else:
+            self.hero_tagline_label = None
+
+        version_parts = []
+        if runtime_version:
+            version_parts.append(f"{self.texts['version']} {runtime_version}")
+        if runtime_status and runtime_status in self.texts["status"]:
+            version_parts.append(self.texts["status"][runtime_status])
+        elif runtime_status:
+            version_parts.append(str(runtime_status))
+        if version_parts:
+            self.hero_version_label = tk.Label(
+                hero_text,
+                text=" · ".join(version_parts),
+                bg=card_bg,
+                fg=accent,
+                anchor="w",
+                justify="left",
+                wraplength=520,
+                font=context.resolve_font(tokens.font_size_small, "bold"),
+            )
+            self.hero_version_label.pack(fill="x", pady=(gap_compact // 2, 0))
+        else:
+            self.hero_version_label = None
+
+        if resolved_license:
+            self.hero_license_label = tk.Label(
+                hero_text,
+                text=f"{self.texts['license']}: {resolved_license}",
+                bg=card_bg,
+                fg=text_muted,
+                anchor="w",
+                justify="left",
+                font=context.resolve_font(tokens.font_size_caption),
+            )
+            self.hero_license_label.pack(fill="x", pady=(2, 0))
+        else:
+            self.hero_license_label = None
+
+        if isinstance(description_title, str) and description_title.strip():
+            self.hero_description_title_label = tk.Label(
+                self.hero_card.body,
+                text=description_title.strip(),
+                bg=card_bg,
+                fg=text_primary,
+                anchor="w",
+                justify="left",
+                wraplength=640,
+                font=context.resolve_font(tokens.font_size_subtitle, "bold"),
+            )
+            self.hero_description_title_label.pack(fill="x", pady=(tokens.gap_default, 0))
+        else:
+            self.hero_description_title_label = None
+
+        if resolved_description:
+            self.hero_description_label = tk.Label(
+                self.hero_card.body,
+                text=resolved_description,
+                bg=card_bg,
+                fg=text_primary,
+                anchor="w",
+                justify="left",
+                wraplength=640,
+                font=context.resolve_font(tokens.font_size_small),
+            )
+            top_pad = tokens.gap_compact // 2 if self.hero_description_title_label is not None else tokens.gap_default
+            self.hero_description_label.pack(fill="x", pady=(top_pad, 0))
+        else:
+            self.hero_description_label = None
+
+        # Host-supplied credits (strings or (title, detail) pairs)
+        self.credit_labels = []
+        normalized_credits = []
+        for entry in (credits or ()):
+            if isinstance(entry, str) and entry.strip():
+                normalized_credits.append(entry.strip())
+            elif isinstance(entry, (tuple, list)) and len(entry) >= 2:
+                left = str(entry[0]).strip()
+                right = str(entry[1]).strip()
+                if left and right:
+                    normalized_credits.append(f"{left} · {right}")
+                elif left:
+                    normalized_credits.append(left)
+        if normalized_credits:
+            credits_row = tk.Frame(self.hero_card.body, bg=card_bg)
+            credits_row.pack(fill="x", pady=(gap_compact, 0))
+            self._credits_row = credits_row
+            for item in normalized_credits:
+                lbl = tk.Label(
+                    credits_row,
+                    text=item,
+                    bg=card_bg,
+                    fg=text_muted,
+                    anchor="w",
+                    justify="left",
+                    wraplength=640,
+                    font=context.resolve_font(tokens.font_size_caption),
+                )
+                lbl.pack(fill="x", pady=(1, 0))
+                self.credit_labels.append(lbl)
+        else:
+            self._credits_row = None
+
+        # Validated external links (catalog links + optional host extra_links, deduplicated)
+        link_pairs = []
+        seen_urls = set()
+        if product is not None:
+            for key in software_catalog.LINK_KEYS:
+                url = product.link(key)
+                if url and url not in seen_urls:
+                    seen_urls.add(url)
+                    link_pairs.append((self.texts["links"][key], url))
+        for label, url in (extra_links or ()):
+            if label and software_catalog.validate_url(url) and url not in seen_urls:
+                seen_urls.add(url)
+                link_pairs.append((str(label), url))
+        self.hero_link_targets = [url for _label, url in link_pairs]
+        if link_pairs and on_link is not None:
+            self.hero_actions = BentoActions(
+                self.hero_card.body,
+                context,
+                actions=[
+                    (label, (lambda u=url: software_catalog.open_link(u, on_link)), "muted")
+                    for label, url in link_pairs
+                ],
+                align="left",
+            )
+            self.hero_actions.pack(fill="x", pady=(tokens.gap_default, 0))
+        else:
+            self.hero_actions = None
+
+        # --- Section B: Other Products in the Ecosystem -----------------------
+        siblings = (
+            catalog.products()
+            if include_current_in_family
+            else (catalog.others(self.current_id) if catalog is not None else [])
+        )
+        if siblings:
+            family_header = tk.Frame(self, bg=canvas_bg)
+            family_header.pack(fill="x", pady=(0, gap_compact // 2))
+            self._family_header = family_header
+            self.family_heading = tk.Label(
+                family_header,
+                text=self.texts["family_heading"],
+                bg=canvas_bg,
+                fg=text_primary,
+                anchor="w",
+                justify="left",
+                font=context.resolve_font(tokens.font_size_subtitle, "bold"),
+            )
+            self.family_heading.pack(fill="x")
+            self.family_intro = tk.Label(
+                family_header,
+                text=self.texts["family_intro"],
+                bg=canvas_bg,
+                fg=text_muted,
+                anchor="w",
+                justify="left",
+                wraplength=680,
+                font=context.resolve_font(tokens.font_size_caption),
+            )
+            self.family_intro.pack(fill="x", pady=(2, 0))
+
+            self.family_view = PortfolioView(
+                self,
+                context,
+                catalog,
+                current_id=self.current_id,
+                language=language,
+                logo_provider=self.logo_provider if self.logo_provider is not None else False,
+                on_link=on_link,
+                texts=self.texts,
+                include_current=include_current_in_family,
+                logo_size=self.card_logo_size,
+                max_columns=min(2, len(siblings)),
+                grid_margin=0,
+                grid_gap=tokens.gap_relaxed,
+            )
+            self.family_view.pack(fill="x", pady=(0, gap_section))
+        else:
+            self._family_header = None
+            self.family_heading = None
+            self.family_intro = None
+            self.family_view = None
+
+        # --- Section C: Technical Information Card ----------------------------
+        self.technical_rows = self._build_technical_rows(
+            system_rows=system_rows,
+            product_name=product_name,
+            runtime_version=runtime_version,
+            resolved_license=resolved_license,
+        )
+        self.technical_card = BentoCard(
+            self,
+            context=context,
+            spec=BentoCardSpec("product-about-technical", title=self.texts["technical_heading"], span=2),
+        )
+        self.technical_card.pack(fill="x")
+
+        self.technical_table = BentoTable(
+            self.technical_card.body,
+            context,
+            columns=[
+                ("component", self.texts["component_column"], "text"),
+                ("value", self.texts["value_column"], "text"),
+            ],
+            rows=self.technical_rows,
+        )
+        self.technical_table.pack(fill="x")
+
+        # Responsive wrapping without layout cascades
+        self._last_wrap_width = 0
+
+        def _on_hero_configure(event):
+            width = int(getattr(event, "width", 0))
+            if width < 160 or abs(width - self._last_wrap_width) < 4:
+                return
+            self._last_wrap_width = width
+            body_w = max(180, width - tokens.gap_default)
+            head_w = max(140, body_w - (self.hero_logo_size + tokens.gap_relaxed + 8))
+            for lbl in (self.hero_tagline_label, self.hero_version_label):
+                if lbl is not None and lbl.winfo_exists():
+                    lbl.configure(wraplength=head_w)
+            if self.hero_description_label is not None and self.hero_description_label.winfo_exists():
+                self.hero_description_label.configure(wraplength=body_w)
+            for lbl in self.credit_labels:
+                if lbl.winfo_exists():
+                    lbl.configure(wraplength=body_w)
+            if self.family_intro is not None and self.family_intro.winfo_exists():
+                self.family_intro.configure(wraplength=body_w)
+
+        self.hero_card.body.bind("<Configure>", _on_hero_configure, add="+")
+
+    def _build_technical_rows(self, *, system_rows, product_name, runtime_version, resolved_license):
+        if system_rows is not None:
+            return [
+                {"id": f"row-{idx}", "component": str(k), "value": str(v)}
+                for idx, (k, v) in enumerate(system_rows)
+                if k is not None and v not in (None, "")
+            ]
+        info = software_catalog.system_info(self)
+        rows = []
+        if product_name and runtime_version:
+            rows.append((product_name, runtime_version))
+        if self.app_info is not None:
+            for k, v in (self.app_info.frameworks or {}).items():
+                if v not in (None, ""):
+                    label = self.texts.get(k, k)
+                    rows.append((label, str(v)))
+        if info.get("glide_shell") and not any(r[0] == self.texts["glide_shell"] for r in rows):
+            rows.append((self.texts["glide_shell"], str(info["glide_shell"])))
+        if info.get("glide_bento") and not any(r[0] == self.texts["glide_bento"] for r in rows):
+            rows.append((self.texts["glide_bento"], str(info["glide_bento"])))
+        if info.get("python"):
+            rows.append((self.texts["python"], str(info["python"])))
+        if info.get("tk"):
+            rows.append((self.texts["tk"], str(info["tk"])))
+        if info.get("os"):
+            rows.append((self.texts["os"], str(info["os"])))
+        if resolved_license:
+            rows.append((self.texts["license"], str(resolved_license)))
+        if self.app_info is not None:
+            for k, v in (self.app_info.extra or {}).items():
+                if v not in (None, ""):
+                    rows.append((str(k), str(v)))
+        return [{"id": f"tech-{idx}", "component": str(k), "value": str(v)} for idx, (k, v) in enumerate(rows)]
+
+    def update_theme(self, context):
+        """Re-apply semantic host colours to all sections on theme switch."""
+        self.context = context
+        canvas_bg = context.resolve_color("canvas_bg")
+        card_bg = context.resolve_color("card_bg")
+        text_primary = context.resolve_color("text_primary")
+        text_muted = context.resolve_color("text_muted")
+        accent = context.resolve_color("accent")
+
+        self.configure(bg=canvas_bg)
+        self.hero_card.set_theme(context)
+        for frame in (self._hero_top, self._hero_text, self._credits_row):
+            if frame is not None and frame.winfo_exists():
+                frame.configure(bg=card_bg)
+        if self.has_hero_logo and self.hero_logo_widget.winfo_exists():
+            self.hero_logo_widget.configure(bg=card_bg)
+        elif self.hero_logo_widget.winfo_exists():
+            farbe = (self.product.brand_color if self.product is not None and self.product.brand_color else accent)
+            self.hero_logo_widget.configure(bg=farbe, fg=_on_color(farbe))
+        if self.hero_name_label.winfo_exists():
+            self.hero_name_label.configure(bg=card_bg, fg=text_primary)
+        if self.hero_tagline_label is not None and self.hero_tagline_label.winfo_exists():
+            self.hero_tagline_label.configure(bg=card_bg, fg=text_muted)
+        if self.hero_version_label is not None and self.hero_version_label.winfo_exists():
+            self.hero_version_label.configure(bg=card_bg, fg=accent)
+        if self.hero_license_label is not None and self.hero_license_label.winfo_exists():
+            self.hero_license_label.configure(bg=card_bg, fg=text_muted)
+        if self.hero_description_title_label is not None and self.hero_description_title_label.winfo_exists():
+            self.hero_description_title_label.configure(bg=card_bg, fg=text_primary)
+        if self.hero_description_label is not None and self.hero_description_label.winfo_exists():
+            self.hero_description_label.configure(bg=card_bg, fg=text_primary)
+        for lbl in self.credit_labels:
+            if lbl.winfo_exists():
+                lbl.configure(bg=card_bg, fg=text_muted)
+        if self.hero_actions is not None and hasattr(self.hero_actions, "update_theme"):
+            self.hero_actions.update_theme(context)
+
+        if self._family_header is not None and self._family_header.winfo_exists():
+            self._family_header.configure(bg=canvas_bg)
+        if self.family_heading is not None and self.family_heading.winfo_exists():
+            self.family_heading.configure(bg=canvas_bg, fg=text_primary)
+        if self.family_intro is not None and self.family_intro.winfo_exists():
+            self.family_intro.configure(bg=canvas_bg, fg=text_muted)
+        if self.family_view is not None and self.family_view.winfo_exists():
+            self.family_view.update_theme(context)
+
+        self.technical_card.set_theme(context)
+        if self.technical_table is not None and self.technical_table.winfo_exists():
+            self.technical_table.context = context
+            self.technical_table.configure(bg=card_bg)
+            self.technical_table.render()
+
+    def _on_destroy_cleanup(self, event):
+        if event.widget is self:
+            if self._owns_hero_logo_provider and self.hero_logo_provider is not None:
+                self.hero_logo_provider.clear()
+            if self._owns_card_logo_provider and self.logo_provider is not None:
+                self.logo_provider.clear()

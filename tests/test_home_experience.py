@@ -250,7 +250,8 @@ class HomeExperienceTests(unittest.TestCase):
         dialog = glide_views.software_view(app, modal=False, opener=opened.append)
         self.addCleanup(lambda: dialog.winfo_exists() and dialog.destroy())
         self.root.update()
-        self.assertTrue({"glide", "steps", "chess-and-chains"}.issubset(set(dialog.portfolio.cards)))
+        self.assertEqual(dialog.about_view.product.id, "chess-and-chains")
+        self.assertEqual(list(dialog.portfolio.cards), ["glide", "steps"])
         self.assertEqual(opened, [])
 
 

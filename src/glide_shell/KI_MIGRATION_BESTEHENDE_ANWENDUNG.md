@@ -1,6 +1,6 @@
 # Glide Shell – bestehende Anwendung in die Shell überführen (Anleitung und Startprompt für KI-Agenten)
 
-Stand 04.12.2026 · Glide 1.3.0 (lokaler Entwicklungskandidat; letzter veröffentlichter Prerelease v1.2.1) · Glide-System V1.116 · Glide Shell 0.13.0 · Glide Bento 0.5.2 · [English version](AI_MIGRATION_EXISTING_APPS.md)
+Stand 04.12.2026 · Glide 1.3.0 (lokaler Entwicklungskandidat; letzter veröffentlichter Prerelease v1.2.1) · Glide-System V1.120 · Glide Shell 0.13.2 · Glide Bento 0.5.4 · [English version](AI_MIGRATION_EXISTING_APPS.md)
 
 Diese Datei gilt für Anwendungen, die **schon existieren** und eine eigene Oberfläche haben, etwa STEPS oder Chess & Chains. Für ein neues Projekt gilt [KI_ANLEITUNG_NEUE_PROJEKTE.md](KI_ANLEITUNG_NEUE_PROJEKTE.md). Beide Dateien liegen im Shell-Paket und kommen mit jeder Übernahme ins Projekt.
 

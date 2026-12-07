@@ -147,16 +147,30 @@ class GlideShellIntegrationTests(unittest.TestCase):
                 self.assertEqual(home.training_progress.maximum, 2)
                 app.show_board()
 
-                for locale in ("en", "de"):
+                for theme_id, locale in (("light", "en"), ("dark", "de"), ("dopamine", "en")):
+                    app.apply_theme(theme_id, persist=False)
                     app.t = Translator(locale)
-                    dialog = app.show_software(modal=False, system=True)
-                    app.root.update()
-                    cards = dialog.portfolio.cards
-                    self.assertEqual(list(cards), ["glide", "steps", "chess-and-chains"])
-                    self.assertEqual([key for key, card in cards.items() if card.current],
-                                     ["chess-and-chains"])
-                    self.assertTrue(all(card.logo_image is not None for card in cards.values()))
-                    dialog.destroy()
+                    with patch("chess_and_chains.ui.glide_views.open_new_tab") as open_tab:
+                        dialog = app.show_about_dialog(modal=False)
+                        app.root.update()
+                        about_view = dialog.about_view
+                        self.assertEqual(about_view.product.id, "chess-and-chains")
+                        self.assertTrue(about_view.has_hero_logo)
+                        self.assertGreaterEqual(about_view.hero_logo_image.width(), 64)
+                        cards = dialog.portfolio.cards
+                        self.assertEqual(list(cards), ["glide", "steps"])
+                        self.assertEqual([key for key, card in cards.items() if card.current], [])
+                        self.assertTrue(all(card.logo_image is not None for card in cards.values()))
+                        open_tab.assert_not_called()
+                        about_view.hero_actions.buttons[0].invoke()
+                        open_tab.assert_called_once()
+                        self.assertTrue(str(open_tab.call_args.args[0]).startswith("https://"))
+                        dialog.destroy()
+                        sw_dialog = app.show_software(modal=False, system=True)
+                        app.root.update()
+                        self.assertEqual(sw_dialog.about_view.product.id, "chess-and-chains")
+                        self.assertEqual(list(sw_dialog.portfolio.cards), ["glide", "steps"])
+                        sw_dialog.destroy()
                 with patch.object(app.db, "compare_and_save_session", side_effect=OSError("synthetic disk error")):
                     app.show_home()
                     app.close()
@@ -501,7 +515,7 @@ class GlideShellIntegrationTests(unittest.TestCase):
 
     def test_18_manifest_integrity_and_negative_tamper_checks(self):
         shell_dir = ROOT / "src" / "glide_shell"
-        self.assertEqual(SHELL_VERSION, "0.13.0")
+        self.assertEqual(SHELL_VERSION, "0.13.3")
         summary = selftest.check_manifest(folder=shell_dir)
         self.assertIn("47 files match manifest", summary)
 
@@ -1297,7 +1311,7 @@ class GlideShellIntegrationTests(unittest.TestCase):
                 tb._close()
 
                 about = app.show_about_dialog(modal=False)
-                self.assertEqual(about.cget("background"), pal.acetate)
+                self.assertEqual(about.cget("background"), pal.window)
                 about.destroy()
 
                 eng = EngineDialog(app)

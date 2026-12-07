@@ -127,6 +127,12 @@ def check_scope_and_motion(root):
     return f"{len(values)} transition steps, scope closed with widget"
 
 
+def settle(root, rounds=5):
+    """Lets layout chains (Configure -> after_idle -> Configure) settle."""
+    for _ in range(rounds):
+        root.update()
+
+
 def check_controls(root):
     actions = []
     menus = []
@@ -311,6 +317,26 @@ def check_general_controls(root):
         root.update()
         without_tools = card.winfo_reqheight()
         expect(with_tools > without_tools, f"hidden tools row leaves space: {with_tools}, {without_tools}")
+        slot = tk.Frame(card.identity, bg=roles["card"])
+        slot.pack(side="left")
+        settle(root)
+        before_growth = int(card.cget("height"))
+        grown = [tk.Label(slot, text=f"Line {index}", bg=roles["card"], fg=roles["text"])
+                 for index in range(4)]
+        for label in grown:
+            label.pack()
+        settle(root)
+        needed = card.body.winfo_reqheight() + 2 * card.padding_y + 2
+        expect(int(card.cget("height")) == needed > before_growth,
+               f"header card did not follow growing slot: {card.cget('height')} != {needed}")
+        grown_height = int(card.cget("height"))
+        for label in grown[1:]:
+            label.destroy()
+        settle(root)
+        needed = card.body.winfo_reqheight() + 2 * card.padding_y + 2
+        expect(int(card.cget("height")) == needed < grown_height,
+               f"header card did not shrink with slot: {card.cget('height')} != {needed}")
+        slot.destroy()
         dark_roles = color_roles.neutral_theme("dark")
         card.set_theme(dark_roles)
         expect(card.itemcget(card._surface, "fill") == dark_roles["card"], "header card did not update theme")
