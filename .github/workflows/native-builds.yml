@@ -57,7 +57,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          "$BUILD_PY" -B packaging/build_native.py "$RUNNER_TEMP/cc-native"
+          installer_flag=""
+          # The Windows job promises an Inno Setup installer: never fall back to a ZIP.
+          if [ "$RUNNER_OS" = "Windows" ]; then installer_flag="--require-installer"; fi
+          "$BUILD_PY" -B packaging/build_native.py "$RUNNER_TEMP/cc-native" $installer_flag
           ls -la "$RUNNER_TEMP/cc-native"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
