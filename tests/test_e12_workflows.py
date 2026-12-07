@@ -52,9 +52,9 @@ class E12WorkflowTests(unittest.TestCase):
 
     def _open_app(self) -> tuple[object, ChessApp]:
         root = create_root(self)
-        app = ChessApp(root, data_layout=self.layout, home_on_start=True)
+        app = ChessApp(root, data_layout=self.layout, home_on_start=True, locale="en")
         root.geometry("1280x860")
-        root.update()
+        root.update_idletasks()
         return root, app
 
     @staticmethod
@@ -71,7 +71,7 @@ class E12WorkflowTests(unittest.TestCase):
         root, app = self._open_app()
         try:
             app._open_opening_lab(focus_repertoire=True)
-            root.update()
+            root.update_idletasks()
             opening_view = app._desktop.view("openings")
             dialog = opening_view.lab
 
@@ -129,16 +129,16 @@ class E12WorkflowTests(unittest.TestCase):
 
             # 4. Also exercise live repertoire training launch from Opening Lab UI
             dialog._train_repertoire()
-            root.update()
+            root.update_idletasks()
             self.assertEqual(app.active_panel, "puzzles")
             self.assertIsNotNone(app._chain)
             self.assertEqual(app._desktop.current, "board")
             app._pause_learning_chain()
-            root.update()
+            root.update_idletasks()
 
             # 5. Return to Opening Lab, duplicate repertoire via UI handler and verify copy
             app._open_opening_lab(focus_repertoire=True, repertoire_id=rep_id)
-            root.update()
+            root.update_idletasks()
             dialog = app._desktop.view("openings").lab
             dialog._duplicate_repertoire()
             dup_id = dialog.repertoire.metadata.repertoire_id
@@ -181,23 +181,23 @@ class E12WorkflowTests(unittest.TestCase):
         root, app = self._open_app()
         try:
             app._open_endgame_lab()
-            root.update()
+            root.update_idletasks()
             endgame_view = app._desktop.view("endgames")
             dialog = endgame_view.lab
 
             # Verify embedded _add_to_study does not destroy the embedded Endgame Lab workspace
             dialog._select_fixture("local-krk-backrank-mate")
             dialog._add_to_study()
-            root.update()
+            root.update_idletasks()
             self.assertTrue(dialog.window.winfo_exists())
 
             # Return to Endgame Lab, select KRK back-rank mate, and launch playable board
             app._open_endgame_lab()
-            root.update()
+            root.update_idletasks()
             dialog._select_fixture("local-krk-backrank-mate")
             with patch.object(app, "_choose_item", side_effect=[0, 0]):
                 dialog._play_selected()
-            root.update()
+            root.update_idletasks()
             self.assertEqual(app._desktop.current, "board")
             self.assertEqual(to_fen(app.game.state), "6k1/8/6K1/8/8/8/8/R7 w - - 0 1")
 
@@ -212,12 +212,12 @@ class E12WorkflowTests(unittest.TestCase):
 
             # Also verify an endgame position played through to draw (stalemate: 1. Qe6 stalemates Kh8)
             app._open_endgame_lab()
-            root.update()
+            root.update_idletasks()
             dialog._select_fixture("local-kqk-stalemate-trap")
             with patch.object(app, "_choose_item", side_effect=[0, 0]), \
                     patch("chess_and_chains.ui.app.messagebox.askyesnocancel", return_value=False):
                 dialog._play_selected()
-            root.update()
+            root.update_idletasks()
             self.assertEqual(app._desktop.current, "board")
             app._play_move(Move.from_uci("f7e6"))
             draw_outcome = app.game.outcome()
@@ -227,15 +227,15 @@ class E12WorkflowTests(unittest.TestCase):
 
             # Also verify curated endgame training launch and completion (tests learning.proof.curated)
             app._open_endgame_lab()
-            root.update()
+            root.update_idletasks()
             dialog._select_fixture("local-kpk-promotion-underpromo")
             dialog._create_exercise()
-            root.update()
+            root.update_idletasks()
             self.assertEqual(app._desktop.current, "board")
             self.assertEqual(app.active_panel, "puzzles")
             self.assertEqual(app.puzzle.puzzle.method.value, "curated")
             app._play_move(Move.from_uci("f7f8r"))
-            root.update()
+            root.update_idletasks()
             self.assertTrue(app.puzzle.solved)
         finally:
             self._close_app(root, app)
@@ -319,13 +319,13 @@ class E12WorkflowTests(unittest.TestCase):
             self.assertEqual(app.active_panel, "puzzles")
 
             app._play_move(Move.from_uci("f7g7"))
-            root.update()
+            root.update_idletasks()
             self.assertTrue(app.puzzle.finished)
             self.assertTrue(app.puzzle.solved)
 
             # Advance/finish chain so completion is persisted
             app._next_puzzle()
-            root.update()
+            root.update_idletasks()
             attempts = app.db.training_attempts()
             self.assertEqual(len(attempts), 1)
             self.assertIs(attempts[0].status, AttemptStatus.SOLVED)
@@ -403,12 +403,12 @@ class E12WorkflowTests(unittest.TestCase):
             self.assertEqual(app.puzzle_index, 0)
 
             app._play_move(Move.from_uci("e2e4"))
-            root.update()
+            root.update_idletasks()
             self.assertTrue(app.puzzle.finished)
 
             # Advance to task 2 and save checkpoint before closing app
             app._next_puzzle()
-            root.update()
+            root.update_idletasks()
             self.assertEqual(len(app._chain.attempts), 1)
             self.assertEqual(app.puzzle_index, 1)
             self.assertFalse(app.puzzle.finished)
@@ -435,10 +435,10 @@ class E12WorkflowTests(unittest.TestCase):
 
             # 4. Solve task 2 (2. Nf3) and complete the chain
             app2._play_move(Move.from_uci("g1f3"))
-            root2.update()
+            root2.update_idletasks()
             self.assertTrue(app2.puzzle.finished)
             app2._next_puzzle()
-            root2.update()
+            root2.update_idletasks()
 
             self.assertIn(chain_id, app2.db.completed_training_chains())
             attempts = app2.db.training_attempts()
