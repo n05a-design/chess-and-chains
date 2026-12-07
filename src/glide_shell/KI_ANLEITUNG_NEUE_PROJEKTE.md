@@ -1,6 +1,6 @@
 # Glide Shell – Anleitung für KI-Agenten in neuen Projekten
 
-Stand 04.12.2026 · Glide 1.3.0 · Glide-System V1.116 · Glide Shell 0.13.0 (kompatibel seit 0.6.2) · Glide Bento 0.5.2 · [English version](AI_GUIDE_NEW_PROJECTS.md)
+Stand 07.12.2026 · Glide 1.3.0 · Glide-System V1.120 · Glide Shell 0.13.2 (kompatibel seit 0.6.2) · Glide Bento 0.5.4 · [English version](AI_GUIDE_NEW_PROJECTS.md)
 
 Diese Anleitung richtet sich an KI-Agenten (Claude Code, Codex, Cursor, Gemini und andere), die mit der Glide Shell eine **neue** Tk-Desktopanwendung bauen. Sie erklärt den Aufbau von Glide, Glide-System und Glide Shell, den Start eines Projekts, die Architekturregeln, die Design-Richtlinien, die Arbeitsprozesse und die Prüfungen. Sie liegt im Paket `glide_shell` und wird bei jeder Übernahme mitkopiert. Einen fertigen Prompt für die erste Sitzung samt Übersicht, was wo liegt, enthält [`STARTPROMPT_KI.md`](STARTPROMPT_KI.md).
 
@@ -15,7 +15,7 @@ Glide (die App)                 Glide-System (der Bestand)            Glide Shel
 src/glide/app.pyw               src/glide/README.md                   src/glide/glide_shell/
 ListApp = Controller            Register: Module M…, Features F…,     neutrale Tk-Bausteine,
 Fachmodule (Tk-frei)            Bausteine, Tests T…, Versionsverlauf   keine Glide-Werte
-Daten, Ansichten, Texte         GLIDE_SYSTEM_VERSION (V1.116)         SHELL_VERSION (0.13.0)
+Daten, Ansichten, Texte         GLIDE_SYSTEM_VERSION (V1.120)         SHELL_VERSION (0.13.2)
         │                                 │                                  ▲
         └──── nutzt ──────────────────────┼──────────── Host → Shell → Tk ───┘
                                           └─ dokumentiert beides, versioniert unabhängig

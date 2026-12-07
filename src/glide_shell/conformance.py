@@ -44,7 +44,8 @@ _STD = set(sys.stdlib_module_names) | {"tkinter", "__future__"}
 
 
 def _tree(path):
-    return ast.parse(Path(path).read_text(encoding="utf-8"), filename=str(path))
+    # Let Python honor a BOM or encoding declaration in the original source.
+    return ast.parse(Path(path).read_bytes(), filename=str(path))
 
 
 def imports(path):

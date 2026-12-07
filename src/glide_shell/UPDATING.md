@@ -1,6 +1,6 @@
 # Updating an existing shell copy
 
-Status as of 04.12.2026 · Glide 1.3.0 (local development candidate; latest published prerelease v1.2.1) · Glide Shell 0.13.0 (path from 0.6.2) · Glide Bento 0.5.2 · License MPL-2.0 · [Deutsche Fassung](AKTUALISIERUNG.md)
+Status as of 04.12.2026 · Glide 1.3.0 (local development candidate; latest published prerelease v1.2.1) · Glide Shell 0.13.2 (path from 0.6.2) · Glide Bento 0.5.4 · License MPL-2.0 · [Deutsche Fassung](AKTUALISIERUNG.md)
 
 This contract applies to follow-up projects that keep `glide_shell` as a managed copy with `SHELL_MANIFEST.json` (STEPS and Chess & Chains record shell 0.6.2 from Glide commit `7dcd8dc0` in their `SHELL_MANIFEST.json`, checked on 28.11.2026). It describes what changes, how to update and how to return to the previous state.
 
@@ -22,6 +22,8 @@ This contract applies to follow-up projects that keep `glide_shell` as a managed
 | 0.10.0 | `color_roles`, `settings_registry`, `controls`, `workspaces`; `AppHost.add_shutdown`/`shutdown`/`on_callback_error`; conformance rule `host-api` | theme provider, settings, button/search field/tooltip/toolbar, workspaces, ordered shutdown |
 | 0.11.0 | `software_catalog` (with `ECOSYSTEM_CATALOG.json`), `symbols`, `symbol_picker`, `resources`, `background`; `showcase` with category and search | software catalogue and more programs, shared symbol picker, bounded caches, background jobs |
 | 0.12.0 | `brand_assets/*.{svg,png}`, `validate_asset_path`, `resolve_logo_path`, `Catalog.logo_path`, complete `ECOSYSTEM_CATALOG.json` (`2026.11.29`) | Official product logos (Glide, STEPS, Chess & Chains) and full GitHub descriptions EN/DE offline across all hosts |
+| 0.13.2 | HeaderCard | HeaderCard follows growing and shrinking slot content. Python source encodings remain supported by the host scan. |
+| 0.13.1 | Hostscan | The host scan follows Python source-encoding rules, including a BOM or an encoding declaration. Invalid source and missing Shell names still produce findings. |
 | 0.13.0 | `controls.HeaderCard` with `identity`, `compact` and `tools` areas | Shared neutral header/tools surface; identity and tools remain host-owned content |
 
 Glide Bento 0.5.2 requires shell ≥ 0.12.0. The tool refuses a Bento copy next to an older shell, so shell and Bento are updated together. For STEPS and Chess & Chains it is the first Bento adoption.

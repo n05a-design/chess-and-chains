@@ -2,7 +2,9 @@
 
 **Layer B Component & Composition System for Python/Tkinter**
 
-Status as of 04.12.2026 · Glide 1.3.0 · Bento 0.5.2 · Glide Shell ≥ 0.12.0 · Glide-System V1.116 · Layer B (D100)
+Since Bento 0.5.5, a header added or replaced later stays above the card body and footer. Header action buttons follow theme colors and fonts.
+
+Status as of 07.12.2026 · Glide 1.3.0 · Bento 0.5.5 · Glide Shell ≥ 0.12.0 · Glide-System V1.121 · Layer B (D100)
 
 **Since 0.5.1 (Python 3.11 compatibility for Glide, STEPS, and Chess & Chains):** `layout.py` imports `BentoCardSpec`/`BentoTokens` before `effective_span`, and `card.py` (`BentoCard.set_theme`) uses `str | None` instead of unimported `Optional[str]`, ensuring clean imports on Python 3.11 (eager annotation evaluation before PEP 649).
 

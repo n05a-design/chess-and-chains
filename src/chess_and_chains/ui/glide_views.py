@@ -16,7 +16,8 @@ from glide_bento.data import Point, Series, series
 from glide_bento.components import BentoMetric
 from glide_bento.context import BentoContext
 from glide_bento.grid import BentoGrid
-from glide_bento.marketing import PortfolioView
+from glide_bento.marketing import EcosystemAboutView, PortfolioView
+from chess_and_chains import __version__ as APP_VERSION
 from glide_bento.showcase import bento_entries
 from glide_bento.specs import BentoCardSpec
 from glide_shell import background, modal_session, software_catalog, window_lifetime
@@ -1485,18 +1486,22 @@ def software_view(app, *, modal=True, system=False, opener=open_new_tab):
     context = bento_context(app, dialog)
     catalog = software_catalog.load_ecosystem()
     info = software_catalog.system_info(app.root)
-    dialog.geometry("900x650")
-    dialog.minsize(360, 330)
+    dialog.geometry("1020x690")
+    dialog.minsize(520, 480)
     close = context.make_button(dialog, t("button.close"), dialog.destroy, "neutral")
     close.pack(side="bottom", anchor="e", padx=12, pady=8)
-    if system:
-        summary = f"Python {info['python']} · Tk {info['tk']} · Shell {info['glide_shell']} · Bento {info['glide_bento']}"
-        tk.Label(dialog, text=summary, bg=app.theme.window, fg=app.theme.ink, justify="left",
-                 wraplength=340).pack(anchor="w", padx=12, pady=8)
     pane = ScrollPane(dialog, app.theme.window)
     pane.pack(fill="both", expand=True)
-    portfolio = PortfolioView(pane.content, context, catalog, current_id="chess-and-chains",
-                              include_current=True, language=t.locale, on_link=opener)
+    portfolio = EcosystemAboutView(
+        pane.content,
+        context,
+        catalog,
+        current_id="chess-and-chains",
+        language=t.locale,
+        app_version=APP_VERSION,
+        system_info=info,
+        on_link=opener,
+    )
     portfolio.pack(fill="x")
     pane.track_actions(portfolio)
     dialog.portfolio = portfolio
