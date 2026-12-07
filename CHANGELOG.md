@@ -1,5 +1,15 @@
 # Changelog
 
+## Unveröffentlicht – Kollisionssichere Datenbank-Recovery (2026-12-07)
+
+- Eine beschädigte Datenbank überschreibt bei gleichem Zeitstempel keine
+  frühere Quarantäne samt WAL mehr. Hauptdatei, `-journal`, `-wal` und
+  `-shm` werden als Gruppe mit exklusiv reservierten Namen gesichert, wie
+  vor der Prüfung vorgefunden. Verwaiste Begleitdateien einer
+  unterbrochenen Recovery werden vor dem nächsten Start gesichert statt
+  von SQLite gelöscht. Migrations- und Restore-Sicherungen sind ebenfalls
+  kollisionsfrei. Datenformat unverändert, Version bleibt V.0.4.1.
+
 ## Unveröffentlicht – Kollisionssichere Settings-Quarantäne (2026-12-06)
 
 - Eine defekte `settings.json` überschreibt bei gleichem Zeitstempel keine
