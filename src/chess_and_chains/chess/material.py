@@ -107,8 +107,8 @@ def calculate_captured_material(
             captured_piece = before.board[target_square]
         # En passant capture
         elif (
-            before.board[move.from_square] is not None
-            and before.board[move.from_square].kind is PieceType.PAWN
+            (origin := before.board[move.from_square]) is not None
+            and origin.kind is PieceType.PAWN
             and before.en_passant is not None
             and target_square == before.en_passant
         ):

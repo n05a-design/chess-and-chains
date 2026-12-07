@@ -165,8 +165,13 @@ class PositionDraft:
                                 and intent not in (PositionIntent.ADD_TO_STUDY, PositionIntent.ADD_TO_ENDGAME)):
             raise FenError("This position is unsuitable for the requested action.", code="not-playable")
         fen = self.draft_fen()
-        use_history = source_path is not None and intent in (PositionIntent.ANALYZE, PositionIntent.CREATE_EXERCISE)
-        path = source_path if use_history and to_fen(source_path.replay(historical=True).state) == fen else PositionPath(fen)
+        path = (
+            source_path
+            if source_path is not None
+            and intent in (PositionIntent.ANALYZE, PositionIntent.CREATE_EXERCISE)
+            and to_fen(source_path.replay(historical=True).state) == fen
+            else PositionPath(fen)
+        )
         return PositionLaunchRequest(intent, path, source_id, source_revision)
 
 

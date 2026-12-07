@@ -91,7 +91,7 @@ def parse_info(text: str, turn: Color) -> AnalysisLine | None:
         return None
     values: dict[str, int] = {}
     evaluation = None
-    moves = ()
+    moves: tuple[Move, ...] = ()
     index = 1
     while index < len(tokens):
         field = tokens[index]
@@ -422,11 +422,12 @@ class AnalysisService:
             cancelled=job._cancel, on_info=receive,
         )
         comparison = None
-        validation_lines = ()
+        validation_lines: tuple[AnalysisLine, ...] = ()
         validation_provenance = None
         if validating and best_move is not None and not job._cancel.is_set():
             if len(lines) != variants or any(line.moves[0] not in legal for line in lines.values()):
                 raise ValueError("Engine did not complete the requested MultiPV search.")
+            assert request.validate_played is not None
             roots = tuple(dict.fromkeys((best_move, *(line.moves[0] for line in lines.values()), request.validate_played)))
             validation_lines = _search_root_moves(engine, request, job, game, initial_fen, roots) or ()
             if validation_lines:
@@ -556,6 +557,8 @@ def critical_moments(
         if alternative is None or played == alternative:
             continue
         method = "same-position" if before.comparison is not None else "adjacent-estimate"
+        old: Evaluation | None
+        new: Evaluation | None
         if before.comparison is not None:
             best_line, played_line = before.comparison
             if (best_line.moves[0] != alternative or played_line.moves[0] != played

@@ -1,5 +1,15 @@
 # Changelog
 
+## Unveröffentlicht – D2 Fachkern-Typisierung und `mypy`-CI-Gate (2026-12-07)
+
+- Alle 48 `mypy`-Befunde in den vier Tk-freien Kernpaketen `chess/`, `game/`,
+  `engines/` und `puzzles/` (38 Quelldateien) behoben, darunter
+  `RulesPort`-Protokollkonformität in `to_san`/`parse_san`/`export_pgn`.
+- Exakt gepinntes `mypy==2.4.1`-Gate für `python_version = "3.11"` im
+  `dev`-Extra (`pyproject.toml`), im CI-Job `static-security`
+  (`.github/workflows/checks.yml`) und als Pin-/Scope-Vertragstest in
+  `tests/test_dev_environment.py` verankert. Version bleibt V.0.4.1.
+
 ## Unveröffentlicht – E12 Durchgängige Nutzerabläufe (F04, F07, F11, F12) (2026-12-07)
 
 - Fehlende Übersetzungsschlüssel `learning.proof.repertoire` und

@@ -23,8 +23,9 @@ from contextlib import closing
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from heapq import nsmallest
+from importlib import import_module
 from pathlib import Path
-from typing import BinaryIO, Callable, Iterable, Iterator
+from typing import BinaryIO, Callable, Iterable, Iterator, cast
 
 from ..chess import ChessError, ChessRules, Move, parse_fen
 from .model import MIN_PUBLISHED_RATING, Puzzle, ValidationStatus, validate_solution_line
@@ -342,12 +343,12 @@ def open_puzzle_source(path: Path) -> BinaryIO:
     """Open ``.csv`` or (when the Python build supports it) ``.csv.zst`` files."""
     if path.suffix == ".zst":
         try:
-            from compression import zstd  # Python 3.14+
+            zstd = import_module("compression.zstd")  # Python 3.14+
         except ImportError as error:
             raise PuzzleImportError(
                 "This Python build cannot read .zst; decompress the file first."
             ) from error
-        return zstd.open(path, "rb")  # type: ignore[return-value]
+        return cast(BinaryIO, zstd.open(path, "rb"))
     return path.open("rb")
 
 
@@ -383,6 +384,7 @@ def import_lichess_file(
 
             if seed is None:
                 return list(_iter_lichess_csv(stream, report, register_id, source=source, limit=limit)), report
+            assert limit is not None
 
             def rank(puzzle: Puzzle) -> tuple[bytes, str]:
                 puzzle_id = puzzle.puzzle_id

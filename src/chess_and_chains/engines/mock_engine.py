@@ -53,7 +53,8 @@ def choose_move(rules: ChessRules, fen: str, moves: list[str], rng: random.Rando
 def run(mode: str, seed: int, delay_ms: int, stdin=sys.stdin, stdout=sys.stdout) -> int:
     rules = ChessRules()
     rng = random.Random(seed)
-    fen, moves = INITIAL_FEN, []
+    fen = INITIAL_FEN
+    moves: list[str] = []
     stop = threading.Event()
     out_lock = threading.Lock()
 

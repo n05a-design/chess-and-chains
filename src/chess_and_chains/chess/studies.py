@@ -104,8 +104,9 @@ class StudyGame:
         return self.nodes[0]
 
     def children(self) -> dict[str, tuple[StudyNode, ...]]:
-        ordered = defaultdict(list)
+        ordered: dict[str, list[StudyNode]] = defaultdict(list)
         for node in self.nodes[1:]:
+            assert node.parent_id is not None
             ordered[node.parent_id].append(node)
         return {parent: tuple(items) for parent, items in ordered.items()}
 
@@ -114,6 +115,7 @@ class StudyGame:
         moves: list[Move] = []
         node = by_id[node_id]
         while node.parent_id is not None:
+            assert node.move is not None
             moves.append(node.move)
             node = by_id[node.parent_id]
         return PositionPath(self.initial_fen, tuple(reversed(moves)))
@@ -131,13 +133,14 @@ class StudyGame:
         """Validate all branches iteratively and derive move numbers and SAN."""
         game = ChessGame(parse_fen(self.initial_fen), adjudicate_forced_capture_draws=False)
         children = self.children()
-        pending = list(reversed(children.get(self.root.node_id, ())))
-        result = {}
+        pending: list[StudyNode | None] = list(reversed(children.get(self.root.node_id, ())))
+        result: dict[str, tuple[str, str]] = {}
         while pending:
             node = pending.pop()
             if node is None:
                 game.undo()
                 continue
+            assert node.move is not None
             state = game.state
             suffix = "." if state.turn is Color.WHITE else "..."
             result[node.node_id] = (f"{state.fullmove_number}{suffix}", to_san(state, node.move, game.rules))

@@ -462,14 +462,21 @@ def _attempt_record(attempt: TrainingAttempt) -> dict[str, object]:
 
 def _read_attempt(record: dict[str, object]) -> TrainingAttempt:
     duration = record["duration_ms"]
+    themes_raw = record.get("themes")
+    if "themes" in record:
+        if not isinstance(themes_raw, list):
+            raise ValueError("Invalid chain checkpoint themes.")
+        themes: tuple[str, ...] | None = tuple(_checkpoint_text(theme) for theme in themes_raw)
+    else:
+        themes = None
     return TrainingAttempt(
         _checkpoint_text(record["id"]),
         PuzzleKey(_checkpoint_text(record["pack"]), _checkpoint_text(record["puzzle"])),
         datetime.fromisoformat(_checkpoint_text(record["recorded_at"])),
-        AttemptStatus(record["status"]),
+        AttemptStatus(_checkpoint_text(record["status"])),
         _checkpoint_integer(record["mistakes"]), _checkpoint_integer(record["hints_used"]),
         _checkpoint_integer(duration) if duration is not None else None,
-        tuple(_checkpoint_text(theme) for theme in record["themes"]) if "themes" in record else None,
+        themes,
         _checkpoint_integer(record["rating"]) if record.get("rating") is not None else None,
     )
 
@@ -574,7 +581,7 @@ class TrainingChain:
              [move.to_uci() for move in task.puzzle.solution])
             for task in tasks
         ]
-        signature = (self.chain_id, self.completion, self.prerequisites, puzzle_lines)
+        signature: tuple[object, ...] = (self.chain_id, self.completion, self.prerequisites, puzzle_lines)
         if self.chain_id != DEMO_MATE_CHAIN.chain_id:
             signature = (*signature, self.revision)
         return sha256(json.dumps(signature).encode()).hexdigest()

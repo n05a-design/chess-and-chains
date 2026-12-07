@@ -123,14 +123,15 @@ class GameSessionSnapshot:
         if self.clock is not None and self.setup.time_control is not None:
             control = self.setup.time_control
             data["time_control"] = [control.initial_ms, control.increment_ms]
-            data["clock"] = {
+            clock_data: dict[str, object] = {
                 "current": _encode_reading(self.clock.current),
                 "positions": [_encode_reading(reading) for reading in self.clock.positions],
             }
             if self.clock.active_ns is not None:
-                data["clock"]["active_ns"] = self.clock.active_ns
+                clock_data["active_ns"] = self.clock.active_ns
             if self.clock.paused_ns is not None:
-                data["clock"]["paused_ns"] = self.clock.paused_ns
+                clock_data["paused_ns"] = self.clock.paused_ns
+            data["clock"] = clock_data
         return json.dumps(data, ensure_ascii=True, separators=(",", ":"))
 
     @classmethod
@@ -196,16 +197,16 @@ class GameSessionSnapshot:
                     raise ValueError("Inconsistent engine change history.")
             clock = None
             if data.get("clock") is not None:
-                payload = data["clock"]
-                if not isinstance(payload["positions"], list) or len(payload["positions"]) != len(moves) + 1:
+                clock_payload = data["clock"]
+                if not isinstance(clock_payload["positions"], list) or len(clock_payload["positions"]) != len(moves) + 1:
                     raise ValueError("Invalid clock history length.")
-                active_ns = payload.get("active_ns")
-                paused_ns = payload.get("paused_ns")
+                active_ns = clock_payload.get("active_ns")
+                paused_ns = clock_payload.get("paused_ns")
                 if any(value is not None and (type(value) is not int or value < 0) for value in (active_ns, paused_ns)):
                     raise ValueError("Invalid active or paused play duration.")
                 clock = ClockTimeline(
-                    _decode_reading(payload["current"]),
-                    tuple(_decode_reading(reading) for reading in payload["positions"]), active_ns, paused_ns,
+                    _decode_reading(clock_payload["current"]),
+                    tuple(_decode_reading(reading) for reading in clock_payload["positions"]), active_ns, paused_ns,
                 )
             provenance_data = data.get("engine_provenance")
             provenance = EngineProvenance(**provenance_data) if provenance_data is not None else None
@@ -232,4 +233,6 @@ def _encode_reading(reading: ClockReading) -> list[int | str]:
 
 def _decode_reading(data: list[int | str]) -> ClockReading:
     white, black, turn = data
+    if type(white) is not int or type(black) is not int:
+        raise ValueError("Invalid clock reading counters.")
     return ClockReading(white, black, Color(turn))

@@ -52,7 +52,7 @@ class EngineProfile:
             not isinstance(argument, str) or not argument or any(char in argument for char in "\0\r\n") for argument in self.arguments
         ):
             raise EngineConfigError("An engine argument must be a nonempty string without NUL bytes.")
-        options = tuple(sorted((tuple(entry) for entry in self.configured_options), key=lambda entry: entry[0].casefold()))
+        options = tuple(sorted(((name, value) for name, value in self.configured_options), key=lambda entry: entry[0].casefold()))
         names = [name.casefold() for name, _ in options]
         if len(names) != len(set(names)) or any(
             not name or any(char in name for char in "\0\r\n") or type(value) not in (str, int, bool)
@@ -145,8 +145,8 @@ def inspect_engine(profile: EngineProfile, *, timeout: float = 5.0) -> EnginePro
     """
     executable = None
     name = author = version = None
-    options = ()
-    resources = ()
+    options: tuple[UCIOption, ...] = ()
+    resources: tuple[tuple[str, str], ...] = ()
     fingerprint = None
     digest = None
     error = None

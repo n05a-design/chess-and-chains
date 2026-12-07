@@ -24,7 +24,7 @@ from .model import (
     parse_square,
     square_name,
 )
-from .rules import INITIAL_FEN, ChessRules
+from .rules import INITIAL_FEN, ChessRules, RulesPort
 
 if TYPE_CHECKING:
     from .game import ChessGame
@@ -113,7 +113,7 @@ def parse_fen_fields(fen: str) -> GameState:
 
 
 def validate_fen_position(state: GameState) -> None:
-    kings = {color: [] for color in Color}
+    kings: dict[Color, list[int]] = {color: [] for color in Color}
     for square, piece in enumerate(state.board):
         if piece is None:
             continue
@@ -188,7 +188,7 @@ def to_fen(state: GameState) -> str:
     )
 
 
-def to_san(state: GameState, move: Move, rules: ChessRules | None = None) -> str:
+def to_san(state: GameState, move: Move, rules: RulesPort | None = None) -> str:
     chess_rules = rules or ChessRules()
     legal = chess_rules.legal_moves(state)
     if move not in legal:
@@ -244,7 +244,7 @@ _SAN = re.compile(
 )
 
 
-def parse_san(state: GameState, text: str, rules: ChessRules | None = None) -> Move:
+def parse_san(state: GameState, text: str, rules: RulesPort | None = None) -> Move:
     """Parse one SAN token structurally against the legal moves of ``state``.
 
     Accepts check/annotation suffixes, ``0-0`` castling, ``e.p.`` and
@@ -421,7 +421,7 @@ def export_pgn(
     game: ChessGame,
     headers: Mapping[str, str] | None = None,
     result: str | None = None,
-    rules: ChessRules | None = None,
+    rules: RulesPort | None = None,
     *, clock_annotations: tuple[int | None, ...] = (),
 ) -> str:
     chess_rules = rules or game.rules
