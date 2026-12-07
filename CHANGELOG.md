@@ -1,5 +1,15 @@
 # Changelog
 
+## Unveröffentlicht – Paket E: Performance-Baseline und Erststart-Optimierung (2026-12-07)
+
+- Reproduzierbare Performance-Baseline mit realem Stockfish 19, NNUE und
+  20.000 Lichess-Rätseln erstellt.
+- Erststart-Validierung des 20.000er-Rätselkatalogs durch allokationsfreie
+  Königssicherheitsprüfung (`_leaves_king_in_check`), strahlenbasiertes
+  `is_square_attacked` und `has_legal_move` von 38,9 s auf 10,5 s (3,71×
+  schneller) verkürzt — ohne jede Abschwächung von Hash-, Regel- oder
+  Integritätsprüfungen. Version bleibt V.0.4.1.
+
 ## Unveröffentlicht – Dashboard-Finalisierung E1–E5 (2026-12-07)
 
 - Dashboard-Headline nutzt *Manufacturing Consent Regular* als reine

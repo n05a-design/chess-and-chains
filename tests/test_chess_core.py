@@ -256,6 +256,19 @@ class ChessCoreTests(unittest.TestCase):
         with self.assertRaises(IllegalMoveError):
             Move.from_uci("e2e4x")
 
+    def test_has_legal_move_matches_legal_moves_across_positions(self) -> None:
+        rules = ChessRules()
+        fens = (
+            rules.to_fen(rules.initial_state()),
+            "rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3",  # Fool's mate (checkmate)
+            "7k/5Q2/6K1/8/8/8/8/8 b - - 0 1",  # Stalemate
+            "4k3/8/8/8/2pP4/8/8/4K2R b K d3 0 1",  # En passant available
+            "4r2k/8/8/8/8/8/4R3/4K3 w - - 0 1",  # Pinned rook
+        )
+        for fen in fens:
+            state = parse_fen(fen)
+            self.assertEqual(rules.has_legal_move(state), bool(rules.legal_moves(state)), fen)
+
 
 if __name__ == "__main__":
     unittest.main()
