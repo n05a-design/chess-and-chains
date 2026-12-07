@@ -62,6 +62,7 @@ SUITES = {
         "test_board_ui",
         "test_app_integration",
         "test_analysis_explain_ui",
+        "test_e12_workflows",
         "test_master_iv_ui_acceptance",
         "test_final_audit",
         "test_glide_shell_integration",
@@ -83,7 +84,7 @@ GUI_GROUPS = {
         "test_spacing_design_compliance",
         "test_tk_compat_ui",
     ),
-    "integration": ("test_app_integration", "test_analysis_explain_ui", "test_master_iv_ui_acceptance"),
+    "integration": ("test_app_integration", "test_analysis_explain_ui", "test_e12_workflows", "test_master_iv_ui_acceptance"),
 }
 
 

@@ -4299,6 +4299,7 @@ class ChessApp:
                     return False
             if self.active_panel == "puzzles":
                 self.tab_rail.set_active("play")
+            self.show_board()
             self.start_game(modes[index], time_control=clock, initial_fen=fen)
             return True
         except (EngineConfigError, StorageError, ValueError, OSError) as error:

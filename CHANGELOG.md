@@ -1,5 +1,20 @@
 # Changelog
 
+## Unveröffentlicht – E12 Durchgängige Nutzerabläufe (F04, F07, F11, F12) (2026-12-07)
+
+- Fehlende Übersetzungsschlüssel `learning.proof.repertoire` und
+  `learning.proof.curated` (DE/EN) ergänzt, die beim Start von Repertoire-
+  und kuratiertem Endspieltraining in `_refresh_puzzle()` bisher zu einem
+  `KeyError` führten.
+- `_start_editor_game()` schaltet beim Start einer Partie aus Endspielwerkstatt
+  oder Stellungseditor jetzt auf die Brettansicht (`show_board()`) um;
+  `EndgameLabDialog._add_to_study()` zerstört eingebettete Workspace-Rahmen
+  nicht mehr vorzeitig (`if not self.embedded`).
+- Dauerhafte End-to-End-Regressionstests für F04, F07, F11 und F12 über die
+  produktive `ChessApp` und App-Neustarts hinweg in
+  `tests/test_e12_workflows.py` ergänzt (`GUI_GROUPS["integration"]`).
+  Version bleibt V.0.4.1.
+
 ## Unveröffentlicht – Global Spacing, Alignment & Bento Design Compliance (2026-12-07)
 
 - D112 `HeaderCard`-Doppelpadding beseitigt (`HeaderCard` trägt durchgängig
