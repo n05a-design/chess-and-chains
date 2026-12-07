@@ -390,7 +390,6 @@ class ChainLifecycleAndMetadataTests(unittest.TestCase):
 
     def test_vr2_transactional_abort_and_restart_and_vr5_metadata_edit(self):
         from chess_and_chains.application.learning import TrainingCatalog
-        from chess_and_chains.chess import Move
         from chess_and_chains.chess.endgames import LOCAL_ENDGAME_FIXTURES, endgame_exercise
         from chess_and_chains.puzzles import DEMO_PACK_ID, PackLibrary, load_demo_pack
         from chess_and_chains.puzzles.training import AttemptStatus, ChainKind, TrainingChain
@@ -551,8 +550,7 @@ class BentoIntegrationContractTests(unittest.TestCase):
         from pathlib import Path
         from tempfile import TemporaryDirectory
         from chess_and_chains.application.commands import ApplicationBus, CommandContext, CommandId
-        from chess_and_chains.application.library import LibraryKind, LibraryQuery, query_unified_library
-        from chess_and_chains.application.navigation import WorkspaceArea
+        from chess_and_chains.application.library import LibraryQuery, query_unified_library
         from chess_and_chains.application.study_tools import (
             BentoPointData,
             bento_points_for_opening_moves,

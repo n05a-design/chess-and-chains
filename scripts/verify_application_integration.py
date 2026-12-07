@@ -25,7 +25,7 @@ from chess_and_chains.application.library import LibraryQuery, query_unified_lib
 from chess_and_chains.application.navigation import AppRoute, NavigationState, OpenIntent, WorkspaceArea
 from chess_and_chains.application.study_tools import bento_points_for_opening_moves, build_position_summary
 from chess_and_chains.application.viewmodels import build_dashboard_view
-from chess_and_chains.chess import ChessGame, ChessRules, Color, GameStatus, Move, parse_fen
+from chess_and_chains.chess import ChessGame, Color, GameStatus, parse_fen
 from chess_and_chains.chess.annotations import ArrowMark, MarkColor, SquareMark, parse_board_marks, update_board_marks
 from chess_and_chains.chess.openings import OpeningExplorerView, OpeningMoveStat
 from chess_and_chains.chess.positions import PositionDraft
@@ -41,7 +41,6 @@ from chess_and_chains.puzzles.training import (
     PuzzleSource,
     TrainingAttempt,
     TrainingChain,
-    TrainingSession,
 )
 from chess_and_chains.storage import Database, StorageError
 from chess_and_chains.storage.database import MIGRATIONS, SCHEMA_VERSION
@@ -151,7 +150,6 @@ def verify(
         checks["VII09_study_search"] = True
 
         # VII10: Core rules & clock
-        rules = ChessRules()
         mate_state = parse_fen("6k1/6Q1/6K1/8/8/8/8/8 b - - 150 100")
         require(ChessGame(mate_state).outcome().status is GameStatus.CHECKMATE, "Mate priority over 75-move failed.")
         clock = GameClock(TimeControl(60_000, 2_000), Color.WHITE)

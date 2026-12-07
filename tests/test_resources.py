@@ -15,7 +15,6 @@ from chess_and_chains.resources import (
     ENV_ENGINE_PATH,
     ENV_LM_STUDIO_MODEL,
     ENV_LM_STUDIO_URL,
-    ENV_PUZZLE_PACK_DIR,
     ENV_RESOURCES_DIR,
     ResourceManager,
     ResourceStatus,

@@ -7,7 +7,6 @@ from __future__ import annotations
 from contextlib import contextmanager
 from dataclasses import replace
 from datetime import datetime, timezone
-import json
 import sqlite3
 from uuid import UUID, uuid4
 

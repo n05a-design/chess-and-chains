@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import os
 import subprocess
-import sys
 import tkinter as tk
 import xml.etree.ElementTree as ET
 from pathlib import Path

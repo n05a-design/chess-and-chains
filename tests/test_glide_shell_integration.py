@@ -25,13 +25,10 @@ sys.path.insert(0, str(ROOT))
 from glide_shell import (  # noqa: E402
     SHELL_VERSION,
     action_picker,
-    app_host,
     command_history,
     modal_session,
-    motion,
     runtime_paths,
     selftest,
-    system_appearance,
     text_fit,
     window_geometry,
     window_lifetime,
