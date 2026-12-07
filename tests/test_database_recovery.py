@@ -7,6 +7,7 @@ import sqlite3
 import sys
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 
@@ -149,7 +150,8 @@ class WalDataTests(DatabaseRecoveryTestCase):
             self.assertEqual(db.schema_version, SCHEMA_VERSION)
         group_wal = self.directory / f"{self.base}-wal"
         self.assertEqual(group_wal.read_bytes(), wal)
-        with sqlite3.connect(f"{(self.directory / self.base).resolve().as_uri()}?mode=ro", uri=True) as conn:
+        # closing(): sqlite3's own context manager only commits; Windows needs the handle closed.
+        with closing(sqlite3.connect(f"{(self.directory / self.base).resolve().as_uri()}?mode=ro", uri=True)) as conn:
             self.assertEqual(conn.execute("SELECT x FROM t").fetchall(), [("only-in-wal",)])
 
     def test_orphaned_wal_without_group_is_secured_not_deleted(self):
