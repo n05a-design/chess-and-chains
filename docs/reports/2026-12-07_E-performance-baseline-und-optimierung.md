@@ -38,7 +38,19 @@
 
 **Integritätsgarantie:** Sämtliche SHA-256-Hashprüfungen, Manifest-Prüfungen und die vollständige regelkonforme Zugvalidierung aller 20.000 Lichess-Rätsel bleiben vollständig unverändert.
 
-## 3. Verifikation
+## 3. Unabhängige differenzielle Regelkernprüfung & 3-Lauf-Streuung
 
-- `tests.test_chess_core`, `tests.test_training` inkl. neuem Regressionstest `test_has_legal_move_matches_legal_moves_across_positions` — PASS.
+- **Differenzieller Abgleich (`71a8c21d` Original vs. optimierte Implementierung):**
+  - Korpus: **1.013 Positionen** (alle 6 Standard-Perft-Stellungen, 7 Randfälle inkl. Matt/Patt/En-passant/Fesselung/Umwandlung/totes Material, sowie **1.000 reale Lichess-Rätselpositionen** aus `lichess-core-20k`).
+  - Prüfumfang: **129.664** Feld-Angriffsprüfungen (alle 64 Felder × beide Farben), `legal_moves()`, `has_legal_move()`, `is_in_check()`, `ChessGame.outcome()` (`adjudicate_forced_capture_draws=False/True`) und **1.325** `apply()`-Zugübergänge — **0 Abweichungen**.
+  - Dauerhafter unabhängiger Orakel-Regressionstest in `tests/test_chess_core.py` (`test_differential_rules_oracle_all_squares_and_outcomes`).
+- **Reproduzierbare 3-Lauf-Streuung (`python scripts/perf_baseline.py --runs 3 --no-ui`, Commit `0c04c73d`):**
+  - `e1_provision_20k_pack_ms`: Min **10 472,02 ms**, Median **10 968,18 ms**, Max **12 102,82 ms**, Stdev **835,97 ms** (gegenüber Vorher 38 893,94 ms = **3,55× schneller im Median**).
+  - `e1_provision_engine_and_nnue_ms`: Min 813,45 ms, Median **871,16 ms**, Max 1 022,36 ms (Stdev 107,89 ms).
+  - `e1_load_indexed_20k_ms`: Min 12,44 ms, Median **12,71 ms**, Max 13,50 ms (Stdev 0,55 ms).
+  - `e2_reprovision_pack_ms`: Min 21,80 ms, Median **22,21 ms**, Max 24,68 ms (Stdev 1,56 ms).
+
+## 4. Verifikation
+
+- `tests.test_chess_core` (19/19 inkl. unabhängigem Orakel-Test), `tests.test_training` — PASS.
 - `ruff check .`, `scripts/ci_tests.py inventory`, `headless`, `gui`, `pytest`, Coverage ≥ 78 % (80 %), Shell-/Bento-Selbsttests 16/16 — vor Push ausgeführt.
