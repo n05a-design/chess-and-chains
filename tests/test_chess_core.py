@@ -256,6 +256,94 @@ class ChessCoreTests(unittest.TestCase):
         with self.assertRaises(IllegalMoveError):
             Move.from_uci("e2e4x")
 
+    def test_has_legal_move_matches_legal_moves_across_positions(self) -> None:
+        rules = ChessRules()
+        fens = (
+            rules.to_fen(rules.initial_state()),
+            "rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3",  # Fool's mate (checkmate)
+            "7k/5Q2/6K1/8/8/8/8/8 b - - 0 1",  # Stalemate
+            "4k3/8/8/8/2pP4/8/8/4K2R b K d3 0 1",  # En passant available
+            "4r2k/8/8/8/8/8/4R3/4K3 w - - 0 1",  # Pinned rook
+        )
+        for fen in fens:
+            state = parse_fen(fen)
+            self.assertEqual(rules.has_legal_move(state), bool(rules.legal_moves(state)), fen)
+
+    def test_differential_rules_oracle_all_squares_and_outcomes(self) -> None:
+        """Independently verify optimized attack, king-safety, legal_moves and has_legal_move."""
+        from chess_and_chains.chess.model import Color, PieceType
+
+        def oracle_attacked(board, target: int, by_color: Color) -> bool:
+            tf, tr = target % 8, target // 8
+            for src, piece in enumerate(board):
+                if piece is None or piece.color is not by_color:
+                    continue
+                df, dr = tf - src % 8, tr - src // 8
+                af, ar = abs(df), abs(dr)
+                if piece.kind is PieceType.PAWN:
+                    if af == 1 and dr == (1 if by_color is Color.WHITE else -1):
+                        return True
+                elif piece.kind is PieceType.KNIGHT:
+                    if (af, ar) in ((1, 2), (2, 1)):
+                        return True
+                elif piece.kind is PieceType.KING:
+                    if max(af, ar) == 1:
+                        return True
+                elif piece.kind in (PieceType.BISHOP, PieceType.ROOK, PieceType.QUEEN):
+                    diag = af == ar and af > 0
+                    straight = (df == 0) != (dr == 0)
+                    if (piece.kind is PieceType.BISHOP and not diag) or (piece.kind is PieceType.ROOK and not straight):
+                        continue
+                    if not (diag or straight):
+                        continue
+                    sf, sr = (df > 0) - (df < 0), (dr > 0) - (dr < 0)
+                    fp, rp = src % 8 + sf, src // 8 + sr
+                    while (fp, rp) != (tf, tr):
+                        if board[rp * 8 + fp] is not None:
+                            break
+                        fp += sf
+                        rp += sr
+                    else:
+                        return True
+            return False
+
+        rules = ChessRules()
+        corpus = (
+            rules.to_fen(rules.initial_state()),
+            "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",  # Kiwipete
+            "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1",  # Perft 3
+            "r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1",  # Perft 4
+            "rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8",  # Perft 5
+            "rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3",  # Checkmate
+            "7k/5Q2/6K1/8/8/8/8/8 b - - 0 1",  # Stalemate
+            "4k3/8/8/8/2pP4/8/8/4K2R b K d3 0 1",  # En passant + castling
+            "4r2k/8/8/8/8/8/4R3/4K3 w - - 0 1",  # Pinned rook
+            "4k3/P7/8/8/8/8/7p/4K3 w - - 0 1",  # Promotions
+        )
+        for fen in corpus:
+            state = parse_fen(fen)
+            for color in (Color.WHITE, Color.BLACK):
+                for sq in range(64):
+                    self.assertEqual(
+                        rules.is_square_attacked(state.board, sq, color),
+                        oracle_attacked(state.board, sq, color),
+                        f"{fen} sq={sq} color={color}",
+                    )
+            oracle_legal = tuple(
+                mv for mv in rules._pseudo_moves(state)
+                if not oracle_attacked(
+                    rules._apply_unchecked(state, mv).board,
+                    rules._apply_unchecked(state, mv).king_square(state.turn),
+                    state.turn.opposite,
+                )
+            )
+            self.assertEqual(set(rules.legal_moves(state)), set(oracle_legal), fen)
+            self.assertEqual(rules.has_legal_move(state), bool(oracle_legal), fen)
+            g_fast = ChessGame(state, rules=rules, adjudicate_forced_capture_draws=False)
+            g_full = ChessGame(state, rules=rules, adjudicate_forced_capture_draws=True)
+            if not oracle_legal:
+                self.assertEqual(g_fast.outcome().status, g_full.outcome().status, fen)
+
 
 if __name__ == "__main__":
     unittest.main()

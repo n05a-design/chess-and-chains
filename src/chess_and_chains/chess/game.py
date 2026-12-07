@@ -195,10 +195,21 @@ class ChessGame:
                 resigned_by=self._termination.resigned_by,
             )
         in_check = self.rules.is_in_check(self.state)
-        legal = self.rules.legal_moves(self.state)
-        if not legal:
-            status = GameStatus.CHECKMATE if in_check else GameStatus.STALEMATE
-            return MoveOutcome(status, self.state.turn.opposite if in_check else None, in_check)
+        if not self._adjudicate_forced_draws:
+            has_legal = (
+                self.rules.has_legal_move(self.state)
+                if hasattr(self.rules, "has_legal_move")
+                else bool(self.rules.legal_moves(self.state))
+            )
+            if not has_legal:
+                status = GameStatus.CHECKMATE if in_check else GameStatus.STALEMATE
+                return MoveOutcome(status, self.state.turn.opposite if in_check else None, in_check)
+            legal: tuple[Move, ...] = ()
+        else:
+            legal = self.rules.legal_moves(self.state)
+            if not legal:
+                status = GameStatus.CHECKMATE if in_check else GameStatus.STALEMATE
+                return MoveOutcome(status, self.state.turn.opposite if in_check else None, in_check)
         if self.rules.insufficient_material(self.state):
             return MoveOutcome(GameStatus.DRAW_INSUFFICIENT_MATERIAL, in_check=in_check)
         if self._adjudicate_forced_draws and (
