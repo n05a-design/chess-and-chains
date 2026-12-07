@@ -6,8 +6,13 @@ Safety rules
   each runs in one transaction, and an existing database is backed up
   (``*.pre-vN.bak``) before it is migrated.
 * A database written by a *newer* app version is never modified.
-* A corrupt file is renamed to ``*.corrupt-<timestamp>`` (never deleted) and
-  a fresh database is created; the caller is told via ``recovered_from``.
+* A corrupt file is moved to ``*.corrupt-<timestamp>[-n]`` (never deleted) and
+  a fresh database is created; the caller is told via ``recovered_from``. Its
+  journal, WAL and SHM files keep the same base name (``…-wal`` etc.). Every
+  name is reserved atomically first, so no earlier quarantine or backup is
+  replaced, even with identical timestamps or concurrent recoveries. Sidecars
+  orphaned by an interrupted recovery are re-attached before SQLite could
+  discard them.
 * Every stored game is re-validated through the rules domain on load.
 """
 # This Source Code Form is subject to the terms of the Mozilla Public
@@ -17,6 +22,9 @@ Safety rules
 from __future__ import annotations
 
 import json
+import os
+import re
+import shutil
 import sqlite3
 import tempfile
 import unicodedata
@@ -45,6 +53,7 @@ from .exchange import write_atomic_export
 from .openings import RepertoireRepository
 from .positions import SavedPosition
 from .studies import StudyRepository
+from .unique_names import release, reserve_group
 
 MAX_PGN_FILE_BYTES = 256 * 1024
 MAX_PGN_FILE_PLIES = 512
@@ -330,6 +339,48 @@ def _stamp() -> str:
     return datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
 
 
+# SQLite companions of a database file. Journal and WAL can hold committed
+# data; SHM is a rebuildable index but stays with its group for diagnosis.
+_SIDECARS = ("-journal", "-wal", "-shm")
+_AFTER_CHECK = ".after-check"
+
+
+def _sidecar(path: Path, suffix: str) -> Path:
+    return path.with_name(path.name + suffix)
+
+
+def _identity(path: Path) -> tuple[int, int] | None:
+    try:
+        stat = path.stat()
+    except FileNotFoundError:
+        return None
+    return stat.st_dev, stat.st_ino
+
+
+def _quarantine_groups(path: Path) -> list[Path]:
+    """Main files of earlier quarantine groups, oldest first."""
+    pattern = re.compile(re.escape(path.name) + r"\.corrupt-(\d{8}T\d{12}Z)(?:-(\d+))?")
+    groups = []
+    for candidate in path.parent.iterdir():
+        match = pattern.fullmatch(candidate.name)
+        if match and candidate.is_file():
+            groups.append(((match.group(1), int(match.group(2) or 0)), candidate))
+    return [group for _, group in sorted(groups)]
+
+
+def _empty_file(path: Path) -> bool:
+    try:
+        return path.is_file() and path.stat().st_size == 0
+    except OSError:
+        return False
+
+
+def _release_snapshots(snapshots: dict[str, Path]) -> None:
+    for copy in snapshots.values():
+        copy.unlink(missing_ok=True)
+    snapshots.clear()
+
+
 @dataclass(frozen=True, slots=True)
 class AnalysisReportSummary:
     run_id: str
@@ -498,24 +549,33 @@ class Database:
     @classmethod
     def _open(cls, path: Path) -> Database:
         path.parent.mkdir(parents=True, exist_ok=True)
-        recovered_from: Path | None = None
-        existed = path.exists() and path.stat().st_size > 0
-        try:
-            conn = cls._connect_checked(path)
-        except sqlite3.DatabaseError as error:
-            code = getattr(error, "sqlite_errorcode", 0)
-            if not isinstance(error, _CorruptDatabase) and (code & 0xFF) not in (
-                sqlite3.SQLITE_CORRUPT, sqlite3.SQLITE_NOTADB,
-            ):
-                raise
-            recovered_from = path.with_name(f"{path.name}.corrupt-{_stamp()}")
-            path.rename(recovered_from)
-            for suffix in ("-journal", "-wal", "-shm"):
-                side = path.with_name(path.name + suffix)
-                if side.exists():
-                    side.rename(recovered_from.with_name(recovered_from.name + suffix))
-            existed = False
-            conn = cls._connect_checked(path)
+        recovered_from = cls._adopt_orphan_sidecars(path)
+        for attempt in range(2):
+            existed = path.exists() and path.stat().st_size > 0
+            identity = _identity(path) if existed else None
+            snapshots = cls._snapshot_sidecars(path) if existed else {}
+            try:
+                conn = cls._connect_checked(path)
+            except sqlite3.DatabaseError as error:
+                code = getattr(error, "sqlite_errorcode", 0)
+                if not isinstance(error, _CorruptDatabase) and (code & 0xFF) not in (
+                    sqlite3.SQLITE_CORRUPT, sqlite3.SQLITE_NOTADB,
+                ):
+                    _release_snapshots(snapshots)
+                    raise
+                if identity is None or _identity(path) != identity:
+                    # Another process replaced the file after our check: never
+                    # quarantine a file that was not the one found damaged.
+                    _release_snapshots(snapshots)
+                    if attempt == 0:
+                        continue
+                    raise StorageError("The database changed during recovery; nothing was moved.") from error
+                recovered_from = cls._quarantine(path, snapshots)
+                existed = False
+                conn = cls._connect_checked(path)
+            else:
+                _release_snapshots(snapshots)
+            break
         try:
             version = conn.execute("PRAGMA user_version").fetchone()[0]
             if version > SCHEMA_VERSION:
@@ -524,13 +584,111 @@ class Database:
                 )
             backup_path = None
             if existed and version < SCHEMA_VERSION:
-                backup_path = path.with_name(f"{path.name}.pre-v{SCHEMA_VERSION}-{_stamp()}.bak")
-                cls._copy(conn, backup_path)
+                backup_path = cls._stamped_copy(conn, path, f"pre-v{SCHEMA_VERSION}")
             cls._migrate(conn, version)
         except BaseException:
             conn.close()
             raise
         return cls(conn, path, recovered_from, backup_path)
+
+    @staticmethod
+    def _snapshot_sidecars(path: Path) -> dict[str, Path]:
+        """Copy the companions as found: SQLite may roll back, checkpoint or delete them while checking.
+
+        A rollback-mode database normally has none, so this costs nothing on a
+        regular start; copies of a healthy database are removed right after.
+        """
+        snapshots: dict[str, Path] = {}
+        try:
+            for suffix in _SIDECARS:
+                side = _sidecar(path, suffix)
+                if side.is_file():
+                    copy = path.with_name(f".{side.name}.precheck-{uuid4().hex}")
+                    snapshots[suffix] = copy
+                    shutil.copyfile(side, copy)
+        except BaseException:
+            _release_snapshots(snapshots)
+            raise
+        return snapshots
+
+    @staticmethod
+    def _quarantine(path: Path, snapshots: dict[str, Path]) -> Path:
+        """Move a damaged database and its companions into one collision-free group.
+
+        All names are reserved before anything moves. The main file moves first;
+        should a later step fail or be interrupted, the remaining companions are
+        re-attached to this group by ``_adopt_orphan_sidecars`` on the next open.
+        Companions are kept as found before the check; what SQLite left of them
+        afterwards is kept as ``…-wal.after-check`` etc.
+        """
+        plan: list[tuple[Path, str]] = []
+        for suffix in _SIDECARS:
+            live = _sidecar(path, suffix)
+            if suffix in snapshots:
+                plan.append((snapshots[suffix], suffix))
+                if live.exists():
+                    plan.append((live, suffix + _AFTER_CHECK))
+            elif live.exists():
+                plan.append((live, suffix))
+        reserved = reserve_group(
+            path.with_name(f"{path.name}.corrupt-{_stamp()}"), ("", *(suffix for _, suffix in plan)),
+        )
+        if reserved is None:
+            raise StorageError("No free quarantine name; the damaged database was left in place.")
+        try:
+            os.replace(path, reserved[""])
+        except BaseException:
+            release(reserved.values())
+            raise
+        for source, suffix in plan:
+            os.replace(source, reserved[suffix])
+        return reserved[""]
+
+    @staticmethod
+    def _adopt_orphan_sidecars(path: Path) -> Path | None:
+        """Secure journal/WAL/SHM files left without their database.
+
+        SQLite deletes such files when it creates a database at the same name,
+        which would lose the data of an interrupted recovery. They go back to
+        the newest quarantine group that still holds empty reservations for
+        all of them, otherwise into a new ``*.orphan-<timestamp>`` group.
+        """
+        if path.exists() and path.stat().st_size > 0:
+            return None
+        orphans = [suffix for suffix in _SIDECARS if _sidecar(path, suffix).exists()]
+        if not orphans:
+            return None
+        for group in reversed(_quarantine_groups(path)):
+            targets = {}
+            for suffix in orphans:
+                for target in (_sidecar(group, suffix), _sidecar(group, suffix + _AFTER_CHECK)):
+                    if _empty_file(target):
+                        targets[suffix] = target
+                        break
+            if len(targets) == len(orphans):
+                for suffix, target in targets.items():
+                    os.replace(_sidecar(path, suffix), target)
+                return group
+        reserved = reserve_group(path.with_name(f"{path.name}.orphan-{_stamp()}"), tuple(orphans))
+        if reserved is None:
+            raise StorageError("No free name to secure orphaned database files; nothing was moved.")
+        for suffix in orphans:
+            os.replace(_sidecar(path, suffix), reserved[suffix])
+        return reserved[orphans[0]]
+
+    @classmethod
+    def _stamped_copy(cls, conn: sqlite3.Connection, path: Path, label: str) -> Path:
+        """Write a safety copy ``<name>.<label>-<stamp>[-n].bak`` that never replaces an earlier one."""
+        reserved = reserve_group(path.with_name(f"{path.name}.{label}-{_stamp()}"), (".bak",))
+        if reserved is None:
+            raise StorageError(f"No free name for the {label} safety copy.")
+        destination = reserved[".bak"]
+        try:
+            cls._copy(conn, destination)
+        except BaseException:
+            release((destination,))
+            raise
+        return destination
 
     @staticmethod
     def _connect_checked(path: Path, *, read_only: bool = False) -> sqlite3.Connection:
@@ -653,8 +811,7 @@ class Database:
                             staged_db.repertoires.validate_all()
                         except (ValueError, TypeError, KeyError, RecursionError) as error:
                             raise StorageError(f"Invalid study backup: {error}") from error
-                        safety = self.path.with_name(f"{self.path.name}.pre-restore-{_stamp()}.bak")
-                        self._copy(self._conn, safety)
+                        safety = self._stamped_copy(self._conn, self.path, "pre-restore")
                         staged.backup(self._conn)
         except (OSError, sqlite3.Error, StorageError) as error:
             raise StorageError(f"Cannot restore backup {source}: {error}") from error

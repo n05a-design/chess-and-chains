@@ -15,6 +15,8 @@ from uuid import UUID
 
 from glide_shell import window_geometry
 
+from .unique_names import release, reserve_group
+
 SETTINGS_SCHEMA = 1
 MAX_SETTINGS_BYTES = 128 * 1024
 LOCALES = (None, "en", "de")
@@ -193,36 +195,22 @@ def _quarantine(path: Path) -> Path:
 
     The name stays ``<name>.invalid-<UTC stamp>``; when that name is taken (same
     clock tick, coarse Windows clock, leftovers) ``-1``, ``-2`` … are appended.
-    Each candidate is first reserved with ``O_CREAT | O_EXCL``, which is atomic
-    on POSIX and Windows, so two processes cannot pick the same name. The file
-    then replaces only its own empty reservation. If the move fails, the
-    reservation is removed and the original stays where it was (returned path).
+    The name is reserved atomically first (``unique_names.reserve_group``), so
+    two processes cannot pick the same one. The file then replaces only its own
+    empty reservation. If the move fails, the reservation is removed and the
+    original stays where it was (returned path).
     """
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
-    for attempt in range(MAX_QUARANTINE_ATTEMPTS):
-        suffix = "" if attempt == 0 else f"-{attempt}"
-        candidate = path.with_name(f"{path.name}.invalid-{stamp}{suffix}")
-        try:
-            fd = os.open(candidate, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-        except FileExistsError:
-            continue
-        except OSError:
-            # Windows answers O_EXCL on an existing directory with EACCES, not
-            # EEXIST: an occupied name is skipped, any other failure keeps the file.
-            if os.path.lexists(candidate):
-                continue
-            return path
-        os.close(fd)
-        try:
-            os.replace(path, candidate)
-        except OSError:
-            try:
-                candidate.unlink(missing_ok=True)
-            except OSError:
-                pass  # An empty reservation is harmless; the original is untouched.
-            return path
-        return candidate
-    return path
+    reserved = reserve_group(path.with_name(f"{path.name}.invalid-{stamp}"), attempts=MAX_QUARANTINE_ATTEMPTS)
+    if reserved is None:
+        return path
+    candidate = reserved[""]
+    try:
+        os.replace(path, candidate)
+    except OSError:
+        release((candidate,))  # The original is untouched.
+        return path
+    return candidate
 
 
 def save_settings(path: Path, settings: Settings) -> None:
