@@ -1,5 +1,18 @@
 # Changelog
 
+## Unveröffentlicht – Dashboard-Finalisierung E1–E5 (2026-12-07)
+
+- Dashboard-Headline nutzt *Manufacturing Consent Regular* als reine
+  SVG-Pfad-Outlines (`home-headline-de.svg`, `home-headline-en.svg`, OFL-1.1,
+  kein Font-Binary in der App) in der jeweiligen Theme-Farbe `text_primary`
+  für Light/Dark, DE/EN und 100–200 % Skalierung ohne Abschneiden (E1).
+- Fehlende Regressionstests für E2 (keine Katalogwertung auf „Rätsel des
+  Tages“), E3 (Neustart, Katalog-Update, unveränderte aktive Trainingskette)
+  und E5 (kompakte Katalogkarte offline ohne Netzwerk) ergänzt.
+- Separater `DashboardDialog` nach dokumentierter Funktionsparitätsmatrix
+  entfernt und in `retired_duplicates` des Integrationsmanifests erfasst
+  (E4). Version bleibt V.0.4.1.
+
 ## Unveröffentlicht – Kollisionssichere Datenbank-Recovery (2026-12-07)
 
 - Eine beschädigte Datenbank überschreibt bei gleichem Zeitstempel keine

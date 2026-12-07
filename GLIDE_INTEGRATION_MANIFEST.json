@@ -75,7 +75,8 @@
   },
   "retired_duplicates": [
     "piece image LRU",
-    "puzzle-pack thread and poll loop"
+    "puzzle-pack thread and poll loop",
+    "separate DashboardDialog (replaced by ChessHome and Unified Library, ADR-008 E4)"
   ],
   "exceptions": [],
   "quality_checks": [

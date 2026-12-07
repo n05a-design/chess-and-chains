@@ -41,6 +41,7 @@ LOGO_ROLES: dict[str, str] = {
     "app_icon": "app-icon",
 }
 WINDOW_ICON_SIZES = (16, 32, 48, 64, 128, 256)
+HEADLINE_LOCALES = ("de", "en")
 
 
 def _assets():
@@ -272,3 +273,64 @@ def draw_signet_canvas(canvas: tk.Canvas, height: int, color: str, *, tag: str =
                     poly(path, color)
     canvas.tag_raise(tag)
     return target_w
+
+
+# --------------------------------------------------------------------------- E1 display headline
+def _headline_locale(locale: str) -> str:
+    code = str(locale or "en").lower().split("-", 1)[0].split("_", 1)[0]
+    return code if code in HEADLINE_LOCALES else "en"
+
+
+@functools.lru_cache(maxsize=4)
+def read_headline_svg(locale: str) -> str:
+    """Read the Manufacturing Consent Regular path outline for the dashboard headline (ADR-008 E1)."""
+    code = _headline_locale(locale)
+    return asset_bytes(f"home-headline-{code}.svg").decode("utf-8")
+
+
+@functools.lru_cache(maxsize=4)
+def headline_document(locale: str) -> brand_raster.Document:
+    return brand_raster.parse_svg(read_headline_svg(locale).encode("utf-8"))
+
+
+def headline_aspect(locale: str) -> float:
+    """Return the width / height aspect ratio of the dashboard display headline."""
+    _x, _y, width, height = headline_document(locale).view_box
+    return width / height
+
+
+@functools.lru_cache(maxsize=64)
+def render_headline_rgba_png(locale: str, height: int, color: str) -> bytes:
+    """Render the theme-tinted Manufacturing Consent dashboard headline as transparent PNG (stdlib only)."""
+    if not isinstance(height, int) or not 8 <= height <= 512:
+        raise ValueError(f"Invalid headline height: {height!r}")
+    if not _HEX_RE.fullmatch(str(color)):
+        raise ValueError(f"Expected #RRGGBB color: {color!r}")
+    code = _headline_locale(locale)
+    document = headline_document(code)
+    frame_box = document.view_box
+    width = max(1, round(frame_box[2] * height / frame_box[3]))
+    rgb = _rgb(color)
+    layers = [
+        brand_raster.Layer(layer.subpaths, layer.rule, rgb, layer.mode)
+        for layer in brand_raster.layers_from_document(document)
+    ]
+    rows = brand_raster.render(layers, brand_raster.Frame.fit(frame_box, width, height))
+    return brand_raster.encode_png(rows)
+
+
+def home_headline_photo(
+    master: tk.Misc,
+    locale: str,
+    height: int,
+    color: str,
+    *,
+    max_width: int | None = None,
+) -> tk.PhotoImage:
+    """Theme-tinted Manufacturing Consent Regular headline ``PhotoImage`` clamped to ``max_width``."""
+    target_h = max(12, min(512, int(height)))
+    if max_width is not None and max_width > 0:
+        aspect = headline_aspect(locale)
+        if target_h * aspect > max_width:
+            target_h = max(12, int(max_width / aspect))
+    return _png_photo(master, render_headline_rgba_png(_headline_locale(locale), target_h, color))

@@ -102,7 +102,6 @@ from .board_artwork import BoardArtwork, BoardArtworkError, BoardDesign
 from .branding import apply_window_icon, draw_signet_canvas, emblem_image
 from .captured_material import CapturedMaterialBar
 from .coach_setup_dialog import CoachSetupDialog
-from .dashboard_dialog import DashboardDialog
 from .glide_views import (
     AnalysisStudio, ChessHome, ConnectedLearningWorkspace, StudyWorkspace,
     component_gallery, shell_roles, software_view,
@@ -766,7 +765,6 @@ class ChessApp:
                 (t("opening.repertoire_menu"), lambda: self._open_opening_lab(focus_repertoire=True), "", "personal_repertoire"),
                 (t("endgame.menu"), lambda: self._open_endgame_lab(), "", "endgame_lab"),
                 (t("knowledge.menu"), self._open_knowledge_library, "", "knowledge_library"),
-                (t("dashboard.title"), self._open_dashboard, "", "dashboard"),
                 (t("library.unified_menu"), self._open_unified_library, "", "unified_library"),
                 (t("analysis.position"), self._analyse_position, "", "analyse_position"),
                 (t("analysis.archive"), self._open_analysis_reports, "", "analysis_reports"),
@@ -4207,13 +4205,6 @@ class ChessApp:
             if view is not None:
                 view.inspect_position(initial_fen)
         return True
-
-    def _open_dashboard(self) -> None:
-        if self.db is None:
-            self.interaction_text.set(self.t("save.unavailable"))
-            return
-        dialog = DashboardDialog(self)
-        modal_session.wait_modal(self.root, dialog.window)
 
     def _open_knowledge_library(self) -> None:
         def load_fen(fen: str) -> None:
