@@ -445,6 +445,8 @@ Aktiv sind die Master **V.2** des Inhabers (26.11.2026); V.1 (25.11.2026) liegt 
 
 (Former V.0.3.0 content — see above for the definitive V.0.3.0 changelog.)
 
+
+
 - **`install_ttk_theme(root, palette)`** in `theme.py`: configures all `ttk` widget styles
   (`TButton`, `TEntry`, `TLabel`, `TFrame`, `TCheckbutton`, `TRadiobutton`, `TScrollbar`,
   `TSeparator`, `TCombobox`) with Glide design tokens — called on startup and on every theme switch.
