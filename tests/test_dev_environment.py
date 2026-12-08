@@ -5,6 +5,7 @@ SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
 import importlib.util
+import json
 import re
 import sys
 import tomllib
@@ -16,6 +17,11 @@ _SPEC = importlib.util.spec_from_file_location("dev_environment", ROOT / "script
 dev_environment = importlib.util.module_from_spec(_SPEC)
 sys.modules.setdefault("dev_environment", dev_environment)
 _SPEC.loader.exec_module(dev_environment)
+
+_GATE_SPEC = importlib.util.spec_from_file_location("ci_checks_gate", ROOT / "scripts" / "ci_checks_gate.py")
+ci_checks_gate = importlib.util.module_from_spec(_GATE_SPEC)
+sys.modules.setdefault("ci_checks_gate", ci_checks_gate)
+_GATE_SPEC.loader.exec_module(ci_checks_gate)
 
 
 class CloudSyncDetectionTests(unittest.TestCase):
@@ -120,6 +126,44 @@ class DevDependencyContractTests(unittest.TestCase):
         for entry in ("START_HERE.md", "AGENTS.md", ".github/copilot-instructions.md", "CONTRIBUTING.md"):
             with self.subTest(entry=entry):
                 self.assertIn("DEVELOPMENT_SETUP.md", (ROOT / entry).read_text(encoding="utf-8"))
+
+
+class ChecksGateTests(unittest.TestCase):
+    def test_workflow_defines_central_checks_gate_over_all_required_jobs(self):
+        workflow = (ROOT / ".github" / "workflows" / "checks.yml").read_text(encoding="utf-8")
+        self.assertIn("  checks-gate:\n", workflow)
+        self.assertIn("    name: Checks gate\n", workflow)
+        self.assertIn("    if: always()\n", workflow)
+        self.assertIn("NEEDS_JSON: ${{ toJSON(needs) }}", workflow)
+        self.assertIn("run: python3 scripts/ci_checks_gate.py", workflow)
+        gate_section = workflow.split("  checks-gate:\n", 1)[1]
+        needs_block = gate_section.split("    needs:\n", 1)[1].split("    steps:\n", 1)[0]
+        listed_jobs = tuple(re.findall(r"^\s*-\s*([a-z0-9-]+)\s*$", needs_block, flags=re.MULTILINE))
+        self.assertEqual(listed_jobs, ci_checks_gate.REQUIRED_JOBS)
+
+    def test_evaluate_needs_requires_every_job_to_succeed(self):
+        all_ok = {job: {"result": "success"} for job in ci_checks_gate.REQUIRED_JOBS}
+        ok, problems = ci_checks_gate.evaluate_needs(all_ok)
+        self.assertTrue(ok)
+        self.assertEqual(problems, [])
+        self.assertEqual(ci_checks_gate.main(json.dumps(all_ok)), 0)
+
+        for bad_result in ("failure", "cancelled", "skipped", None):
+            with self.subTest(bad_result=bad_result):
+                payload = {job: {"result": "success"} for job in ci_checks_gate.REQUIRED_JOBS}
+                payload["gui-native"] = {"result": bad_result}
+                ok, problems = ci_checks_gate.evaluate_needs(payload)
+                self.assertFalse(ok)
+                self.assertTrue(any("gui-native" in item for item in problems))
+                self.assertEqual(ci_checks_gate.main(json.dumps(payload)), 1)
+
+    def test_evaluate_needs_rejects_missing_job_and_invalid_json(self):
+        incomplete = {job: {"result": "success"} for job in ci_checks_gate.REQUIRED_JOBS[:-1]}
+        ok, problems = ci_checks_gate.evaluate_needs(incomplete)
+        self.assertFalse(ok)
+        self.assertTrue(any("coverage" in item for item in problems))
+        self.assertEqual(ci_checks_gate.main(""), 1)
+        self.assertEqual(ci_checks_gate.main("{not-json"), 1)
 
 
 if __name__ == "__main__":

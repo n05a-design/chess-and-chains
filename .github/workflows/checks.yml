@@ -238,3 +238,25 @@ jobs:
             htmlcov/
           retention-days: 14
           if-no-files-found: ignore
+
+  checks-gate:
+    timeout-minutes: 5
+    name: Checks gate
+    runs-on: ubuntu-latest
+    if: always()
+    needs:
+      - foundation-docs
+      - static-security
+      - headless
+      - gui-linux
+      - gui-linux-tk9
+      - gui-native
+      - coverage
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Evaluate required check groups
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: python3 scripts/ci_checks_gate.py
