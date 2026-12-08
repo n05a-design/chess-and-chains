@@ -1,6 +1,6 @@
 # Chess & Chains – Einstieg
 
-**V.0.4.1 · Stand 07.12.2026 · Unveröffentlichter Entwicklungsprototyp.**
+**V.0.4.1 · Stand 08.12.2026 · Unveröffentlichter Entwicklungsprototyp.**
 Das Repository `n05a-design/chess-and-chains` besteht seit dem 20.11.2026.
 Gearbeitet wird über Branches und Pull Requests gegen `main`.
 
@@ -70,6 +70,9 @@ entschieden 07.12.2026) erst nach geprüfter Sicherung stillgelegt; die
 Migration ist noch nicht erfolgt. Bestehende OneDrive-Checkouts nicht löschen. Regeln und Umzug:
 [Entwicklungsumgebung](docs/development/DEVELOPMENT_SETUP.md#1-grundregeln-für-die-ablage) ·
 [Dokumentations- und Ablageaudit](docs/reports/2026-11-21_W11-dokumentations-und-ablageaudit.md).
+Abgeschlossene übergaberelevante Arbeiten gelten erst nach GitHub-Persistenz,
+geprüfter OneDrive-Sicherung und dokumentiertem Synchronisierungsstatus als
+`HANDOVER_READY` ([Statusmodell](docs/governance/STATUS_MODEL.md#übergabe--und-persistenzstufen-seit-08122026)).
 
 Die ursprüngliche ZIP-Anleitung zur Neuanlage (F0) ist
 [archiviert](docs/archive/f0-2026-11-19/START_HERE_F0.md).
