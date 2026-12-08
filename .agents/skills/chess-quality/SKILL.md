@@ -1,6 +1,6 @@
 ---
 name: chess-quality
-description: Verification and quality assurance checklist for Chess & Chains and Glide Shell 0.13.0 and Glide Bento 0.5.2. Use before committing or opening a PR to run selftest, unit/GUI tests, manifest checks, policy checks, and agent bootstrap validation.
+description: Verification and quality assurance checklist for Chess & Chains and Glide Shell 0.13.3 and Glide Bento 0.5.6. Use before committing or opening a PR to run selftest, unit/GUI tests, manifest checks, policy checks, and agent bootstrap validation.
 ---
 
 # Chess & Chains Quality Assurance
@@ -21,9 +21,13 @@ Every code or documentation change must be verified with actual command executio
    - `python3 scripts/check_policy.py`
    - `python3 -m compileall -q src app scripts tests`
    - `python3 -m ruff check .` (dev extra; gate F + E9, zero findings; exceptions only as commented line `noqa`)
+   - `python3 -m mypy` (dev extra; Tk-free core packages configured in `pyproject.toml`)
+   - `python3 scripts/ci_tests.py inventory`
 4. CLI & Packaging Checks (using isolated `CHESS_AND_CHAINS_DATA_DIR`):
    - `PYTHONPATH=src python3 -m chess_and_chains --version`
    - `PYTHONPATH=src python3 -m chess_and_chains --headless-check`
+5. Shared Development State & Handover:
+   - Never leave handover-relevant work solely in a local checkout/worktree/chat: follow [ADR-009](../../../docs/decisions/ADR-009_GIT_ONEDRIVE_STORAGE.md) and [STATUS_MODEL.md](../../../docs/governance/STATUS_MODEL.md) (GitHub + OneDrive persistence before `HANDOVER_READY`).
 
 ## References
 
