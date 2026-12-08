@@ -2,20 +2,20 @@
   "schema_version": 1,
   "project_id": "chess-and-chains",
   "repository": "https://github.com/n05a-design/glide-to-do",
-  "source_commit": "bd67a96ded47f40a6c5ce14d6ddf3aef22fb2e88",
-  "snapshot": "3e7a65d85da90cc4c87562ef98123081bcdaaa8b84d512a79bdede375d261608",
+  "source_commit": "834d652992368514b7e69f3774287004958d6d69",
+  "snapshot": "e7d3c406f958be018271f6dfd38bc3a8a28c59988bba955aa9e6b10f8ce2fe92",
   "source_byte_contract": "git-blobs",
   "source_has_local_changes": false,
   "packages": {
     "glide_shell": {
-      "version": "0.13.3",
+      "version": "0.14.0",
       "manifest": "src/glide_shell/SHELL_MANIFEST.json",
-      "manifest_sha256": "d1c96400afd6a1ba6d4eeab22c467c7887c886b7c68aec327e99435f029aeedc"
+      "manifest_sha256": "12dfb70ace9c4fb27981fc97aded09c7491efe0a426de453446ec7fecaa0201e"
     },
     "glide_bento": {
       "version": "0.5.6",
       "manifest": "src/glide_bento/BENTO_MANIFEST.json",
-      "manifest_sha256": "50fb621d92180a183df84d017549c816668a52915d4030567f9f7b53770593cb"
+      "manifest_sha256": "63b6d837296c13fec3672cab2892639986740ecbf503ecd484212ccb5f416f68"
     }
   },
   "compatibility": {
@@ -23,11 +23,11 @@
     "bento_shell_min": "0.12.0",
     "python_min": "3.11"
   },
-  "system_register": "https://github.com/n05a-design/glide-to-do/blob/bd67a96ded47f40a6c5ce14d6ddf3aef22fb2e88/01_Repository/Glide/src/glide/README.md",
-  "system_register_version": "1.122",
+  "system_register": "https://github.com/n05a-design/glide-to-do/blob/834d652992368514b7e69f3774287004958d6d69/01_Repository/Glide/src/glide/README.md",
+  "system_register_version": "1.123.1",
   "catalog_version": "2026.12.07",
-  "design_source": "https://github.com/n05a-design/glide-to-do/blob/bd67a96ded47f40a6c5ce14d6ddf3aef22fb2e88/01_Repository/Glide/docs/DESIGN_RICHTLINIEN.md",
-  "process_source": "https://github.com/n05a-design/glide-to-do/blob/bd67a96ded47f40a6c5ce14d6ddf3aef22fb2e88/01_Repository/Glide/docs/ARBEITSRICHTUNG.md",
+  "design_source": "https://github.com/n05a-design/glide-to-do/blob/834d652992368514b7e69f3774287004958d6d69/01_Repository/Glide/docs/DESIGN_RICHTLINIEN.md",
+  "process_source": "https://github.com/n05a-design/glide-to-do/blob/834d652992368514b7e69f3774287004958d6d69/01_Repository/Glide/docs/ARBEITSRICHTUNG.md",
   "release_template": "https://github.com/n05a-design/glide-to-do/releases/tag/v1.2.1",
   "required_skills": [
     ".agents/skills/design-richtlinien/SKILL.md",
@@ -96,5 +96,9 @@
   ],
   "update": "src/glide_shell/AKTUALISIERUNG.md",
   "rollback": "GLIDE_DEVELOPMENT_CONTRACT.md#prüfen-und-zurückkehren",
-  "feedback": "docs/architecture/GLIDE_ADOPTION_MATRIX.md#kanonische-portierungsanforderungen"
+  "feedback": "docs/architecture/GLIDE_ADOPTION_MATRIX.md#kanonische-portierungsanforderungen",
+  "checkpoint_manifest": {
+    "path": "integrations/glide_shell/CHECKPOINT.json",
+    "sha256": "71702031f80ecae3ac959b4e7331f34d9c6fb855379a550b912a45150d6ca265"
+  }
 }

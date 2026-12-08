@@ -364,6 +364,7 @@
     "ADR-005",
     "ADR-006"
   ],
+  "framework_integration_manifest": "GLIDE_INTEGRATION_MANIFEST.json",
   "offline_resource_manifest": "packaging/offline-resources.json",
   "owner_questions_file": "docs/questions/OPEN_QUESTIONS.md",
   "external_source_snapshots": [

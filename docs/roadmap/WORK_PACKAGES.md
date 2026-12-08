@@ -35,6 +35,14 @@ und [aktuelles Konsolidierungsaudit](../reports/2026-12-04_W00-W12-consolidation
 | W11 | TESTED | PRs #12 bis #17 mit je 14/14 Jobs nach dem Merge in `main`, einschließlich nativer GUI-Tests auf Windows und macOS für Python 3.11 und 3.14. R02 PR #44/#45 und die zugehörigen Main-Commits bestanden jeweils 20/20 Jobs; PR #75 (`baf2cbd`) bestand 26/26 Jobs inkl. `Checks gate` (`48005261019`) und aktivierte das `Main Branch Protection` Ruleset (`ID 28999036`). Native Installations-, Offline- und Artefaktabnahme stehen aus. [Ablageaudit](../reports/2026-11-21_W11-dokumentations-und-ablageaudit.md) · [R02-Bericht](../reports/2026-12-04_R02-resource-handover-closure.md) · [Reconciliation-Bericht](../reports/2026-12-08_V05-local-first-reconciliation.md) |
 | W12 | BLOCKED | Historische lokale Integrität der Build-Ressourcen ist belegt; eine neue direkte Prüfung im kanonischen OneDrive-Bestand wurde in diesem Workspace nicht ausgeführt. [Offline-Ressourcenprüfung](../reports/2026-12-04_W02-W08-W12-offline-ressourcenpruefung.md) Öffentliche Distribution wartet auf konkrete Lizenz- und Assetprüfung, Plattformabnahme und separate Erstfreigabe. [Vertriebsstrategie](../release/RELEASE_STRATEGY.md) · [aktueller Scope-Nachweis](../reports/2026-12-04_W00-W12-consolidation-audit.md) |
 
+## W03-Nachlauf · D110
+
+Glide-Main liefert Shell 0.14.0, Bento 0.5.6 und System V1.123.1. Die kontrollierte
+Chess-Übernahme und die Host-Änderung liegen im D110-Integrationsbranch. Das
+[Integrationsmanifest](../../GLIDE_INTEGRATION_MANIFEST.json) bindet Commit und
+Checkpoint. Produktabnahme und Merge-Freigabe folgen dem
+[D110-Nachweis](../reports/2026-12-08_V05-local-first-reconciliation.md#d110-übernahme-und-produktprüfung).
+
 ## E11-I – Integration Checkpoint
 
 **Status:** COMPLETE as of 02.12.2026. PR #39 is merged; its CI passed 20/20
