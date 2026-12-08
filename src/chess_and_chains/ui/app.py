@@ -467,7 +467,9 @@ class ChessApp:
             self.show_home()
         saved_pack = self.settings.last_pack_id
         if puzzle_pack is None and self._pack_library is not None and saved_pack not in (None, DEMO_PACK_ID):
-            self._start_pack_task(partial(self._pack_library.open_catalog, saved_pack))
+            cancel_event = threading.Event()
+            self._start_pack_task(partial(self._pack_library.open_catalog, saved_pack, cancel_event=cancel_event),
+                                  cancel_event=cancel_event)
         if offline_bundle is not None:
             self._start_offline_provisioning(offline_bundle, open_pack=puzzle_pack is None)
 
@@ -4381,7 +4383,9 @@ class ChessApp:
         if pack_ids[chosen] == DEMO_PACK_ID:
             self._activate_pack(load_demo_pack())
         else:
-            self._start_pack_task(partial(library.open_catalog, pack_ids[chosen]))
+            cancel_event = threading.Event()
+            self._start_pack_task(partial(library.open_catalog, pack_ids[chosen], cancel_event=cancel_event),
+                                  cancel_event=cancel_event)
 
     def _pick_pack_folder(self, revision_of: str | None = None) -> None:
         library = self._pack_library
@@ -4394,7 +4398,6 @@ class ChessApp:
         folder = filedialog.askdirectory(parent=self.root, title=self.t(key), mustexist=True)
         if folder:
             cancel_event = threading.Event()
-            self._pack_cancel_event = cancel_event
             task = (partial(library.install_revision, revision_of, Path(folder), cancel_event=cancel_event)
                     if revision_of is not None
                     else partial(library.install_catalog, Path(folder), cancel_event=cancel_event))
@@ -4445,7 +4448,6 @@ class ChessApp:
             if (open_pack and result.select_pack and result.pack_id is not None and library is not None
                     and self.settings.last_pack_id == initial_settings.last_pack_id):
                 open_cancel = threading.Event()
-                self._pack_cancel_event = open_cancel
                 self._start_pack_task(
                     partial(library.open_catalog, result.pack_id, cancel_event=open_cancel),
                     cancel_event=open_cancel,
@@ -4467,24 +4469,26 @@ class ChessApp:
         *,
         cancel_event: threading.Event | None = None,
     ) -> None:
-        if self._pack_loading:
+        if self._closed or self._pack_loading:
             return
-        if cancel_event is not None:
-            self._pack_cancel_event = cancel_event
         if self._pack_queue is None:
             self._pack_queue = background.TaskQueue(self.root, workers=1, max_pending=1)
         queued = self._pack_queue.submit(task, on_done=self._finish_pack_task, on_error=self._finish_pack_task)
         if queued is None:
             self._set_pack_feedback(self.t("puzzle.pack_error", error=self.t("puzzle.pack_loading")))
             return
+        self._pack_cancel_event = cancel_event
         self._pack_loading = True
         self.puzzle_pack_button.configure(state=tk.DISABLED)
         self._set_pack_feedback(self.t("puzzle.pack_loading"))
 
     def _finish_pack_task(self, result: PuzzlePack | IndexedPuzzlePack | Exception) -> None:
         self._pack_loading = False
+        self._pack_cancel_event = None
+        if self._closed:
+            return
         self.puzzle_pack_button.configure(state=tk.NORMAL)
-        if self._closed or isinstance(result, PackCancelled):
+        if isinstance(result, PackCancelled):
             return
         if isinstance(result, Exception):
             self._set_pack_feedback(self.t("puzzle.pack_error", error=result))
@@ -6366,11 +6370,13 @@ def launch(
     """Launch Chess & Chains through ``glide_shell.app_host.AppHost``."""
     host = create_app_host()
     active_app: list[ChessApp] = []
+    shutdown_pending = threading.Event()
     previous_handlers: dict[int, object] = {}
     install_signals = mainloop and threading.current_thread() is threading.main_thread()
 
     if install_signals:
         def _on_signal(_signum: int, _frame: object) -> None:
+            shutdown_pending.set()
             for app in active_app:
                 app.request_shutdown()
 
@@ -6405,6 +6411,8 @@ def launch(
             raise
         active_app.append(app)
         if install_signals:
+            if shutdown_pending.is_set():
+                app.request_shutdown()
             app._start_shutdown_signal_poll()
         return app
 

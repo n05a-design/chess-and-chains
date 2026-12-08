@@ -25,7 +25,7 @@ from threading import Event
 from ..engines.registry import EngineAvailability, EngineProfile, EngineRegistry, inspect_engine
 from ..engines.bot import EngineConfigError
 from ..puzzles import DEMO_PACK_ID, PackCancelled, PackError, PackLibrary, read_pack
-from .bundled import BundleLookup, OfflineBundle, file_sha256, verify_bundle
+from .bundled import BundleCancelled, BundleLookup, OfflineBundle, file_sha256, verify_bundle
 
 BUNDLED_ORIGIN = "bundled-offline"
 
@@ -49,7 +49,10 @@ def _bundled_options(nnue: Path | None) -> tuple[tuple[str, str], ...]:
 
 def provision_engine(
     bundle: OfflineBundle, registry: EngineRegistry, selected_profile_id: str | None, *, timeout: float = 10.0,
+    cancel_event: Event | None = None,
 ) -> tuple[str | None, bool, tuple[str, ...]]:
+    if cancel_event is not None and cancel_event.is_set():
+        return None, False, ()
     engine = bundle.engine
     if engine is None:
         return None, False, ("The offline bundle has no engine.",)
@@ -59,13 +62,17 @@ def provision_engine(
     # A previous readiness probe does not cover files changed since that probe.
     executable = engine.executable.absolute()
     try:
-        if file_sha256(executable) != engine.sha256:
+        if file_sha256(executable, cancel_event=cancel_event) != engine.sha256:
             return None, False, ("Bundled engine SHA-256 does not match the bundle manifest.",)
-        if engine.nnue is not None and file_sha256(engine.nnue) != engine.nnue_sha256:
+        if engine.nnue is not None and file_sha256(engine.nnue, cancel_event=cancel_event) != engine.nnue_sha256:
             return None, False, ("Bundled NNUE SHA-256 does not match the bundle manifest.",)
+    except BundleCancelled:
+        return None, False, ()
     except OSError as error:
         return None, False, (f"Bundled engine could not be read: {error}",)
 
+    if cancel_event is not None and cancel_event.is_set():
+        return None, False, ()
     profiles = {profile.engine_id: profile for profile in registry.profiles()}
     selected = profiles.get(selected_profile_id) if selected_profile_id else None
     keep_user_choice = (
@@ -90,6 +97,8 @@ def provision_engine(
         and last is not None and last.binary_sha256 == engine.sha256
         and (engine.nnue is None or engine.nnue_sha256 in {digest for _, digest in last.resource_hashes})
     )
+    if cancel_event is not None and cancel_event.is_set():
+        return None, False, ()
     if not approved:
         probe = registry.probe(profile.engine_id, timeout=timeout)
         if probe.status is not EngineAvailability.READY:
@@ -98,6 +107,8 @@ def provision_engine(
             return None, False, ("Bundled engine SHA-256 does not match the bundle manifest.",)
         if engine.nnue is not None and engine.nnue_sha256 not in {digest for _, digest in probe.resource_hashes}:
             return None, False, ("Bundled NNUE SHA-256 does not match the bundle manifest.",)
+    if cancel_event is not None and cancel_event.is_set():
+        return None, False, ()
     # Remove bundled registrations whose program no longer exists (moved or upgraded app).
     for stale in profiles.values():
         if stale.origin == BUNDLED_ORIGIN and stale.engine_id != profile.engine_id and not stale.executable.exists():
@@ -127,11 +138,11 @@ def provision_puzzle_pack(
         if current is None or current.manifest.version != pack.version:
             if cancel_event is not None and cancel_event.is_set():
                 return None, False, ()
-            if file_sha256(puzzles) != pack.puzzles_sha256:
+            if file_sha256(puzzles, cancel_event=cancel_event) != pack.puzzles_sha256:
                 return None, False, ("Bundled puzzle pack SHA-256 does not match the bundle manifest.",)
             current = (library.install_revision(pack.pack_id, pack.directory, cancel_event=cancel_event) if installed
                        else library.install_catalog(pack.directory, cancel_event=cancel_event))
-    except PackCancelled:
+    except (PackCancelled, BundleCancelled):
         return None, False, ()
     except (PackError, OSError) as error:
         return None, False, (f"Bundled puzzle pack could not be installed: {error}",)
@@ -153,7 +164,7 @@ def provision(
     if problems:
         return ProvisioningResult(problems=tuple(problems))
     engine_id, select_engine, engine_problems = provision_engine(
-        bundle, registry, selected_profile_id, timeout=timeout,
+        bundle, registry, selected_profile_id, timeout=timeout, cancel_event=cancel_event,
     )
     if cancel_event is not None and cancel_event.is_set():
         return ProvisioningResult(engine_id, select_engine, problems=engine_problems)

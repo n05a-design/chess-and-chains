@@ -1,6 +1,6 @@
 # Chess & Chains – Agent handover
 
-**Snapshot:** 2026-12-05 · **Product:** V.0.4.1 development snapshot ·
+**Snapshot:** 2026-12-08 · **Product:** V.0.4.1 development snapshot ·
 **Status:** local technical prototype; not released.
 
 This is the agent-independent entry point. The normative decisions remain in
@@ -9,7 +9,11 @@ the next bounded work, not new product approvals. Set up a workstation only as
 described in the [development setup guide](../development/DEVELOPMENT_SETUP.md)
 and start every session with `python3 scripts/dev_environment.py check`.
 
-## Repository and verified base
+## Current continuation (2026-12-08)
+
+**Aktueller Abgleich 08.12.2026 (V0.4.1; Ziel V0.5.0):** GitHub-main `cef0dca4f3b9f25e98ebe40ff1f413f1326fd7eb` enthält PR #68–70, #72–74; PR #71 ist ersetzt. PR #75 (`02e74155e69f3e189c20d831c8f18c470587c12e`) liegt darüber und ist nicht integriert. Shell 0.13.3 / Bento 0.5.6 / System V1.122 bleiben gepinnt. F04, F07, F11, F12 sind technisch implementiert und in PR #72 integriert ([E12-Nachweis](../reports/2026-12-07_E12-ende-zu-ende-nutzerablaeufe.md)); persönliche und neue native Abnahme bleiben offen. Aktuelle CI- und Meilenstein-Gates siehe [Bestandsabgleich](../reports/2026-12-08_V05-local-first-reconciliation.md).
+
+## Repository and historical verified base
 
 - Repository: `n05a-design/chess-and-chains`; canonical integration branch:
   `main`.
@@ -36,7 +40,7 @@ and start every session with `python3 scripts/dev_environment.py check`.
   PR #47 and successful PR and main runs, is recorded in the
   [R02 report](../reports/2026-12-04_R02-resource-handover-closure.md)
   and the [consolidation audit](../reports/2026-12-04_W00-W12-consolidation-audit.md).
-- Framework pins: Glide Shell 0.13.0 and Glide Bento 0.5.2 (P1.3). Do not
+- Historical P1.3 pins: Glide Shell 0.13.0 and Glide Bento 0.5.2; superseded by PR #74 (0.13.3/0.5.6). Do not
   edit managed framework files outside the verified checkpoint process.
 - No dependencies, product features, storage migrations, public resources,
   installers, tags or releases are authorized by this handover. The `dev`
@@ -76,7 +80,7 @@ are implementation claims, not a substitute for human/native acceptance.
 The E12 final matrix records **16 PASS / 6 NOT TESTED** for its local E12
 scope. In particular, complete repertoire CRUD, an endgame position played
 through a full game, exact repertoire-chain restart and the combined
-study-to-learning restart journey remain open. See
+study-to-learning restart journey were historically open; PR #72 subsequently implemented and integrated these four workflows. Personal acceptance remains open. See
 [E12 acceptance evidence](../reports/2026-12-02_E12-final-studio-integration.md).
 
 ## Build resources and integrity

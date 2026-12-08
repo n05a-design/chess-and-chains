@@ -1,0 +1,69 @@
+# V0.5.0 - Local-first reconciliation (2026-12-08)
+
+Status: PARTIAL; development version remains 0.4.1. AI-assisted work, not owner acceptance.
+
+## Inventory and preservation
+
+- Windows DESKTOP-6DNN9P3; original OneDrive main e4274af7d59eeeb754ba3ed4729036cf6cc6a18e, 166 behind/1 ahead of its stale tracking main. Remote main cef0dca4f3b9f25e98ebe40ff1f413f1326fd7eb; PR #75 head 02e74155e69f3e189c20d831c8f18c470587c12e contains current main (merge-base ancestor exit 0).
+- Local commit e4274af changes .gitignore security rules; remote equivalent security patterns already present. Original worktree has modified managed app_host.py (removes shutdown methods), and two untracked P11 reports. Do not carry the older AppHost into current framework.
+- Original refs and stash preserved in private C:/workspace/chess-v05-evidence/local-refs.bundle (git bundle verify succeeded; SHA256 34AFB2826563562399BDD0F1D5E2FE0F6C0F74D695E7076DDD1C112C4255E936), binary patch and both reports copied. Do not publish this bundle. Restoration and cloud sync not yet verified. Historical macOS worktree paths inaccessible on Windows. All accessible registered Windows worktrees were checked. The 2026-12-05 inventory worktree has 8 modified documents and 2 untracked documents, preserved in a private binary patch plus copies. Detached brand worktree has 75 deleted tracked files, preserved by a separate verified HEAD bundle and binary patch. Seven macOS worktrees unavailable. Local-only objects reviewed: 12e4852 (superseded by current bounded Tcl wait), 3ba1b83 (private recovery; do not publish), b1cb7df (.key narrowing conflicts with current broader security rule), 41ab732 (typing gate superseded by PR #73; importer differs), 709c5af (older framework superseded by #74), de58fd9 (historical report absent on main, copied privately), e4274af (security rules functionally present, blob differs). Exact patch equivalence not claimed. Original stash preserved by bundle; no stash application.
+- Separate working clone C:/workspace/chess-v05 at PR #75, no push/merge or version bump. Original OneDrive checkout untouched. C:/dev/chess-and-chains absent. Python 3.15.1/Tk 9 from original venv, explicit PYTHONPATH points to separate clone: non-matrix Python. dev_environment.py check: exit 0, two warnings. No global editable assumed.
+
+## CI evidence, exact PR head
+
+GitHub connector confirmed runs 47903688591 (23 success/2 cancelled) and 47903774317 (22 success/3 cancelled); all cancelled jobs native macOS. Main runs 47900708394 and 47900567354 return zero jobs. Cause not established. No matrix reductions. Targeted retry of failed jobs in 47903774317 rejected with HTTP 403 Resource not accessible by integration. New changes need their own CI. gh CLI authentication unavailable.
+
+## Local verification at pristine 02e7415
+
+Commands with Python 3.15.1, Tk 9 Windows, PYTHONPATH=src: pytest --collect-only -q: 933 tests; scripts/verify_glide_integration.py, verify_starter.py, verify_document_links.py, check_policy.py, build_brand_assets.py --check: each exit 0; python -m glide_shell.selftest and -m glide_bento.selftest: each 16/16, exit 0. All six pinned inputs confirmed by scripts/verify_offline_resources.py on OneDrive directory: exit 0, 20,000 puzzles validated. This is not a runtime offline or packaged acceptance test. Full pytest interrupted after stalling near 6%; no pass claim.
+
+## Follow-up changes (uncommitted relative to 02e7415)
+
+- Cancellation token assigned only after accepted submission, not in folder chooser or provisioning callback; saved/catalog-open paths now pass their own tokens. Closed callback returns before configuring widget. Four targeted lifecycle regressions pass (pytest -q tests/test_app_integration.py -k PackTaskLifecycleTests, exit 0). Cumulative targeted pytest suites test_e12_workflows, test_offline_bundle, test_brand_assets, test_i18n: 71 passed + 3194 subtests, exit 0, 37.85 s; compileall exit 0, version 0.4.1. Initial development setup failed with setuptools ValueError due to sandbox temporary path; retry using dedicated TEMP/TMP succeeded. Pinned Ruff and mypy gates exit 0 (38 files); current imported package points to isolated checkout. Python 3.15 is outside CI matrix. Storage/Application query: 44 findings in 8 files of 24 checked; P2 deferred. Headless command finished exit 1: 688 total, 3 failures (staged resource discovery), 2 errors (symlink WinError 1314 and UCI timeout), 1 skip. The staged bundle was moved into separate evidence folder; resource/UCI retest 21 passed + 3 subtests, exit 0. Symlink error remains unresolved; no artificial skip.
+- Managed framework unchanged. TaskQueue.close(wait=True) has five-second join per worker, no completion guarantee; upstream D110 correction needed or safe host lifecycle design. Do not treat as solved. Early signal latch added so startup signal is not lost; hash cancellation added with regression proof, not a substitute for cancelling UCI readiness within its existing timeout. Native same-process repeated Tk probe reproduced remaining worker with 5290.61 ms close, Tk Variable.__del__ errors on Python 3.15.1; earlier reproduction 5611.87 ms. Three independent one-run source processes terminated and restarted correctly (359.54/314.88/518.88 ms; SQLite integrity ok); no packaged or POSIX signal claim. Coach and full atomic resource transition coverage remain open.
+- Current roadmap, handover and owner checklist distinguish technical E12 integration from personal acceptance. Prior reports unchanged.
+
+## Consolidated milestone gaps
+
+| Gate | Status | Evidence / action |
+|---|---|---|
+| P0 inventory | PARTIAL | Main and #75 confirmed; private backup verified, remaining independent worktrees and Mac inventory open |
+| P0 CI | BLOCKED | Main no jobs, PR cancelled macOS; investigate provider cause and execute required checks |
+| P0 shutdown | PARTIAL | Lifecycle, signal and hash fixes and tests; worker join, resource atomicity, native interruption/restart remain |
+| P0 Q-025 | PARTIAL | Separate Windows clone, backup; no retirement or sync claim |
+| P1 resource integrity | TESTED | 6/6 plus 20k; Windows offline bundle staged successfully with scripts/stage_offline_bundle.py --platform windows-x86-64, exit 0; source offline-check ok (Stockfish 19 ready, 20k); packaged acceptance open |
+| P1 framework | TESTED | 0.13.3/0.5.6, manifest and 16/16 each; keep pin, upstream #234 review open |
+| P1 E12 | INTEGRATED | PR #72 F04/F07/F11/F12; cumulative native regression and owner approval open |
+| P1 design/performance | PARTIAL | Historical #69/#70/#75 evidence; three new Windows real-resource runs completed, app-wide native proof and matched before/after comparison remain open |
+| P1 native installers | NOT TESTED | Existing historical macOS build directories; PyInstaller and Inno Setup not available on current Windows environment; new macOS and Windows packages/acceptance pending |
+| P2 typing | PARTIAL | PR #73 gate integrated, PR #75 historical CI static passes; new local lint/mypy pass, Storage/Application baseline 44 findings |
+| Accessibility/Owner | NOT TESTED | E1-E5 decisions retained, native accessibility/manual product acceptance unresolved |
+| Legal/release | BLOCKED | ADR-001 and distribution gates remain, no public artifact or version bump |
+
+Next: diagnose stalled tests, run cumulative regressions on exact new snapshot, resolve worker lifecycle upstream, stage verified Windows resources and execute native offline/recovery build checks, obtain Mac and CI evidence, verify complete archive and present owner acceptance. Rollback: review or discard only this isolated patch, never reset original worktree. No external changes made.
+
+## Windows performance evidence
+
+Command: python scripts/perf_baseline.py --runs 3, exit 0. JSON in C:/workspace/chess-v05-evidence/perf.json. Base 02e7415 plus local lifecycle diff; Windows 11, Python 3.15.1, Tk 9.0. Three run medians in milliseconds: 20k provisioning 14622.10; indexed catalog 23.36; Stockfish UCI ready 519.66; first bot move 200.19; first analysis 249.69; first window 1589.80; warm restart 1440.69; dashboard refresh 56.51; theme switch 512.36; locale switch 682.46. These demonstrate real Windows Stockfish and puzzle functionality, not packaged acceptance or matched cross-platform before/after comparisons.
+
+
+## Persistent execution register (2026-12-08)
+
+Execution states are independent of the normative product/owner statuses. Base: 02e74155e69f3e189c20d831c8f18c470587c12e; branch fix/v05-local-first-lifecycle-followup. Code and documentation remain local until reviewed. Actual source changes are the diff against that base.
+
+| Package | Execution | Files / evidence | Next action |
+|---|---|---|---|
+| P0.1 inventory, preservation | VERIFIED | private local-refs and detached HEAD bundles, original and other Windows-worktree patches, two sets of local reports | verify restoration and obtain missing macOS inventory |
+| P0.2 reconciliation | IN_PROGRESS | main ancestry, local-only object review above, roadmaps and project manifest | compare remaining patch equivalence and classify historical reports |
+| P0.3 CI | BLOCKED | #75 jobs and 403 retry; zero main jobs | owner/Actions permission and platform root-cause evidence |
+| P0.4 lifecycle/cancellation | BLOCKED | ui/app.py, resources/bundled.py, resources/provisioning.py, regression tests, scripts/probe_native_shutdown.py | D110 upstream TaskQueue shutdown barrier: completion and Tk callback lifetime, then re-pin verified checkpoint |
+| P1.1 resource verification | VERIFIED | resources.log, stage-windows.log, offline-check.json | package test on supported Python with native toolchain |
+| P1.2 performance | VERIFIED | perf.json, three runs, actual Windows engine | matched before/after and memory metrics open |
+| P1.3 cumulative E12 | VERIFIED | targeted.log 71 tests incl. E12, offline and translations, 3194 subtests | broader GUI and owner/native acceptance |
+| P1.4 design | IN_PROGRESS | spacing historical audit, current Shell/Bento checks | broad geometry, accessibility and visual evidence |
+| P1.5 native packaging | BLOCKED | Windows source ready; Inno Setup missing and no supported matrix runtime configured; macOS inaccessible | obtain native build toolchain and frozen source |
+| P1.6 handoff | IN_PROGRESS | this report, current registers and private local evidence | reviewed export, verify physical sync and restore |
+| P2 typing | VERIFIED | pinned mypy and Ruff pass; Storage/Application baseline captured (44 findings) | separate scoped typing follow-up; not milestone blocker |
+| Owner/legal | BLOCKED | ADR-001/005/006 and manual review | no release, version bump or unapproved merge |
+
+D110 upstream evidence: public TaskQueue.close(wait=True) joins each worker with timeout=5 and returns no completion result. Subsequent owner teardown is unsafe when a worker is still active; same-process probe reproduces Tk destructor failures. Desired upstream behavior: explicit stopped/timeout status, callback ownership retained on Tk thread, safe asynchronous quiescence before teardown, no forced termination, regression with consecutive Tk roots and active work. No managed framework modification in this checkout.
