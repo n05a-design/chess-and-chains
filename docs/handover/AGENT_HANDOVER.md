@@ -12,18 +12,20 @@ and start every session with `python3 scripts/dev_environment.py check`.
 ## Current continuation (2026-12-08)
 
 - **Project & milestone state:** `Chess & Chains`, internal development snapshot **V.0.4.1** (target milestone **V.0.5.0 – Ecosystem & Offline Foundation**, **not released**).
-- **Canonical GitHub state:** `main` at `cef0dca4f3b9f25e98ebe40ff1f413f1326fd7eb` (PR #68–70, #72–74 merged; PR #71 superseded). Active PR branch: `fix/v05-shutdown-caching-i18n-reaudit` (**PR #75**, `OPEN / DRAFT`, 0 merge conflicts, 0 open review comments).
-- **Verified commits on PR #75 prior to this handover commit:**
+- **Canonical GitHub state:** `main` at `baf2cbd55878a2ce614bfa9d6c33e37e8312fb13` (PR #68–70, #72–75 merged; PR #71 superseded; PR #75 merged `2026-12-08T07:08:46Z`).
+- **Active Repository Ruleset:** `Main Branch Protection` (`ID 28999036`, `enforcement: active`, `refs/heads/main`, `bypass_mode: pull_request`, Required Check `Checks gate`, `deletion`, `non_fast_forward`, `required_review_thread_resolution: true`).
+- **Verified commits integrated in PR #75 (`baf2cbd`):**
   - `02e7415` – Shutdown stability, `brand_raster` caching, `HeaderCard` settle & i18n fixes.
   - `9476691` – Cooperative cancellation token ownership, signal latch, hash cancellation, `scripts/probe_native_shutdown.py`, reconciliation report.
   - `62cad9a`, `4409a8f` – Follow-up verification & Windows Python 3.14.6 internal offline ZIP evidence.
   - `a79aeed` – CI trigger optimization (`push` scoped to `main`, `workflow_dispatch`, PR-scoped `concurrency`) and `bug_report.yml` `V.0.4.1` placeholder.
   - `2ea9116` – GitHub reconciliation and CI recovery report.
   - `f89b168` – Central `Checks gate` aggregator job (`scripts/ci_checks_gate.py`, `.github/workflows/checks.yml`, `tests/test_dev_environment.py`).
-- **CI evidence & qualification:**
-  - Run `48003475146` (`Checks`, `pull_request` on `2ea9116eac581080394dc6447edc13e346382a3d`, `2026-12-08T06:35:24Z`–`06:42:30Z`) completed **25/25 `completed/success`**, qualifying `2ea9116` as `MERGE_READY_WITH_KNOWN_LIMITATIONS`.
-  - Adding `Checks gate` (`f89b168`) and this handover commit requires a fresh `Checks` run on the updated PR #75 HEAD; `48003475146` does not certify later commits.
-  - `.github/workflows/native-builds.yml` is untouched by PR #75 (`paths:` filter does not match); last equivalent packaging run `47891360602` passed (11m 5s).
+  - `366bcb2` – GitHub+OneDrive continuity DoD, handover, and persistent D110 work order.
+- **CI evidence:**
+  - PR #75 Run `48005261019` (`Checks`, `pull_request` on `366bcb26cd910f558425d94b0617830456b86197`): **26/26 `completed/success`** including `Checks gate` (`147276433884`).
+  - Post-merge `main` Run `48008110707` (`Checks`, `push` on `baf2cbd55878a2ce614bfa9d6c33e37e8312fb13`, started `2026-12-08T07:08:48Z`): active (`20/25 completed/success`, `5 in_progress` at last check).
+  - `.github/workflows/native-builds.yml` is not triggered by doc/CI-gate changes (`paths:` filter); last equivalent packaging run `47891360602` passed (11m 5s).
 - **Pinned frameworks:** `Glide Shell 0.13.3` / `Glide Bento 0.5.6` / `Glide System V1.122` (upstream `n05a-design/glide-to-do@bd67a96ded47f40a6c5ce14d6ddf3aef22fb2e88`, see [integration manifest](../../GLIDE_INTEGRATION_MANIFEST.json)).
 - **Completed vs. open work & blockers:**
   - Completed in PR #75: cooperative `PackCancelled`/`BundleCancelled` cancellation, `brand_raster` LRU caching, DE/EN i18n fix, E12/lifecycle/gate regression tests, CI trigger & `Checks gate` hardening, OneDrive continuity consolidation.
@@ -34,14 +36,10 @@ and start every session with `python3 scripts/dev_environment.py check`.
 - **Internal Windows development build (`INTERNAL DEVELOPMENT BUILD – V.0.4.1 – NOT RELEASED`):**
   - Artifact: `ChessAndChains-0.4.1-windows-x64-offline.zip` (184,209,239 B, SHA-256 `05006e0e972c60e7f0bc594e7ef6d0d37d64379df5e629ab9a688959236af7b8`) + `.receipt.json`, built from source commit `62cad9a59454cb3e1cc42b8c1b8f6ca664994d20` on Windows 11 (`Python 3.14.6`, `Tk 8.6.14`, `PyInstaller 6.22.3`, Stockfish 19 + NNUE + `lichess-core-20k`). Unsigned, not for public release, backed up privately in the OneDrive handover folder `.integration-handover/V0.5.0-Local-first-2026-12-08/builds/native-win314/`.
 - **OneDrive persistence & sync discipline:**
-  - Active clones stay outside cloud-sync folders (`C:\dev\chess-and-chains` on Windows; `~/Developer/chess-and-chains` on macOS). Canonical OneDrive project folder (`~/Library/CloudStorage/OneDrive-Persönlich/Github/chess-and-chains/` on macOS; corresponding Windows OneDrive `Github\chess-and-chains`) holds the full physical project, source archive, git bundles, offline resources, internal builds, and handover evidence. The historical OneDrive `.git` (`e4274af`) remains untouched until ADR-009 steps 1–10 are complete. Never claim `CLOUD_SYNC_VERIFIED` from local file presence alone; see `HANDOVER_MANIFEST_CONTINUITY.md` in `.integration-handover/V0.5.0-Local-first-2026-12-08/`.
-- **Prepared Branch Protection / Ruleset recommendation (not yet activated):**
-  - Target `refs/heads/main`; PR-scoped owner bypass (rather than unrestricted bypass of all rules); require pull request before merge, require conversation resolution, block force pushes and branch deletion, and require the single stable check `Checks gate` (never `native-builds.yml`, whose path filter skips normal PRs).
-- **Owner approvals required:**
-  1. Remove Draft status and merge PR #75 to `main` once `Checks` (`Checks gate`) passes on the latest PR HEAD.
-  2. Activate the prepared Repository Ruleset on `main`.
-  3. Authorize the separate D110 upstream fix in `n05a-design/glide-to-do`.
-  4. Separate ADR-001/005/006 legal, signing, native acceptance, and V.0.5.0 release approvals.
+  - Active clones stay outside cloud-sync folders (`C:\dev\chess-and-chains` on Windows; `~/Developer/chess-and-chains` on macOS). Canonical OneDrive project folder (`~/Library/CloudStorage/OneDrive-Persönlich/Github/chess-and-chains/` on macOS; corresponding Windows OneDrive `Github\chess-and-chains`) holds the full physical project, central handover index (`.integration-handover/INDEX.md`), leading continuity handover (`.integration-handover/V0.5.0-Local-first-2026-12-08/` with `FILE_INVENTORY.json`, `SHA256SUMS_CONTINUITY.txt`, `HANDOVER_MANIFEST_CONTINUITY.md`, `ChessAndChains-0.4.1-src-main-baf2cbd.zip`, `chess-and-chains-main-baf2cbd.bundle`, and the `62cad9a` Windows offline build). The historical OneDrive `.git` (`e4274af`) remains untouched until ADR-009 steps 1–10 are complete. Never claim `CLOUD_SYNC_VERIFIED` from local client status alone without independent cloud verification.
+- **Owner approvals required (remaining):**
+  1. Authorize the separate D110 upstream fix in `n05a-design/glide-to-do`.
+  2. Separate ADR-001/005/006 legal, signing, native acceptance, and V.0.5.0 release approvals.
 
 ### Persistent follow-up work order: D110 (Upstream `TaskQueue` shutdown barrier)
 
@@ -223,22 +221,7 @@ study-to-learning restart journey were historically open; PR #72 subsequently im
 
 ## Ordered next actions
 
-1. Create the clean acceptance checkout on the owner's Mac following the
-   [development setup guide](../development/DEVELOPMENT_SETUP.md), copy the
-   resource revision `2026-12-02` out of OneDrive and run
-   `scripts/verify_offline_resources.py` there. Record existence,
-   readability, hydration, checksum and synchronization as separate facts.
-2. Inventory the OneDrive worktree, its branches and the seven worktrees
-   without changing them; bring unmerged work to GitHub branches. Remove the
-   system-Python editable install only after that inventory.
-3. Verify the Glide gate for PR #50 and build a product candidate with
-   `build_native.py --offline-bundle … --require-offline` on macOS arm64.
-4. Run the human acceptance checklist in
-   [`HUMAN_ACCEPTANCE_PLAN.md`](HUMAN_ACCEPTANCE_PLAN.md) with an isolated
-   profile and the locally verified engine/catalog. Do not mark owner
-   acceptance on the owner's behalf.
-5. Dashboard finalisation PR on `main` (PR #65 is merged): E1 headline, E2/E3 missing
-   regression tests, E4 parity matrix before removing `DashboardDialog`, E5
-   check against the PR #53 contract ([ADR-008](../decisions/ADR-008_DASHBOARD_OWNER_DECISIONS.md)).
-6. Continue only the remaining human/platform/release gates. Do not start
-   E13/E14 or repeat completed feature work without a new owner order.
+1. Execute the prepared **D110** upstream `TaskQueue` shutdown fix in `n05a-design/glide-to-do` and adopt the verified checkpoint into `chess-and-chains` via `shell_uebernehmen.py` (see persistent work order above).
+2. Complete the macOS clean acceptance checkout (`~/Developer/chess-and-chains-abnahme`), native macOS build/GUI validation, and [ADR-009](../decisions/ADR-009_GIT_ONEDRIVE_STORAGE.md) steps 1–9 on macOS before retiring the shared OneDrive `.git`.
+3. Build and test the native Windows Inno Setup installer (once Inno Setup 6 is installed) and resolve Windows symlink test permissions (`WinError 1314`).
+4. Complete owner human acceptance ([`HUMAN_ACCEPTANCE_PLAN.md`](HUMAN_ACCEPTANCE_PLAN.md)) and ADR-001/005/006 legal, signing, and release gates before any V.0.5.0 tag or publication.
