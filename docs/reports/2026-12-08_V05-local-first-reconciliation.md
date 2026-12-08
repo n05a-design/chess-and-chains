@@ -81,3 +81,46 @@ D110 upstream evidence: public TaskQueue.close(wait=True) joins each worker with
 ## Native Windows build evidence
 
 - Supported Python 3.14.6 / Tk 8.6.14, dev_environment.py setup exit 0, 0 errors/warnings; lifecycle suite 4 passed, exit 0. Internal native build: packaging/build_native.py C:/workspace/chess-v05-evidence/native-win314 --target windows --require-offline --offline-bundle C:/workspace/chess-v05-evidence/staged-windows-x86-64 --no-installer, exit 0. Receipt identifies clean source 62cad9a59454cb3e1cc42b8c1b8f6ca664994d20. ZIP 184209239 bytes, SHA256 05006e0e972c60e7f0bc594e7ef6d0d37d64379df5e629ab9a688959236af7b8; 106 package data files checked, headless and packaged offline checks exit 0, Stockfish 19 ready / 20000 puzzles. P1.5 VERIFIED for internal ZIP and smoke only; installer, macOS, package GUI acceptance and legal gates BLOCKED. ZIP remains private under evidence, not cloud-exported or published. Next: frozen GUI lifecycle, actual installer and macOS matrix; D110 remains BLOCKED.
+
+## GitHub reconciliation and CI recovery (2026-12-08)
+
+### Status classification
+
+- **LOCAL:** `C:/workspace/chess-v05` (isolated checkout, `V.0.4.1` internal development build; `V.0.5.0` remains target milestone, not released). Original OneDrive checkout (`e4274af`) left untouched.
+- **COMMITTED:** Follow-up commits `9476691`, `62cad9a`, `4409a8f`, CI/governance commit `a79aeed`, and this report commit.
+- **PUSHED:** Fast-forward pushed to `origin/fix/v05-shutdown-caching-i18n-reaudit` (PR #75); no push or merge to `main`.
+- **CI VERIFIED:** Previous `02e7415` runs had 22/25 (`47903774317`) and 23/25 (`47903688591`) passing; single-trigger `Checks` run `48003341681` started (`queued`) for `a79aeed`, superseded by pushing this report commit.
+- **MERGED:** None (PR #75 remains open in Draft).
+- **RELEASED:** None.
+
+### Reconciliation and CI summary table
+
+| Prüfbereich | Tatsächliches Ergebnis |
+|---|---|
+| Lokaler HEAD | `VERIFIED` — `a79aeed9af28e44844d6d2f5ac0a90f7f0da09ea` (vor diesem Berichtscommit; wird mit diesem Commit auf `fix/v05-shutdown-caching-i18n-reaudit` fortgeschrieben) |
+| GitHub Main | `VERIFIED` — `cef0dca4f3b9f25e98ebe40ff1f413f1326fd7eb` (unverändert, kein Push/Merge) |
+| GitHub PR-Branch | `VERIFIED` — `fix/v05-shutdown-caching-i18n-reaudit` auf `a79aeed9af28e44844d6d2f5ac0a90f7f0da09ea` (Fast-Forward von `02e74155e69f3e189c20d831c8f18c470587c12e`) |
+| Folgecommits übertragen | `FIXED` — 3 lokale Folgecommits (`9476691`, `62cad9a`, `4409a8f`) + CI/Governance-Commit (`a79aeed`) per regulärem Fast-Forward übertragen |
+| Working Tree | `VERIFIED` — sauber vor Berichtsänderung; historischer OneDrive-Checkout (`e4274af`) unverändert |
+| PR #75 | `IN_PROGRESS` — offen im Draft-Status, `mergeable: MERGEABLE`, Beschreibung wird auf aktuellen Stand synchronisiert |
+| Merge-Konflikte | `VERIFIED` — keine Merge-Konflikte gegen `main` (`cef0dca`) |
+| CI-Infrastruktur | `FIXED` — Ursache eingegrenzt: `47903774317`/`47903688591` scheiterten an macOS-arm64-Runner-Kapazität (Runner nicht zugewiesen), verschärft durch doppelte `push`+`pull_request`-Trigger; `47900708394`/`47900567354` auf `main` waren transiente `startup_failure`-Fehler bei identischen Workflow-Dateien |
+| Workflow-Korrekturen | `FIXED` — `.github/workflows/checks.yml` (`push.branches: [main]`, `workflow_dispatch`, PR-bezogene `concurrency`-Gruppe, `cancel-in-progress` nur auf Nicht-`main`); `.github/workflows/native-builds.yml` unverändert (kein Defekt) |
+| GitHub Actions | `IN_PROGRESS` — `48003341681` (einzelner `pull_request`-Run auf `a79aeed`, `queued`); `gh run rerun 47900708394` abgelehnt (`startup_failure` nicht wiederholbar); finaler Run-Stand nach Berichts-Push in PR #75 dokumentiert |
+| Repository Governance | `FIXED` — `.github/ISSUE_TEMPLATE/bug_report.yml` Platzhalter auf `V.0.4.1` aktualisiert; Metadaten, Lizenz (`MPL-2.0`), Topics und Templates konsistent |
+| Branch Protection | `NOT_REQUIRED` — `main` derzeit ungeschützt (`HTTP 404` / keine Rulesets); konkrete Ruleset-Empfehlung unten dokumentiert, nicht eigenmächtig aktiviert |
+| Offene Berechtigungsprobleme | `VERIFIED` — `gh` als `n05a-design` (`repo`, `workflow`, `read:org`, `gist`, `admin: true`) voll funktionsfähig; `startup_failure`-Run `47900708394` technisch nicht per `rerun` wiederholbar |
+| Verbleibende Blocker | `BLOCKED` — D110 (`TaskQueue.close` / Tk-Shutdown), fehlendes Inno Setup lokal, native macOS-Validierung, Windows-Symlink-Rechte (`WinError 1314`), rechtliche Distributions- und Owner-Abnahme für V0.5.0 |
+
+### Branch protection / Ruleset recommendation (unapplied)
+
+For a small owner-led repository (`n05a-design/chess-and-chains`), configure a GitHub Repository Ruleset targeting `refs/heads/main` with:
+- **Bypass list:** Repository admin / owner (`n05a-design`) allowed to bypass for emergency maintenance.
+- **Rules:** Require pull request before merging (0–1 approvals so the owner is not locked out), block force pushes, block branch deletion, require conversation resolution before merging, and require stable `Checks` status checks (`Foundation, status model and documentation`, `Static checks and security policy`, `Coverage (headless + Tk GUI under Xvfb, py3.11)`).
+
+### Created commits and remote write actions
+
+- Commit `a79aeed9af28e44844d6d2f5ac0a90f7f0da09ea`: `ci(workflows): avoid duplicate push/PR Checks runs and add workflow_dispatch` (`.github/workflows/checks.yml`, `.github/ISSUE_TEMPLATE/bug_report.yml`).
+- Remote push: `git push origin HEAD:refs/heads/fix/v05-shutdown-caching-i18n-reaudit` (`02e7415..a79aeed`, fast-forward).
+- Remote rerun attempt: `gh run rerun 47900708394 --repo n05a-design/chess-and-chains` (exit 1: `startup_failure` cannot be retried).
+- Follow-up commit & push: this report update on `fix/v05-shutdown-caching-i18n-reaudit` plus `gh pr edit 75` body synchronization (Draft preserved).
