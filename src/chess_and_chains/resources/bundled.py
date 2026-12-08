@@ -27,6 +27,7 @@ import platform as _platform
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
+from threading import Event
 from typing import Mapping
 
 BUNDLE_MANIFEST = "OFFLINE_RESOURCES_MANIFEST.json"
@@ -241,11 +242,21 @@ def discover_bundle(**kwargs) -> BundleLookup:
     return BundleLookup(None, searched, None)
 
 
-def file_sha256(path: Path) -> str:
+class BundleCancelled(Exception):
+    """Cooperative cancellation; never return a partially computed digest."""
+
+
+def file_sha256(path: Path, *, cancel_event: Event | None = None) -> str:
     digest = hashlib.sha256()
+    if cancel_event is not None and cancel_event.is_set():
+        raise BundleCancelled()
     with Path(path).open("rb") as handle:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            if cancel_event is not None and cancel_event.is_set():
+                raise BundleCancelled()
             digest.update(chunk)
+    if cancel_event is not None and cancel_event.is_set():
+        raise BundleCancelled()
     return digest.hexdigest()
 
 

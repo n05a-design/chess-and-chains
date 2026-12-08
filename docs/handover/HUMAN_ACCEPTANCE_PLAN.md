@@ -67,19 +67,19 @@ NOT TESTED.
 |---:|---|---|---|
 | 1 | Fresh isolated first start; Home opens and explains the available local actions. |  | NOT TESTED |
 | 2 | Local two-player game: start, make legal moves, undo/redo, save and return Home. |  | NOT TESTED |
-| 3 | Register Stockfish 19; confirm engine identity, `readyok`, selected NNUE, bot side and a legal reply; close game and confirm process exit. |  | NOT TESTED |
+| 3 | Confirm automatic Stockfish 19 provisioning; confirm engine identity, `readyok`, selected NNUE, bot side and a legal reply; close game and confirm process exit. |  | NOT TESTED |
 | 4 | Run analysis on a saved/current game; inspect one result and close without leaving an engine process running. |  | NOT TESTED |
 | 5 | Play without a clock and with the chosen clock presets; confirm pause/reopen behavior. Product defaults remain an owner decision (Q-011). |  | NOT TESTED |
 | 6 | Review each owner piece set and available board designs in Light/Dark, both board orientations and readable window sizes. Final board choices remain open (Q-004). |  | NOT TESTED |
-| 7 | Import `lichess-core-20k`; confirm 20,000 available, rating filter, start one task, make the solution move, save progress and reopen. |  | NOT TESTED |
+| 7 | Confirm automatic provisioning of `lichess-core-20k`; confirm 20,000 available, rating filter, start one task, make the solution move, save progress and reopen. |  | NOT TESTED |
 | 8 | Connected Learning: inspect due/personal work, complete one validated task and verify only real stored progress is shown. |  | NOT TESTED |
 | 9 | Analysis Studio: select a position, inspect move/evaluation synchronization, save/reopen a report. |  | NOT TESTED |
 | 10 | Optional Local Chess Coach: leave disabled by default; only if owner elects to test, explicitly configure loopback LM Studio and inspect fallback/error behavior. |  | NOT TESTED |
 | 11 | Study Workspace: find a study, edit a variation/comment, save, close and resume. |  | NOT TESTED |
-| 12 | Opening Studio: perform full repertoire create/read/update/delete, including duplicate handling and transposition-aware move ordering. E12-F04 is open. |  | NOT TESTED |
-| 13 | Endgame Studio: select a position and play a complete endgame game through completion. E12-F07 is open. |  | NOT TESTED |
+| 12 | Opening Studio: perform full repertoire create/read/update/delete, including duplicate handling and transposition-aware move ordering. E12-F04 is technically integrated (PR #72); owner acceptance remains open. |  | NOT TESTED |
+| 13 | Endgame Studio: select a position and play a complete endgame game through completion. E12-F07 is technically integrated (PR #72); owner acceptance remains open. |  | NOT TESTED |
 | 14 | Position Studio: create/edit/save a valid position; reopen, analyze or play it; confirm invalid FEN is rejected. |  | NOT TESTED |
-| 15 | Resume: complete study → analysis → validated personal exercise → progress → restart; resume the exact repertoire chain after restart. E12-F11/F12 are open. |  | NOT TESTED |
+| 15 | Resume: complete study → analysis → validated personal exercise → progress → restart; resume the exact repertoire chain after restart. E12-F11/F12 are technically integrated (PR #72); owner acceptance remains open. |  | NOT TESTED |
 | 16 | Settings: change language/theme/piece set and verify persistence after restart. Default language is open (Q-010). |  | NOT TESTED |
 | 17 | Offline: with network disabled at OS/device level, start, play, analyze with local engine, use full catalog, save and reopen. Capture a runtime network trace separately. |  | NOT TESTED |
 | 18 | Native accessibility: keyboard-only navigation, focus visibility/order, dialogs, scaling, high contrast/theme, screen reader and relevant physical keys. |  | NOT TESTED |

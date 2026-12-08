@@ -17,10 +17,12 @@ import re
 import sqlite3
 import tempfile
 from contextlib import closing
+from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from importlib import resources
 from pathlib import Path
+from threading import Event
 from typing import TYPE_CHECKING, BinaryIO, Iterable
 
 from ..chess import ChessRules, to_fen
@@ -41,6 +43,23 @@ _SURROGATE = re.compile(r"[\ud800-\udfff]")
 
 class PackError(ValueError):
     """A puzzle pack is missing, corrupt, or violates the pack contract."""
+
+
+class PackCancelled(PackError):
+    """Raised when reading, indexing or installing a puzzle pack is cancelled cleanly."""
+
+
+_CANCEL_EVENT: ContextVar[Event | None] = ContextVar("chess_pack_cancel_event", default=None)
+
+
+def _active_cancel(cancel_event: Event | None) -> Event | None:
+    return cancel_event if cancel_event is not None else _CANCEL_EVENT.get()
+
+
+def _check_cancelled(cancel_event: Event | None) -> None:
+    active = _active_cancel(cancel_event)
+    if active is not None and active.is_set():
+        raise PackCancelled("Puzzle pack operation cancelled.")
 
 
 @dataclass(frozen=True, slots=True)
@@ -167,7 +186,13 @@ def write_pack(
     return manifest
 
 
-def _parse_pack(manifest_text: str, body: BinaryIO, revalidate: bool) -> PuzzlePack:
+def _parse_pack(
+    manifest_text: str,
+    body: BinaryIO,
+    revalidate: bool,
+    *,
+    cancel_event: Event | None = None,
+) -> PuzzlePack:
     try:
         raw = json.loads(manifest_text)
     except (json.JSONDecodeError, RecursionError) as error:
@@ -195,6 +220,8 @@ def _parse_pack(manifest_text: str, body: BinaryIO, revalidate: bool) -> PuzzleP
     seen: set[str] = set()
     validation = ValidationStatus.VALID if revalidate else ValidationStatus.UNVALIDATED
     for line_no, line in enumerate(iter(lambda: body.readline(_RECORD_LIMIT + 1), b""), 1):
+        if (line_no & 15) == 1:
+            _check_cancelled(cancel_event)
         size += len(line)
         if size > _PACK_LIMIT or len(line) > _RECORD_LIMIT:
             raise PackError("Puzzle pack exceeds the file size limit.")
@@ -237,6 +264,7 @@ def _parse_pack(manifest_text: str, body: BinaryIO, revalidate: bool) -> PuzzleP
             raise PackError(f"Duplicate puzzle id {puzzle.puzzle_id}.")
         seen.add(puzzle.puzzle_id)
         puzzles.append(puzzle)
+    _check_cancelled(cancel_event)
     if digest.hexdigest() != manifest.sha256:
         raise PackError("Pack checksum mismatch; the pack is corrupt or modified.")
     if len(puzzles) != manifest.count:
@@ -266,14 +294,20 @@ def _decode_manifest(manifest: bytes) -> str:
         raise PackError("Pack manifest must be UTF-8.") from error
 
 
-def read_pack(directory: Path, *, revalidate: bool = True) -> PuzzlePack:
+def read_pack(
+    directory: Path,
+    *,
+    revalidate: bool = True,
+    cancel_event: Event | None = None,
+) -> PuzzlePack:
     try:
+        _check_cancelled(cancel_event)
         with (directory / "manifest.json").open("rb") as file:
             manifest = file.read(_MANIFEST_LIMIT + 1)
         if len(manifest) > _MANIFEST_LIMIT:
             raise PackError("Puzzle pack exceeds the manifest size limit.")
         with (directory / "puzzles.jsonl").open("rb") as body:
-            return _parse_pack(_decode_manifest(manifest), body, revalidate)
+            return _parse_pack(_decode_manifest(manifest), body, revalidate, cancel_event=cancel_event)
     except OSError as error:
         raise PackError(f"Cannot read pack in {directory}: {error}") from error
 
@@ -325,18 +359,29 @@ class PackLibrary:
             raise PackError("A local puzzle pack must contain at least one puzzle.")
         return pack
 
-    def open_catalog(self, pack_id: str) -> IndexedPuzzlePack:
-        return self._open_catalog(pack_id)
+    def open_catalog(self, pack_id: str, *, cancel_event: Event | None = None) -> IndexedPuzzlePack:
+        return self._open_catalog(pack_id, cancel_event=cancel_event)
 
-    def install_catalog(self, source: Path) -> IndexedPuzzlePack:
-        pack = self.install(source)
-        return self._open_catalog(pack.manifest.pack_id, validated=pack)
+    def install_catalog(self, source: Path, *, cancel_event: Event | None = None) -> IndexedPuzzlePack:
+        active = _active_cancel(cancel_event)
+        token = _CANCEL_EVENT.set(active)
+        try:
+            pack = self.install(source)
+            return self._open_catalog(pack.manifest.pack_id, validated=pack, cancel_event=active)
+        finally:
+            _CANCEL_EVENT.reset(token)
 
-    def _open_catalog(self, pack_id: str, *, validated: PuzzlePack | None = None) -> IndexedPuzzlePack:
+    def _open_catalog(
+        self,
+        pack_id: str,
+        *,
+        validated: PuzzlePack | None = None,
+        cancel_event: Event | None = None,
+    ) -> IndexedPuzzlePack:
         from .catalog import PuzzleCatalog
 
         source, cache = self._catalog_paths(pack_id)
-        return PuzzleCatalog.open(source, cache, pack_id, validated=validated)
+        return PuzzleCatalog.open(source, cache, pack_id, validated=validated, cancel_event=_active_cancel(cancel_event))
 
     def _catalog_root(self, pack_id: str) -> Path:
         source = self._location(pack_id)
@@ -371,15 +416,19 @@ class PackLibrary:
                 raise
             raise PackError(f"Cannot read active puzzle revision: {error}") from error
 
-    def install_revision(self, pack_id: str, source: Path) -> IndexedPuzzlePack:
+    def install_revision(
+        self, pack_id: str, source: Path, *, cancel_event: Event | None = None,
+    ) -> IndexedPuzzlePack:
         """Publish a compatible replacement while keeping earlier generations intact."""
         from .catalog import PuzzleCatalog
 
+        active = _active_cancel(cancel_event)
+        _check_cancelled(active)
         original = self._location(pack_id)
         if not original.is_dir():
             raise PackError(f"Puzzle pack '{pack_id}' is not installed.")
         manifest_data, body = _read_pack_data(source)
-        proposed = _parse_pack(_decode_manifest(manifest_data), io.BytesIO(body), revalidate=True)
+        proposed = _parse_pack(_decode_manifest(manifest_data), io.BytesIO(body), revalidate=True, cancel_event=active)
         if proposed.manifest.pack_id != pack_id or not proposed.puzzles:
             raise PackError("The revision must belong to the selected non-empty pack.")
         cache = self._catalog_root(pack_id)
@@ -406,7 +455,10 @@ class PackLibrary:
                     staged = Path(temporary)
                     _atomic_write(staged / "source" / "manifest.json", manifest_data)
                     _atomic_write(staged / "source" / "puzzles.jsonl", body)
-                    indexed = PuzzleCatalog.open(staged / "source", staged / "index", pack_id, validated=proposed)
+                    indexed = PuzzleCatalog.open(
+                        staged / "source", staged / "index", pack_id, validated=proposed, cancel_event=active,
+                    )
+                    _check_cancelled(active)
                     incompatible = current.catalog.incompatible_ids(indexed.catalog)
                     if incompatible:
                         raise PackError(f"Use a new pack id because {len(incompatible)} puzzle IDs changed or disappeared.")
@@ -422,9 +474,11 @@ class PackLibrary:
         except (OSError, sqlite3.Error) as error:
             raise PackError(f"Cannot publish puzzle revision '{pack_id}': {error}") from error
 
-    def install(self, source: Path) -> PuzzlePack:
+    def install(self, source: Path, *, cancel_event: Event | None = None) -> PuzzlePack:
+        active = _active_cancel(cancel_event)
+        _check_cancelled(active)
         manifest, body = _read_pack_data(source)
-        pack = _parse_pack(_decode_manifest(manifest), io.BytesIO(body), revalidate=True)
+        pack = _parse_pack(_decode_manifest(manifest), io.BytesIO(body), revalidate=True, cancel_event=active)
         target = self._location(pack.manifest.pack_id)
         if not pack.puzzles:
             raise PackError("A local puzzle pack must contain at least one puzzle.")
@@ -438,12 +492,14 @@ class PackLibrary:
                     f"Use a new pack id because {len(incompatible)} puzzle IDs changed or disappeared ({sample})."
                 )
             raise PackError(f"Puzzle pack '{pack.manifest.pack_id}' is already installed.")
+        _check_cancelled(active)
         try:
             self.directory.mkdir(parents=True, exist_ok=True)
             with tempfile.TemporaryDirectory(prefix=".incoming-", dir=self.directory) as staging:
                 payload = Path(staging) / "pack"
                 _atomic_write(payload / "puzzles.jsonl", body)
                 _atomic_write(payload / "manifest.json", manifest)
+                _check_cancelled(active)
                 payload.rename(target)
         except OSError as error:
             raise PackError(f"Cannot install puzzle pack '{pack.manifest.pack_id}': {error}") from error

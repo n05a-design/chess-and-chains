@@ -1,29 +1,6 @@
 # Chess & Chains – Roadmap
 
-**Projektstand V.0.4.1 · `main` `d21f885ac70efef1784a836b8037d818761b8ff5` (06.12.2026):**
-Seit dem Stand vom 04.12. sind PR #48 (Handover-Nachtrag), #51 (Paket 4.1
-native interne Builds), #52 (`.gitignore`-Sicherheitsregeln), #53
-(Owner-Vorgabe „Über Chess & Chains“) und #54 (zwei latente `NameError`)
-gemergt; der Main-CI-Lauf
-[47515961216](https://github.com/n05a-design/chess-and-chains/actions/runs/47515961216)
-bestand 20/20 Jobs. PR #49 integriert den Offline-Erststart. Die
-Framework-Angleichung in PR #50 (Shell 0.13.0/Bento 0.5.2) wartet
-auf die vollständige Upstream-Prüfung in Glide.
-Die Einrichtung jedes Arbeitsplatzes beschreibt die
-[Entwicklungsumgebung](../development/DEVELOPMENT_SETUP.md). E12 ist
-implementiert, seine automatisierte Akzeptanz bleibt partiell; native
-Sicht-/Barrierefreiheit, Windows/Linux-Abnahme, Laufzeit-Netzwerkspur und die
-als PARTIAL oder NOT TESTED geführten Szenarien sind offen. Die
-R02-Ressourcenprüfung bleibt ein historischer Nachweis. Das ist keine
-Produkt-, Plattform- oder Releasefreigabe. Siehe
-[Agentenübergabe](../handover/AGENT_HANDOVER.md),
-[P4.1-Bericht](../reports/2026-12-05_P41-native-builds.md),
-[E12-Abschlussbericht](../reports/2026-12-02_E12-final-studio-integration.md),
-[R02-Abschlussbericht](../reports/2026-12-04_R02-resource-handover-closure.md)
-und [Konsolidierungsaudit](../reports/2026-12-04_W00-W12-consolidation-audit.md).
-[E11-I-Bericht](../reports/2026-12-02_E11I-integration-checkpoint.md) ·
-[E12-A-Bericht](../reports/2026-12-02_E12-study-workspace.md) ·
-[E12-B-Bericht](../reports/2026-12-02_E12B-integrated-study-editor.md)
+**Aktueller Abgleich 08.12.2026 (V0.4.1; Ziel V0.5.0):** GitHub-main `cef0dca4f3b9f25e98ebe40ff1f413f1326fd7eb` enthält PR #68–70, #72–74; PR #71 ist ersetzt. PR #75 (`02e74155e69f3e189c20d831c8f18c470587c12e`) liegt darüber und ist nicht integriert. Shell 0.13.3 / Bento 0.5.6 / System V1.122 bleiben gepinnt. F04, F07, F11, F12 sind technisch implementiert und in PR #72 integriert ([E12-Nachweis](../reports/2026-12-07_E12-ende-zu-ende-nutzerablaeufe.md)); persönliche und neue native Abnahme bleiben offen. Aktuelle CI- und Meilenstein-Gates siehe [Bestandsabgleich](../reports/2026-12-08_V05-local-first-reconciliation.md).
 
 **Versionsstand: V.0.4.1 · 05.12.2026.** Der historische Pre-Glide Integrity Gate VII+ ist im [Nachweis vom 29.11.2026](../reports/2026-11-29_VII-plus-product-integrity.md) dokumentiert. Die aktuelle Roadmap priorisiert die noch offenen Owner-, Lizenz-, Plattform-, Ressourcen- und Installer-Gates; sie erklärt weder die frühere Integrationsbasis noch CI-Erfolg zu einer Produktfreigabe.
 [Funktionsinventar F01–F26](FUNCTIONAL_CORE.md) ·
@@ -36,12 +13,12 @@ und [Konsolidierungsaudit](../reports/2026-12-04_W00-W12-consolidation-audit.md)
 | Bereich | Erreicht | Fehlt bis zur Abnahme |
 | --- | --- | --- |
 | Regeln (W05) | Legale Züge, FEN/SAN/PGN, Remisregeln, Perft, tote Stellungen bei kurzen Zwangsfolgen und geschlossenen Bauernsperren | Allgemeine Erkennung toter Stellungen, Owner-Abnahme |
-| Brett und Figuren (W06) | Tk-Brett auf Glide Shell `0.13.0` und Bento `0.5.2` (`AppHost`, `AfterScope`, `modal_session`, Light/Dark/System-Themes), Original V.06, Draufsicht V.04.2 und Klassisch V.05.1, PNG-Fallback, SVG-Brettvorschau mit Cache | Finale Inhaber-Bretter, native Sicht- und High-DPI-Prüfung |
+| Brett und Figuren (W06) | Tk-Brett auf Glide Shell `0.13.3` und Bento `0.5.6` (`AppHost`, `AfterScope`, `modal_session`, Light/Dark/System-Themes), Original V.06, Draufsicht V.04.2 und Klassisch V.05.1, PNG-Fallback, SVG-Brettvorschau mit Cache | Finale Inhaber-Bretter, native Sicht- und High-DPI-Prüfung |
 | Bot (W07) | Lokale Offline-Partie mit Stockfish 19 auf Apple Silicon, sechs Presets technisch geprüft | Weitere Plattformen, statistische Kalibrierung und Distribution |
 | Rätsel (W08) | Lokal verarbeitetes `lichess-core-20k` mit Seed, Ratingbändern bis 3000+ und SQLite-Index | Offline-Bündelung beschlossen. Vollständigen Katalog im nativen Installer abnehmen. [IV-B](../reports/2026-11-28_W08-IV-B-lichess-produktdaten.md) |
 | Daten (W09) | SQLite v8 in Main, archivierte Uhrdaten, automatische Restore-Recovery und eigenständige Trainingskandidaten | Profile (Q-012), ADR-004, native Dialoge macOS/Linux |
 | Bedienung (W10) | DE/EN, Tastaturwege, Brett als Text, Fokusrückgabe | Native Skalierung 150/200 %, Screenreader, Ziffernblock |
-| Studios (E12) | Suchbare Studienbibliothek und integrierter Varianteneditor; WorkspaceHost-Einstiege für Opening Explorer/Repertoire, Endgame Lab und gespeicherte Positionen. Bestehende Daten-, Analyse- und Lernverträge bleiben maßgeblich. | Native Sicht-/Barrierefreiheitsprüfung, Plattformabnahme und die im E12-Abschlussbericht als PARTIAL oder NOT TESTED geführten Szenarien |
+| Studios (E12) | Suchbare Studienbibliothek und integrierter Varianteneditor; WorkspaceHost-Einstiege für Opening Explorer/Repertoire, Endgame Lab und gespeicherte Positionen. Bestehende Daten-, Analyse- und Lernverträge bleiben maßgeblich. | Native Sicht-/Barrierefreiheitsprüfung, Plattformabnahme und verbleibende PARTIAL/NOT TESTED-Szenarien (F04/F07/F11/F12 technisch integriert) |
 | Qualität (W11) | 20-Job-CI-Matrix auf jedem Main-Merge bis PR #54, Policy-, Link- und Manifestprüfung; reproduzierbare Entwicklungsumgebung mit `scripts/dev_environment.py` | Installations-, Offline- und Artefaktabnahme |
 | Vertrieb (W12) | Offline-Komplettpaket beschlossen; interne native Builds für macOS arm64 und Windows x64 (PR #51) | Öffentliche Distribution wartet auf Lizenz-/Assetprüfung, native Abnahme und separate Erstfreigabe |
 

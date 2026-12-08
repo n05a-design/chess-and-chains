@@ -279,6 +279,41 @@ class ProvisioningTests(unittest.TestCase):
             for path in [self.bundle_root, *self.bundle_root.rglob("*")]:
                 path.chmod(path.stat().st_mode | stat.S_IWUSR)
 
+    def test_cancel_during_engine_hash_leaves_registry_unchanged(self):
+        from unittest.mock import Mock
+        from chess_and_chains.engines.registry import EngineRegistry
+        from chess_and_chains.resources.bundled import load_bundle
+        from chess_and_chains.resources.provisioning import provision_engine
+
+        registry = EngineRegistry(Path(self._tmp.name) / "engines.json")
+        token = Mock()
+        token.is_set.side_effect = [False, False, True]
+        result = provision_engine(load_bundle(self.bundle_root), registry, None, cancel_event=token)
+        self.assertEqual(result, (None, False, ()))
+        self.assertEqual(registry.profiles(), ())
+
+    def test_provision_stops_cleanly_when_cancelled(self):
+        from threading import Event
+        from chess_and_chains.engines.registry import EngineRegistry
+        from chess_and_chains.resources.bundled import load_bundle
+        from chess_and_chains.resources.provisioning import provision
+
+        bundle = load_bundle(self.bundle_root)
+        registry = EngineRegistry(Path(self._tmp.name) / "engines.json")
+        cancel_event = Event()
+        cancel_event.set()
+        result = provision(
+            bundle,
+            registry,
+            self.library,
+            selected_profile_id=None,
+            last_pack_id=None,
+            cancel_event=cancel_event,
+        )
+        self.assertIsNone(result.pack_id)
+        self.assertEqual(result.problems, ())
+        self.assertEqual(self.library.ids(), ())
+
 
 if __name__ == "__main__":
     unittest.main()

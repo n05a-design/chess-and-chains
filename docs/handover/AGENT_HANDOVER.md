@@ -1,6 +1,6 @@
 # Chess & Chains – Agent handover
 
-**Snapshot:** 2026-12-05 · **Product:** V.0.4.1 development snapshot ·
+**Snapshot:** 2026-12-08 · **Product:** V.0.4.1 development snapshot ·
 **Status:** local technical prototype; not released.
 
 This is the agent-independent entry point. The normative decisions remain in
@@ -9,7 +9,52 @@ the next bounded work, not new product approvals. Set up a workstation only as
 described in the [development setup guide](../development/DEVELOPMENT_SETUP.md)
 and start every session with `python3 scripts/dev_environment.py check`.
 
-## Repository and verified base
+## Current continuation (2026-12-08)
+
+- **Project & milestone state:** `Chess & Chains`, internal development snapshot **V.0.4.1** (target milestone **V.0.5.0 – Ecosystem & Offline Foundation**, **not released**).
+- **Canonical GitHub state:** `main` at `cef0dca4f3b9f25e98ebe40ff1f413f1326fd7eb` (PR #68–70, #72–74 merged; PR #71 superseded). Active PR branch: `fix/v05-shutdown-caching-i18n-reaudit` (**PR #75**, `OPEN / DRAFT`, 0 merge conflicts, 0 open review comments).
+- **Verified commits on PR #75 prior to this handover commit:**
+  - `02e7415` – Shutdown stability, `brand_raster` caching, `HeaderCard` settle & i18n fixes.
+  - `9476691` – Cooperative cancellation token ownership, signal latch, hash cancellation, `scripts/probe_native_shutdown.py`, reconciliation report.
+  - `62cad9a`, `4409a8f` – Follow-up verification & Windows Python 3.14.6 internal offline ZIP evidence.
+  - `a79aeed` – CI trigger optimization (`push` scoped to `main`, `workflow_dispatch`, PR-scoped `concurrency`) and `bug_report.yml` `V.0.4.1` placeholder.
+  - `2ea9116` – GitHub reconciliation and CI recovery report.
+  - `f89b168` – Central `Checks gate` aggregator job (`scripts/ci_checks_gate.py`, `.github/workflows/checks.yml`, `tests/test_dev_environment.py`).
+- **CI evidence & qualification:**
+  - Run `48003475146` (`Checks`, `pull_request` on `2ea9116eac581080394dc6447edc13e346382a3d`, `2026-12-08T06:35:24Z`–`06:42:30Z`) completed **25/25 `completed/success`**, qualifying `2ea9116` as `MERGE_READY_WITH_KNOWN_LIMITATIONS`.
+  - Adding `Checks gate` (`f89b168`) and this handover commit requires a fresh `Checks` run on the updated PR #75 HEAD; `48003475146` does not certify later commits.
+  - `.github/workflows/native-builds.yml` is untouched by PR #75 (`paths:` filter does not match); last equivalent packaging run `47891360602` passed (11m 5s).
+- **Pinned frameworks:** `Glide Shell 0.13.3` / `Glide Bento 0.5.6` / `Glide System V1.122` (upstream `n05a-design/glide-to-do@bd67a96ded47f40a6c5ce14d6ddf3aef22fb2e88`, see [integration manifest](../../GLIDE_INTEGRATION_MANIFEST.json)).
+- **Completed vs. open work & blockers:**
+  - Completed in PR #75: cooperative `PackCancelled`/`BundleCancelled` cancellation, `brand_raster` LRU caching, DE/EN i18n fix, E12/lifecycle/gate regression tests, CI trigger & `Checks gate` hardening, OneDrive continuity consolidation.
+  - Open product/release blockers (outside PR #75, keeping V.0.5.0 unreleased): **D110** (`TaskQueue.close` / Tk-shutdown), Windows Inno Setup installer & macOS native builds, Windows symlink permissions (`WinError 1314`), ADR-001/005/006 legal distribution review, signing/notarization, and owner visual/product acceptance.
+- **Verified vs. unexecuted checks:**
+  - Verified on `2ea9116`: full 25/25 GitHub Actions matrix (`48003475146`). Local Python `3.15.1` (outside CI matrix) & `3.14.6` targeted suites, `verify_starter.py`, `verify_glide_integration.py`, `verify_document_links.py`, `check_policy.py`, `ci_tests.py inventory` (941 tests), and `tests/test_dev_environment.py` (16 tests) passed.
+  - Not executed locally in final handover pass: full local test suite, performance benchmarks, native macOS build, Inno Setup installer.
+- **Internal Windows development build (`INTERNAL DEVELOPMENT BUILD – V.0.4.1 – NOT RELEASED`):**
+  - Artifact: `ChessAndChains-0.4.1-windows-x64-offline.zip` (184,209,239 B, SHA-256 `05006e0e972c60e7f0bc594e7ef6d0d37d64379df5e629ab9a688959236af7b8`) + `.receipt.json`, built from source commit `62cad9a59454cb3e1cc42b8c1b8f6ca664994d20` on Windows 11 (`Python 3.14.6`, `Tk 8.6.14`, `PyInstaller 6.22.3`, Stockfish 19 + NNUE + `lichess-core-20k`). Unsigned, not for public release, backed up privately in the OneDrive handover folder `.integration-handover/V0.5.0-Local-first-2026-12-08/builds/native-win314/`.
+- **OneDrive persistence & sync discipline:**
+  - Active clones stay outside cloud-sync folders (`C:\dev\chess-and-chains` on Windows; `~/Developer/chess-and-chains` on macOS). Canonical OneDrive project folder (`~/Library/CloudStorage/OneDrive-Persönlich/Github/chess-and-chains/` on macOS; corresponding Windows OneDrive `Github\chess-and-chains`) holds the full physical project, source archive, git bundles, offline resources, internal builds, and handover evidence. The historical OneDrive `.git` (`e4274af`) remains untouched until ADR-009 steps 1–10 are complete. Never claim `CLOUD_SYNC_VERIFIED` from local file presence alone; see `HANDOVER_MANIFEST_CONTINUITY.md` in `.integration-handover/V0.5.0-Local-first-2026-12-08/`.
+- **Prepared Branch Protection / Ruleset recommendation (not yet activated):**
+  - Target `refs/heads/main`; PR-scoped owner bypass (rather than unrestricted bypass of all rules); require pull request before merge, require conversation resolution, block force pushes and branch deletion, and require the single stable check `Checks gate` (never `native-builds.yml`, whose path filter skips normal PRs).
+- **Owner approvals required:**
+  1. Remove Draft status and merge PR #75 to `main` once `Checks` (`Checks gate`) passes on the latest PR HEAD.
+  2. Activate the prepared Repository Ruleset on `main`.
+  3. Authorize the separate D110 upstream fix in `n05a-design/glide-to-do`.
+  4. Separate ADR-001/005/006 legal, signing, native acceptance, and V.0.5.0 release approvals.
+
+### Persistent follow-up work order: D110 (Upstream `TaskQueue` shutdown barrier)
+
+- **Primary responsible repository:** `https://github.com/n05a-design/glide-to-do` (pinned `Glide Shell 0.13.3` / `Glide Bento 0.5.6`, commit `bd67a96ded47f40a6c5ce14d6ddf3aef22fb2e88`), followed by controlled checkpoint adoption via `shell_uebernehmen.py` into `chess-and-chains` (never edit `src/glide_shell/` directly).
+- **Affected interfaces:** `TaskQueue.close`, `TaskQueue._destroyed`, `AfterScope`, worker-thread lifecycle, Tk-thread callback delivery in `src/glide_shell/background.py`, and `ChessApp._release_resources` in `src/chess_and_chains/ui/app.py`.
+- **Documented reproduction:** Repeated same-process `tk.Tk()` open/close under active 20,000-puzzle provisioning via `scripts/probe_native_shutdown.py` (Windows 11, Python 3.15.1 / Tk 9.0) reproduces remaining `glide-shell-task-*` daemon threads, `5290.61 ms` / `5611.87 ms` close durations (matching the fixed 5s join), and `Tk Variable.__del__` errors; single-run processes exit cleanly (`359.54 / 314.88 / 518.88 ms`, SQLite `ok`).
+- **Measurable acceptance criteria:**
+  1. Upstream `TaskQueue.close(wait=..., timeout=...)` returns an explicit stopped/timeout status, keeps `AfterScope` callback ownership strictly on the Tk thread, and avoids forced termination of active workers.
+  2. Upstream regression test with ≥ 3 consecutive `tk.Tk()` lifecycles in one process under active worker load passes with zero remaining worker threads and zero `Tk Variable.__del__`/`RuntimeError` failures.
+  3. Controlled checkpoint adoption via `shell_uebernehmen.py` passes `scripts/verify_glide_integration.py` (exit 0) and `glide_shell.selftest` / `glide_bento.selftest` (16/16 each).
+  4. After updating `ChessApp._release_resources()`, `scripts/probe_native_shutdown.py --runs 3` exits 0 with `remaining == []` and `integrity == "ok"`, plus a multi-root regression test in `tests/test_app_integration.py` passes on Windows, Linux (Tk 8 & Tk 9), and macOS, with full GitHub + OneDrive persistence per ADR-009.
+
+## Repository and historical verified base
 
 - Repository: `n05a-design/chess-and-chains`; canonical integration branch:
   `main`.
@@ -36,7 +81,7 @@ and start every session with `python3 scripts/dev_environment.py check`.
   PR #47 and successful PR and main runs, is recorded in the
   [R02 report](../reports/2026-12-04_R02-resource-handover-closure.md)
   and the [consolidation audit](../reports/2026-12-04_W00-W12-consolidation-audit.md).
-- Framework pins: Glide Shell 0.13.0 and Glide Bento 0.5.2 (P1.3). Do not
+- Historical P1.3 pins: Glide Shell 0.13.0 and Glide Bento 0.5.2; superseded by PR #74 (0.13.3/0.5.6). Do not
   edit managed framework files outside the verified checkpoint process.
 - No dependencies, product features, storage migrations, public resources,
   installers, tags or releases are authorized by this handover. The `dev`
@@ -76,7 +121,7 @@ are implementation claims, not a substitute for human/native acceptance.
 The E12 final matrix records **16 PASS / 6 NOT TESTED** for its local E12
 scope. In particular, complete repertoire CRUD, an endgame position played
 through a full game, exact repertoire-chain restart and the combined
-study-to-learning restart journey remain open. See
+study-to-learning restart journey were historically open; PR #72 subsequently implemented and integrated these four workflows. Personal acceptance remains open. See
 [E12 acceptance evidence](../reports/2026-12-02_E12-final-studio-integration.md).
 
 ## Build resources and integrity

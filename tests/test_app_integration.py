@@ -13,7 +13,7 @@ import unittest
 from contextlib import ExitStack
 from pathlib import Path
 from tkinter import ttk
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -42,6 +42,76 @@ from chess_and_chains.ui.pieces import (  # noqa: E402
     validate_svg_piece_set,
 )
 from tests.tk_support import create_root  # noqa: E402
+
+
+class PackTaskLifecycleTests(unittest.TestCase):
+    def make_app(self):
+        app = ChessApp.__new__(ChessApp)
+        app._closed = False
+        app._pack_loading = False
+        app._pack_cancel_event = None
+        app._pack_queue = Mock()
+        app.puzzle_pack_button = Mock()
+        app._set_pack_feedback = Mock()
+        app.t = Mock(return_value="message")
+        return app
+
+    def test_only_accepted_task_owns_cancellation(self):
+        app = self.make_app()
+        accepted = threading.Event()
+        rejected = threading.Event()
+        app._pack_queue.submit.return_value = object()
+        app._start_pack_task(Mock(), cancel_event=accepted)
+        app._start_pack_task(Mock(), cancel_event=rejected)
+        self.assertIs(app._pack_cancel_event, accepted)
+        app._pack_loading = False
+        app._pack_queue.submit.return_value = None
+        app._start_pack_task(Mock(), cancel_event=rejected)
+        self.assertIs(app._pack_cancel_event, accepted)
+
+    def test_folder_chooser_does_not_replace_running_token(self):
+        app = self.make_app()
+        app.root = Mock()
+        app._pack_library = Mock()
+        accepted = threading.Event()
+        app._pack_cancel_event = accepted
+        app._pack_loading = True
+        with patch("chess_and_chains.ui.app.filedialog.askdirectory", return_value="pack"):
+            app._pick_pack_folder()
+        self.assertIs(app._pack_cancel_event, accepted)
+        app._pack_queue.submit.assert_not_called()
+
+    def test_signal_before_app_initialization_is_not_lost(self):
+        from chess_and_chains.ui import app as module
+
+        host = Mock()
+        instance = Mock()
+        instance._closed = True
+        handlers = {}
+
+        def register(sig, handler):
+            handlers[sig] = handler
+
+        def run(build, *, mainloop):
+            handlers[module.signal.SIGTERM](module.signal.SIGTERM, None)
+            return build(Mock())
+
+        host.run.side_effect = run
+        with patch.object(module, "create_app_host", return_value=host), \
+                patch.object(module, "ChessApp", return_value=instance), \
+                patch.object(module, "discover_bundle"), \
+                patch.object(module.signal, "signal", side_effect=register):
+            module.launch(data_layout=Mock())
+        instance.request_shutdown.assert_called_once()
+        instance._start_shutdown_signal_poll.assert_called_once()
+
+    def test_closed_callback_never_touches_widget(self):
+        app = self.make_app()
+        app._closed = True
+        app._pack_cancel_event = threading.Event()
+        app._finish_pack_task(RuntimeError("late callback"))
+        app.puzzle_pack_button.configure.assert_not_called()
+        self.assertIsNone(app._pack_cancel_event)
 
 
 def mock_factory(delay_ms=0, mode="normal"):

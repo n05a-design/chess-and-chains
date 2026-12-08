@@ -79,16 +79,39 @@ Cloud-Synchronisation. Große Dateien nicht unnötig duplizieren. Vorhandene
 Werkzeuge nutzen: `scripts/verify_offline_resources.py` und `SHA256SUMS.txt`
 für Build-Ressourcen ([ADR-006](ADR-006_DISTRIBUTION.md)).
 
+### Verbindliche Übergabepflicht (Definition of Done)
+
+Kein KI-Agent darf relevante, abgeschlossene Entwicklungsarbeit ausschließlich
+in einer lokalen Arbeitsumgebung, einem isolierten Worktree oder einem
+Chatverlauf zurücklassen. Eine Entwicklungsarbeit gilt erst dann als
+`HANDOVER_READY` ([Statusmodell](../governance/STATUS_MODEL.md#übergabe--und-persistenzstufen-seit-08122026)),
+wenn:
+
+1. alle zulässigen versionierbaren Änderungen auf GitHub verfügbar (`PUSHED`)
+   sind (Lizenz- und Distributionsgrenzen bleiben gewahrt);
+2. nicht versionierbare Projektartefakte, interne Builds, Quellarchive,
+   Git-Sicherungen und Prüfprotokolle mit SHA-256-Manifest und
+   Wiederherstellungshinweisen in OneDrive gesichert (`ONEDRIVE_SAVED`) sind;
+3. der tatsächliche Synchronisierungsstatus getrennt ausgewiesen ist
+   (`LOCAL_EXISTS`, `ONEDRIVE_LOCAL_COPY_VERIFIED`,
+   `ONEDRIVE_CLOUD_SYNC_PENDING`, `ONEDRIVE_CLOUD_SYNC_VERIFIED`,
+   `ONEDRIVE_CLOUD_SYNC_BLOCKED`);
+4. Agentenanweisungen, Übergabedokumentation und offene Blocker so aktuell
+   sind, dass ein anderer Agent ohne vorherigen Chatkontext weiterarbeiten kann.
+
+Kann eine erforderliche Persistenz nicht abgeschlossen werden, bleibt der
+Übergabestatus `PARTIAL` oder `BLOCKED`.
+
 ## Migrationsstatus
 
 | Schritt | Status | Nachweis |
 | --- | --- | --- |
 | Entscheidung | DECIDED 2026-12-07 | dieses ADR |
-| Inventar Sitzungen, Worktrees, Branches (1–4) | PARTIAL (macOS teilweise inventarisiert, Windows offen, keine Sicherung) | Teilbefunde: 05.12. sieben Worktrees, Windows-PC des Inhabers als möglicher Besitzer; [Bestandsabgleich 06.12.](../reports/2026-12-06_A-bestandsabgleich-v05.md) (Abnahme-Checkout vorhanden, OneDrive-Arbeitsbaum 127 Commits zurück) |
-| Git-Sicherung und Wiederherstellungsprobe (5–6) | NOT STARTED | – |
-| Klone je Rechner (7–8) | NOT STARTED; macOS-Abnahme-Checkout vom Inhaber angefordert | – |
-| OneDrive-Bestandsnachweis (9) | NOT STARTED | – |
-| Stilllegung gemeinsames `.git` (10) | NOT STARTED | – |
+| Inventar Sitzungen, Worktrees, Branches (1–4) | PARTIAL (Windows-Bestand und Teil-Worktrees gesichert; macOS offen) | Teilbefunde: 05.12. sieben Worktrees; [Bestandsabgleich 06.12.](../reports/2026-12-06_A-bestandsabgleich-v05.md); [Reconciliation 08.12.](../reports/2026-12-08_V05-local-first-reconciliation.md) |
+| Git-Sicherung und Wiederherstellungsprobe (5–6) | PARTIAL (Windows-Recovery-Bundles & PR-#75-Kontinuitätsarchiv/-Bundle verifiziert; macOS offen) | `local-refs.bundle`, `brand-detached-HEAD.bundle` und PR-#75-Bundle mit `git bundle verify` / `fsck` geprüft |
+| Klone je Rechner (7–8) | PARTIAL (separater Windows-Klon verifiziert; macOS-Abnahme-Checkout offen) | Separater Windows-Klon außerhalb OneDrive aktiv; macOS-Abgleich ausstehend |
+| OneDrive-Bestandsnachweis (9) | PARTIAL (Windows-Übergabe, interner Build & Quellarchiv in OneDrive gesichert; Web-Sync-Nachweis & macOS offen) | `.integration-handover/V0.5.0-Local-first-2026-12-08/` mit SHA-256-Manifesten |
+| Stilllegung gemeinsames `.git` (10) | NOT STARTED | Historisches OneDrive-`.git` bleibt unverändert |
 
 Die Schritte 1–10 sind aus einer Cloud-Sitzung nicht prüfbar. Sie brauchen
 Zugriff auf die Rechner des Inhabers (Remote Control auf macOS; Windows-PC

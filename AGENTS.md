@@ -14,7 +14,7 @@
 10. **Privacy.** Local-first. No analytics, telemetry, remote models, forced network access, auto-install or fetching engines without opt-in and owner decision.
 11. **Scope.** Follow the work order's acceptance gate and dependencies; log attractive extras to backlog. Ask or mark OPEN when an Owner decision blocks work. Never invent approvals.
 12. **PR discipline.** Small isolated changes, docs + tests in same PR, include tradeoffs and rollback. Do not merge without explicit user instruction.
-13. **Agent handoff.** Update `docs/reports/`, decision/question status, tests evidence, file references and an ordered next-actions list so another AI tool can continue from the same committed state.
+13. **Agent handoff.** No agent may leave completed handover-relevant work solely in a local checkout, worktree or chat session. Work is `HANDOVER_READY` only when permitted versionable changes are `PUSHED` to GitHub, non-versioned project artifacts/builds/archives/evidence are `ONEDRIVE_SAVED` with SHA-256 verification per [ADR-009](docs/decisions/ADR-009_GIT_ONEDRIVE_STORAGE.md), the actual cloud-sync state is recorded per [STATUS_MODEL.md](docs/governance/STATUS_MODEL.md), and `docs/reports/`, `docs/handover/AGENT_HANDOVER.md`, tests evidence, file references and ordered next actions let any subsequent agent continue without prior chat context.
 14. **AI transparency.** Disclose AI-assisted work in commit/PR documentation when relevant; maintain human review responsibility for legal claims, design originality and release readiness.
 
 ## Glide Shell, Bento and Agent Skills

@@ -16,7 +16,7 @@ body:
     attributes:
       label: App version / App-Version
       description: Help › About or `python -m chess_and_chains --version` / Hilfe › Über oder `--version`
-      placeholder: "V.0.4.0"
+      placeholder: "V.0.4.1"
     validations:
       required: true
   - type: dropdown

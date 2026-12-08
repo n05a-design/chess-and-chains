@@ -1,5 +1,7 @@
 # Work Packages – aktive Abhängigkeitsmatrix
 
+Aktueller Stand 2026-12-08: PR #72 integrates F04/F07/F11/F12; owner and native acceptance remain separate. Framework PR #74 pins Shell 0.13.3 / Bento 0.5.6. See [current gap matrix](../reports/2026-12-08_V05-local-first-reconciliation.md).
+
 **Historische Baseline (F0, 2026-11-19):** alle W00–W12 NOT_STARTED (in `project-manifest.json` als `foundation_baseline` erhalten).
 
 **Konsolidierungsstand V.0.4.1 vom 04.12.2026, fortgeschrieben am 06.12.2026;

@@ -57,3 +57,21 @@ anderen.
 | Rechtliche Vertriebsfreigabe | Lizenz-/Markenprüfung für die konkrete Distribution | Inhaber nach fachkundiger Prüfung |
 
 Die letzten drei Stufen setzt nie ein Agent.
+
+## Übergabe- und Persistenzstufen (seit 08.12.2026)
+
+Ergänzend zu den Arbeitspaket- und Owner-Stufen gilt für jede agentische Übergabe ([ADR-009](../decisions/ADR-009_GIT_ONEDRIVE_STORAGE.md), [Agentenübergabe](../handover/AGENT_HANDOVER.md)): Eine Arbeit gilt erst als übergabefähig, wenn alle zulässigen versionierbaren Änderungen auf GitHub und der vollständige relevante Projektbestand nachprüfbar in OneDrive gesichert sind.
+
+| Status | Bedeutung |
+| --- | --- |
+| `LOCAL` | Nur lokal vorhanden |
+| `COMMITTED` | Lokal versioniert |
+| `PUSHED` | Auf GitHub verifiziert |
+| `ONEDRIVE_SAVED` | Lokal in OneDrive gesichert und geprüft |
+| `CLOUD_SYNC_VERIFIED` | Cloud-Synchronisierung nachgewiesen |
+| `HANDOVER_READY` | Vollständig für andere Agenten übergabefähig |
+| `CI_VERIFIED` | Zugehörige CI-Prüfungen erfolgreich |
+| `MERGED` | In den Zielbranch integriert |
+| `RELEASED` | Tatsächlich veröffentlicht |
+
+`HANDOVER_READY` ist ausdrücklich nicht mit `CI_VERIFIED`, `MERGED` oder `RELEASED` gleichzusetzen. Kann eine erforderliche GitHub- oder OneDrive-Persistenz nicht abgeschlossen werden, bleibt der Übergabestatus `PARTIAL` oder `BLOCKED`.

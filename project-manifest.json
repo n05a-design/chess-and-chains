@@ -4,7 +4,7 @@
   "slug": "chess-and-chains",
   "repository": "n05a-design/chess-and-chains",
   "proposed_repository": "n05a-design/chess-and-chains",
-  "snapshot_date": "2026-12-04",
+  "snapshot_date": "2026-12-08",
   "project_version": "0.4.1",
   "foundation_version": "F0",
   "product_status": "PROTOTYPE_LOCAL_PLAY_NOT_RELEASED",
@@ -334,7 +334,7 @@
       ],
       "open_gate_items": [
         "Manual platform, offline installation and distributable artifact acceptance",
-        "Q-025 storage migration per ADR-009 (decided 2026-12-07, NOT STARTED): inventory, verified Git backup, one clone per machine, OneDrive inventory, retirement of the shared .git"
+        "Q-025 storage migration per ADR-009 (decided 2026-12-07, PARTIAL): Windows separate clone and verified local bundle exist; complete inventory, restoration and retirement of shared .git remain open"
       ]
     },
     {

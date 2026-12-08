@@ -33,3 +33,9 @@ explicit authorization.
 For changes, update the canonical documentation and tests in the same work
 package. Run the relevant Foundation checks and record exact commands, runtime,
 exit codes, and remaining gaps in a dated report under `docs/reports/`.
+
+Completed handover-relevant work must never remain solely in a local checkout,
+worktree, or chat history: follow the binding GitHub + OneDrive persistence
+Definition of Done in [ADR-009](../docs/decisions/ADR-009_GIT_ONEDRIVE_STORAGE.md)
+and record the distinct handover/sync states from
+[STATUS_MODEL.md](../docs/governance/STATUS_MODEL.md).
