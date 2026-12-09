@@ -50,7 +50,7 @@ def shell_roles(palette):
 WORKSPACE_MARGIN = BentoTokens().gap_default  # 12 px; matches app.PANEL_GAP (SPACING[12]) for unified outer alignment (D112)
 
 
-def bento_context(app, owner):
+def bento_context(app, owner, *, button_font=None):
     scale = app.settings.font_scale_choice
     weight = app.settings.font_weight_choice
 
@@ -59,7 +59,10 @@ def bento_context(app, owner):
 
     def button(master, text, command, role):
         variant = "primary" if role in {"accent", "primary"} else "secondary"
-        return ShellButton(master, text, command, roles, variant=variant, font=font(10, "normal"))
+        return ShellButton(
+            master, text, command, roles, variant=variant,
+            font=button_font if button_font is not None else font(10, "normal"),
+        )
 
     roles = shell_roles(app.theme)
     tokens = BentoTokens.from_host({"card_radius": app._corner_radius})
@@ -417,6 +420,9 @@ class ConnectedLearningWorkspace(ScrollPane):
 class StudyWorkspace(tk.Frame):
     """Integrated local study library and editor workspace."""
 
+    SPLIT_MIN_WIDTH = 1060
+    LIBRARY_WIDTH = 390
+
     def __init__(self, master, app):
         super().__init__(master, background=app.theme.window)
         self.app = app
@@ -425,29 +431,70 @@ class StudyWorkspace(tk.Frame):
         self._studies = {}
         self._selected_study_id = None
         self.context = bento_context(app, self)
-        self.grid_columnconfigure(0, weight=0, minsize=260)
-        self.grid_columnconfigure(1, weight=1)
-        self.grid_rowconfigure(0, weight=1)
+        self._editing = False
+        self._split = None
+        self.grid_rowconfigure(1, weight=1)
         self._build_library()
-        self.editor_host = ttk.Frame(self, style="Glide.TFrame")
-        self.editor_host.grid(row=0, column=1, sticky="nsew")
+        self.editor_host = ScrollPane(self, app.theme.window)
+        self.editor_host.canvas.configure(width=1, height=1)
+        self.return_to_library = self._button(self, "study.workspace.back_to_library", self._show_library, "neutral")
         self.editor = None
         self._ensure_editor()
+        self.bind("<Configure>", lambda event: self._layout(event.width), add="+")
+        self._layout(self.winfo_width())
         self.refresh()
+
+    def _layout(self, width):
+        split = width >= self.SPLIT_MIN_WIDTH and self.editor is not None
+        if split == self._split:
+            return
+        self._split = split
+        self._show_panes()
+
+    def _show_panes(self):
+        self.grid_columnconfigure(0, weight=0 if self._split else 1,
+                                  minsize=self.LIBRARY_WIDTH if self._split else 0)
+        self.grid_columnconfigure(1, weight=int(self._split))
+        if self._split or not self._editing:
+            self.library_pane.grid(row=1, column=0, sticky="nsew")
+        else:
+            self.library_pane.grid_remove()
+        if self._split or self._editing:
+            self.editor_host.grid(row=1, column=int(self._split), sticky="nsew")
+        else:
+            self.editor_host.grid_remove()
+        if not self._split and self._editing:
+            self.return_to_library.grid(row=0, column=0, sticky="w", padx=WORKSPACE_MARGIN, pady=(8, 0))
+        else:
+            self.return_to_library.grid_remove()
+
+    def _show_editor(self):
+        self._editing = True
+        self._show_panes()
+        if not self._split:
+            self.return_to_library.focus_set()
+
+    def _show_library(self):
+        self._editing = False
+        self._show_panes()
+        self.tree.focus_set()
 
     def _ensure_editor(self):
         if self.editor is None and self.app.db is not None:
             from .study_dialog import StudyDialog
 
             self.editor = StudyDialog(
-                self.app, parent=self.editor_host, embedded=True, show_catalog=False,
+                self.app, parent=self.editor_host.content, embedded=True, show_catalog=False,
                 on_library_change=self._library_changed,
             )
+            self.editor_host.track_actions(self.editor.frame)
 
     def _build_library(self):
         app = self.app
-        library = ttk.Frame(self, padding=10, style="Glide.TFrame")
-        library.grid(row=0, column=0, sticky="nsew")
+        self.library_pane = ScrollPane(self, app.theme.window)
+        self.library_pane.canvas.configure(width=1, height=1)
+        library = ttk.Frame(self.library_pane.content, padding=10, style="Glide.TFrame")
+        library.pack(fill="x")
         library.columnconfigure(0, weight=1)
         library.rowconfigure(5, weight=1)
         library.bind("<Configure>", self._fit_library, add="+")
@@ -459,7 +506,7 @@ class StudyWorkspace(tk.Frame):
         self.intro.grid(row=2, column=0, sticky="ew", pady=(0, 8))
 
         toolbar = ttk.Frame(library, style="Glide.TFrame")
-        toolbar.grid(row=3, column=0, sticky="ew", pady=(0, 8))
+        toolbar.grid(row=3, column=0, columnspan=2, sticky="ew", pady=(0, 8))
         toolbar.columnconfigure(0, weight=1)
         self.query = tk.StringVar(self)
         self.search_entry = ttk.Entry(toolbar, textvariable=self.query, style="Glide.TEntry")
@@ -482,10 +529,10 @@ class StudyWorkspace(tk.Frame):
 
         columns = ("games", "nodes", "updated")
         self.tree = ttk.Treeview(
-            library, columns=columns, show="tree headings", height=8, selectmode="browse",
+            library, columns=columns, show="tree headings", height=5, selectmode="browse",
         )
         self.tree.heading("#0", text=app.t("study.workspace.name"))
-        self.tree.column("#0", width=220, minwidth=120, stretch=True)
+        self.tree.column("#0", width=120, minwidth=65, stretch=True)
         for column, key, width in (
             ("games", "study.workspace.games", 54),
             ("nodes", "study.workspace.positions", 60),
@@ -526,12 +573,13 @@ class StudyWorkspace(tk.Frame):
             ("study.workspace.analysis", app.open_analysis, "neutral"),
             ("study.workspace.training", app.open_training, "neutral"),
         )
-        for index, (key, callback, role) in enumerate(entries):
-            self._button(actions, key, callback, role).grid(
-                row=index // 2, column=index % 2, sticky="ew", padx=(0, 4), pady=2,
-            )
-        actions.columnconfigure(0, weight=1)
-        actions.columnconfigure(1, weight=1)
+        self.library_actions = [self._button(actions, key, callback, role) for key, callback, role in entries]
+        self._library_columns = None
+        actions.columnconfigure((0, 1), weight=1, uniform="study-actions")
+        actions.bind("<Configure>", self._fit_library_actions, add="+")
+        self.library_pane.track_actions(toolbar)
+        self.library_pane.track_actions(actions)
+        self.tree.bind("<FocusIn>", self.library_pane._reveal_focus, add="+")
 
     def _label(self, parent, key, *, size=10, bold=False, color="text_muted"):
         label = tk.Label(
@@ -544,8 +592,22 @@ class StudyWorkspace(tk.Frame):
 
     def _fit_library(self, event):
         width = max(1, event.width - 36)
-        self.detail.configure(wraplength=width)
-        self.status.configure(wraplength=width)
+        for label in (self.eyebrow, self.title, self.intro, self.detail, self.status):
+            label.configure(wraplength=width)
+
+    def _fit_library_actions(self, event):
+        self._layout_library_actions(event.width)
+
+    def _layout_library_actions(self, width):
+        longest = max(button.winfo_reqwidth() for button in self.library_actions)
+        columns = 1 if width < 2 * (longest + 4) else 2
+        if columns == self._library_columns:
+            return
+        self._library_columns = columns
+        for index, button in enumerate(self.library_actions):
+            row, column = divmod(index, columns)
+            button.grid(row=row, column=column, columnspan=3 - columns,
+                        sticky="ew", padx=(0, 4), pady=2)
 
     def _button(self, parent, key, callback, role):
         button = self.context.make_button(parent, self.app.t(key), callback, role)
@@ -581,13 +643,15 @@ class StudyWorkspace(tk.Frame):
         if route is not None:
             self.app.navigation.open(route)
 
-    def _open_selected(self):
+    def _open_selected(self, *, reveal=True):
         study = self._selected()
         if study is None or self.editor is None:
             return
         self._selected_study_id = study.study_id
         self.editor.open_study(study.study_id, origin="workspace")
         self._sync_navigation()
+        if reveal:
+            self._show_editor()
 
     def open_study(self, study_id=None, *, game_id=None, node_id=None, incoming=None, origin="workspace"):
         self._ensure_editor()
@@ -600,9 +664,10 @@ class StudyWorkspace(tk.Frame):
         )
         self.refresh()
         self._sync_navigation()
+        self._show_editor()
 
     def _with_selected(self, action=None):
-        self._open_selected()
+        self._open_selected(reveal=False)
         if self.editor is None or self.editor.study is None:
             return
         if action is not None:
@@ -658,6 +723,8 @@ class StudyWorkspace(tk.Frame):
             label.configure(text=app.t(key))
         for button, key in self._themed_buttons:
             button.set_text(app.t(key))
+        actions = self.library_actions[0].master
+        self._layout_library_actions(actions.winfo_width())
         self.search_button.configure(text=app.t("study.search"))
         self.archived_check.configure(text=app.t("study.workspace.include_archived"))
         self.favorites_check.configure(text=app.t("study.workspace.favorites"))
@@ -721,6 +788,10 @@ class StudyWorkspace(tk.Frame):
     def set_theme(self, roles):
         self.context = bento_context(self.app, self)
         self.configure(bg=roles["bg"])
+        for pane in (self.library_pane, self.editor_host):
+            pane.configure(bg=roles["bg"])
+            pane.canvas.configure(bg=roles["bg"])
+            pane.content.configure(bg=roles["bg"])
         for label, _key, size, bold, color in self._themed_labels:
             label.configure(
                 bg=self.app.theme.window,

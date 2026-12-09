@@ -36,7 +36,8 @@ from chess_and_chains.storage import DataLayout, StorageError  # noqa: E402
 from chess_and_chains.ui import glide_views  # noqa: E402
 from chess_and_chains.ui.app import NAV_LABEL_KEYS, ChessApp  # noqa: E402
 from chess_and_chains.ui.home import HOME_CARDS, ChessHome  # noqa: E402
-from tk_support import create_root  # noqa: E402
+from chess_and_chains.ui.theme import FONT_SCALE_MAP  # noqa: E402
+from tk_support import create_root, unscalable_font_reason  # noqa: E402
 
 
 class HomeExperienceTests(unittest.TestCase):
@@ -219,6 +220,27 @@ class HomeExperienceTests(unittest.TestCase):
         self.root.update()
         self.assertEqual(home.headline.cget("text"), "Your next move.")
         self.assertLessEqual(home._headline_photo.width(), home.header.winfo_width() + 2)
+
+    def test_hero_actions_reflow_and_scale_after_appearance_change(self):
+        home = self.home
+        self.app.apply_appearance(locale="de", persist=False)
+        self.root.geometry("860x700")
+        self.root.update()
+        actions = (home.primary_action, home.local_action, home.open_board, home.level_action)
+        original = home.local_action.winfo_reqwidth()
+        with patch.dict(FONT_SCALE_MAP, {"large": 2.0}):
+            self.app.apply_appearance(font_scale_choice="large", persist=False)
+            self.root.update()
+            if unscalable_font_reason(self.root) is None:
+                self.assertGreater(home.local_action.winfo_reqwidth(), original)
+                self.assertEqual(home.preview.grid_info()["row"], 1)
+            for button in actions:
+                self.assertTrue(button.winfo_ismapped())
+                self.assertGreaterEqual(button.winfo_width(), button.winfo_reqwidth())
+        self.root.geometry("1280x860")
+        self.app.apply_appearance(font_scale_choice="standard", persist=False)
+        self.root.update()
+        self.assertEqual(home.preview.grid_info()["row"], 0)
 
     def test_e2_daily_puzzle_card_never_shows_catalogue_rating(self):
         home, app = self.home, self.app

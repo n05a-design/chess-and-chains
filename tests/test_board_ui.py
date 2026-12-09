@@ -305,6 +305,27 @@ class ChessAppActionTests(unittest.TestCase):
         self.assertEqual(self.app.undo_button.cget("state"), tk.NORMAL)
         self.assertEqual(self.app.redo_button.cget("state"), tk.DISABLED)
 
+    def test_play_locale_switch_preserves_pending_bot_level(self):
+        app = self.app
+        desired = app.presets[-1]
+        app.preset_var.set(app.t(desired.label_key))
+        app._play_move(Move(parse_square("e2"), parse_square("e4")))
+        for locale in ("de", "en"):
+            with self.subTest(locale=locale):
+                app.apply_appearance(locale=locale, persist=False)
+                self.assertEqual(app._selected_preset().id, desired.id)
+                self.assertEqual(app.tab_rail.children["play"].cget("text"), app.t("tab.play"))
+                self.assertEqual(app.play_mode_label.cget("text"), app.t("play.mode_label"))
+                self.assertEqual(app.mode_buttons["human-vs-human"].cget("text"), app.t("mode.human"))
+                self.assertEqual(app.text_board_button.cget("text"), app.t("text_board.button"))
+                top = app.top_material_bar
+                captions = [top.itemcget(item, "text") for item in top.find_all() if top.type(item) == "text"]
+                self.assertIn(app.t("side.black"), captions)
+                self.assertTrue(app.controller.view().can_undo)
+        menu = app.level_menu.nametowidget(app.level_menu.cget("menu"))
+        menu.invoke(0)
+        self.assertEqual(app._selected_preset().id, app.presets[0].id)
+
     def test_flip_action_updates_app_and_board_orientation(self):
         self.assertEqual(self.app.orientation, "white")
         self.app._flip_board()

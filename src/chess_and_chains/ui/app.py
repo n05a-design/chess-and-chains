@@ -603,6 +603,7 @@ class ChessApp:
             self.settings = replace(self.settings, **changes)
 
         if locale_changed:
+            selected_preset = self._selected_preset()
             self.t = Translator(eff_locale)
             if hasattr(self, "board"):
                 self.board.t = self.t
@@ -649,8 +650,7 @@ class ChessApp:
             self.refresh_sidebar_rail()
         if locale_changed:
             self.pack_header_controls()
-            for btn, key in self._play_button_keys:
-                btn.configure(text=clip_button_text(self.t(key)))
+            self._refresh_play_locale(selected_preset.id)
             self._refresh()
         if self._relayout_play_panel is not None:
             self._relayout_play_panel()
@@ -1095,7 +1095,7 @@ class ChessApp:
         self.top_material_bar = CapturedMaterialBar(
             board_sheet,
             top_color,
-            t,
+            lambda key, **values: self.t(key, **values),
             piece_renderer=piece_renderer,
             theme=theme,
             font_scale_choice=self.settings.font_scale_choice,
@@ -1123,7 +1123,7 @@ class ChessApp:
         self.bottom_material_bar = CapturedMaterialBar(
             board_sheet,
             bottom_color,
-            t,
+            lambda key, **values: self.t(key, **values),
             piece_renderer=piece_renderer,
             theme=theme,
             font_scale_choice=self.settings.font_scale_choice,
@@ -1965,7 +1965,8 @@ class ChessApp:
         self.play_viewport, self.play_canvas, self.play_panel = self._scrollable_panel()
         canvas, panel = self.play_canvas, self.play_panel
         row = 0
-        self._label(panel, text=t("play.mode_label"), role="caption", bold=True).grid(row=row, column=0, sticky="ew")
+        self.play_mode_label = self._label(panel, text=t("play.mode_label"), role="caption", bold=True)
+        self.play_mode_label.grid(row=row, column=0, sticky="ew")
         row += 1
         self.mode_buttons: dict[str, GlideRadiobutton] = {}
         for value, key in (("human-vs-human", "mode.human"), ("human-vs-bot-white", "mode.bot_white"),
@@ -1988,7 +1989,7 @@ class ChessApp:
         level_row = tk.Frame(panel, background=theme.acetate)
         level_row.grid(row=row, column=0, sticky="ew", pady=(4, 8))
         level_row.grid_columnconfigure(1, weight=1)
-        level_lbl = tk.Label(
+        self.play_level_label = level_lbl = tk.Label(
             level_row, text=t("play.level_label"), background=theme.acetate, foreground=theme.ink,
             font=font_spec("caption", "bold", scale_choice=self.settings.font_scale_choice, weight_choice=self.settings.font_weight_choice),
         )
@@ -2108,6 +2109,31 @@ class ChessApp:
             (*paired_buttons, *self.mode_buttons.values(), self.level_menu, self.new_game_button, self.position_button),
             resize_content,
         )
+
+    def _refresh_play_locale(self, preset_id: str) -> None:
+        self.text_board_button.configure(text=clip_button_text(self.t("text_board.button")))
+        for tab in ("play", "moves", "puzzles"):
+            self.tab_rail.children[tab].configure(text=self.t(f"tab.{tab}"))
+        self.play_mode_label.configure(text=self.t("play.mode_label"))
+        self.play_level_label.configure(text=self.t("play.level_label"))
+        for mode, key in (
+            ("human-vs-human", "mode.human"),
+            ("human-vs-bot-white", "mode.bot_white"),
+            ("human-vs-bot-black", "mode.bot_black"),
+        ):
+            self.mode_buttons[mode].configure(text=self.t(key))
+        for button, key in self._play_button_keys:
+            button.configure(text=clip_button_text(self.t(key)))
+
+        def select_preset(label: str) -> None:
+            self.preset_var.set(label)
+            self._on_preset_changed()
+
+        menu = self.level_menu.nametowidget(self.level_menu.cget("menu"))
+        for index, preset in enumerate(self.presets):
+            label = self.t(preset.label_key)
+            menu.entryconfigure(index, label=label, command=lambda value=label: select_preset(value))
+        self.preset_var.set(self._preset_label(preset_id))
 
     def _scrollable_panel(self) -> tuple[tk.Frame, tk.Canvas, tk.Frame]:
         theme = self.theme
