@@ -219,6 +219,13 @@ study-to-learning restart journey were historically open; PR #72 subsequently im
 - The product 20k ZIP is required in the end-user installer; the raw Lichess
   snapshot is a build/reproduction input only.
 
+## Logo V.03 · Übergabe (09.12.2026)
+
+Die drei neuen Chess-&-Chains-Master sind in der [Logo-Referenz](../../design/01_Logo/README.md)
+dokumentiert. **Offener Folgeauftrag:** Chess-&-Chains-Kataloglogo und PNG-Fallback
+in **Glide und STEPS** aus V.03-03 übernehmen. Der Logo-Vertrag nennt den
+Austauschpfad und die Framework-Grenze.
+
 ## Ordered next actions
 
 1. Execute the prepared **D110** upstream `TaskQueue` shutdown fix in `n05a-design/glide-to-do` and adopt the verified checkpoint into `chess-and-chains` via `shell_uebernehmen.py` (see persistent work order above).
