@@ -4,7 +4,9 @@ Runs a real Tk root (withdrawn). The bot is the project-owned mock UCI
 engine in a subprocess; this is not a test against a real chess engine.
 """
 from dataclasses import replace
+import os
 import sqlite3
+import subprocess
 import sys
 import tempfile
 import threading
@@ -270,6 +272,35 @@ class NativeShutdownTests(AppTestCase):
                     self.assertEqual(db.execute("PRAGMA integrity_check").fetchone()[0], "ok")
                 del app
             self.assertEqual(errors, [])
+
+    @unittest.skipUnless(sys.platform == "darwin", "Aqua Tk signal handling is macOS-specific")
+    def test_sigterm_uses_host_shutdown_after_aqua_tk_starts(self):
+        code = """
+import os
+import signal
+from chess_and_chains.ui import app
+
+create_host = app.create_app_host
+
+def host_with_signal():
+    host = create_host()
+    host.on_ready = lambda root: root.after(0, os.kill, os.getpid(), signal.SIGTERM)
+    return host
+
+app.create_app_host = host_with_signal
+instance = app.launch()
+assert instance._resources_released
+print("Host shutdown complete")
+"""
+        with tempfile.TemporaryDirectory() as folder:
+            env = dict(os.environ, PYTHONPATH=str(ROOT / "src"), CHESS_AND_CHAINS_DATA_DIR=folder)
+            env.pop("CHESS_AND_CHAINS_OFFLINE_BUNDLE_DIR", None)
+            completed = subprocess.run(
+                [sys.executable, "-B", "-c", code], cwd=ROOT, env=env,
+                capture_output=True, text=True, timeout=30, check=False,
+            )
+        self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
+        self.assertIn("Host shutdown complete", completed.stdout)
 
 
 class PromotionUiTests(AppTestCase):

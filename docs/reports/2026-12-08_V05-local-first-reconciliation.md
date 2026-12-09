@@ -191,3 +191,26 @@ und den PR mit dem tatsächlich geprüften Head.
 Nächster Schritt ist die separate Windows-Nachprüfung der echten
 Offline-Ressourcen. Danach folgen der Owner-Entscheid über den Chess-Merge
 und die noch offenen Installer-, visuellen und rechtlichen Freigabetore.
+
+
+### D110-Nachlauf · Aqua-Signalverarbeitung und Windows-Abnahmetor
+
+Auf dem bisherigen #77-Head `d1796f7` endete ein direkter SIGTERM-Versuch
+nach Offline-Bereitschaft sowohl mit installiertem macOS-Paket als auch im
+Quellstart mit Prozess-Exit 1. SQLite meldete jeweils `ok`. Nur das Paket
+gab zusätzlich eine Sandboxmeldung aus. Eine instrumentierte Quellprobe
+(Python 3.14.5, Aqua Tk 9.0.3) erreichte den vor `Tk()` registrierten
+Python-Handler nicht. Nach erneuter Registrierung am fertig aufgebauten
+Aqua-Interpreter lief der reguläre Host-Abbau bis Prozess-Exit 0. Der
+gezielte Host-Fix erhält den Signal-Latch vor dem Start und setzt die
+Handler nach Erstellung des Aqua-Interpreters erneut. Ein nativer
+Subprozesstest prüft den vollständigen Abbau bei SIGTERM.
+
+Im früheren privaten Windows-Headless-Log trat `WinError 1314` bereits
+beim Aufruf von `Path.symlink_to()` im Setup von
+`test_rejects_local_only_symlink_outside_resource_directory` auf.
+Der Schutzvertrag wurde dabei nicht erreicht. Der korrespondierende
+Verzeichnissymlink-Test meldete einen Skip. Das belegt ein
+Berechtigungsproblem im damaligen Testkontext. Die private
+Windows-Offline-Produktprobe, das aktuelle Symlink-Verhalten und Inno Setup
+müssen auf dem Windows-Rechner geprüft werden.

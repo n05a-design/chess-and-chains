@@ -6399,22 +6399,28 @@ def launch(
     previous_handlers: dict[int, object] = {}
     install_signals = mainloop and threading.current_thread() is threading.main_thread()
 
-    if install_signals:
-        def _on_signal(_signum: int, _frame: object) -> None:
-            shutdown_pending.set()
-            for app in active_app:
-                app.request_shutdown()
+    def _on_signal(_signum: int, _frame: object) -> None:
+        shutdown_pending.set()
+        for app in active_app:
+            app.request_shutdown()
 
+    if install_signals:
         for sig_name in ("SIGTERM", "SIGINT"):
             sig = getattr(signal, sig_name, None)
             if sig is not None:
                 try:
-                    previous_handlers[sig] = signal.getsignal(sig)
+                    previous = signal.getsignal(sig)
                     signal.signal(sig, _on_signal)
                 except (OSError, RuntimeError, ValueError):
-                    pass
+                    continue
+                previous_handlers[sig] = previous
 
     def build_app(root: tk.Tk) -> ChessApp:
+        if previous_handlers and root.tk.call("tk", "windowingsystem") == "aqua":
+            # Aqua Tk installs its signal handlers during Tk(). Keep the
+            # startup latch, then restore Python's cooperative shutdown path.
+            for sig in previous_handlers:
+                signal.signal(sig, _on_signal)
         artwork = None
         if board_design is not None:
             artwork = BoardArtwork(board_design)
