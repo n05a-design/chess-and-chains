@@ -389,11 +389,27 @@ def child_data() -> dict:
                 t0 = time.perf_counter()
                 _, (game_id,) = db.studies.create_from_import("Large study", (tree,))
                 rec[f"study_d{depth}_import_ms"] = _ms(t0)
+                _clear_notation_cache()
                 t0 = time.perf_counter()
-                db.studies.load_game(game_id)
+                loaded = db.studies.load_game(game_id)
                 rec[f"study_d{depth}_load_ms"] = _ms(t0)
+                # The study dialog derives the notation again to render the tree.
+                t0 = time.perf_counter()
+                loaded.notation()
+                rec[f"study_d{depth}_render_notation_ms"] = _ms(t0)
+                rec[f"study_d{depth}_open_total_ms"] = round(
+                    rec[f"study_d{depth}_load_ms"] + rec[f"study_d{depth}_render_notation_ms"], 2)
     rec["rss_peak_mb"] = _peak_rss_mb()
     return rec
+
+
+def _clear_notation_cache() -> None:
+    """Measure cold loads: drop any notation result cached by the import step."""
+    from chess_and_chains.chess import studies
+
+    cached = getattr(studies, "_cached_notation", None)
+    if cached is not None:
+        cached.cache_clear()
 
 
 def child_ui(t0_wall: float, label: str) -> dict:
@@ -587,6 +603,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--count", type=int, default=20000, help="synthetic puzzle count (default 20000)")
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--skip-ui", action="store_true")
+    parser.add_argument("--groups", default="core,engine,data,ui",
+                        help="comma-separated subset of core,engine,data,ui (default: all)")
     parser.add_argument("--xvfb", action="store_true", help="wrap UI runs in xvfb-run")
     parser.add_argument("--out", type=Path)
     parser.add_argument("extra", nargs="*", help=argparse.SUPPRESS)
@@ -612,13 +630,14 @@ def main(argv: list[str] | None = None) -> int:
         "bundle_dir": env.get("CHESS_AND_CHAINS_OFFLINE_BUNDLE_DIR", "discovered"),
     }
     payload["importtime"] = _run_child("importtime", env)
-    groups = {"core": [], "engine": [], "data": [], "ui_first_start": [], "ui_restart": []}
+    selected = {name.strip() for name in args.groups.split(",") if name.strip()}
+    groups: dict[str, list[dict]] = {"core": [], "engine": [], "data": [], "ui_first_start": [], "ui_restart": []}
     for run in range(max(1, args.runs)):
         print(f"run {run + 1}/{args.runs}", file=sys.stderr)
-        groups["core"].append(_run_child("core", env))
-        groups["engine"].append(_run_child("engine", env))
-        groups["data"].append(_run_child("data", env))
-        if not args.skip_ui:
+        for name in ("core", "engine", "data"):
+            if name in selected:
+                groups[name].append(_run_child(name, env))
+        if "ui" in selected and not args.skip_ui:
             with tempfile.TemporaryDirectory(prefix="cc_perf_ui_") as tmp:
                 ui_env = dict(env, PERF_PROFILE_DIR=str(Path(tmp) / "profile"))
                 groups["ui_first_start"].append(_run_child("ui", ui_env, "first_start", xvfb=args.xvfb))
