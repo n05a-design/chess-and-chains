@@ -85,12 +85,11 @@ class ScrollRouterTests(unittest.TestCase):
         text.place(x=0, y=0, width=200, height=60)
         self.root.update()
         self.canvas.yview_moveto(0)
-        # Tk 9 turns X11 buttons 4/5 into <MouseWheel> before the class bindings run,
-        # so the Text class only answers the wheel event there.
-        if tk.TkVersion >= 9:
-            text.event_generate("<MouseWheel>", delta=-120)
-        else:
+        # Only X11 with Tk 8.6 delivers buttons 4/5; Windows and Tk 9 deliver <MouseWheel>.
+        if self.root.tk.call("tk", "windowingsystem") == "x11" and tk.TkVersion < 9:
             text.event_generate("<Button-5>")
+        else:
+            text.event_generate("<MouseWheel>", delta=-120)
         self.root.update_idletasks()
         self.assertGreater(text.yview()[0], 0.0)
         self.assertEqual(self.canvas.yview()[0], 0.0, "one turn must not move two containers")
