@@ -250,9 +250,11 @@ class GlideDropdown(tk.Canvas):
         margin = 8
         w = max(self.winfo_width(), int(self.cget("width")), max_label_w + 32)
         content_h = len(self._choices) * _ROW_H + 6
-        # A window that is not laid out yet (withdrawn, tests) reports 1x1: do not clamp to it.
-        owner_w = owner.winfo_width() if owner.winfo_width() > 1 else w + 2 * margin
-        owner_h = owner.winfo_height() if owner.winfo_height() > 1 else 10_000
+        # A window that is not shown (withdrawn, tests) reports 1x1 on X11 and a default
+        # 200x200 on Windows: do not clamp the popup to such a size.
+        shown = bool(owner.winfo_viewable()) and owner.winfo_width() > 1
+        owner_w = owner.winfo_width() if shown else w + 2 * margin
+        owner_h = owner.winfo_height() if shown else 10_000
         w = max(40, min(w, owner_w - 2 * margin))
 
         anchor_x = self.winfo_rootx() - owner.winfo_rootx()
