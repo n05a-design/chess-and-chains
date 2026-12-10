@@ -1,0 +1,258 @@
+{
+ "commit": "7d61d1b96c0b1002882955e22d6538d206c3158b",
+ "platform": "Linux-6.18.44-fc-v1478-x86_64-with-glibc2.39",
+ "machine": "x86_64",
+ "cpu_count": 4,
+ "python": "3.12.3",
+ "bundle": "synthetic",
+ "bundle_dir": "build/perf-cache/bundle-20000 (synthetic, see report)",
+ "importtime": {
+  "import_ui_total_ms": 246.4,
+  "import_top_cumulative_project": [
+   [
+    "chess_and_chains.ui.app",
+    246.4
+   ],
+   [
+    "chess_and_chains.application.commands",
+    95.8
+   ],
+   [
+    "chess_and_chains.application.errors",
+    92.5
+   ],
+   [
+    "chess_and_chains.storage.database",
+    63.6
+   ],
+   [
+    "chess_and_chains.storage",
+    63.6
+   ],
+   [
+    "chess_and_chains.storage.database",
+    60.7
+   ],
+   [
+    "chess_and_chains.ui.analysis_dialog",
+    22.1
+   ],
+   [
+    "chess_and_chains.ai.models",
+    21.7
+   ],
+   [
+    "chess_and_chains.ai",
+    21.7
+   ],
+   [
+    "chess_and_chains.chess",
+    14.7
+   ],
+   [
+    "chess_and_chains.storage.openings",
+    13.9
+   ],
+   [
+    "chess_and_chains.chess.openings",
+    13.6
+   ]
+  ],
+  "import_top_self_any": [
+   [
+    "chess_and_chains.application.learning_analytics",
+    8.5
+   ],
+   [
+    "chess_and_chains.puzzles.training",
+    7.2
+   ],
+   [
+    "chess_and_chains.storage.database",
+    6.5
+   ],
+   [
+    "chess_and_chains.chess.rules",
+    6.1
+   ],
+   [
+    "chess_and_chains.chess.openings",
+    5.8
+   ],
+   [
+    "chess_and_chains.engines.analysis",
+    5.4
+   ],
+   [
+    "chess_and_chains.chess.studies",
+    4.9
+   ],
+   [
+    "chess_and_chains.ai.models",
+    4.8
+   ],
+   [
+    "_tkinter",
+    4.2
+   ],
+   [
+    "chess_and_chains.ui.app",
+    4.1
+   ],
+   [
+    "chess_and_chains.application.home_dashboard",
+    3.9
+   ],
+   [
+    "chess_and_chains.application.library",
+    3.6
+   ]
+  ]
+ },
+ "runs": {
+  "data": [
+   {
+    "dashboard_view_first_ms": 18.74,
+    "dashboard_view_sql_statements": 6,
+    "dashboard_view_repeat_median_ms": 17.33,
+    "dashboard_profile": "300 games, 2000 puzzle attempts",
+    "study_d2_build_ms": 14.81,
+    "study_d2_nodes": 421,
+    "study_d2_import_ms": 92.61,
+    "study_d2_load_ms": 92.02,
+    "study_d2_render_notation_ms": 0.08,
+    "study_d2_open_total_ms": 92.1,
+    "study_d3_build_ms": 320.13,
+    "study_d3_nodes": 9323,
+    "study_d3_import_ms": 2171.04,
+    "study_d3_load_ms": 2111.83,
+    "study_d3_render_notation_ms": 1.79,
+    "study_d3_open_total_ms": 2113.62,
+    "rss_peak_mb": 38.0
+   },
+   {
+    "dashboard_view_first_ms": 18.48,
+    "dashboard_view_sql_statements": 6,
+    "dashboard_view_repeat_median_ms": 17.275,
+    "dashboard_profile": "300 games, 2000 puzzle attempts",
+    "study_d2_build_ms": 14.94,
+    "study_d2_nodes": 421,
+    "study_d2_import_ms": 92.69,
+    "study_d2_load_ms": 90.67,
+    "study_d2_render_notation_ms": 0.08,
+    "study_d2_open_total_ms": 90.75,
+    "study_d3_build_ms": 325.74,
+    "study_d3_nodes": 9323,
+    "study_d3_import_ms": 2066.36,
+    "study_d3_load_ms": 2071.75,
+    "study_d3_render_notation_ms": 1.89,
+    "study_d3_open_total_ms": 2073.64,
+    "rss_peak_mb": 38.0
+   },
+   {
+    "dashboard_view_first_ms": 18.84,
+    "dashboard_view_sql_statements": 6,
+    "dashboard_view_repeat_median_ms": 17.395,
+    "dashboard_profile": "300 games, 2000 puzzle attempts",
+    "study_d2_build_ms": 14.81,
+    "study_d2_nodes": 421,
+    "study_d2_import_ms": 92.26,
+    "study_d2_load_ms": 90.19,
+    "study_d2_render_notation_ms": 0.08,
+    "study_d2_open_total_ms": 90.27,
+    "study_d3_build_ms": 317.75,
+    "study_d3_nodes": 9323,
+    "study_d3_import_ms": 2049.47,
+    "study_d3_load_ms": 2104.96,
+    "study_d3_render_notation_ms": 1.87,
+    "study_d3_open_total_ms": 2106.83,
+    "rss_peak_mb": 38.2
+   }
+  ]
+ },
+ "summary": {
+  "data": {
+   "dashboard_view_first_ms": {
+    "min": 18.48,
+    "median": 18.74,
+    "max": 18.84
+   },
+   "dashboard_view_sql_statements": {
+    "min": 6.0,
+    "median": 6.0,
+    "max": 6.0
+   },
+   "dashboard_view_repeat_median_ms": {
+    "min": 17.27,
+    "median": 17.33,
+    "max": 17.39
+   },
+   "study_d2_build_ms": {
+    "min": 14.81,
+    "median": 14.81,
+    "max": 14.94
+   },
+   "study_d2_nodes": {
+    "min": 421.0,
+    "median": 421.0,
+    "max": 421.0
+   },
+   "study_d2_import_ms": {
+    "min": 92.26,
+    "median": 92.61,
+    "max": 92.69
+   },
+   "study_d2_load_ms": {
+    "min": 90.19,
+    "median": 90.67,
+    "max": 92.02
+   },
+   "study_d2_render_notation_ms": {
+    "min": 0.08,
+    "median": 0.08,
+    "max": 0.08
+   },
+   "study_d2_open_total_ms": {
+    "min": 90.27,
+    "median": 90.75,
+    "max": 92.1
+   },
+   "study_d3_build_ms": {
+    "min": 317.75,
+    "median": 320.13,
+    "max": 325.74
+   },
+   "study_d3_nodes": {
+    "min": 9323.0,
+    "median": 9323.0,
+    "max": 9323.0
+   },
+   "study_d3_import_ms": {
+    "min": 2049.47,
+    "median": 2066.36,
+    "max": 2171.04
+   },
+   "study_d3_load_ms": {
+    "min": 2071.75,
+    "median": 2104.96,
+    "max": 2111.83
+   },
+   "study_d3_render_notation_ms": {
+    "min": 1.79,
+    "median": 1.87,
+    "max": 1.89
+   },
+   "study_d3_open_total_ms": {
+    "min": 2073.64,
+    "median": 2106.83,
+    "max": 2113.62
+   },
+   "rss_peak_mb": {
+    "min": 38.0,
+    "median": 38.0,
+    "max": 38.2
+   }
+  }
+ },
+ "note": "Measured on 7d61d1b plus the uncommitted notation cache that became 646340c (identical code)."
+}
