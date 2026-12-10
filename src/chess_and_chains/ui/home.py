@@ -409,20 +409,16 @@ class ChessHome(ScrollPane):
             self.preview.grid_configure(row=1, column=0, sticky="ew", pady=(12, 0))
         else:
             self.preview.grid_configure(row=0, column=1, sticky="e", pady=0)
-        self.primary_action.pack_forget()
-        self.local_action.pack_forget()
-        self.open_board.pack_forget()
-        self.level_action.pack_forget()
-        if narrow:
-            self.primary_action.pack(side="top", fill="x", pady=(0, 6))
-            self.local_action.pack(side="top", fill="x")
-            self.open_board.pack(side="top", fill="x", pady=(0, 6))
-            self.level_action.pack(side="top", fill="x")
-        else:
-            self.primary_action.pack(side="left", padx=(0, 8))
-            self.local_action.pack(side="left")
-            self.open_board.pack(side="left", padx=(0, 8))
-            self.level_action.pack(side="left")
+        for first, second in (
+            (self.primary_action, self.local_action),
+            (self.open_board, self.level_action),
+        ):
+            if narrow:
+                first.pack_configure(side="top", fill="x", padx=0, pady=(0, 6))
+                second.pack_configure(side="top", fill="x")
+            else:
+                first.pack_configure(side="left", fill="none", padx=(0, 8), pady=0)
+                second.pack_configure(side="left", fill="none")
 
     def _open_bot_level(self):
         self.app.open_home_game()

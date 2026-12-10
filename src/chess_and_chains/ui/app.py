@@ -790,6 +790,7 @@ class ChessApp:
                 (t("button.copy_pgn"), self._copy_pgn, "", "copy_pgn"),
             ]),
             (t("menu.view"), [
+                (t("home.open_board"), self.open_home_game, "", "open_board"),
                 (chk(t("view.compact_mode"), self._compact_mode), self.toggle_compact_mode, "", "compact_mode"),
                 (chk(t("view.sidebar"), self.sidebar_visible and not self._compact_mode), self.toggle_sidebar, "", "toggle_sidebar"),
                 (chk(t("view.sidebar_narrow"), self.sidebar_narrow() and self.sidebar_visible), self.toggle_sidebar_narrow, "", "toggle_sidebar_narrow"),
