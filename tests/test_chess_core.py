@@ -345,5 +345,25 @@ class ChessCoreTests(unittest.TestCase):
                 self.assertEqual(g_fast.outcome().status, g_full.outcome().status, fen)
 
 
+    def test_shared_move_table_matches_fresh_validated_moves(self):
+        """Package E: generator reuses immutable Move instances; they must equal fresh ones."""
+        from chess_and_chains.chess.rules import _MOVE_TABLE, _PROMOTION_TABLE, PROMOTION_TYPES
+
+        for source in range(64):
+            for target in range(64):
+                if source == target:
+                    continue
+                shared = _MOVE_TABLE[source][target]
+                self.assertEqual(shared, Move(source, target))
+                self.assertEqual(hash(shared), hash(Move(source, target)))
+                if target // 8 in (0, 7):
+                    self.assertEqual(
+                        _PROMOTION_TABLE[(source, target)],
+                        tuple(Move(source, target, kind) for kind in PROMOTION_TYPES),
+                    )
+        with self.assertRaises(Exception):
+            _MOVE_TABLE[0][1].from_square = 5  # type: ignore[misc]
+        self.assertEqual(ChessRules().perft(ChessRules().initial_state(), 3), 8902)
+
 if __name__ == "__main__":
     unittest.main()
