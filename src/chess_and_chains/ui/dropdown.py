@@ -21,6 +21,14 @@ from glide_shell.window_lifetime import AfterScope
 from .theme import ThemePalette, font_spec
 
 
+_ROW_H = 28
+# Presses and wheel turns outside the open list close it (the content below
+# would otherwise scroll away from the placed list).
+_OUTSIDE_SEQUENCES = (
+    "<ButtonPress-1>", "<ButtonPress-2>", "<ButtonPress-3>", "<MouseWheel>", "<Button-4>", "<Button-5>",
+)
+
+
 def _fit_text(text: str, max_px: int, font: tkfont.Font) -> str:
     """Return text fitted to max_px width, adding ellipsis only if truncated."""
     if font.measure(text) <= max_px:
@@ -72,7 +80,8 @@ class GlideDropdown(tk.Canvas):
         self._state = state
         self._hovered = False
         self._focused = False
-        self._popup: tk.Toplevel | None = None
+        self._popup: tk.Frame | None = None
+        self._outside: tuple | None = None
         self._popup_canvas: tk.Canvas | None = None
         self._popup_hover_idx: int = -1
         self._after_scope = AfterScope(self)
@@ -220,86 +229,154 @@ class GlideDropdown(tk.Canvas):
         )
 
     def _open_popup(self) -> None:
+        """Open the choice list as a surface inside the owning window.
+
+        A separate ``overrideredirect`` Toplevel cannot become the key window on
+        macOS. Inside a modal dialog (``grab_set``) the click on such a popup was
+        lost, so no choice could be made by mouse. Like Glide's ``DropdownPopup``
+        the list now lives in the dialog itself: no extra window, no own grab, and
+        every temporary binding is removed again when it closes.
+        """
         if not self._choices:
             return
         self._close_popup()
         p = self._palette
+        owner = self.winfo_toplevel()
+        owner.update_idletasks()
 
         fnt = font_spec(10, scale_choice=self._scale_choice, weight_choice=self._weight_choice)
         f = tkfont.Font(font=fnt)
         max_label_w = max((f.measure(lbl) for _, lbl in self._choices), default=80)
-        needed_w = max_label_w + 32  # 12 left padding + 20 right margin
-        w = max(self.winfo_width(), int(self.cget("width")), needed_w)
+        margin = 8
+        w = max(self.winfo_width(), int(self.cget("width")), max_label_w + 32)
+        content_h = len(self._choices) * _ROW_H + 6
+        # A window that is not laid out yet (withdrawn, tests) reports 1x1: do not clamp to it.
+        owner_w = owner.winfo_width() if owner.winfo_width() > 1 else w + 2 * margin
+        owner_h = owner.winfo_height() if owner.winfo_height() > 1 else 10_000
+        w = max(40, min(w, owner_w - 2 * margin))
 
-        screen_w = max(400, self.winfo_screenwidth())
-        screen_h = max(300, self.winfo_screenheight())
-        w = min(w, screen_w - 32)
+        anchor_x = self.winfo_rootx() - owner.winfo_rootx()
+        anchor_y = self.winfo_rooty() - owner.winfo_rooty()
+        anchor_h = max(self.winfo_height(), int(self.cget("height")))
+        below = anchor_y + anchor_h + 2
+        space_below = owner_h - margin - below
+        space_above = anchor_y - 2 - margin
+        if content_h <= space_below or space_below >= space_above:
+            h = max(_ROW_H + 6, min(content_h, space_below))
+            y = below
+        else:
+            h = max(_ROW_H + 6, min(content_h, space_above))
+            y = anchor_y - 2 - h
+        x = max(margin, min(anchor_x, owner_w - w - margin))
+        y = max(margin, min(y, owner_h - h - margin))
 
-        row_h = 28
-        total_h = len(self._choices) * row_h + 6
-        if total_h > screen_h - 32:
-            total_h = screen_h - 32
-
-        popup = tk.Toplevel(self)
-        popup.withdraw()
-        popup.overrideredirect(True)
-        try:
-            popup.transient(self.winfo_toplevel())
-        except tk.TclError:
-            pass
-        popup.configure(background=p.input_border)
-
-        x = self.winfo_rootx()
-        if x + w > screen_w - 16:
-            x = max(16, screen_w - w - 16)
-        x = max(16, x)
-
-        y = self.winfo_rooty() + max(self.winfo_height(), int(self.cget("height"))) + 2
-        if y + total_h > screen_h - 16:
-            y = max(16, self.winfo_rooty() - total_h - 2)
-        y = max(16, y)
-
+        popup = tk.Frame(owner, background=p.input_border, bd=0, highlightthickness=0, takefocus=1)
         canvas = tk.Canvas(
-            popup,
-            width=w,
-            height=total_h,
-            highlightthickness=1,
-            highlightbackground=p.input_border,
-            bd=0,
-            background=p.paper,
+            popup, width=w - 2, height=h - 2, highlightthickness=0, bd=0,
+            background=p.paper, takefocus=0,
+            scrollregion=(0, 0, w - 2, content_h), yscrollincrement=_ROW_H,
         )
-        canvas.pack(fill="both", expand=True)
+        canvas.pack(fill="both", expand=True, padx=1, pady=1)
 
         current_val = self._variable.get()
         self._popup_hover_idx = next(
             (i for i, (v, _) in enumerate(self._choices) if v == current_val),
             0,
         )
-
         self._popup = popup
         self._popup_canvas = canvas
         self._draw_popup()
+        self._reveal_hover()
 
         canvas.bind("<Motion>", self._on_popup_motion)
         canvas.bind("<Button-1>", self._on_popup_click)
-        popup.bind("<Escape>", lambda _e: self._close_popup(refocus=True))
+        for sequence in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
+            canvas.bind(sequence, self._on_popup_wheel)
+        popup.bind("<Escape>", lambda _e: (self._close_popup(refocus=True), "break")[1])
         popup.bind("<Up>", self._on_popup_up)
         popup.bind("<Down>", self._on_popup_down)
         popup.bind("<Return>", self._on_popup_return)
         popup.bind("<space>", self._on_popup_return)
+        popup.bind("<Tab>", lambda _e: (self._close_popup(refocus=True), "break")[1])
         popup.bind("<FocusOut>", lambda _e: self._after_scope.after(15, self._check_focus_out))
 
-        popup.geometry(f"{w}x{total_h}+{x}+{y}")
-        popup.deiconify()
+        popup.place(x=x, y=y, width=w, height=h)
+        popup.lift()
+        self._install_outside_close(owner)
         popup.focus_set()
         self._redraw()
+
+    def _install_outside_close(self, owner: tk.Misc) -> None:
+        """Close on a press outside the list; prepended bindtag, removed on close."""
+        tag = f"GlideDropdownOutside{id(self)}"
+        tagged: list[tk.Misc] = []
+
+        def add(widget: tk.Misc) -> None:
+            if widget is self._popup or isinstance(widget, (tk.Menu, tk.Toplevel)) and widget is not owner:
+                return
+            try:
+                widget.bindtags((tag, *widget.bindtags()))
+            except tk.TclError:
+                return
+            tagged.append(widget)
+            for child in widget.winfo_children():
+                add(child)
+
+        add(owner)
+        for sequence in _OUTSIDE_SEQUENCES:
+            owner.bind_class(tag, sequence, self._on_outside_press)
+        configure_id = owner.bind("<Configure>", self._on_owner_configure, add="+")
+        self._outside = (owner, tag, tagged, configure_id, owner.geometry())
+
+    def _remove_outside_close(self) -> None:
+        outside, self._outside = self._outside, None
+        if outside is None:
+            return
+        owner, tag, tagged, configure_id, _geometry = outside
+        for widget in tagged:
+            try:
+                widget.bindtags(tuple(item for item in widget.bindtags() if item != tag))
+            except tk.TclError:
+                pass
+        try:
+            for sequence in _OUTSIDE_SEQUENCES:
+                owner.unbind_class(tag, sequence)
+            owner.unbind("<Configure>", configure_id)
+        except tk.TclError:
+            pass
+
+    def _on_outside_press(self, event: tk.Event[tk.Misc]) -> str | None:
+        popup = self._popup
+        if popup is None:
+            return None
+        if str(event.type) in {"MouseWheel", "38"} or getattr(event, "num", None) in (4, 5):
+            self._close_popup()
+            return None
+        inside_popup = (
+            popup.winfo_rootx() <= event.x_root < popup.winfo_rootx() + popup.winfo_width()
+            and popup.winfo_rooty() <= event.y_root < popup.winfo_rooty() + popup.winfo_height()
+        )
+        if inside_popup:
+            return None
+        on_self = event.widget is self
+        self._close_popup(refocus=on_self)
+        # A press on the trigger only closes; elsewhere the first press closes
+        # without triggering the control underneath (Glide DropdownPopup rule).
+        return "break"
+
+    def _on_owner_configure(self, event: tk.Event[tk.Misc]) -> None:
+        outside = self._outside
+        if outside is None or event.widget is not outside[0]:
+            return
+        if outside[0].geometry() != outside[4]:
+            self._close_popup()
 
     def _check_focus_out(self) -> None:
         if self._popup is None:
             return
         try:
             focused = self.focus_get()
-        except tk.TclError:
+        except (tk.TclError, KeyError):
             focused = None
         if focused not in (self._popup, self._popup_canvas, self):
             self._close_popup()
@@ -311,7 +388,7 @@ class GlideDropdown(tk.Canvas):
         canvas.delete("all")
         p = self._palette
         w = int(canvas.cget("width"))
-        row_h = 28
+        row_h = _ROW_H
         fnt = font_spec(10, scale_choice=self._scale_choice, weight_choice=self._weight_choice)
         f = tkfont.Font(font=fnt)
         current_val = self._variable.get()
@@ -336,27 +413,53 @@ class GlideDropdown(tk.Canvas):
                 font=fnt,
             )
 
+    def _row_at(self, y: int) -> int:
+        canvas = self._popup_canvas
+        offset = int(canvas.canvasy(y)) if canvas is not None else y
+        return (offset - 3) // _ROW_H
+
+    def _reveal_hover(self) -> None:
+        canvas = self._popup_canvas
+        if canvas is None or self._popup_hover_idx < 0:
+            return
+        top = canvas.canvasy(0)
+        height = max(1, canvas.winfo_height() if canvas.winfo_height() > 1 else int(canvas.cget("height")))
+        y0 = 3 + self._popup_hover_idx * _ROW_H
+        if y0 < top or y0 + _ROW_H > top + height:
+            total = len(self._choices) * _ROW_H + 6
+            canvas.yview_moveto(max(0.0, min(y0, total - height)) / max(1, total))
+
+    def _on_popup_wheel(self, event: tk.Event[tk.Misc]) -> str:
+        canvas = self._popup_canvas
+        if canvas is not None:
+            up = getattr(event, "num", None) == 4 or int(getattr(event, "delta", 0) or 0) > 0
+            canvas.yview_scroll(-1 if up else 1, "units")
+        return "break"
+
     def _on_popup_motion(self, event: tk.Event[tk.Misc]) -> None:
-        idx = (event.y - 3) // 28
+        idx = self._row_at(event.y)
         if 0 <= idx < len(self._choices) and idx != self._popup_hover_idx:
             self._popup_hover_idx = idx
             self._draw_popup()
 
-    def _on_popup_click(self, event: tk.Event[tk.Misc]) -> None:
-        idx = (event.y - 3) // 28
+    def _on_popup_click(self, event: tk.Event[tk.Misc]) -> str:
+        idx = self._row_at(event.y)
         if 0 <= idx < len(self._choices):
             self._select_index(idx)
+        return "break"
 
     def _on_popup_up(self, _event: tk.Event[tk.Misc]) -> str:
         if self._choices:
             self._popup_hover_idx = (self._popup_hover_idx - 1) % len(self._choices)
             self._draw_popup()
+            self._reveal_hover()
         return "break"
 
     def _on_popup_down(self, _event: tk.Event[tk.Misc]) -> str:
         if self._choices:
             self._popup_hover_idx = (self._popup_hover_idx + 1) % len(self._choices)
             self._draw_popup()
+            self._reveal_hover()
         return "break"
 
     def _on_popup_return(self, _event: tk.Event[tk.Misc]) -> str:
@@ -374,6 +477,7 @@ class GlideDropdown(tk.Canvas):
 
     def _close_popup(self, *, refocus: bool = False) -> None:
         self._after_scope.cancel_all()
+        self._remove_outside_close()
         popup = self._popup
         self._popup = None
         self._popup_canvas = None

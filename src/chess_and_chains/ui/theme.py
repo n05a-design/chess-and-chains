@@ -18,6 +18,7 @@ from dataclasses import dataclass, replace
 import tkinter as tk
 from tkinter import font as tkfont
 from types import MappingProxyType
+import weakref
 from typing import Sequence
 
 from glide_shell import custom_controls, system_appearance, text_fit, window_lifetime
@@ -1190,6 +1191,23 @@ def install_ttk_theme(
             foreground=[("disabled", p.disabled_ink)],
             bordercolor=[("focus", p.brand_blue)],
         )
+    # Tables follow the theme too; clam otherwise keeps a white field in Dark.
+    style.configure(
+        "Treeview",
+        background=p.paper, fieldbackground=p.paper, foreground=p.ink,
+        bordercolor=p.line, lightcolor=p.line, darkcolor=p.line, font=body_font,
+    )
+    style.map(
+        "Treeview",
+        background=[("selected", p.selection)],
+        foreground=[("selected", p.selection_text), ("disabled", p.disabled_ink)],
+    )
+    style.configure(
+        "Treeview.Heading",
+        background=p.tab_idle, foreground=p.ink, bordercolor=p.line,
+        lightcolor=p.line, darkcolor=p.line, relief="flat", font=caption_bold,
+    )
+    style.map("Treeview.Heading", background=[("active", p.hover)], foreground=[("active", p.ink)])
     try:
         top = root.winfo_toplevel()
         top.option_add("*TCombobox*Listbox.background", p.paper, "interactive")
@@ -1199,6 +1217,7 @@ def install_ttk_theme(
         top.option_add("*TCombobox*Listbox.font", body_font, "interactive")
     except tk.TclError:
         pass
+    refresh_styled_buttons()
 
 
 # ---------------------------------------------------------------------------
@@ -1845,3 +1864,82 @@ class RoundedButton(tk.Canvas):
                         self.coords(text_id, tx, needed_h // 2)
                 except tk.TclError:
                     pass
+
+
+# ---------------------------------------------------------------------------
+# StyledButton – Glide-Form für bisherige ttk.Button-Stellen
+# ---------------------------------------------------------------------------
+
+_STYLED_BUTTONS: "weakref.WeakSet[StyledButton]" = weakref.WeakSet()
+
+
+def _style_lookup(style: object, name: str, option: str, state: Sequence[str] | None = None) -> str:
+    try:
+        value = style.lookup(name, option, state) if state else style.lookup(name, option)  # type: ignore[attr-defined]
+    except tk.TclError:
+        return ""
+    return str(value or "")
+
+
+def surface_color(widget: tk.Misc, fallback: str = ACETATE) -> str:
+    """Sichtbare Fläche eines tk- oder ttk-Containers (ttk kennt kein ``background``)."""
+    try:
+        return str(widget.cget("background"))
+    except tk.TclError:
+        pass
+    try:
+        from tkinter import ttk
+        style_name = str(widget.cget("style")) or str(widget.winfo_class())
+        return _style_lookup(ttk.Style(widget), style_name, "background") or fallback
+    except (tk.TclError, ImportError):
+        return fallback
+
+
+class StyledButton(RoundedButton):
+    """Ersatz für ``ttk.Button`` mit echter Glide-Rundung.
+
+    Unter ``clam`` (auch auf macOS gesetzt, siehe ``install_ttk_theme``) zeichnet
+    ttk Buttons als farbige Rechtecke. Diese Klasse liest dieselben Stiltoken aus
+    ``Glide.TButton``, übernimmt die Trägerfläche des Elterncontainers und folgt
+    jedem Themewechsel über ``install_ttk_theme``. API wie ``ttk.Button``
+    (``text``, ``command``, ``state``, ``style``, ``.state((...))``).
+    """
+
+    def __init__(self, master: tk.Misc, **kwargs) -> None:
+        self._style_name = str(kwargs.pop("style", "") or "Glide.TButton")
+        kwargs.update({key: value for key, value in self._style_colors(master).items() if key not in kwargs})
+        kwargs.setdefault("takefocus", 1)
+        super().__init__(master, **kwargs)
+        _STYLED_BUTTONS.add(self)
+
+    def _style_colors(self, master: tk.Misc) -> dict[str, object]:
+        from tkinter import ttk
+        style = ttk.Style(master)
+        name = self._style_name
+        colors: dict[str, object] = {
+            "background": _style_lookup(style, name, "background") or TAB_IDLE,
+            "foreground": _style_lookup(style, name, "foreground") or INK,
+            "hover_bg": _style_lookup(style, name, "background", ("active",)) or HOVER,
+            "activebackground": _style_lookup(style, name, "background", ("pressed",)) or INK,
+            "activeforeground": _style_lookup(style, name, "foreground", ("pressed",)) or PAPER,
+            "disabledforeground": _style_lookup(style, name, "foreground", ("disabled",)) or DISABLED_INK,
+            "border_color": _style_lookup(style, name, "bordercolor") or LINE,
+            "focus_color": _style_lookup(style, name, "bordercolor", ("focus",)) or BRAND_BLUE,
+            "carrier_bg": surface_color(master),
+        }
+        font = _style_lookup(style, name, "font")
+        if font:
+            colors["font"] = font
+        return colors
+
+    def refresh_style(self) -> None:
+        try:
+            if self.winfo_exists():
+                self.configure(**self._style_colors(self.master))
+        except tk.TclError:
+            pass
+
+
+def refresh_styled_buttons() -> None:
+    for button in list(_STYLED_BUTTONS):
+        button.refresh_style()

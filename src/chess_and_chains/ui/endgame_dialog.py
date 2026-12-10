@@ -25,6 +25,7 @@ from ..chess.studies import StudyGame
 from ..engines.analysis import AnalysisMode
 from .board import BoardCanvas
 from .pieces import OwnerSvgPieces
+from .theme import StyledButton
 from .tk_compat import combobox_index
 
 
@@ -139,7 +140,7 @@ class EndgameLabDialog:
             ("endgame.study", self._add_to_study),
             ("endgame.train", self._create_exercise),
         ):
-            button = ttk.Button(actions, text=self.t(key), command=handler)
+            button = StyledButton(actions, text=self.t(key), command=handler)
             button.pack(side="left", padx=2)
             if key == "endgame.train":
                 self.train_button = button
