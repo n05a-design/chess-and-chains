@@ -278,6 +278,9 @@ class HomeExperienceTests(unittest.TestCase):
         view = app._desktop.view("training")
         self.root.update()
         copy = view.personal_label
+        copy.configure(padx="2m")
+        copy.event_generate("<Configure>", width=copy.winfo_width(), height=copy.winfo_height())
+        self.root.update()
         self.assertEqual(copy.cget("text"), app.t("learning.workspace.personal_empty"))
         self.assertLessEqual(copy.winfo_reqwidth(), copy.winfo_width())
         self.assertGreater(copy.winfo_height(), 1)
@@ -294,7 +297,8 @@ class HomeExperienceTests(unittest.TestCase):
         self.assertEqual(view.progress_solved.value_str, "1")
         self.assertIn(app.t("learning.workspace.attempt.solved"), view.activity_label.cget("text"))
         self.assertLessEqual(copy.winfo_reqwidth(), copy.winfo_width())
-        self.assertLessEqual(int(copy.cget("wraplength")), copy.winfo_width())
+        self.assertLessEqual(copy.winfo_pixels(str(copy.cget("wraplength"))),
+                             copy.winfo_width() - 2 * copy.winfo_pixels("2m"))
         for action in view.explore_buttons:
             self._assert_action_fits(view.canvas, action)
         gap = view.context.tokens.gap_compact

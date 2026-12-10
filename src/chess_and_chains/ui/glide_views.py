@@ -189,8 +189,10 @@ class ScrollPane(tk.Frame):
 def _wrap_to_widget(label):
     """Let the allocated width drive line wrapping and the requested height."""
     def fit(event):
-        width = max(1, event.width - 2 * (int(label.cget("padx")) + int(label.cget("borderwidth"))))
-        if int(label.cget("wraplength")) != width:
+        padding = label.winfo_pixels(str(label.cget("padx")))
+        border = label.winfo_pixels(str(label.cget("borderwidth")))
+        width = max(1, event.width - 2 * (padding + border))
+        if label.winfo_pixels(str(label.cget("wraplength"))) != width:
             label.configure(wraplength=width)
 
     label.configure(justify="left")
