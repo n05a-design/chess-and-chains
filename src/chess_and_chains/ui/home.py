@@ -18,9 +18,11 @@ from glide_bento.card import BentoCard
 from glide_bento.charts import ProgressBar
 from glide_bento.components import BentoMetric
 from glide_bento.grid import BentoGrid
+from glide_bento.marketing import CatalogLogoProvider
 from glide_bento.specs import BentoCardSpec
-from glide_shell import modal_session
+from glide_shell import modal_session, software_catalog
 
+from ..application.commands import CommandContext, CommandId, CommandStatus
 from ..application.daily_puzzle import DailyPuzzleState, daily_puzzle, local_day
 from ..application.home_dashboard import (
     CALENDAR_WEEKS,
@@ -37,6 +39,7 @@ from ..application.home_dashboard import (
     recent_entries,
     resume_summary,
 )
+from ..application.library import LibraryKind
 from ..application.viewmodels import build_dashboard_view
 from ..chess import ChessError, Color
 from ..engines.bot import EngineConfigError
@@ -61,6 +64,7 @@ HOME_CARDS = (
     ("ecosystem", "home.software", "compact", 1, 1),
 )
 NARROW_HEADER = 520
+ECOSYSTEM_LOGO_SIZE = 28
 PROGRESS_METRICS = ("home.progress.games", "home.progress.solved", "home.progress.clean")
 
 
@@ -788,6 +792,9 @@ class ChessHome(ScrollPane):
             return app.t("home.recent.analysis_title", id=entry.title), entry.detail
         if entry.kind is RecentKind.STUDY:
             return entry.title, app.t("home.recent.study_games", count=entry.detail)
+        if entry.kind is RecentKind.REPERTOIRE:
+            side = app.t("home.daily.white" if entry.detail == Color.WHITE.value else "home.daily.black")
+            return entry.title or app.t("home.recent.kind.repertoire"), side
         return entry.title or app.t("home.recent.kind.position"), ""
 
     def _format_when(self, moment):
@@ -829,23 +836,30 @@ class ChessHome(ScrollPane):
             self.library_description.pack(fill="x", pady=(0, 8), before=self.recent_list)
 
     def open_recent(self, entry):
-        """Open a recent item read-only where possible; nothing replaces the live game."""
+        """Open a recent item read-only where possible; nothing replaces the live game.
+
+        Library kinds go through the shared ``LIBRARY_OPEN`` command, the same
+        handler as the unified library (revision check included, ADR-008 E4).
+        Analysis reports have no library kind and open their report dialog.
+        """
         app = self.app
         if app.db is None:
             return
-        try:
-            if entry.kind is RecentKind.GAME:
-                app._open_saved_replay(app.db.load_game(int(entry.item_id)))
-            elif entry.kind is RecentKind.ANALYSIS:
+        if entry.kind is RecentKind.ANALYSIS:
+            try:
                 self._open_analysis_report(entry.item_id)
-            elif entry.kind is RecentKind.STUDY:
-                app.open_study_workspace(entry.item_id)
-            else:
-                saved = app.db.load_position(entry.item_id)
-                if saved is not None:
-                    app._open_position_editor(saved_position=saved)
-        except (StorageError, sqlite3.Error, ValueError) as error:
-            app.interaction_text.set(app.t("library.error", error=error))
+            except (StorageError, sqlite3.Error, ValueError, KeyError) as error:
+                app.interaction_text.set(app.t("library.error", error=error))
+                self.refresh()
+            return
+        result = app.command_bus.dispatch(
+            CommandId.LIBRARY_OPEN,
+            CommandContext(entity_id=entry.item_id, expected_revision=entry.revision),
+            {"kind": LibraryKind(entry.kind.value)},
+        )
+        if result.status is not CommandStatus.OK:
+            detail = result.error.detail if result.error is not None else result.status.value
+            app.interaction_text.set(app.t("library.error", error=detail))
             self.refresh()
 
     def _open_analysis_report(self, run_id):
@@ -907,10 +921,45 @@ class ChessHome(ScrollPane):
         self._button(body, "home.open_endgames", self.app._open_endgame_lab, "neutral").pack(anchor="w")
 
     def _build_ecosystem_card(self, context):
+        """Compact shared software catalogue (ADR-008, E5): local data only, links only in the catalogue.
+
+        Names and logos come from the bundled ``ECOSYSTEM_CATALOG.json`` of Glide
+        Shell; nothing is fetched. External pages open only from the catalogue
+        dialog after a deliberate click.
+        """
         body = self._cards["ecosystem"].body
-        self.ecosystem_description = self._label(body, "home.ecosystem.description", "text_muted", 10)
+        try:
+            catalog = software_catalog.load_ecosystem()
+            products = tuple(catalog.products())
+        except (OSError, ValueError):
+            catalog, products = None, ()
+        self.ecosystem_products = tuple(product.name for product in products)
+        self.ecosystem_logos = []
+        if products:
+            row = self._frame(body)
+            row.pack(fill="x", pady=(0, 8))
+            provider = CatalogLogoProvider(row, catalog=catalog, size=ECOSYSTEM_LOGO_SIZE)
+            for product in products:
+                photo = provider(product)
+                if photo is None:
+                    continue
+                logo = tk.Label(row, image=photo, bd=0, highlightthickness=0,
+                                bg=context.resolve_color("card_bg"), takefocus=0)
+                logo.image = photo
+                logo.product_id = product.id
+                logo.pack(side="left", padx=(0, 8))
+                self.ecosystem_logos.append(logo)
+        self.ecosystem_description = self._plain(body, "text_muted", 10)
         self.ecosystem_description.pack(fill="x", pady=(0, 8))
         self._button(body, "home.open_catalog", self.app.show_software, "neutral").pack(anchor="w")
+
+    def _ecosystem_text(self):
+        app = self.app
+        names = self.ecosystem_products
+        if not names:
+            return app.t("home.ecosystem.unavailable")
+        joined = names[0] if len(names) == 1 else f"{', '.join(names[:-1])} {app.t('home.ecosystem.and')} {names[-1]}"
+        return app.t("home.ecosystem.description", products=joined)
 
     # ----- text, theme, refresh -------------------------------------------------------
     def _update_text(self):
@@ -931,6 +980,7 @@ class ChessHome(ScrollPane):
             label.configure(text=app.t(key))
         for button, key in self._themed_buttons:
             button.set_text(app.t(key))
+        self.ecosystem_description.configure(text=self._ecosystem_text())
         for metric, key in zip(self.metrics, PROGRESS_METRICS,
                                strict=True):
             metric.label_str = app.t(key)
@@ -951,6 +1001,8 @@ class ChessHome(ScrollPane):
             button.set_theme(roles)
         for button in (self.daily_action, self.review_action, self.analysis_archive):
             button.set_theme(roles)
+        for logo in self.ecosystem_logos:
+            logo.configure(bg=card_bg)
         if self.training_progress is not None:
             self.training_progress.update_theme(context)
         for metric in self.metrics:
@@ -1030,7 +1082,7 @@ class ChessHome(ScrollPane):
             reports = db.analysis_reports()
             self.recent = recent_entries(
                 db.game_summaries(limit=4), reports[:4], db.studies.summaries(limit=4),
-                db.saved_positions(limit=4),
+                db.saved_positions(limit=4), db.repertoires.summaries(limit=4),
             )
             self.route = self._latest_route(db)
         except (StorageError, sqlite3.Error, ValueError):

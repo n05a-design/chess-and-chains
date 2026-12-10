@@ -217,6 +217,17 @@ class RecentEntryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             recent_entries(limit=0)
 
+    def test_repertoires_join_the_list_with_their_library_revision(self):
+        from chess_and_chains.chess.openings import RepertoireSummary
+
+        repertoire = RepertoireSummary("rep-1", "Italienisch", Color.WHITE, 12, 9, 4, False,
+                                       "2026-12-07T08:00:00+00:00")
+        entries = recent_entries([], [], [_Study("s1", "Alt", "2026-12-01T08:00:00+00:00", 1)], [],
+                                 [repertoire])
+        self.assertEqual(entries[0].kind, RecentKind.REPERTOIRE)
+        self.assertEqual((entries[0].item_id, entries[0].detail, entries[0].revision), ("rep-1", Color.WHITE.value, 4))
+        self.assertIsNone(entries[1].revision)  # the fixture study carries no revision
+
     def test_timestamps(self):
         self.assertEqual(parse_timestamp("2026-12-01T10:00:00").tzinfo, UTC)
         self.assertIsNone(parse_timestamp("not a date"))

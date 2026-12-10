@@ -1217,6 +1217,39 @@ class ChessApp:
         self.sync_height_density(init_h)
         self.root.bind("<Configure>", self._on_root_configure, add="+")
 
+    def _desktop_nav_width(self, narrow: bool) -> int:
+        """Workspace rail width: 200 px, or as narrow as the longest label allows (#65 C1-8, B3).
+
+        Auto-narrow below ``SIDEBAR_AUTO_NARROW_WIDTH`` applies to the workspace rail
+        as well, so a 560 px window keeps room for the start page.
+        """
+        if not narrow:
+            return 200
+        widest = 0
+        for button in self._desktop.nav_buttons.values():
+            try:
+                measure = button.font if isinstance(button.font, font.Font) else font.Font(root=self.root, font=button.font)
+                widest = max(widest, measure.measure(button.text))
+            except (tk.TclError, AttributeError):
+                return 200
+        return max(144, min(200, widest + 40))
+
+    def _set_board_mode(self, text: str) -> None:
+        self._board_mode_text = text
+        self._sync_header_subtitle()
+
+    def _sync_header_subtitle(self, workspace_id: str | None = None) -> None:
+        """Board status belongs to the board; other workspaces name themselves (#65 C1-7)."""
+        desktop = getattr(self, "_desktop", None)
+        current = workspace_id or (desktop.current if desktop is not None else "board")
+        if current in (None, "board"):
+            text = getattr(self, "_board_mode_text", "")
+        else:
+            key = NAV_LABEL_KEYS.get(current)
+            text = self.t(key).upper() if key else ""
+        if self.header_mode_text.get() != text:
+            self.header_mode_text.set(text)
+
     def _workspace_changed(self, workspace_id: str) -> None:
         if self._compact_mode:
             minimum = COMPACT_MIN
@@ -1225,13 +1258,14 @@ class ChessApp:
         self.root.minsize(*minimum)
         sidebar = self._desktop.sidebar
         if workspace_id in {"home", "training", "analysis", "studies"} and self.sidebar_visible and not self._compact_mode:
-            width = 144 if self._sidebar_narrow else 200
+            width = self._desktop_nav_width(self.sidebar_narrow())
             sidebar.configure(width=width)
             for button in self._desktop.nav_buttons.values():
                 button.configure(width=width - 16)
             sidebar.pack(side="left", fill="y", before=self._desktop.area.master)
         else:
             sidebar.pack_forget()
+        self._sync_header_subtitle(workspace_id)
 
     def _on_desktop_change(self, workspace_id: str) -> None:
         self._workspace_changed(workspace_id)
@@ -1357,7 +1391,11 @@ class ChessApp:
         """Open the home card's puzzle of the day in Puzzle Lab without leaving an active chain."""
         self.open_puzzle_lab()
         if self._chain is not None:
-            self.interaction_text.set(self.t("home.daily.chain_active"))
+            # The board announces its focus square right after the workspace switch;
+            # hold this notice over that first announcement so it stays readable (E3).
+            message = self.t("home.daily.chain_active")
+            self.interaction_text.set(message)
+            self._held_notice = message
             return
         for combo in (self.puzzle_theme_filter, self.puzzle_rating_filter, self.puzzle_status_filter):
             combo.current(0)
@@ -5954,7 +5992,7 @@ class ChessApp:
 
     def _refresh_puzzle(self) -> None:
         session = self.puzzle
-        self.header_mode_text.set(self.t("header.mode.puzzle", pack=self.pack.manifest.pack_id.upper()))
+        self._set_board_mode(self.t("header.mode.puzzle", pack=self.pack.manifest.pack_id.upper()))
         next_allowed = session is not None and (self._chain is None or session.finished)
         self.next_puzzle_button.configure(state=tk.NORMAL if next_allowed else tk.DISABLED)
         self.retry_puzzle_button.configure(state=tk.NORMAL if session is not None and self._chain is None else tk.DISABLED)
@@ -6008,9 +6046,9 @@ class ChessApp:
         bot = view.bot_name or ""
         if view.setup.mode is PlayMode.HUMAN_VS_BOT:
             key = "header.mode.bot_black" if view.setup.bot_color is Color.WHITE else "header.mode.bot_white"
-            self.header_mode_text.set(t(key, bot=bot.upper()))
+            self._set_board_mode(t(key, bot=bot.upper()))
         else:
-            self.header_mode_text.set(t("header.mode.human"))
+            self._set_board_mode(t("header.mode.human"))
         if view.bot_status is BotStatus.NONE:
             self.bot_text.set(t("bot.none"))
         elif view.bot_status is BotStatus.THINKING:
@@ -6106,6 +6144,10 @@ class ChessApp:
             self.empty_moves_label.grid()
 
     def _on_selection_changed(self, message: str) -> None:
+        held, self._held_notice = getattr(self, "_held_notice", None), None
+        if held is not None and self.interaction_text.get() == held:
+            self._board_feedback = message
+            return
         if message or self.interaction_text.get() == self._board_feedback:
             self.interaction_text.set(message)
         self._board_feedback = message
