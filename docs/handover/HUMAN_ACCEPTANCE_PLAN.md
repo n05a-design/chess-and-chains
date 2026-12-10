@@ -88,6 +88,34 @@ NOT TESTED.
 | 21 | Overview dialog parity (E4): every function of the former overview dialog is reachable from Home or a workspace by mouse and keyboard, per the parity matrix, before the dialog is removed. |  | NOT TESTED |
 | 22 | More software card (E5): compact card at the end of Home shows Glide, STEPS and Chess & Chains offline; external pages open only after a deliberate click; no network request at start. |  | NOT TESTED |
 
+### Scenario 18 in detail: VoiceOver and physical scaling (P1.4-C, 10.12.2026)
+
+Prepared because an agent must not switch VoiceOver or the display mode on the
+owner's Mac. Both steps change system state only while the owner performs them.
+Background and the reproduced AX boundary are in the
+[P1.4-C report](../reports/2026-12-10_W04-p14c-board.md).
+
+1. Start the app as in *Safe start* (Aqua Tk 9.0.3 from the project venv) and
+   open the board (`View → Open board`).
+2. Turn on VoiceOver with `Cmd+F5`. Move with `Tab` from the board selectors to
+   the board and note what VoiceOver says for: the menu item *Open board*,
+   the checkbox *3D marble board*, the three board selectors and the board.
+   Expected with Tk 9.0.3: the menu item is spoken, the canvas controls are
+   not (Aqua Tk 9.0.3 exposes no widget accessibility).
+3. Optional comparison with Tk 9.1 (Homebrew `wish9.1`, same Mac): run
+   `wish9.1` with the minimal script from the private P1.4-C handover
+   (`Quellen/minimal.tcl`) while VoiceOver is on and note whether
+   *Tk AX control* and *Canvas AX action* are spoken.
+4. Turn VoiceOver off with `Cmd+F5`.
+5. Physical scaling: *System Settings → Displays*, choose *Larger Text*
+   (1280 × 832 points) and then *More Space* (1710 × 1112 points, the state of
+   10.12.2026). In each mode open the board at 860 × 700 and maximised and note
+   clipped controls, blurred pieces or misplaced coordinates. Restore the
+   previous mode afterwards.
+
+Record the spoken phrases verbatim with the session record. A passing CI run
+or an AX tree dump does not replace this listening test.
+
 ## Acceptance boundary and follow-up
 
 The E12 final integration report records 16 PASS and 6 NOT TESTED for local

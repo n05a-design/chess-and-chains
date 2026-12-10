@@ -241,3 +241,17 @@ auf `feat/v05-product-excellence-macos`. Die private Übergabe ergänzt
    prüfen. Der Bericht hält die reproduzierte AX-Grenze fest.
 3. Sobald die unabhängigen Parallel-PRs aufgenommen sind, die Kombination
    auf dem dann aktuellen Main regulär qualifizieren.
+
+## P1.4-C · Board Experience (10.12.2026)
+
+[Prüfbericht](../reports/2026-12-10_W04-p14c-board.md) zu Letzter-Zug-Markierung,
+umbrechender Brettleiste mit größerem Brett, Titel des klassischen Sets und der
+nativen AX-Gegenprobe. Entwicklung weiter in
+[Draft PR #78](https://github.com/n05a-design/chess-and-chains/pull/78); private
+Nachweise unter `P1.4-Product-Excellence/P1.4-C`.
+
+1. CI und Remote-SHA am PR prüfen, Review und getrennte Owner-Merge-Freigabe.
+2. Owner: VoiceOver-Hörtest und physische Skalierung nach
+   [Abnahmeplan, Szenario 18](HUMAN_ACCEPTANCE_PLAN.md#scenario-18-in-detail-voiceover-and-physical-scaling-p14-c-10122026).
+3. Glide-Auftrag vorbereiten: Canvas-Bedienelemente unter Tk 9.1 mit
+   `::tk::accessible` beschriften; HiDPI-Figuren auf Retina prüfen.

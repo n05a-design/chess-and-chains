@@ -867,6 +867,25 @@ def detect_system_dark(root: tk.Misc | None = None) -> bool | None:
         return None
 
 
+LAST_MOVE_MIN_CONTRAST = 3.0  # WCAG 2.2 SC 1.4.11 for meaningful board graphics
+
+
+def last_move_marker(theme: ThemePalette, square_color: str) -> tuple[str, str]:
+    """Return ``(fill, outline)`` for the last-move marker on one board square.
+
+    The fill is an opaque blend of the square and the theme role ``last_move``
+    because Aqua Tk ignores canvas stipples while X11/Windows dither them. The
+    outline is the first theme role that reaches 3:1 against the square, so the
+    previous move stays visible on light and dark squares in every theme.
+    """
+    fill = rgb_hex(mix_rgb(hex_rgb(square_color), hex_rgb(theme.last_move), 0.5))
+    candidates = (theme.last_move, theme.legal_mark, theme.ink, theme.paper)
+    for color in candidates:
+        if contrast_ratio(color, square_color) >= LAST_MOVE_MIN_CONTRAST:
+            return fill, color
+    return fill, max(candidates, key=lambda color: contrast_ratio(color, square_color))
+
+
 def resolve_theme(
     theme_id: str | None,
     root: tk.Misc | None = None,
