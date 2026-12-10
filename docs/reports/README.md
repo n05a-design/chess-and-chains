@@ -6,8 +6,6 @@
 
 Neue Berichte bitte in der passenden Gruppe ergänzen. `scripts/verify_document_links.py` prüft die Verweise.
 
-- 2026-12-10 · [P1.4-B – Analyse, Lerntraining und native Zugänglichkeit](2026-12-10_W04-p14b-studios.md)
-- 2026-12-09 · [P1.4 – Native Produktqualität auf macOS](2026-12-09_W04-p14-native-ux.md)
 - 2026-12-08 - [V0.5.0 Local-first reconciliation](2026-12-08_V05-local-first-reconciliation.md)
 - 2026-12-07 · [V0.5.0 – Shutdown-Stabilität, Caching, i18n-Korrektur & Design-Reaudit](2026-12-07_V05-stabilitaet-caching-i18n-reaudit.md)
 - 2026-12-07 · [D2 – Fachkern-Typisierung (`chess`, `game`, `engines`, `puzzles`) und `mypy`-Gate](2026-12-07_D2-fachkern-typisierung.md)
@@ -126,6 +124,8 @@ Neue Berichte bitte in der passenden Gruppe ergänzen. `scripts/verify_document_
 
 ## W10 · Sprache und Bedienung
 
+- 2026-12-10 · [P1.4-B – Analyse, Lerntraining und native Zugänglichkeit](2026-12-10_W04-p14b-studios.md)
+- 2026-12-09 · [P1.4 – Native Produktqualität auf macOS](2026-12-09_W04-p14-native-ux.md)
 - 2026-11-22 · [W10/W11 – Spielaktionen und Bedienprüfung bei großer Schrift](2026-11-22_W10-W11-bedienabnahme.md)
 
 - 2026-11-21 · [W10 – Rätselthemen im Puzzle Lab](2026-11-21_W10-raetselthemen.md)
