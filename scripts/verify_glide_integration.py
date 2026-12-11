@@ -11,11 +11,11 @@ import stat
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-SNAPSHOT = "3e7a65d85da90cc4c87562ef98123081bcdaaa8b84d512a79bdede375d261608"
-SOURCE = "bd67a96ded47f40a6c5ce14d6ddf3aef22fb2e88"
+SNAPSHOT = "e7d3c406f958be018271f6dfd38bc3a8a28c59988bba955aa9e6b10f8ce2fe92"
+SOURCE = "834d652992368514b7e69f3774287004958d6d69"
 EXCLUDED = {"__pycache__", "build", "dist", "venv", ".venv", ".git"}
 PACKAGES = {
-    "glide_shell": ("SHELL_MANIFEST.json", "shell_version", "0.13.3"),
+    "glide_shell": ("SHELL_MANIFEST.json", "shell_version", "0.14.0"),
     "glide_bento": ("BENTO_MANIFEST.json", "bento_version", "0.5.6"),
 }
 DOMAIN = {"chess", "game", "engines", "puzzles", "application"}
@@ -45,6 +45,25 @@ def verify(root):
     contract = json.loads((root / "GLIDE_INTEGRATION_MANIFEST.json").read_bytes())
     if contract["snapshot"] != SNAPSHOT or contract["source_commit"] != SOURCE or contract["exceptions"]:
         raise ValueError("unexpected framework provenance or unapproved exception")
+    checkpoint_path = root / "integrations/glide_shell/CHECKPOINT.json"
+    for path in (checkpoint_path.parent.parent, checkpoint_path.parent, checkpoint_path):
+        reject_links(path)
+    checkpoint_bytes = checkpoint_path.read_bytes()
+    declared_checkpoint = contract["checkpoint_manifest"]
+    if (declared_checkpoint["path"] != checkpoint_path.relative_to(root).as_posix()
+            or hashlib.sha256(checkpoint_bytes).hexdigest() != declared_checkpoint["sha256"]):
+        raise ValueError("framework checkpoint manifest hash differs")
+    checkpoint = json.loads(checkpoint_bytes)
+    main_workflow = checkpoint["verification"]["main_workflow"]
+    if (checkpoint["format"] != "glide-framework-checkpoint" or checkpoint["version"] != 2
+            or checkpoint["snapshot_id"] != SNAPSHOT or checkpoint["source_commit"] != SOURCE
+            or checkpoint["source_byte_contract"] != "git-blobs" or checkpoint["source_has_local_changes"]
+            or checkpoint["shell_version"] != PACKAGES["glide_shell"][2]
+            or checkpoint["bento_version"] != PACKAGES["glide_bento"][2]
+            or checkpoint["glide_system_version"] != contract["system_register_version"]
+            or main_workflow["headSha"] != SOURCE or main_workflow["conclusion"] != "success"):
+        raise ValueError("framework checkpoint provenance differs")
+    checkpoint_hashes = {item["path"]: item["sha256"] for item in checkpoint["files"]}
     for package, (filename, version_key, version) in PACKAGES.items():
         directory = source_dir / package
         files = {path.relative_to(directory).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
@@ -52,6 +71,8 @@ def verify(root):
         declared = contract["packages"][package]
         if declared["version"] != version or files.pop(filename, None) != declared["manifest_sha256"]:
             raise ValueError(f"{package}: version or package manifest differs")
+        if any(checkpoint_hashes.get(f"src/{package}/{name}") != digest for name, digest in files.items()):
+            raise ValueError(f"{package}: installed files differ from checkpoint")
         manifest = json.loads((directory / filename).read_bytes())
         if manifest[version_key] != version or manifest["quell_commit"] != SOURCE:
             raise ValueError(f"{package}: package manifest provenance differs")

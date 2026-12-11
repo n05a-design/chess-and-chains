@@ -26,7 +26,7 @@ and start every session with `python3 scripts/dev_environment.py check`.
   - PR #75 Run `48005261019` (`Checks`, `pull_request` on `366bcb26cd910f558425d94b0617830456b86197`): **26/26 `completed/success`** including `Checks gate` (`147276433884`).
   - Post-merge `main` Run `48008110707` (`Checks`, `push` on `baf2cbd55878a2ce614bfa9d6c33e37e8312fb13`, started `2026-12-08T07:08:48Z`): active (`20/25 completed/success`, `5 in_progress` at last check).
   - `.github/workflows/native-builds.yml` is not triggered by doc/CI-gate changes (`paths:` filter); last equivalent packaging run `47891360602` passed (11m 5s).
-- **Pinned frameworks:** `Glide Shell 0.13.3` / `Glide Bento 0.5.6` / `Glide System V1.122` (upstream `n05a-design/glide-to-do@bd67a96ded47f40a6c5ce14d6ddf3aef22fb2e88`, see [integration manifest](../../GLIDE_INTEGRATION_MANIFEST.json)).
+- **Frameworks vor D110 (historischer Main-Pin):** `Glide Shell 0.13.3` / `Glide Bento 0.5.6` / `Glide System V1.122` (upstream `n05a-design/glide-to-do@bd67a96ded47f40a6c5ce14d6ddf3aef22fb2e88`, see [integration manifest](../../GLIDE_INTEGRATION_MANIFEST.json)).
 - **Completed vs. open work & blockers:**
   - Completed in PR #75: cooperative `PackCancelled`/`BundleCancelled` cancellation, `brand_raster` LRU caching, DE/EN i18n fix, E12/lifecycle/gate regression tests, CI trigger & `Checks gate` hardening, OneDrive continuity consolidation.
   - Open product/release blockers (outside PR #75, keeping V.0.5.0 unreleased): **D110** (`TaskQueue.close` / Tk-shutdown), Windows Inno Setup installer & macOS native builds, Windows symlink permissions (`WinError 1314`), ADR-001/005/006 legal distribution review, signing/notarization, and owner visual/product acceptance.
@@ -38,19 +38,15 @@ and start every session with `python3 scripts/dev_environment.py check`.
 - **OneDrive persistence & sync discipline:**
   - Active clones stay outside cloud-sync folders (`C:\dev\chess-and-chains` on Windows; `~/Developer/chess-and-chains` on macOS). Canonical OneDrive project folder (`~/Library/CloudStorage/OneDrive-Persönlich/Github/chess-and-chains/` on macOS; corresponding Windows OneDrive `Github\chess-and-chains`) holds the full physical project, central handover index (`.integration-handover/INDEX.md`), leading continuity handover (`.integration-handover/V0.5.0-Local-first-2026-12-08/` with `FILE_INVENTORY.json`, `SHA256SUMS_CONTINUITY.txt`, `HANDOVER_MANIFEST_CONTINUITY.md`, `ChessAndChains-0.4.1-src-main-baf2cbd.zip`, `chess-and-chains-main-baf2cbd.bundle`, and the `62cad9a` Windows offline build). The historical OneDrive `.git` (`e4274af`) remains untouched until ADR-009 steps 1–10 are complete. Never claim `CLOUD_SYNC_VERIFIED` from local client status alone without independent cloud verification.
 - **Owner approvals required (remaining):**
-  1. Authorize the separate D110 upstream fix in `n05a-design/glide-to-do`.
+  1. Review and separately approve the Chess & Chains D110 PR.
   2. Separate ADR-001/005/006 legal, signing, native acceptance, and V.0.5.0 release approvals.
 
-### Persistent follow-up work order: D110 (Upstream `TaskQueue` shutdown barrier)
+### D110-Übernahme und native Abnahme
 
-- **Primary responsible repository:** `https://github.com/n05a-design/glide-to-do` (pinned `Glide Shell 0.13.3` / `Glide Bento 0.5.6`, commit `bd67a96ded47f40a6c5ce14d6ddf3aef22fb2e88`), followed by controlled checkpoint adoption via `shell_uebernehmen.py` into `chess-and-chains` (never edit `src/glide_shell/` directly).
-- **Affected interfaces:** `TaskQueue.close`, `TaskQueue._destroyed`, `AfterScope`, worker-thread lifecycle, Tk-thread callback delivery in `src/glide_shell/background.py`, and `ChessApp._release_resources` in `src/chess_and_chains/ui/app.py`.
-- **Documented reproduction:** Repeated same-process `tk.Tk()` open/close under active 20,000-puzzle provisioning via `scripts/probe_native_shutdown.py` (Windows 11, Python 3.15.1 / Tk 9.0) reproduces remaining `glide-shell-task-*` daemon threads, `5290.61 ms` / `5611.87 ms` close durations (matching the fixed 5s join), and `Tk Variable.__del__` errors; single-run processes exit cleanly (`359.54 / 314.88 / 518.88 ms`, SQLite `ok`).
-- **Measurable acceptance criteria:**
-  1. Upstream `TaskQueue.close(wait=..., timeout=...)` returns an explicit stopped/timeout status, keeps `AfterScope` callback ownership strictly on the Tk thread, and avoids forced termination of active workers.
-  2. Upstream regression test with ≥ 3 consecutive `tk.Tk()` lifecycles in one process under active worker load passes with zero remaining worker threads and zero `Tk Variable.__del__`/`RuntimeError` failures.
-  3. Controlled checkpoint adoption via `shell_uebernehmen.py` passes `scripts/verify_glide_integration.py` (exit 0) and `glide_shell.selftest` / `glide_bento.selftest` (16/16 each).
-  4. After updating `ChessApp._release_resources()`, `scripts/probe_native_shutdown.py --runs 3` exits 0 with `remaining == []` and `integrity == "ok"`, plus a multi-root regression test in `tests/test_app_integration.py` passes on Windows, Linux (Tk 8 & Tk 9), and macOS, with full GitHub + OneDrive persistence per ADR-009.
+- Glide [PR #235](https://github.com/n05a-design/glide-to-do/pull/235) ist in Main `834d652992368514b7e69f3774287004958d6d69` integriert. Der [Main-Lauf 48177557397](https://github.com/n05a-design/glide-to-do/actions/runs/48177557397) ist grün.
+- Dieser Integrationsbranch pinnt Shell 0.14.0, Bento 0.5.6 und System V1.123.1. Die [Provenienz](../../GLIDE_INTEGRATION_MANIFEST.json) bindet den [Checkpoint](../../integrations/glide_shell/CHECKPOINT.json) `e7d3c406f958be018271f6dfd38bc3a8a28c59988bba955aa9e6b10f8ce2fe92`. Die vorherige Kombination bleibt über Chess-Main `faf99cbd` reproduzierbar.
+- Der Host hält Profil-Lease und SQLite bei noch aktiven Workern offen. Ein Tk-Timer setzt die Freigabe nach dem Worker-Abschluss fort. Vor erneutem Tk-Start werden unerreichbare Widget-Zyklen auf dem Tk-Thread eingesammelt.
+- Die Abnahme dieses Branches und offene Plattformgrenzen stehen im [D110-Nachlauf](../reports/2026-12-08_V05-local-first-reconciliation.md#d110-übernahme-und-produktprüfung). Der Chess-Merge bleibt eine gesonderte Inhaberentscheidung.
 
 ## Repository and historical verified base
 
@@ -221,7 +217,7 @@ study-to-learning restart journey were historically open; PR #72 subsequently im
 
 ## Ordered next actions
 
-1. Execute the prepared **D110** upstream `TaskQueue` shutdown fix in `n05a-design/glide-to-do` and adopt the verified checkpoint into `chess-and-chains` via `shell_uebernehmen.py` (see persistent work order above).
+1. Prüfe den D110-Übernahme-PR am finalen Head. Führe die reale Offline-Produktprobe auf Windows aus und entscheide danach über den Chess-&-Chains-Merge.
 2. Complete the macOS clean acceptance checkout (`~/Developer/chess-and-chains-abnahme`), native macOS build/GUI validation, and [ADR-009](../decisions/ADR-009_GIT_ONEDRIVE_STORAGE.md) steps 1–9 on macOS before retiring the shared OneDrive `.git`.
 3. Build and test the native Windows Inno Setup installer (once Inno Setup 6 is installed) and resolve Windows symlink test permissions (`WinError 1314`).
 4. Complete owner human acceptance ([`HUMAN_ACCEPTANCE_PLAN.md`](HUMAN_ACCEPTANCE_PLAN.md)) and ADR-001/005/006 legal, signing, and release gates before any V.0.5.0 tag or publication.

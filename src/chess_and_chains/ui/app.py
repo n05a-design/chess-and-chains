@@ -10,9 +10,12 @@ are applied by polling on the Tk main thread.
 
 from __future__ import annotations
 
+import gc
+import logging
 import signal
 import sqlite3
 import threading
+import time
 import tkinter as tk
 from functools import partial
 from queue import Empty, SimpleQueue
@@ -420,6 +423,7 @@ class ChessApp:
         self._provider_stale = False
         self._game_headers: dict[str, str] = {}
         self._closed = False
+        self._resources_released = False
         self._text_board: TextBoardDialog | None = None
         self.interaction_text = tk.StringVar(root)
         self._board_feedback = ""
@@ -6126,6 +6130,18 @@ class ChessApp:
             self.show_board()
             return
         self._closed = True
+        self.request_shutdown()
+        if not self._finish_close(timeout=0.015):
+            self.root.withdraw()
+            self.scope.after(5000, self._report_pending_shutdown)
+
+    def _report_pending_shutdown(self) -> None:
+        logging.getLogger(__name__).warning("Waiting for background workers before releasing the profile")
+
+    def _finish_close(self, *, timeout: float = 0.0) -> bool:
+        if not self._stop_background_tasks(timeout=timeout):
+            self.scope.after(25, self._finish_close)
+            return False
         if self._host is not None:
             failures = self._host.shutdown()
             for _step, error in failures:
@@ -6136,6 +6152,7 @@ class ChessApp:
                 self.root.destroy()
             except tk.TclError:
                 pass
+        return True
 
     def request_shutdown(self) -> None:
         """Signal cooperative cancellation for background provisioning and close cleanly."""
@@ -6149,6 +6166,7 @@ class ChessApp:
 
     def _start_shutdown_signal_poll(self) -> None:
         def poll() -> None:
+            self._shutdown_poll_job = None
             if self._closed or self.scope.closed:
                 return
             if self._shutdown_requested.is_set():
@@ -6159,11 +6177,26 @@ class ChessApp:
         if self._shutdown_poll_job is None and not self.scope.closed:
             self._shutdown_poll_job = self.scope.after(150, poll)
 
+    def _stop_background_tasks(self, *, timeout: float = 0.0) -> bool:
+        # Signal every queue before waiting for any worker. The UI close path
+        # retries through AfterScope, while launch can wait after mainloop exits.
+        pending = [
+            queue for queue in (self._pack_queue, self._provisioning_queue, self._puzzle_coach_queue)
+            if queue is not None and not queue.close()
+        ]
+        if timeout <= 0:
+            return not pending
+        deadline = time.monotonic() + timeout
+        return all(queue.close(wait=True, timeout=max(0.0, deadline - time.monotonic())) for queue in pending)
+
     def _release_resources(self) -> None:
+        if self._resources_released:
+            return
+        if not self._stop_background_tasks():
+            raise RuntimeError("Cannot release resources while background workers are active")
         self._exercise_generation += 1
-        self._shutdown_requested.set()
         if self._shutdown_poll_job is not None:
-            self._shutdown_poll_job.cancel()
+            self.scope.cancel(self._shutdown_poll_job)
             self._shutdown_poll_job = None
         if self._exercise_job is not None:
             self._exercise_job.cancel()
@@ -6173,18 +6206,6 @@ class ChessApp:
         if unsubscribe is not None:
             unsubscribe()
             del self._unsubscribe_view
-        if self._pack_cancel_event is not None:
-            self._pack_cancel_event.set()
-        if self._pack_queue is not None:
-            self._pack_queue.close(wait=True)
-        if self._provisioning_cancel_event is not None:
-            self._provisioning_cancel_event.set()
-        if self._provisioning_queue is not None:
-            self._provisioning_queue.close(wait=True)
-        if self._puzzle_coach_cancel_event is not None:
-            self._puzzle_coach_cancel_event.set()
-        if self._puzzle_coach_queue is not None:
-            self._puzzle_coach_queue.close(wait=False)
         self.transitions.close()
         self.scope.close()
         self._poll_job = None
@@ -6193,6 +6214,7 @@ class ChessApp:
             self.db.close()
         if self._profile_lock is not None:
             self._profile_lock.close()
+        self._resources_released = True
         try:
             flush_legacy_ttk_events(self.root)
         except tk.TclError:
@@ -6368,28 +6390,37 @@ def launch(
     data_layout: DataLayout | None = None,
 ) -> ChessApp:
     """Launch Chess & Chains through ``glide_shell.app_host.AppHost``."""
+    # A previous root may have left unreferenced widget cycles. Collect them
+    # here, on the Tk thread, before provisioning starts a new worker.
+    gc.collect()
     host = create_app_host()
     active_app: list[ChessApp] = []
     shutdown_pending = threading.Event()
     previous_handlers: dict[int, object] = {}
     install_signals = mainloop and threading.current_thread() is threading.main_thread()
 
-    if install_signals:
-        def _on_signal(_signum: int, _frame: object) -> None:
-            shutdown_pending.set()
-            for app in active_app:
-                app.request_shutdown()
+    def _on_signal(_signum: int, _frame: object) -> None:
+        shutdown_pending.set()
+        for app in active_app:
+            app.request_shutdown()
 
+    if install_signals:
         for sig_name in ("SIGTERM", "SIGINT"):
             sig = getattr(signal, sig_name, None)
             if sig is not None:
                 try:
-                    previous_handlers[sig] = signal.getsignal(sig)
+                    previous = signal.getsignal(sig)
                     signal.signal(sig, _on_signal)
                 except (OSError, RuntimeError, ValueError):
-                    pass
+                    continue
+                previous_handlers[sig] = previous
 
     def build_app(root: tk.Tk) -> ChessApp:
+        if previous_handlers and root.tk.call("tk", "windowingsystem") == "aqua":
+            # Aqua Tk installs its signal handlers during Tk(). Keep the
+            # startup latch, then restore Python's cooperative shutdown path.
+            for sig in previous_handlers:
+                signal.signal(sig, _on_signal)
         artwork = None
         if board_design is not None:
             artwork = BoardArtwork(board_design)
@@ -6424,5 +6455,10 @@ def launch(
                 signal.signal(sig, handler)  # type: ignore[arg-type]
             except (OSError, RuntimeError, ValueError):
                 pass
-        if mainloop and active_app and not active_app[0]._closed:
-            active_app[0]._release_resources()
+        if mainloop and active_app and not active_app[0]._resources_released:
+            app = active_app[0]
+            app._closed = True
+            app.request_shutdown()
+            if not app._stop_background_tasks(timeout=5.0):
+                raise RuntimeError("Background workers did not finish after the Tk event loop exited")
+            app._release_resources()

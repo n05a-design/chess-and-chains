@@ -1,5 +1,11 @@
 # Changelog
 
+## Unveröffentlicht – D110-Framework-Übernahme (2026-12-09)
+
+- Glide Shell 0.14.0 und Bento 0.5.6 aus dem qualifizierten Glide-Main-Checkpoint übernommen.
+- Der Host wartet über die Tk-Ereignisschleife auf die Rückmeldung aller Queue-Worker. SQLite und Profil-Lease bleiben bis zur tatsächlichen Beendigung offen.
+- Wiederholte App-Starts räumen unerreichbare Tk-Widget-Zyklen auf dem Tk-Thread auf. Die native Offline-Probe prüft Cancellation, Wiederanlauf und SQLite-Integrität.
+
 ## Unveröffentlicht – Shutdown-Stabilität, Caching, i18n-Korrektur & Design-Reaudit (2026-12-07)
 
 - Erststart-Shutdown-Regression (`PyEval_RestoreThread`) behoben: kooperative
