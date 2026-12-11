@@ -137,6 +137,8 @@ Neue Berichte bitte in der passenden Gruppe ergänzen. `scripts/verify_document_
 
 ## W11 · QA, CI und Ablage
 
+- 2026-12-05 · [W11 – Ignore-Regeln für lokale Zugangsdaten](2026-12-05_W11-gitignore-zugangsdaten.md)
+- 2026-12-02 · [E11-I.2 – Main Integration Closure](2026-12-02_E11I2-main-integration-closure.md)
 - 2026-11-21 · [W11 · Standabgleich V.0.0.1](2026-11-21_W11-v0.0.1-standsaudit.md)
 - 2026-11-21 · [W11 – Lokale Folgecommits, Projektablage und GitHub](2026-11-21_W11-entwicklungsabgleich.md)
 - 2026-11-21 · [W11 – Dokumentations- und Ablageaudit](2026-11-21_W11-dokumentations-und-ablageaudit.md)
