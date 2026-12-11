@@ -9,6 +9,15 @@ the next bounded work, not new product approvals. Set up a workstation only as
 described in the [development setup guide](../development/DEVELOPMENT_SETUP.md)
 and start every session with `python3 scripts/dev_environment.py check`.
 
+## Aktueller Stand (2026-12-11, Windows Native Qualification)
+
+Dieser Block geht den älteren Abschnitten unten vor; sie bleiben als Verlauf erhalten.
+
+- `main` `b2dbf26` (PR #77–83 integriert, Main-CI `48773706838` 26/26). Framework unverändert Shell 0.14.0 / Bento 0.5.6; Zwischencheckpoint `2a133b94` nicht übernehmen.
+- Native Windows-Nachweise (TVT0325, Python 3.14.7, Tk 9.0.4): D110-Probe 3/3, Installer `ChessAndChains-0.4.1-windows-x64-offline.exe` (SHA-256 `1859e5d286cc…c026a1`), GUI-Suite 275/275, `perf_phases` 3 Läufe, WinError 1314 nicht reproduzierbar. Details: [Bericht](../reports/2026-12-11_V05-windows-native-qualification.md).
+- Zwei native Produktfehler behoben (Branch `fix/v05-windows-native-qualification`, PR offen, Merge nur nach Owner-Freigabe).
+- Offen: persönliche Abnahme (Oberfläche, Logo, Figuren, Screenreader, High-DPI 125–200 %), echte Netzwerktrennung, OneDrive-Web-Verifikation, rechtliche und Signierungs-Gates, E-2 (große Studien im Hintergrund laden, 3,9 s Hauptthread-Blockade bei 9 323 Knoten), Glide-Übernahme nach kanonischem Checkpoint ([Matrix](../reports/2026-12-11_G4-G6-uebernahmematrix.md)).
+
 ## Current continuation (2026-12-08)
 
 - **Project & milestone state:** `Chess & Chains`, internal development snapshot **V.0.4.1** (target milestone **V.0.5.0 – Ecosystem & Offline Foundation**, **not released**).
