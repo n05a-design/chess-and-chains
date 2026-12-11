@@ -32,8 +32,6 @@ Error behaviour: invalid colours raise `ValueError` in `with_accent` and
 from __future__ import annotations
 
 import re
-from functools import lru_cache
-from typing import NamedTuple
 
 LIGHT = "light"
 DARK = "dark"
@@ -83,31 +81,6 @@ def contrast_ratio(a, b):
     """WCAG contrast ratio between two colours (1.0–21.0)."""
     la, lb = sorted((relative_luminance(a), relative_luminance(b)), reverse=True)
     return (la + 0.05) / (lb + 0.05)
-
-
-class CardActionColors(NamedTuple):
-    fill: str
-    hover: str
-    pressed: str
-    text: str
-    focus: str
-
-
-@lru_cache(maxsize=128)
-def card_action_colors(surface, *, primary=False):
-    """Accessible action colours against the actual opaque #RRGGBB card surface."""
-    neutral = max(("#FFFFFF", "#15171C"), key=lambda ink: contrast_ratio(ink, surface))
-    text = max(("#000000", "#FFFFFF"), key=lambda ink: contrast_ratio(ink, neutral))
-
-    def tone(base, fraction):
-        tint = "#" + "".join(f"{round(a + (b - a) * fraction):02x}"
-                             for a, b in zip(_rgb(base), _rgb(surface), strict=True))
-        if contrast_ratio(tint, surface) >= 3 and contrast_ratio(tint, text) >= 4.5:
-            return tint
-        return base
-
-    fill = neutral if primary else tone(neutral, 0.15)
-    return CardActionColors(fill, tone(fill, 0.08), tone(fill, 0.15), text, surface)
 
 
 def neutral_theme(mode=LIGHT):

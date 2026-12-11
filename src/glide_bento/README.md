@@ -4,7 +4,7 @@
 
 Since Bento 0.5.6, `glide_bento.marketing.ProductAboutView` provides the unified, portable About & Ecosystem Product Family view (hero card, sibling ecosystem products without duplication, and runtime technical details table) with dynamic theme switching (`update_theme`). Since Bento 0.5.4, a header added or replaced later stays above the card body and footer. Header action buttons follow theme colors and fonts.
 
-Status as of 10.12.2026 · Glide 1.3.1 · Bento 0.5.7 · Glide Shell ≥ 0.12.0 · Glide-System V1.128.0 · Layer B (D100)
+Status as of 07.12.2026 · Glide 1.3.0 · Bento 0.5.6 · Glide Shell ≥ 0.12.0 · Glide-System V1.122 · Layer B (D100)
 
 **Since 0.5.1 (Python 3.11 compatibility for Glide, STEPS, and Chess & Chains):** `layout.py` imports `BentoCardSpec`/`BentoTokens` before `effective_span`, and `card.py` (`BentoCard.set_theme`) uses `str | None` instead of unimported `Optional[str]`, ensuring clean imports on Python 3.11 (eager annotation evaluation before PEP 649).
 

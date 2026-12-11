@@ -230,7 +230,6 @@ class BentoCard(tk.Canvas):
 
         # Innerer Container für Widgets
         self.inner = tk.Frame(self, bg=self.fill_color, bd=0, highlightthickness=0)
-        self._sync_action_surface()
         self._window_id = self.create_window(self.pad_x, self.pad_y, anchor="nw", window=self.inner)
 
         # Standard-Strukturbereiche
@@ -255,13 +254,6 @@ class BentoCard(tk.Canvas):
             self._bind_interactions()
 
         self._draw_surface()
-
-    def _sync_action_surface(self) -> None:
-        neutral = self.fill_key in {"card", "card_bg"} or self.fill_color == self.context.resolve_color("card_bg")
-        self._glide_action_surface = None
-        if not neutral:
-            rgb = self.winfo_rgb(self.fill_color)
-            self._glide_action_surface = "#" + "".join(f"{channel // 257:02x}" for channel in rgb)
 
     @property
     def header(self) -> BentoHeader | None:
@@ -477,7 +469,6 @@ class BentoCard(tk.Canvas):
                     self.context.theme["card"] = self.fill_color
                 self.context.theme["line"] = self.outline_color
 
-        self._sync_action_surface()
         self.configure(bg=self.bg_color)
         self.inner.configure(bg=self.fill_color)
         if self._header:

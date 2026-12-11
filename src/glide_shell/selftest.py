@@ -364,25 +364,7 @@ def check_workspaces(root):
     expect(events == ["close"] and host.view("b") is None, f"keep_alive handling {events}")
     win.destroy()
     expect(events == ["close", "close"], "views not closed with the host")
-    stored, opened = [], []
-    win = tk.Toplevel(root)
-    host = workspaces.WorkspaceHost(win, registry, color_roles.neutral_theme("light"),
-                                    on_sidebar_state=stored.append, on_settings=lambda: opened.append(1),
-                                    compact_below=500)
-    host.pack(fill="both", expand=True)
-    host.show("a")
-    seen = []
-    for _ in range(3):
-        host.toggle_sidebar()
-        seen.append(host.sidebar_state)
-    expect(seen == ["compact", "hidden", "expanded"] and stored == seen, f"sidebar cycle {seen} {stored}")
-    host.set_available_width(400)
-    expect(host.sidebar_state == "compact" and host.sidebar_user_state == "expanded" and stored == seen,
-           "responsive narrowing changed the stored choice")
-    expect(host.current == "a", "sidebar change lost the active workspace")
-    expect(workspaces.migrate_sidebar_state(visible=True, narrow=True) == "compact", "sidebar migration")
-    win.destroy()
-    return "lazy views, keep_alive, teardown on destroy, sidebar cycle and responsive separation"
+    return "lazy views, keep_alive, teardown on destroy"
 
 
 def check_manifest(_root=None, folder=None):

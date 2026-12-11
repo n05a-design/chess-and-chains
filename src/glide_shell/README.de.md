@@ -1,6 +1,6 @@
 # Glide Shell – Anleitung für Folgeprojekte
 
-Stand 10.12.2026 · Glide 1.3.1 · Glide Shell 0.15.0 (kompatibel seit 0.6.2) · Softwarekatalog 2026.12.07
+Stand 04.12.2026 · Glide 1.3.0 · Glide Shell 0.13.3 (kompatibel seit 0.6.2) · Softwarekatalog 2026.11.29
 
 **Pflegeprozess Softwarekatalog & Markenressourcen (seit 0.12.0):** `ECOSYSTEM_CATALOG.json` und die zugehörigen Markenressourcen unter `glide_shell/brand_assets/<id>.{svg,png}` werden versioniert und vollständig offline im Framework gepflegt (keine Laufzeitabfrage von GitHub). Änderungen an Produktbeschreibungen, Logos oder neuen Ökosystem-Produkten erfolgen zentral in Glide: (1) offizielle GitHub-Beschreibung mit Abrufdatum prüfen und EN + DE aktualisieren, (2) freigegebenes Original-SVG per SHA-256 verifizieren, ggf. externe `<!DOCTYPE>`-Deklarationen entfernen (`symbols.inspect_svg` muss bestehen) und 256-px-PNG-Fallback erzeugen (`symbols.inspect_png` muss bestehen), (3) `catalog_version` anheben, (4) `test_ecosystem_bausteine.py`, `test_framework_checkpoint.py` und `test_framework_aktualisierung.py` prüfen und über einen neuen Framework-Checkpoint an Folgeprojekte ausrollen.
 
@@ -68,9 +68,7 @@ Importiere die Bausteine einzeln, etwa `from glide_shell import modal_session, w
 | `action_picker` | Durchsuchbare Auswahl über die Einträge eines fertigen Menüs | `entries`, `search`, `grouped`, `first_enabled` |
 | `runtime_paths` | Daten- und Cacheordner nach Plattformkonvention, Umgebungsvariable und Zeigerdatei | `platform_data_dir`, `platform_cache_dir`, `resolve_base` |
 | `command_history` | Rückgängig und Wiederholen für Befehlsobjekte oder Zustandsabbilder, mit Rückweg bei Fehlern | `Command`, `CommandHistory` (`execute`, `record`, `undo`, `redo_step`) |
-| `app_host` | Hauptfenster starten: Schritte vor Tk, Startprüfungen, Platzhalter, Controller, Menüleiste, Kürzel, Schließweg, `SIGTERM`-Abbau | `AppHost`, `bind_shortcuts`, `primary_shortcuts`, `attach_menubar`, `install_close`, `install_signal_shutdown` |
-
-Seit Shell 0.14.3 ersetzt eine neue Installation den vorherigen Signalbesitzer des Prozesses. Nach abgebrochenem Schließen behandelt der Host das nächste Signal wieder geordnet. Ein zweites Signal während eines blockierten Aufräumcallbacks erzwingt weiterhin den Prozessabbruch.
+| `app_host` | Hauptfenster starten: Schritte vor Tk, Startprüfungen, Platzhalter, Controller, Menüleiste, Kürzel, Schließweg | `AppHost`, `bind_shortcuts`, `primary_shortcuts`, `attach_menubar`, `install_close` |
 | `compat` | Versionsprüfung für Verbraucher (seit 0.7.0) | `require_shell`, `compatible`, `ShellVersionError` |
 | `conformance` | Architekturprüfung deines Projekts (Schichten, öffentliche Module, Zyklen, Versionen) | `check_project`, `python -m glide_shell.conformance <Ordner>` |
 | `showcase` | Galerie-Register: jede allgemeine Komponente mit Builder, Zuständen und Einsatzort | `ShowcaseRegistry`, `ShowcaseEntry`, `shell_entries` |
@@ -79,7 +77,7 @@ Seit Shell 0.14.3 ersetzt eine neue Installation den vorherigen Signalbesitzer d
 | `color_roles` (0.10.0) | Farbrollenvertrag und Theme-Provider: neutral hell/dunkel, Markenfarbe, WCAG-Prüfung | `CORE_ROLES`, `neutral_theme`, `with_accent`, `validate`, `ThemeProvider` |
 | `settings_registry` (0.10.0) | Einstellungen beschreiben, prüfen und gruppieren; das Speicherformat bleibt beim Host | `Setting`, `SettingsRegistry`, `shell_settings`, `framework_info` |
 | `controls` (0.10.0; `HeaderCard` 0.13.0) | Allgemeine Bedienelemente und gemeinsame Kopfkartenfläche mit Farbrollen | `ShellButton`, `SearchField`, `Tooltip`, `Toolbar`, `HeaderCard` |
-| `workspaces` (0.10.0, Seitenleiste 0.15.0) | Produktbereiche als Arbeitsbereiche: Navigation, verzögerte Ansichten, Aktionen, Statuszeile, Abbau; gemeinsame Seitenleiste Erweitert → Kompakt → Ausgeblendet mit einem Umschalter, fester Einstellungs-Fußzeile und responsiver Verschmälerung getrennt von der gespeicherten Wahl; Mausrad/Trackpad über das Toplevel-Bindtag | `Workspace`, `WorkspaceRegistry`, `WorkspaceHost`, `next_sidebar_state`, `effective_sidebar_state`, `migrate_sidebar_state`, `ScrollRouter` |
+| `workspaces` (0.10.0) | Produktbereiche als Arbeitsbereiche: Navigation, verzögerte Ansichten, Aktionen, Statuszeile, Abbau | `Workspace`, `WorkspaceRegistry`, `WorkspaceHost` |
 | `software_catalog` (0.11.0) | Softwarekatalog und Produktmanifeste (`ECOSYSTEM_CATALOG.json`), App- und Systeminformationen, ohne Netz | `load_ecosystem`, `Product`, `Catalog`, `AppInfo`, `system_info`, `open_link` |
 | `symbols` (0.11.0) | Symbolvertrag, Anbieter, Favoriten, sichere SVG/PNG-Prüfung | `Symbol`, `SymbolRegistry`, `SymbolState`, `inspect_svg`, `inspect_png` |
 | `symbol_picker` (0.11.0) | Symbolauswahl mit Kategorien, Suche, Favoriten, Vorschau und begrenztem Cache | `SymbolPicker` |
@@ -99,7 +97,6 @@ class App:
         platform = app_host.platform_of(root.tk.call("tk", "windowingsystem"))
         app_host.bind_shortcuts(root, app_host.primary_shortcuts("z", lambda _e: self.history.undo(), platform), platform)
         app_host.install_close(root, root.destroy, platform)
-        app_host.install_signal_shutdown(root, root.destroy)
 
 app_host.AppHost(preflight=(lambda root: None,)).run(App)
 ```

@@ -1,6 +1,6 @@
 # Chess & Chains – Designvertrag (Connected System × Glide Shell)
 
-Stand 07.12.2026 · Chess & Chains V.0.4.1 · Glide Shell 0.15.0 und Bento 0.5.7
+Stand 07.12.2026 · Chess & Chains V.0.4.1 · Glide Shell 0.13.3 und Bento 0.5.6
 
 Dieses Dokument verbindet den portablen Gestaltungs- und Interaktionsvertrag der **Glide Shell** ([`src/glide_shell/DESIGN_RICHTLINIEN.md`](../../src/glide_shell/DESIGN_RICHTLINIEN.md)) mit der Marken- und Produktidentität von **Chess & Chains** ([`CONNECTED_SYSTEM.md`](CONNECTED_SYSTEM.md)).
 
@@ -101,7 +101,7 @@ Im Brettbereich (`board_sheet`) befinden sich oberhalb und unterhalb des Schachb
 - **Themenfarbe-Vorteilspille (`+N`):** Zeigt ausschließlich beim führenden Spieler die relative Punktedifferenz (`+N`) in der aktiven Themenfarbe (WCAG >= 3:1) an; bei Gleichstand entfällt die Zahl.
 - **Orientierung & Wiedergabe:** Schläge erscheinen immer auf der Seite des schlagenden Spielers (Normalorientierung: Schwarz oben, Weiß unten; bei Brettdrehung vertauscht); dieselbe Logik synchronisiert Zug für Zug in der Partiewiedergabe ([`ReplayDialog`](../../src/chess_and_chains/ui/replay.py)).
 
-## Kopfkarte und Bento-Flächen (Shell 0.15.0 / Bento 0.5.7, D112)
+## Kopfkarte und Bento-Flächen (Shell 0.13.3 / Bento 0.5.6, D112)
 
 Der Kopfbereich nutzt seit P1.3 die neutrale `glide_shell.controls.HeaderCard`.
 Logo, Titel, Modusanzeige und Kopfaktionen bleiben Chess-&-Chains-Inhalt im

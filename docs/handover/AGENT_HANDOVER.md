@@ -26,7 +26,7 @@ and start every session with `python3 scripts/dev_environment.py check`.
   - PR #75 Run `48005261019` (`Checks`, `pull_request` on `366bcb26cd910f558425d94b0617830456b86197`): **26/26 `completed/success`** including `Checks gate` (`147276433884`).
   - Post-merge `main` Run `48008110707` (`Checks`, `push` on `baf2cbd55878a2ce614bfa9d6c33e37e8312fb13`, started `2026-12-08T07:08:48Z`): active (`20/25 completed/success`, `5 in_progress` at last check).
   - `.github/workflows/native-builds.yml` is not triggered by doc/CI-gate changes (`paths:` filter); last equivalent packaging run `47891360602` passed (11m 5s).
-- **Pinned frameworks:** `Glide Shell 0.13.3` / `Glide Bento 0.5.7` / `Glide System V1.128.0` (upstream `n05a-design/glide-to-do@40529200a4e745931581c1f9fbef0f59b57c31e9`, see [integration manifest](../../GLIDE_INTEGRATION_MANIFEST.json)).
+- **Pinned frameworks:** `Glide Shell 0.13.3` / `Glide Bento 0.5.6` / `Glide System V1.122` (upstream `n05a-design/glide-to-do@bd67a96ded47f40a6c5ce14d6ddf3aef22fb2e88`, see [integration manifest](../../GLIDE_INTEGRATION_MANIFEST.json)).
 - **Completed vs. open work & blockers:**
   - Completed in PR #75: cooperative `PackCancelled`/`BundleCancelled` cancellation, `brand_raster` LRU caching, DE/EN i18n fix, E12/lifecycle/gate regression tests, CI trigger & `Checks gate` hardening, OneDrive continuity consolidation.
   - Open product/release blockers (outside PR #75, keeping V.0.5.0 unreleased): **D110** (`TaskQueue.close` / Tk-shutdown), Windows Inno Setup installer & macOS native builds, Windows symlink permissions (`WinError 1314`), ADR-001/005/006 legal distribution review, signing/notarization, and owner visual/product acceptance.
@@ -43,7 +43,7 @@ and start every session with `python3 scripts/dev_environment.py check`.
 
 ### Persistent follow-up work order: D110 (Upstream `TaskQueue` shutdown barrier)
 
-- **Primary responsible repository:** `https://github.com/n05a-design/glide-to-do` (pinned `Glide Shell 0.13.3` / `Glide Bento 0.5.7`, commit `40529200a4e745931581c1f9fbef0f59b57c31e9`), followed by controlled checkpoint adoption via `shell_uebernehmen.py` into `chess-and-chains` (never edit `src/glide_shell/` directly).
+- **Primary responsible repository:** `https://github.com/n05a-design/glide-to-do` (pinned `Glide Shell 0.13.3` / `Glide Bento 0.5.6`, commit `bd67a96ded47f40a6c5ce14d6ddf3aef22fb2e88`), followed by controlled checkpoint adoption via `shell_uebernehmen.py` into `chess-and-chains` (never edit `src/glide_shell/` directly).
 - **Affected interfaces:** `TaskQueue.close`, `TaskQueue._destroyed`, `AfterScope`, worker-thread lifecycle, Tk-thread callback delivery in `src/glide_shell/background.py`, and `ChessApp._release_resources` in `src/chess_and_chains/ui/app.py`.
 - **Documented reproduction:** Repeated same-process `tk.Tk()` open/close under active 20,000-puzzle provisioning via `scripts/probe_native_shutdown.py` (Windows 11, Python 3.15.1 / Tk 9.0) reproduces remaining `glide-shell-task-*` daemon threads, `5290.61 ms` / `5611.87 ms` close durations (matching the fixed 5s join), and `Tk Variable.__del__` errors; single-run processes exit cleanly (`359.54 / 314.88 / 518.88 ms`, SQLite `ok`).
 - **Measurable acceptance criteria:**

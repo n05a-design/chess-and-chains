@@ -163,11 +163,6 @@ def _build_buttons(master, env):
     gesperrt = ShellButton(rahmen, "Disabled", lambda: None, roles)
     gesperrt.set_enabled(False)
     gesperrt.grid(row=1, column=3, padx=3, pady=3)
-    accent_roles = {**roles, "action_surface": roles["ui_accent"]}
-    accent_strip = tk.Frame(rahmen, bg=roles["ui_accent"], padx=6, pady=4)
-    accent_strip.grid(row=2, column=0, columnspan=4, sticky="we", pady=(6, 0))
-    for col, (text, variant) in enumerate((("Card primary", "primary"), ("Card secondary", "secondary"))):
-        ShellButton(accent_strip, text, lambda: None, accent_roles, variant=variant).grid(row=0, column=col, padx=3)
     return rahmen
 
 
