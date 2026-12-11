@@ -125,6 +125,7 @@ from .replay import ReplayDialog
 from .studio_views import EndgameWorkspace, OpeningWorkspace, PositionWorkspace
 from .text_board import TextBoardDialog
 from .tk_compat import combobox_index, combobox_selection
+from .scroll_routing import ScrollRouter
 from .theme import (
     ACCENT_CHOICES,
     BACKGROUND_CHOICES,
@@ -2226,11 +2227,6 @@ class ChessApp:
 
         canvas.bind("<Configure>", resize)
 
-        def scroll(event: tk.Event) -> str:
-            up = event.num == 4 or event.delta > 0
-            canvas.yview_scroll(-1 if up else 1, "units")
-            return "break"
-
         def show_focus(event: tk.Event) -> None:
             widget = event.widget
             top = widget.winfo_rooty() - panel.winfo_rooty()
@@ -2244,12 +2240,8 @@ class ChessApp:
 
         for widget in controls:
             widget.bind("<FocusIn>", show_focus, add="+")
-        remaining = [canvas]
-        while remaining:
-            widget = remaining.pop()
-            remaining.extend(widget.winfo_children())
-            for sequence in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
-                widget.bind(sequence, scroll)
+        # One router per window reaches every descendant, also later ones (P0 scroll).
+        ScrollRouter.for_widget(canvas).register(canvas, target=canvas)
 
     def _build_moves_panel(self) -> None:
         t = self.t

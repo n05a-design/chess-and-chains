@@ -26,6 +26,7 @@ from glide_shell.color_roles import ThemeProvider
 from glide_shell.controls import SIZES, ShellButton
 from glide_shell.showcase import ShowcaseEnv, ShowcaseRegistry, shell_entries
 
+from .scroll_routing import ScrollRouter
 from ..application.learning_analytics import learning_statistics, review_summary, weakness_profile
 from ..application.analysis import build_analysis_studio_view
 from ..chess import ChessError, ChessGame, Color, to_fen, to_san
@@ -159,21 +160,14 @@ class ScrollPane(tk.Frame):
             self.canvas.bind(f"<{key}>", lambda _event, delta=direction: self.canvas.yview_scroll(delta, "pages"))
         self.canvas.bind("<Home>", lambda _event: (self.canvas.yview_moveto(0.0), "break")[1])
         self.canvas.bind("<End>", lambda _event: (self.canvas.yview_moveto(1.0), "break")[1])
-        self.canvas.bind("<MouseWheel>", self._mousewheel)
-        self.canvas.bind("<Button-4>", lambda _event: self.canvas.yview_scroll(-1, "units"))
-        self.canvas.bind("<Button-5>", lambda _event: self.canvas.yview_scroll(1, "units"))
+        ScrollRouter.for_widget(self).register(self.canvas, target=self.canvas)
 
     def track_actions(self, widget):
+        """Reveal focused controls. The wheel needs no per-widget binding any more:
+        the window's ScrollRouter reaches every descendant, also ones created later."""
         widget.bind("<FocusIn>", self._reveal_focus, add="+")
-        widget.bind("<MouseWheel>", self._mousewheel, add="+")
-        widget.bind("<Button-4>", lambda _event: self.canvas.yview_scroll(-1, "units"), add="+")
-        widget.bind("<Button-5>", lambda _event: self.canvas.yview_scroll(1, "units"), add="+")
         for child in widget.winfo_children():
             self.track_actions(child)
-
-    def _mousewheel(self, event):
-        if event.delta:
-            self.canvas.yview_scroll(-1 if event.delta > 0 else 1, "units")
 
     def _reveal_focus(self, event):
         widget = event.widget
