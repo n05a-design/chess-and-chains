@@ -30,6 +30,11 @@ Der Inhaber Tim von Trostorff hat drei eigene Logo-Master gestaltet und als verb
 - **Nicht erteilt:** Lizenzierung der Marke für beliebige Drittverwendung. Die MPL-2.0 des Codes umfasst die Marke nicht. Markenrecherche (DPMA/EUIPO) bleibt offen.
 - **Herkunft und Prüfsummen:** [Logo-Vertrag](../../design/01_Logo/README.md) und Zeilen `BRAND-LOGO-0*-MASTER` im [Assetregister](../design/ASSET_REGISTER.csv). Alle Ableitungen erzeugt `scripts/build_brand_assets.py`.
 
+Am 09.12.2026 hat der Inhaber die V.03-Exporte für die Aktualisierung von
+Chess & Chains bereitgestellt. Die Rollen 01–03 und der Freigabeumfang
+gelten weiter. Der [Logo-Vertrag](../../design/01_Logo/README.md#folgeaufgabe-für-glide-und-steps)
+führt den offenen Austausch des Chess-&-Chains-Kataloglogos in Glide und STEPS.
+
 ## Figuren im lokalen Prototyp
 
 Die [historischen Designquellen](../../design/brand_exploration/README.md)

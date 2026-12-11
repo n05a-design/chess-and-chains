@@ -2,17 +2,17 @@
 
 Diese Datei ist die einzige führende Übersicht aller Logo-Master, Logo-Fundorte und des Logo-Wechsels. Aufbau nach dem Grafik-Master von [Glide](https://github.com/n05a-design/glide-to-do/blob/main/20_Grafik_Master/README.md) und `design/brand/README.md` von [STEPS](https://github.com/n05a-design/steps/blob/main/design/brand/README.md). Deren Markenzeichen und Anwendungslogik sind nicht übernommen.
 
-Stand: 26.11.2026, Master **V.2** · Status: IMPLEMENTED und lokal TESTED (Windows 11). CI- und native macOS-/Linux-Abnahme siehe [Prüfbericht](../../docs/reports/2026-11-26_logo-integration.md).
+Stand: 09.12.2026 · Master **V.03** (Affinity-Artboards V.03-01, V.03-02 und V.03-03).
 
 ## Die drei Master
 
-Die Master in [`svg/`](svg/) sind verbindliche Originalgestaltungen des Projektinhabers (Affinity-Export aus [`Logo_Chess-&-Chains.af`](Logo_Chess-&-Chains.af)). Aktiv ist **V.2** vom 26.11.2026 (vom Inhaber als `V.2 Logo_Chess-&-Chains.svg`, `…-02.svg`, `…-03.svg` geliefert und hier unter den festen Masternamen abgelegt). V.1 vom 25.11.2026 liegt unverändert in [`Archiv/Chess-&-Chains_V.1_2026-11-25/`](Archiv/Chess-&-Chains_V.1_2026-11-25/). Sie werden nie bearbeitet. Alle Laufzeit-, Paket- und Veröffentlichungsdateien werden daraus abgeleitet.
+Die aktiven Master in [`svg/`](svg/) stammen aus der mitgelieferten, editierbaren [Affinity-Datei](Logo_Chess-&-Chains.af). Die drei Affinity-Exporte vom 09.12.2026 liegen byteidentisch unter den festen Dateinamen. Das vorherige V.2-Set bleibt im Basiscommit `faf99cbdf231b95288d065d6e08052a15ad149ff` erhalten. V.1 liegt im [Archiv](Archiv/Chess-&-Chains_V.1_2026-11-25/). Alle Laufzeit-, Paket- und Veröffentlichungsdateien werden daraus abgeleitet.
 
 | Master | Rolle im Code | Funktion | Einfärbung | SHA-256 (LF-Checkout) |
 | --- | --- | --- | --- | --- |
-| [`Logo_Chess-&-Chains-01.svg`](svg/Logo_Chess-&-Chains-01.svg) | `in_app` | Signet in der Anwendung | dynamisch, Themenfarbe | `339851432a878ee7f8081ae734a48ca0eac62c240754af21e53b658ac5cdd394` |
-| [`Logo_Chess-&-Chains-02.svg`](svg/Logo_Chess-&-Chains-02.svg) | `internal_brand` | vollfarbige interne Markendarstellung | nie | `278c85904a701df0570d78d995c285b23dd3c3c2b2a5590bb82a3f45e6990bca` |
-| [`Logo_Chess-&-Chains-03.svg`](svg/Logo_Chess-&-Chains-03.svg) | `app_icon` | offizielles App-Symbol und öffentliche Identität | nie | `81026097772f53ab0dfcb7c41d1dcc0a755948e18c252fe00dea8788c721baf4` |
+| [`Logo_Chess-&-Chains-01.svg`](svg/Logo_Chess-&-Chains-01.svg) | `in_app` | Signet in der Anwendung | dynamisch, Themenfarbe | `b49dacfc31fd9bcad1b321a53781f49c90832c058d6760d049b3d5cc74899421` |
+| [`Logo_Chess-&-Chains-02.svg`](svg/Logo_Chess-&-Chains-02.svg) | `internal_brand` | vollfarbige interne Markendarstellung | nie | `c1d3b618558e6b0a399f1f81c3978ba2c7296acd32f2270d6b884e5b00b60894` |
+| [`Logo_Chess-&-Chains-03.svg`](svg/Logo_Chess-&-Chains-03.svg) | `app_icon` | offizielles App-Symbol und öffentliche Identität | nie | `cf0603b2df50a71e58288496ff041bd4ce7728911b0debb89dba22e30eed325b` |
 
 `.gitattributes` setzt `design/01_Logo/svg/*.svg -text`. Damit sind die Bytes auf jedem Betriebssystem gleich und die Prüfsummen stabil.
 
@@ -22,9 +22,9 @@ Die Master in [`svg/`](svg/) sind verbindliche Originalgestaltungen des Projekti
 | --- | --- | --- | --- |
 | Gelbes Kettenglied `#F4C400` | ✓ | ✓ | ✓ |
 | Blaues Kettenglied `#2447D8` | ✓ | ✓ | ✓ |
-| Weiße Trennbänder `#FFFFFF` mit schwarzer Haarlinie (0,31 / 0,30 / 0,36 px lokal) | 2 | 2 | 2 |
-| Gelbe abgerundete Grundfläche `#FFDC0B` | – | ✓ (Brett bis nahe an den Rand) | ✓ (breiter gelber Außenrahmen) |
-| Dunkle Schachbrettfelder `#171920` | – | 99 | 100 |
+| Weiße Trennbänder `#FFFFFF` mit schwarzer Kontur | 2 | 2 | 2 |
+| Gelber Außenrahmen `#FFDC0B` | – | – | ✓ |
+| Dunkle abgerundete Kachel `#171920` | – | ✓ (bis zum Rand) | ✓ (innerhalb des Rahmens) |
 | Hintergrund | transparent | transparente Ecken | transparente Ecken |
 
 Die Farben stehen als statische Logo-Farben in [`brand-tokens.json`](../../docs/design/brand-tokens.json) (`logo.colors`), getrennt von Theme-, Status-, Brett- und Figurenfarben.
@@ -32,16 +32,16 @@ Die Farben stehen als statische Logo-Farben in [`brand-tokens.json`](../../docs/
 ## Logo 01 – dynamisches In-App-Signet
 
 - Laufzeit: [`branding.py`](../../src/chess_and_chains/ui/branding.py) liest `brand_assets/signet.svg` (Bytekopie des Masters) und rastert mit dem Standardbibliotheks-Renderer [`brand_raster.py`](../../src/chess_and_chains/ui/brand_raster.py) in exakter Pixelhöhe.
-- **Ableitung:** `brand_raster.signet_layers()` ordnet die vier Flächen zu. Beide Kettenglieder erhalten die Themenrolle `ThemePalette.view_title` (mit `legible_accent()` auf mindestens 4,5 : 1 gegen alle Flächen geprüft). Die weißen Trennbänder werden zu **echten transparenten Aussparungen** (Erase-Compositing in Malreihenfolge). Ihre schwarzen Haarlinien entfallen. Dadurch bleibt die Verschlingung auch einfarbig lesbar: In V.2 malt der Master blaues Glied → Trennband → gelbes Glied → Trennband; das gelbe Glied schneidet sein Trennband in das blaue. Ohne Aussparung verschmelzen beide Glieder (Test `test_separator_bands_become_transparent_cut_outs`). Ein zweiter Tonwert ist deshalb nicht nötig und nicht eingeführt. Keine Verläufe, Schatten, Umrandung oder Kachel.
+- **Ableitung:** `brand_raster.signet_layers()` ordnet die vier Flächen zu. Beide Kettenglieder erhalten die Themenrolle `ThemePalette.view_title` (mit `legible_accent()` auf mindestens 4,5 : 1 gegen alle Flächen geprüft). Die weißen Trennbänder werden zu **echten transparenten Aussparungen** (Erase-Compositing in Malreihenfolge). Ihre schwarzen Haarlinien entfallen. Dadurch bleibt die Verschlingung auch einfarbig lesbar: In V.03 malt der Master blaues Glied → Trennband → gelbes Glied → Trennband; das gelbe Glied schneidet sein Trennband in das blaue. Ohne Aussparung verschmelzen beide Glieder (Test `test_separator_bands_become_transparent_cut_outs`). Ein zweiter Tonwert ist deshalb nicht nötig und nicht eingeführt. Keine Verläufe, Schatten, Umrandung oder Kachel.
 - **Warum Raster statt Tk-SVG:** Tk 9 (nanosvg) kann keine Aussparung (Erase) zeichnen. Der Renderer liefert auf Tk 8.6 und Tk 9 dieselben Pixel. Für SVG-Verbraucher ohne Erase gibt es `tinted_signet_svg(color, background=…)` mit hintergrundangepassten Trennbändern.
-- **Sichtbare Begrenzung:** `signet_bounding_box()` misst nur die beiden Glieder nach allen Transformationen: x 69,5 · y 177,1 · 703,2 × 466,2 Einheiten, Seitenverhältnis 1,508 (V.2). Die ViewBox-Ränder zählen nicht.
+- **Sichtbare Begrenzung:** `signet_bounding_box()` misst nur die beiden Glieder nach allen Transformationen: x 69,5 · y 175,2 · 703,2 × 466,2 Einheiten, Seitenverhältnis 1,508 (V.03). Die ViewBox-Ränder zählen nicht.
 - **Kopfzeilenhöhe (Glide B05/D66/D68):** `ChessApp.header_logo_metrics()` setzt die Signethöhe gleich der Strecke von der Versalhöhe des Titels bis zur Grundlinie der Unterzeile. Gemessen am Screenshot (Windows 11): Logo y 33–76, Titel-Versal 34, Unterzeilen-Grundlinie 76; bei großer Schrift 34–82 gegenüber 35/82. Schriftgröße, Schriftgewicht und HiDPI wirken über die Fontmetrik in Pixeln. Unter 900 px Breite und im Kompaktmodus blendet der Minimalkopf das Logo aus. Klick auf das Signet öffnet weiter den Info-Dialog.
 - **Themenwechsel:** `_register_theme` → `sync_header_logo()` zeichnet bei jeder Änderung von Theme, Themenfarbe, Hintergrund oder Schrift neu. Der Einstellungsdialog zeigt dasselbe Signet als Themenfarben-Vorschau und aktualisiert es live.
 
 ## Logo 02 – vollfarbiges Markenemblem
 
 - Info-Dialog (`ChessApp.show_about_dialog`): `branding.emblem_image(dialog, 88)`. Tk 9 liest `brand_assets/brand-emblem.svg`, Tk 8.6 nutzt `brand-emblem.png` (96 px) oder `brand-emblem-192.png`.
-- Nie eingefärbt. Auf hellen und dunklen Dialogflächen unverändert lesbar, weil die gelbe Grundfläche das Motiv trägt.
+- Nie eingefärbt. Die vollfarbigen Kettenglieder stehen auf der dunkelgrauen Kachel. Der Chess-&-Chains-Host lädt den eigenen Emblemexport im Info-Dialog. Für die Geschwisterkarten gilt der gemeinsame Katalog.
 - Eine Start-, Willkommens- oder Onboarding-Ansicht gibt es nicht. Sie wurde für das Logo nicht neu gebaut.
 
 ## Logo 03 – App-Symbol
@@ -101,6 +101,17 @@ Der Renderer ist reine Standardbibliothek: 8 × 8-Überabtastung, Box-Filter, St
 8. Änderungen mit Git versionieren.
 
 Ändert ein neuer Master die Struktur von Logo 01 (nicht mehr zwei Glieder plus zwei Trennbänder) oder nutzt er neue SVG-Funktionen, bricht der Generator mit `BLOCKED` ab. Dann muss `brand_raster.py` gezielt erweitert werden.
+
+## Folgeaufgabe für Glide und STEPS
+
+**OFFEN.** In beiden Projekten die Darstellung von Chess & Chains im
+gemeinsamen Produktkatalog und in den „Weitere Programme“-Karten auf den
+V.03-App-Icon-Master 03 umstellen. Den aktuellen SVG-Export und den
+daraus erzeugten PNG-Fallback zusammen übernehmen und die Katalog-Provenienz
+mit dem neuen SHA-256 aktualisieren. Bei einer verwalteten Shell-Kopie erfolgt
+die Übernahme über einen qualifizierten Framework-Checkpoint nach dem
+[Glide-Entwicklungsvertrag](../../GLIDE_DEVELOPMENT_CONTRACT.md). Die jeweiligen
+Glide- und STEPS-Produktlogos behalten ihre eigenen Master.
 
 ## Historische Logos
 

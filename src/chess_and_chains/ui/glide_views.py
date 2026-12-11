@@ -16,7 +16,7 @@ from glide_bento.data import Point, Series, series
 from glide_bento.components import BentoMetric
 from glide_bento.context import BentoContext
 from glide_bento.grid import BentoGrid
-from glide_bento.marketing import ProductAboutView, default_texts
+from glide_bento.marketing import CatalogLogoProvider, ProductAboutView, default_texts
 from glide_bento.showcase import bento_entries
 from glide_bento.specs import BentoCardSpec
 from glide_bento.tokens import BentoTokens
@@ -1497,6 +1497,13 @@ def software_view(app, *, modal=True, system=False, opener=None, on_close=None):
     remembered = modal_session.remember_focus(app.root, dialog, app.board)
     context = bento_context(app, dialog)
     catalog = software_catalog.load_ecosystem()
+    family_logos = CatalogLogoProvider(dialog, catalog=catalog, size=80)
+
+    def product_logo(product):
+        if product.id == "chess-and-chains":
+            return emblem_image(dialog, 96)
+        return family_logos(product)
+
     dialog.geometry("980x780")
     dialog.minsize(560, 480)
     close = context.make_button(dialog, t("button.cancel" if system else "button.close"), dialog.destroy, "neutral")
@@ -1530,6 +1537,7 @@ def software_view(app, *, modal=True, system=False, opener=None, on_close=None):
         ),
         license_text="MPL-2.0",
         on_link=link_opener,
+        logo_provider=product_logo,
         hero_logo_size=96,
         card_logo_size=80,
         texts=texts,

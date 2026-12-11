@@ -1513,12 +1513,13 @@ class BrandingUiTests(AppTestCase):
                     continue
                 self.assertEqual(self._opaque_colors(logo._logo_image), {_hex_rgb(palette.view_title)})
                 self.assertTrue(logo._logo_image.transparency_get(0, 0))
-        # Logo 02 in the About dialog keeps yellow, blue and the dark board.
+        # Logo 02 in the About dialog uses the local master without the app icon frame.
         about = app.show_about_dialog(modal=False)
         self.addCleanup(lambda: about.winfo_exists() and about.destroy())
         emblem_colours = self._opaque_colors(about._about_emblem)
-        for colour in ((255, 220, 11), (36, 71, 216), (23, 25, 32)):
+        for colour in ((244, 196, 0), (36, 71, 216), (23, 25, 32)):
             self.assertIn(colour, emblem_colours)
+        self.assertNotIn((255, 220, 11), emblem_colours)
         about.destroy()
         # Logo 03 is the window icon, never tinted.
         icon_colours = self._opaque_colors(app._window_icons[-1])

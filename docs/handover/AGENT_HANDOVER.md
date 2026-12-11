@@ -215,6 +215,13 @@ study-to-learning restart journey were historically open; PR #72 subsequently im
 - The product 20k ZIP is required in the end-user installer; the raw Lichess
   snapshot is a build/reproduction input only.
 
+## Logo V.03 · Übergabe (09.12.2026)
+
+Die drei neuen Chess-&-Chains-Master sind in der [Logo-Referenz](../../design/01_Logo/README.md)
+dokumentiert. **Offener Folgeauftrag:** Chess-&-Chains-Kataloglogo und PNG-Fallback
+in **Glide und STEPS** aus V.03-03 übernehmen. Der Logo-Vertrag nennt den
+Austauschpfad und die Framework-Grenze.
+
 ## Ordered next actions
 
 1. Prüfe den D110-Übernahme-PR am finalen Head. Führe die reale Offline-Produktprobe auf Windows aus und entscheide danach über den Chess-&-Chains-Merge.

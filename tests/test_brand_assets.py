@@ -143,12 +143,16 @@ class GeneratorTests(unittest.TestCase):
     def test_emblem_is_full_colour_without_logo03_frame(self):
         emblem = _doc("internal_brand")
         icon = _doc("app_icon")
-        board = lambda d: br.bounds([s.subpaths for s in d.shapes if s.fill == BOARD_DARK])  # noqa: E731
-        # Logo 02 scales the board towards the edge; Logo 03 keeps the wide yellow frame.
-        self.assertGreater(board(emblem)[2], board(icon)[2] * 1.1)
+        tile = lambda d: br.bounds([s.subpaths for s in d.shapes if s.fill == BOARD_DARK])  # noqa: E731
+        # Logo 02 carries the dark tile to the edge; Logo 03 adds the yellow frame.
+        self.assertGreater(tile(emblem)[2], tile(icon)[2] * 1.1)
+        self.assertFalse(any(shape.fill == ICON_YELLOW for shape in emblem.shapes))
         rows = br.decode_png((RUNTIME / "brand-emblem.png").read_bytes())
         self.assertEqual(len(rows), 96)
-        self.assertIn(ICON_YELLOW, _colours(rows))
+        colours = _colours(rows)
+        self.assertIn(BOARD_DARK, colours)
+        self.assertIn(YELLOW, colours)
+        self.assertNotIn(ICON_YELLOW, colours)
 
 
 class SignetRenderingTests(unittest.TestCase):
@@ -163,7 +167,7 @@ class SignetRenderingTests(unittest.TestCase):
 
     def test_visible_box_excludes_transparent_viewbox_margins(self):
         x, y, w, h = self.box
-        self.assertAlmostEqual(w / h, 1.508, places=2)  # Logo 01 V.2
+        self.assertAlmostEqual(w / h, 1.508, places=2)  # Logo 01 V.03
         self.assertGreater(x, 60)
         self.assertLess(w, 842 * 0.9)
 
