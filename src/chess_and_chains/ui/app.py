@@ -3251,9 +3251,13 @@ class ChessApp:
     def _reflow_board_selectors(self) -> None:
         """Wrap the three board selectors instead of clipping them (B15, P1.4-C)."""
         row = getattr(self, "_board_selector_row", None)
-        if row is None or not row.winfo_exists():
+        # Tk 9 on Windows still delivers <Configure> while the root is torn down;
+        # grid on a half-destroyed hierarchy raises "can't determine container window".
+        if self._closed or row is None or not row.winfo_exists():
             return
         buttons = (self.marble_button, self.board_design_button, self.perspective_button, self.piece_view_button)
+        if not all(widget.winfo_exists() for widget in (*buttons, *self._board_selector_lines)):
+            return
         available = row.master.winfo_width()
         if available <= 1:
             return
