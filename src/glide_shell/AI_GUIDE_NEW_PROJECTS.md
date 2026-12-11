@@ -1,6 +1,6 @@
 # Glide Shell – Guide for AI agents in new projects
 
-Status as of 07.12.2026 · Glide 1.3.0 · Glide-System V1.123.1 · Glide Shell 0.14.0 (compatible since 0.6.2) · Glide Bento 0.5.4 · [Deutsche Fassung](KI_ANLEITUNG_NEUE_PROJEKTE.md)
+Status as of 11.12.2026 · Glide 1.3.1 · Glide-System V1.131.0 · Glide Shell 0.17.0 (compatible since 0.6.2) · Glide Bento 0.8.0 · [Deutsche Fassung](KI_ANLEITUNG_NEUE_PROJEKTE.md)
 
 This guide is for AI agents (Claude Code, Codex, Cursor, Gemini and others) that build a **new** Tk desktop application on the Glide Shell. It explains how Glide, the Glide-System and the Glide Shell fit together, how to start a project, the architecture rules, the design rules, the working processes and the checks. It lives in the `glide_shell` package and is copied with every adoption. A ready prompt for the first session, with an overview of what lives where, is in [`STARTPROMPT_KI.md`](STARTPROMPT_KI.md). The German version is authoritative; this is its controlled English translation.
 
@@ -57,7 +57,8 @@ Since Shell 0.13.0, `controls.HeaderCard` provides optional neutral slots for id
 | `showcase` | Gallery registry for components (0.7.0) | `ShowcaseRegistry`, `ShowcaseEntry`, `shell_entries` | host showcase entries |
 | `spellcheck` | Portable spell-checking contract (0.8.0; no bundled engine) | `SpellChecker`, `WordListChecker`, `LayeredChecker`, `probe_backends` | host word lists/backends |
 | `color_roles` | Colour roles, contrast checks and theme provider (0.10.0) | `ThemeProvider`, `with_accent`, `neutral_theme`, `validate` | brand accent colour |
-| `settings_registry` | Declarative settings registry (0.10.0) | `Setting`, `SettingsRegistry`, `shell_settings`, `framework_info` | existing storage adapter |
+| `settings_registry` | Declarative settings registry (0.10.0); categories, cards, `SettingsDraft` and search for `glide_bento.settings_view` (0.16.0) | `Setting`, `SettingsRegistry`, `shell_settings`, `framework_info` | existing storage adapter |
+| `licensing` | Offline licences and entitlements (0.17.0); `Entitlements` is the only decision point, protected actions call `require`; the host injects the verifier, never a private key in the app |
 | `controls` | General UI controls; `HeaderCard` since 0.13.0 | `ShellButton`, `SearchField`, `Tooltip`, `ToolGroup`, `Toolbar`, `HeaderCard` | theme roles, callbacks and host-provided content/card dimensions |
 | `workspaces` | Workspaces, navigation and view host (0.10.0) | `Workspace`, `WorkspaceRegistry`, `WorkspaceHost` | domain view factories |
 | `software_catalog` | Offline software catalog & system info (0.11.0) | `load_ecosystem`, `Catalog`, `Product`, `system_info`, `open_link` | `ECOSYSTEM_CATALOG.json` / product manifest |

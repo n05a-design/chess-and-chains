@@ -27,7 +27,10 @@ Public interface:
   language="en", ...)` – unified, portable About & Ecosystem Product Family view
   composed of: (A) Main Product Hero Card, (B) Other Products in the Ecosystem
   (`PortfolioView` excluding `current_id` by default), and (C) Technical
-  Information Card (`BentoTable`).
+  Information Card (`BentoTable`). Since 0.7.0 `include_family=False` leaves
+  out (B) for settings hosts that show the family in a category of its own,
+  and `components=[(name, version, licence), ...]` adds (D) an open-source
+  components card listing exactly what the host declares.
 - `default_texts(language="en")`, `monogram(name)`, `TEXTS`, `DEFAULT_LOGO_SIZE`.
 """
 from __future__ import annotations
@@ -71,6 +74,9 @@ TEXTS = {
     "family_intro": "All free, offline-first programs from the Glide software family. Links open in your browser only when clicked.",
     "technical_heading": "Technical information",
     "component_column": "Component",
+    "components_heading": "Open-source components",
+    "version_column": "Version",
+    "licence_column": "Licence",
     "value_column": "Version / Value",
     "python": "Python",
     "tk": "Tk",
@@ -103,6 +109,9 @@ TEXTS_DE = {
     "family_intro": "Alle freien, offline-fähigen Programme aus der Glide-Produktfamilie. Links öffnen sich erst nach deinem Klick im Browser.",
     "technical_heading": "Technische Informationen",
     "component_column": "Komponente",
+    "components_heading": "Open-Source-Komponenten",
+    "version_column": "Version",
+    "licence_column": "Lizenz",
     "value_column": "Version / Wert",
     "python": "Python",
     "tk": "Tk",
@@ -580,6 +589,7 @@ class ProductAboutView(tk.Frame):
       C. Technical Information Card (full width `BentoTable`):
          app runtime version, host metadata, Glide Shell, Glide Bento,
          Python, Tk, OS, and licence.
+      D. Open-source components (0.7.0, only with `components`).
 
     Host-neutral: contains no hardcoded product text or domain dependencies.
     """
@@ -606,6 +616,8 @@ class ProductAboutView(tk.Frame):
         card_logo_size=DEFAULT_LOGO_SIZE,
         texts=None,
         include_current_in_family=False,
+        include_family=True,
+        components=None,
     ):
         self.context = context
         self.catalog = catalog
@@ -871,7 +883,9 @@ class ProductAboutView(tk.Frame):
             if include_current_in_family
             else (catalog.others(self.current_id) if catalog is not None else [])
         )
-        if siblings:
+        # Bento 0.7.0: a settings host shows the family in its own category
+        # ("More projects") and switches the section off here to avoid a duplicate.
+        if siblings and include_family:
             family_header = tk.Frame(self, bg=canvas_bg)
             family_header.pack(fill="x", pady=(0, gap_compact // 2))
             self._family_header = family_header
@@ -943,6 +957,36 @@ class ProductAboutView(tk.Frame):
             rows=self.technical_rows,
         )
         self.technical_table.pack(fill="x")
+
+        # --- Section D (Bento 0.7.0): open-source components ------------------
+        # Only what the host declares: (name, licence) or (name, version, licence).
+        self.components = [tuple(str(part) for part in item) for item in (components or ()) if item]
+        self.components_card = None
+        self.components_table = None
+        if self.components:
+            self.components_card = BentoCard(
+                self,
+                context=context,
+                spec=BentoCardSpec("product-about-components", title=self.texts["components_heading"], span=2),
+            )
+            self.components_card.pack(fill="x", pady=(gap_section, 0))
+            rows = []
+            for index, item in enumerate(self.components):
+                name, rest = item[0], item[1:]
+                version = rest[0] if len(rest) > 1 else ""
+                licence = rest[-1] if rest else ""
+                rows.append({"id": f"component-{index}", "component": name, "version": version, "licence": licence})
+            self.components_table = BentoTable(
+                self.components_card.body,
+                context,
+                columns=[
+                    ("component", self.texts["component_column"], "text"),
+                    ("version", self.texts["version_column"], "text"),
+                    ("licence", self.texts["licence_column"], "text"),
+                ],
+                rows=rows,
+            )
+            self.components_table.pack(fill="x")
 
         # Responsive wrapping without layout cascades
         self._last_wrap_width = 0
@@ -1052,6 +1096,11 @@ class ProductAboutView(tk.Frame):
             self.technical_table.context = context
             self.technical_table.configure(bg=card_bg)
             self.technical_table.render()
+        if self.components_card is not None and self.components_card.winfo_exists():
+            self.components_card.set_theme(context)
+            self.components_table.context = context
+            self.components_table.configure(bg=card_bg)
+            self.components_table.render()
 
     def _on_destroy_cleanup(self, event):
         if event.widget is self:

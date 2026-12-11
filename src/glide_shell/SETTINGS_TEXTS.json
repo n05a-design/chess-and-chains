@@ -1,0 +1,218 @@
+{
+  "format": "glide-settings-texts",
+  "version": 1,
+  "categories": [
+    {
+      "id": "general",
+      "symbol": "settings.general",
+      "order": 10,
+      "section": "main",
+      "labels": {
+        "de": "Allgemein",
+        "en": "General"
+      },
+      "descriptions": {
+        "de": "Sprache, Region und Startverhalten.",
+        "en": "Language, region and start-up."
+      }
+    },
+    {
+      "id": "appearance",
+      "symbol": "settings.appearance",
+      "order": 20,
+      "section": "main",
+      "labels": {
+        "de": "Erscheinungsbild",
+        "en": "Appearance"
+      },
+      "descriptions": {
+        "de": "Design, Akzentfarbe, Hintergrund und Schrift.",
+        "en": "Theme, accent, background and type."
+      }
+    },
+    {
+      "id": "interaction",
+      "symbol": "settings.interaction",
+      "order": 30,
+      "section": "main",
+      "labels": {
+        "de": "Bedienung",
+        "en": "Interaction"
+      },
+      "descriptions": {
+        "de": "Navigation, Tastatur und Verhalten.",
+        "en": "Navigation, keyboard and behaviour."
+      }
+    },
+    {
+      "id": "accessibility",
+      "symbol": "settings.accessibility",
+      "order": 40,
+      "section": "main",
+      "labels": {
+        "de": "Barrierefreiheit",
+        "en": "Accessibility"
+      },
+      "descriptions": {
+        "de": "Skalierung, Kontrast, Fokus und Bewegung.",
+        "en": "Scale, contrast, focus and motion."
+      }
+    },
+    {
+      "id": "app",
+      "symbol": "settings.app",
+      "order": 50,
+      "section": "main",
+      "labels": {
+        "de": "App-Funktionen",
+        "en": "App features"
+      },
+      "descriptions": {
+        "de": "Einstellungen dieser Anwendung.",
+        "en": "Settings of this application."
+      }
+    },
+    {
+      "id": "data",
+      "symbol": "settings.data",
+      "order": 60,
+      "section": "main",
+      "labels": {
+        "de": "Daten und Speicher",
+        "en": "Data and storage"
+      },
+      "descriptions": {
+        "de": "Speicherorte, Sicherungen, Import und Export.",
+        "en": "Locations, backups, import and export."
+      }
+    },
+    {
+      "id": "privacy",
+      "symbol": "settings.privacy",
+      "order": 70,
+      "section": "main",
+      "labels": {
+        "de": "Datenschutz",
+        "en": "Privacy"
+      },
+      "descriptions": {
+        "de": "Vorhandene Datenschutzoptionen.",
+        "en": "Available privacy options."
+      }
+    },
+    {
+      "id": "license",
+      "symbol": "settings.license",
+      "order": 900,
+      "section": "footer",
+      "labels": {
+        "de": "Lizenz und Premium",
+        "en": "Licence and Premium"
+      },
+      "descriptions": {
+        "de": "Lizenzstatus und Zusatzfunktionen.",
+        "en": "Licence status and additional features."
+      }
+    },
+    {
+      "id": "about",
+      "symbol": "settings.about",
+      "order": 910,
+      "section": "footer",
+      "labels": {
+        "de": "Über diese App",
+        "en": "About this app"
+      },
+      "descriptions": {
+        "de": "Version, Herausgeber und Lizenzen.",
+        "en": "Version, publisher and licences."
+      }
+    },
+    {
+      "id": "ecosystem",
+      "symbol": "settings.ecosystem",
+      "order": 920,
+      "section": "footer",
+      "labels": {
+        "de": "Weitere Projekte",
+        "en": "More projects"
+      },
+      "descriptions": {
+        "de": "Weitere Programme aus dem Glide-Ökosystem.",
+        "en": "More programs of the Glide ecosystem."
+      }
+    }
+  ],
+  "settings": {
+    "shell.theme_mode": {
+      "labels": {
+        "de": "Design",
+        "en": "Theme"
+      },
+      "choices": {
+        "de": {
+          "system": "System",
+          "light": "Hell",
+          "dark": "Dunkel"
+        },
+        "en": {
+          "system": "System",
+          "light": "Light",
+          "dark": "Dark"
+        }
+      }
+    },
+    "shell.accent": {
+      "labels": {
+        "de": "Akzentfarbe",
+        "en": "Accent colour"
+      },
+      "descriptions": {
+        "de": "#RRGGBB oder leer für die Vorgabe der App",
+        "en": "#RRGGBB or empty for the host default"
+      }
+    },
+    "shell.font_scale": {
+      "labels": {
+        "de": "Schriftgröße",
+        "en": "Text size"
+      }
+    },
+    "shell.ui_scale": {
+      "labels": {
+        "de": "Skalierung der Oberfläche",
+        "en": "Interface scale"
+      }
+    },
+    "shell.reduced_motion": {
+      "labels": {
+        "de": "Bewegung reduzieren",
+        "en": "Reduce motion"
+      }
+    },
+    "shell.language": {
+      "labels": {
+        "de": "Sprache",
+        "en": "Language"
+      },
+      "descriptions": {
+        "de": "Sprachcode der App oder leer für die Systemsprache",
+        "en": "host language code or empty for system"
+      }
+    }
+  },
+  "cards": {
+    "appearance/appearance": {
+      "de": "Design und Farbe",
+      "en": "Theme and colour"
+    },
+    "accessibility/appearance": {
+      "de": "Darstellung",
+      "en": "Display"
+    },
+    "general/general": {
+      "de": "Sprache",
+      "en": "Language"
+    }
+  }
+}
