@@ -253,6 +253,7 @@ class RecentKind(StrEnum):
     ANALYSIS = "analysis"
     STUDY = "study"
     POSITION = "position"
+    REPERTOIRE = "repertoire"
 
 
 @dataclass(frozen=True, slots=True)
@@ -262,6 +263,7 @@ class RecentEntry:
     title: str
     detail: str
     when: datetime | None
+    revision: int | None = None  # library revision for the shared LIBRARY_OPEN check
 
 
 def recent_entries(
@@ -269,14 +271,17 @@ def recent_entries(
     analyses: Sequence[object] = (),
     studies: Sequence[object] = (),
     positions: Sequence[object] = (),
+    repertoires: Sequence[object] = (),
     *,
     limit: int = RECENT_LIMIT,
 ) -> tuple[RecentEntry, ...]:
     """Merge the newest stored items of each kind, newest first.
 
     Inputs are the storage summaries (``GameSummary``, ``AnalysisReportSummary``,
-    ``StudyLibrarySummary``, ``SavedPosition``). Titles stay raw data; the UI
-    adds localized labels.
+    ``StudyLibrarySummary``, ``SavedPosition``, ``RepertoireSummary``). Titles
+    stay raw data; the UI adds localized labels. Repertoires joined the list in
+    V0.5.0 (ADR-008, E4) so the start page covers every kind the retired
+    overview dialog listed.
     """
     if type(limit) is not int or not 1 <= limit <= 20:
         raise ValueError("Invalid recent limit.")
@@ -290,10 +295,14 @@ def recent_entries(
                                    report.engine_name, parse_timestamp(report.created_utc)))
     for study in studies:
         entries.append(RecentEntry(RecentKind.STUDY, study.study_id, study.title, str(study.game_count),
-                                   parse_timestamp(study.modified_at)))
+                                   parse_timestamp(study.modified_at), getattr(study, "revision", None)))
     for position in positions:
         entries.append(RecentEntry(RecentKind.POSITION, position.position_id, position.title, "",
-                                   parse_timestamp(position.modified_utc)))
+                                   parse_timestamp(position.modified_utc), getattr(position, "revision", None)))
+    for repertoire in repertoires:
+        entries.append(RecentEntry(RecentKind.REPERTOIRE, repertoire.repertoire_id, repertoire.title,
+                                   repertoire.color.value, parse_timestamp(repertoire.modified_at),
+                                   repertoire.revision))
     floor = datetime.min.replace(tzinfo=timezone.utc)
     entries.sort(key=lambda entry: entry.when or floor, reverse=True)
     return tuple(entries[:limit])

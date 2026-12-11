@@ -6,6 +6,7 @@
 
 Neue Berichte bitte in der passenden Gruppe ergänzen. `scripts/verify_document_links.py` prüft die Verweise.
 
+- 2026-12-10 · [Dashboard E1–E5: Folgepunkte nach PR #68](2026-12-10_P32-dashboard-e1-e5-folgepunkte.md)
 - 2026-12-10 · [Paket E – Phasengetrennte Performance-Messung, Zugtabelle und Studien-Notation](2026-12-10_E-performance-phasenmessung.md)
 - 2026-12-09 · [W04 – Logo V.03](2026-12-09_W04-logo-v03.md)
 - 2026-12-08 - [V0.5.0 Local-first reconciliation](2026-12-08_V05-local-first-reconciliation.md)

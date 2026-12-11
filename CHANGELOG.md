@@ -1,5 +1,16 @@
 # Changelog
 
+## Unveröffentlicht – Dashboard E1–E5 Folgepunkte (2026-12-10)
+
+- „Zuletzt“ öffnet Partien, Studien, Stellungen und neu auch Repertoires über
+  den gemeinsamen `LIBRARY_OPEN`-Handler mit Revisionsprüfung (ADR-008 E4).
+- Hinweis bei aktiver Trainingskette bleibt nach dem Öffnen des Tagesrätsels
+  lesbar (E3); Karte „Weitere Programme“ liest Namen und Logos aus dem lokalen
+  Produktkatalog (E5).
+- Kopfuntertitel nennt außerhalb des Bretts den Workspace (C1-7); die
+  Workspace-Leiste wird unter 760 px schmal, ohne Labels abzuschneiden (C1-8).
+  [Bericht](docs/reports/2026-12-10_P32-dashboard-e1-e5-folgepunkte.md).
+
 ## Unveröffentlicht – Paket E: Phasengetrennte Performance-Messung (2026-12-10)
 
 - Neues Messwerkzeug `scripts/perf_phases.py`: Hashes, UCI-Probe, Paket-Parsen,

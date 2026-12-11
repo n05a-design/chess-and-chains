@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 import sys
 import tempfile
+import tkinter as tk
 import unittest
 from unittest.mock import patch
 from uuid import uuid4
@@ -359,6 +360,156 @@ class HomeExperienceTests(unittest.TestCase):
         self.assertEqual(dialog.about_view.product.id, "chess-and-chains")
         self.assertEqual(list(dialog.portfolio.cards), ["glide", "steps"])
         self.assertEqual(opened, [])
+
+
+    # ----- ADR-008 follow-up: E3 regressions, E4 recent parity, E5 data, #65 C1-7/C1-8 --------
+    def test_e3_daily_selection_follows_the_local_date(self):
+        from datetime import date, timedelta
+
+        from chess_and_chains.application.daily_puzzle import daily_puzzle
+
+        home, app = self.home, self.app
+        pack = app.pack
+        first = date(2026, 12, 7)
+        seen = []
+        for offset in range(3):
+            day = first + timedelta(days=offset)
+            with patch("chess_and_chains.ui.home.local_day", return_value=day):
+                home.refresh()
+            expected = daily_puzzle(pack.puzzles, pack.manifest.pack_id, day)
+            self.assertEqual(home.daily.day, day)
+            self.assertEqual(home.daily.puzzle.puzzle_id, expected.puzzle.puzzle_id)
+            seen.append(home.daily.index)
+        with patch("chess_and_chains.ui.home.local_day", return_value=first):
+            home.refresh()
+        self.assertEqual(home.daily.index, seen[0])
+
+    def test_e3_daily_selection_survives_a_restart(self):
+        from datetime import date
+
+        from chess_and_chains.application.daily_puzzle import daily_puzzle
+
+        # A restart reloads the pack from disk and asks for the same local day.
+        # A second ChessApp in the same process hangs native macOS Tk 8.6 on
+        # py3.11, so the restart is modelled by a freshly loaded pack instead.
+        day = date(2026, 12, 7)
+        with patch("chess_and_chains.ui.home.local_day", return_value=day):
+            self.home.refresh()
+        shown = self.home.daily
+        fresh = load_demo_pack()
+        self.assertEqual(self.app.pack.manifest.pack_id, fresh.manifest.pack_id)
+        again = daily_puzzle(fresh.puzzles, fresh.manifest.pack_id, day)
+        self.assertEqual(again.puzzle.puzzle_id, shown.puzzle.puzzle_id)
+        self.assertEqual(again.index, shown.index)
+
+    def test_e3_opening_the_daily_puzzle_keeps_an_active_chain(self):
+        home, app = self.home, self.app
+        app._open_mate_chain()
+        chain, session = app._chain, app.puzzle
+        self.assertIsNotNone(chain)
+        app.show_home()
+        home.refresh()
+        self.root.update()
+        home.daily_action.invoke()
+        self.root.update()
+        self.assertIs(app._chain, chain)
+        self.assertIs(app.puzzle, session)
+        self.assertEqual(app.interaction_text.get(), app.t("home.daily.chain_active"), app.interaction_text.get())
+
+    def test_e3_missing_catalogue_shows_a_clear_empty_state(self):
+        home, app = self.home, self.app
+        with patch.object(app, "pack", None):
+            home.refresh()
+            self.root.update()
+            self.assertIsNone(home.daily)
+            self.assertEqual(home.daily_task.cget("text"), app.t("home.daily.unavailable"))
+            self.assertEqual(home.daily_state.cget("text"), app.t("home.daily.unavailable_hint"))
+            self.assertFalse(home.daily_preview.winfo_manager())
+            with patch.object(app, "_open_resources_dialog") as resources:
+                home.daily_action.invoke()
+            resources.assert_called_once_with()
+
+    def test_e4_recent_list_covers_repertoires_through_the_library_command(self):
+        from chess_and_chains.chess import Color
+
+        home, app = self.home, self.app
+        labels = {entry.label for entry in app.available_menu_actions()}
+        self.assertIn(app.t("home.title"), labels)
+        self.assertTrue(labels.isdisjoint({"Dashboard", "Übersicht"}))
+        repertoire = app.db.repertoires.create("Home repertoire", Color.WHITE)
+        app.db.repertoires.save(repertoire)
+        self._seed_games()
+        home.refresh()
+        self.root.update()
+        entry = next(item for item in home.recent if item.kind is RecentKind.REPERTOIRE)
+        self.assertEqual(entry.item_id, repertoire.metadata.repertoire_id)
+        self.assertIsNotNone(entry.revision)
+        row_texts = [child.cget("text") for row in home._recent_rows for child in row.winfo_children()
+                     if isinstance(child, tk.Label)]
+        self.assertTrue(any("Home repertoire" in text for text in row_texts))
+        dispatched = []
+        original = app.command_bus.dispatch
+
+        def spy(command, context=None, payload=None):
+            dispatched.append(command)
+            return original(command, context, payload)
+
+        with patch.object(app.command_bus, "dispatch", side_effect=spy):
+            home.open_recent(entry)
+        self.root.update()
+        self.assertEqual(dispatched[0].value, "library.open")
+        self.assertEqual(app._desktop.current, "openings")
+        self.assertEqual(app._desktop.view("openings").repertoire_id, entry.item_id)
+        # A stale revision is refused by the shared handler and reported, not opened.
+        app.show_home()
+        stale = type(entry)(entry.kind, entry.item_id, entry.title, entry.detail, entry.when, entry.revision + 7)
+        home.open_recent(stale)
+        self.assertIn(app.t("library.error", error="")[:4], app.interaction_text.get())
+
+    def test_e5_software_card_lists_catalogue_products_without_network(self):
+        from glide_shell import software_catalog
+
+        home, app = self.home, self.app
+        catalog = software_catalog.load_ecosystem()
+        self.assertEqual(HOME_CARDS[-1][0], "ecosystem")
+        self.assertEqual(home._cards["ecosystem"].spec.variant, "compact")
+        self.assertEqual(home.ecosystem_products, tuple(product.name for product in catalog.products()))
+        self.assertEqual([logo.product_id for logo in home.ecosystem_logos],
+                         [product.id for product in catalog.products()])
+        for name in ("Glide", "STEPS", "Chess & Chains"):
+            self.assertIn(name, home.ecosystem_description.cget("text"))
+        with patch("webbrowser.open") as browser, patch("webbrowser.open_new_tab") as new_tab, \
+                patch("socket.create_connection", side_effect=AssertionError("network")):
+            home.refresh()
+            home._update_text()
+            app.apply_theme("dark", persist=False)
+            self.root.update()
+        browser.assert_not_called()
+        new_tab.assert_not_called()
+        # The only way out is the catalogue dialog, opened by a click on this button.
+        catalogue_button = next(button for button, key in home._themed_buttons if key == "home.open_catalog")
+        self.assertEqual(catalogue_button.command, app.show_software)
+
+    def test_header_subtitle_and_rail_follow_the_start_page(self):
+        app = self.app
+        self.assertEqual(app.header_mode_text.get(), app.t("home.title").upper())
+        app.show_board()
+        self.root.update()
+        self.assertIn(app.header_mode_text.get(), {app.t("header.mode.human"),
+                                                   app.t("header.mode.puzzle", pack=app.pack.manifest.pack_id.upper())})
+        app.show_home()
+        self.root.geometry("560x700")
+        self.root.update()
+        self.root.update()
+        width = int(app._desktop.sidebar.cget("width"))
+        self.assertLess(width, 200)
+        for button in app._desktop.nav_buttons.values():
+            self.assertLessEqual(button.font.measure(button.text) if hasattr(button.font, "measure")
+                                 else 0, width - 16)
+        self.root.geometry("1280x860")
+        self.root.update()
+        self.root.update()
+        self.assertEqual(int(app._desktop.sidebar.cget("width")), 200)
 
 
 if __name__ == "__main__":
