@@ -102,6 +102,7 @@ from ..storage.backup_bundle import open_profile, restore_backup, write_backup
 from ..storage import Database, DataLayout, SavedGame, SessionConflict, Settings, SettingsError, StorageError, load_settings, save_settings
 from .analysis_dialog import AnalysisDialog
 from .appearance_dialog import AppearanceDialog
+from .settings_window import SettingsWindow
 from .atlas import PuzzleAtlas
 from .board import BoardCanvas, Orientation
 from .board_artwork import BoardArtwork, BoardArtworkError, BoardDesign
@@ -769,7 +770,8 @@ class ChessApp:
                 theme_items.append(None)
 
         return [
-            (t("menu.appearance"), self.open_appearance_dialog, desktop_adapter.format_accelerator(","), "appearance"),
+            (t("header.settings"), self.open_settings, desktop_adapter.format_accelerator(","), "settings"),
+            (t("menu.appearance"), self.open_appearance_dialog, "", "appearance"),
             None,
             (t("menu.theme"), theme_items),
             (t("theme.accent.menu"), [
@@ -987,7 +989,7 @@ class ChessApp:
         self.sidebar_toggle_button = self._header_button(self.header_controls, "", self.toggle_sidebar)
         self.sidebar_narrow_button = self._header_button(self.header_controls, "", self.toggle_sidebar_narrow)
         self.theme_toggle_button = self._header_button(self.header_controls, "", self._toggle_theme_mode)
-        self.settings_header_button = self._header_button(self.header_controls, "", self.open_appearance_dialog)
+        self.settings_header_button = self._header_button(self.header_controls, "", self.open_settings)
         self.appearance_header_button = self.settings_header_button
         self.header_overflow_button = self._header_button(self.header_controls, "⋯", self.show_header_overflow_menu)
         self._attach_tooltip(self.nav_toggle_button, lambda: self._nav_labels()[
@@ -999,6 +1001,7 @@ class ChessApp:
         self._attach_tooltip(self.settings_header_button, lambda: self.t("tooltip.settings"))
         self._attach_tooltip(self.header_overflow_button, lambda: self.t("header.overflow"))
         self.about_dialog: tk.Toplevel | None = None
+        self.settings_window: SettingsWindow | None = None
         self.promotion_dialog: tk.Toplevel | None = None
 
         self._register_theme(lambda p: (
@@ -1311,11 +1314,26 @@ class ChessApp:
         return self._desktop.toggle_sidebar()
 
     def set_nav_state(self, state: str) -> str:
-        return self._desktop.set_sidebar_state(state)
+        """Explicit preference (settings window). On the board it is stored and applies on leaving it."""
+        if self._desktop.sidebar_applies():
+            return self._desktop.set_sidebar_state(state)
+        if state not in workspaces.SIDEBAR_STATES:
+            raise ValueError(f"unknown sidebar state {state!r}")
+        self._desktop.sidebar_user_state = state
+        self._store_nav_state(state)
+        return self._desktop.sidebar_state
 
-    def open_settings(self, category: str | None = None) -> AppearanceDialog:
-        """Host command for settings (Glide convention ``open_settings(category=None)``)."""
-        return self.open_appearance_dialog()
+    def open_settings(self, category: str | None = None) -> SettingsWindow:
+        """Host command for settings (Glide convention ``open_settings(category=None)``).
+
+        Opens the shared Glide SettingsView (About, More projects and Licence in
+        its footer); an open window is raised and switched to ``category``.
+        """
+        window = self.settings_window
+        if window is None or not window.dialog.winfo_exists():
+            window = self.settings_window = SettingsWindow(self)
+        window.open(category)
+        return window
 
     def _relabel_navigation(self) -> None:
         self._desktop.labels.update(self._nav_labels())
@@ -2501,7 +2519,7 @@ class ChessApp:
             + app_host.primary_shortcuts("y", invoke(self._redo), self.platform)
             + app_host.primary_shortcuts("Z", invoke(self._redo), self.platform, shift=True)
             + app_host.primary_shortcuts("n", invoke(self._new_game), self.platform)
-            + app_host.primary_shortcuts("comma", invoke(self.open_appearance_dialog), self.platform)
+            + app_host.primary_shortcuts("comma", invoke(self.open_settings), self.platform)
         )
         app_host.bind_shortcuts(self.root, entries, self.platform)
 

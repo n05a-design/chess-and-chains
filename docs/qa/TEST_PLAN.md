@@ -92,6 +92,20 @@ bleibt eine Plattformprobe im Workflow. App-Installation, System-Standby,
 reale UCI-Engine und physische Bedienhilfen brauchen eigene Abnahmen.
 [Prüfbericht zum Entwicklungsbranch](../reports/2026-11-27_F01-F12-functional-core.md)
 
+## Navigation und Einstellungen (ADR-010)
+
+`tests/test_navigation_architecture.py` prüft die Shell-Seitenleiste mit drei
+Zuständen, das Brett mit eigenem Seitenfeld (`Workspace.sidebar=False`), den
+unveränderten gespeicherten Navigationszustand, die Migration aus
+`sidebar_visible`/`sidebar_narrow`, den Erhalt von Stellung, Zügen und
+Orientierung über Navigationswechsel sowie genau einen ScrollRouter.
+`tests/test_settings_window.py` prüft das Einstellungsfenster auf der
+gemeinsamen `SettingsView`: keine leere Kategorie, Über/Weitere
+Projekte/Lizenz unten, Speichern über die bestehenden Host-Pfade, keine
+Premium-Funktion. Sichtprüfung je Änderung bei 480×560, 860×700, 1280×800 und
+maximiert, Light/Dark, DE/EN; Containerbelege als „Linux/Tk 8.6, künstliche
+Daten“, native Windows- und macOS-Belege nur mit echten Bildschirmfotos.
+
 ## Auftrag III – Integrationsnachweise
 
 - `test_engine_registry` prüft lokale Freigaben über Neustarts,

@@ -23,6 +23,7 @@ Every code or documentation change must be verified with actual command executio
    - `python3 -m ruff check .` (dev extra; gate F + E9, zero findings; exceptions only as commented line `noqa`)
    - `python3 -m mypy` (dev extra; Tk-free core packages configured in `pyproject.toml`)
    - `python3 scripts/ci_tests.py inventory`
+   - Navigation/settings contract (ADR-010): `tests/test_navigation_architecture.py`, `tests/test_settings_window.py`; window sizes 480×560, 860×700, 1280×800, maximised, Light/Dark, DE/EN. Label container results "Linux/Tk 8.6, künstliche Daten"; native Windows/macOS checks only with real screenshots.
 4. CLI & Packaging Checks (using isolated `CHESS_AND_CHAINS_DATA_DIR`):
    - `PYTHONPATH=src python3 -m chess_and_chains --version`
    - `PYTHONPATH=src python3 -m chess_and_chains --headless-check`

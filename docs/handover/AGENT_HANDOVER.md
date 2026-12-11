@@ -9,7 +9,16 @@ the next bounded work, not new product approvals. Set up a workstation only as
 described in the [development setup guide](../development/DEVELOPMENT_SETUP.md)
 and start every session with `python3 scripts/dev_environment.py check`.
 
-## Aktueller Stand (2026-12-11, Windows Native Qualification)
+## Aktueller Stand (2026-12-11, Glide-Checkpoint 240d2b60 und Navigation)
+
+Dieser Block geht den älteren Abschnitten unten vor.
+
+- Branch `claude/project-thread-demgma` (Draft-PR, kein Merge ohne Owner-Freigabe): Glide Shell 0.17.0 / Bento 0.8.0 / System V1.131.0 aus dem kanonischen Checkpoint `240d2b60` (Glide `3c43321b`), übernommen mit `tools/shell_uebernehmen.py --mit-bento` **aus dem Checkpoint**.
+- Verbindlich: [ADR-010](../decisions/ADR-010_NAVIGATION_WORKSPACE_ARCHITECTURE.md). Globale Navigation = Shell-Seitenleiste (3 Zustände, Einstellungen unten); Brett mit eigenem Seitenfeld (`Workspace.sidebar=False`); ein ScrollRouter je Fenster; Einstellungen in `ui/settings_window.py` auf `SettingsView` mit Über, Weitere Projekte, Lizenz (keine Premium-Funktion).
+- Prüfung im Container (Linux/Tk 8.6, künstliche Daten): volle Suite, ruff, mypy, Shell-/Bento-Selftest 16/16, `verify_glide_integration.py`.
+- Offen: Endqualifikation und Merge erst nach PR #86 auf stabilisiertem `main`; native Windows- und macOS-Prüfung mit echten Bildschirmfotos; `AppearanceDialog` bleibt bis zur Paritätsprüfung; das Brett erzwingt wie auf `main` eine Mindestgröße 860×700, 480×560 gilt nur außerhalb des Bretts; Glide-Upstream-Befunde zur `SettingsView` (Mausrad per `bind_all`, Roh-IDs im `OptionMenu`, Kopfzeile unter ~600 px überlappt).
+
+## Stand (2026-12-11, Windows Native Qualification)
 
 Dieser Block geht den älteren Abschnitten unten vor; sie bleiben als Verlauf erhalten.
 

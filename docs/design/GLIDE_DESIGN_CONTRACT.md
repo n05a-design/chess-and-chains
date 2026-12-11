@@ -119,3 +119,26 @@ Katalogwertung auf „Rätsel des Tages“, Auswahl nach lokalem Datum, Entfernu
 des `DashboardDialog` erst nach nachgewiesener Funktionsparität und die
 kompakte Karte „Weitere Programme“ am Ende ohne Dominanz gegenüber den
 Schachfunktionen.
+
+## Globale Navigation, Brett-Seitenfeld und Einstellungen (Shell 0.17.0 / Bento 0.8.0, ADR-010)
+
+Verbindlich nach [ADR-010](../decisions/ADR-010_NAVIGATION_WORKSPACE_ARCHITECTURE.md):
+
+- Die globale Navigation ist die Glide-Shell-Seitenleiste mit drei Zuständen
+  (`expanded`, `compact`, `hidden`) und dem Einstellungsknopf unten. Chess &
+  Chains baut keine eigene Hauptnavigation und keine zweite Zustandsmaschine.
+- Das Brett trägt `Workspace.sidebar=False` und zeigt sein fachliches
+  Seitenfeld (Spieler, Uhren, Notation, Status, Material, Partie-, Analyse- und
+  Trainingsaktionen). Dessen Zustände (`sidebar_visible`, `sidebar_narrow`)
+  sind von `nav_sidebar_state` getrennt.
+- Kopfzeile am Brett: Startseite, Feld-Umschalter, Feldbreite, Darstellung,
+  Einstellungen; außerhalb des Bretts der Navigationsumschalter. Ein Wechsel
+  der Navigation setzt keine Partie, Uhr, Variante, Zugposition oder
+  Orientierung zurück.
+- Einstellungen öffnen das gemeinsame `glide_bento.settings_view.SettingsView`
+  (`ui/settings_window.py`): nur befüllte Kategorien, unten „Lizenz und
+  Premium“, „Über diese App“, „Weitere Projekte“. Lange Auswahllisten nutzen
+  `GlideDropdown` über `renderers=`. Keine Premium-Funktion, keine Sperre.
+- Genau ein ScrollRouter je Fenster (`glide_shell.workspaces.ScrollRouter`);
+  `ui/scroll_routing.py` ist nur ein Re-Export.
+

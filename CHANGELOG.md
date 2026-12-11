@@ -1,5 +1,20 @@
 # Changelog
 
+## Unveröffentlicht – Glide-Checkpoint 240d2b60, Navigation und Einstellungen (2026-12-11)
+
+- Glide Shell 0.17.0 / Bento 0.8.0 / Glide-System V1.131.0 aus dem kanonischen
+  Checkpoint 240d2b60 (Glide-Commit 3c43321b) übernommen.
+- Globale Navigation über die Shell-Seitenleiste mit drei Zuständen und
+  Einstellungsknopf unten; das Brett behält sein eigenes Seitenfeld
+  (`Workspace.sidebar=False`), der gespeicherte Navigationszustand bleibt dabei
+  unverändert ([ADR-010](docs/decisions/ADR-010_NAVIGATION_WORKSPACE_ARCHITECTURE.md)).
+- Ein ScrollRouter je Fenster: `ui/scroll_routing.py` re-exportiert den Shell-Router.
+- Neues Einstellungsfenster auf der gemeinsamen `SettingsView` mit Über, Weitere
+  Projekte und Lizenzstatus (alles kostenlos, keine Sperren). „Erscheinungsbild…“
+  mit Live-Vorschau bleibt im Menü.
+- Bestehende Präferenzen bleiben; `nav_sidebar_state` wird einmalig aus
+  `sidebar_visible`/`sidebar_narrow` abgeleitet.
+
 ## Unveröffentlicht – Windows Native Qualification (2026-12-11)
 
 - Behoben: `TclError` beim Schließen durch Neuanordnung der Brett-Selektoren während des Fensterabbaus (Tk 9, Windows).
