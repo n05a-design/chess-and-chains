@@ -1,10 +1,12 @@
 # Portabler Designvertrag für Folgeprojekte der Glide Shell
 
-Stand 07.12.2026 · Glide 1.3.0 · Glide Shell 0.13.3 · Lizenz MPL-2.0
+Stand 10.12.2026 · Glide 1.3.1 · Glide Shell 0.15.0 · Lizenz MPL-2.0
 
 Dieses Dokument definiert den verbindlichen, transportablen Gestaltungs- und Interaktionsvertrag für alle Anwendungen, die die **Glide Shell** als UI-Fundament einsetzen. Es ist offline-fähig und unabhängig vom Glide-Hauptrepository nutzbar.
 
 ---
+
+Für gefüllte Aktionen auf ausdrücklich farbigen Karten liefert `color_roles.card_action_colors()` Farben für Ruhe, Hover, Drücken, Text und Fokus. `ShellButton` nutzt die Regel für `primary` und `secondary`, sobald eine nächstgelegene Bento-Karte eine Akzentfläche meldet oder der Host die Rolle `action_surface` übergibt. Eine neutrale Bento-Karte beendet eine geerbte Fläche.
 
 ## 1. Universelle Gestaltungsgrundsätze P1–P6
 
@@ -161,6 +163,30 @@ Eine Abweichung vom gemeinsamen Standard braucht einen Eintrag im Projekt mit: b
 Die Shell besitzt weder Bento-Komponenten noch Produktlogik. Eine Bento-Karte ist keine Voraussetzung für die Kopfkarte und wird nicht in sie eingebettet. Hosts richten die Außenkanten bündig an ihrem Inhaltsbereich aus und halten den bestehenden Inhalt-Werkzeug-Abstand ein. Für Glide verwendet der Host denselben globalen Karten-Innenabstand wie für seine Bento-Inhaltskacheln (`HOME_CARD_PAD_X/Y`: 18 × 15 px), auch im Kompaktslot; allgemeine Hosts leiten beide Werte aus ihren gemeinsamen Karten-Tokens ab, statt eigene Kopf-Innenränder einzuführen. Alle Überschrift-Widgets im Kopf übernehmen die semantische Kartenfläche ihrer Träger, auch nach einem Laufzeit-Themenwechsel; die Host-Fensterfläche darf nicht hinter einem Text-Widget sichtbar werden. Responsive Organisation und Fokus-/Theme-Verhalten bleiben in der Shell; die Host-Anwendung entscheidet, welche vorhandenen Inhalte sichtbar sind. Im Kompaktmodus belegt der Host den Kompaktslot der bestehenden einzeiligen Struktur; `HeaderCard` erzeugt keine zusätzliche Zeile.
 
 Abnahme umfasst Themewechsel, dynamisches Ein-/Ausblenden vorhandener Zeilen, mindestens breite und schmale Größen, Tastatur-/Fokuszugänglichkeit, Fluchten mit dem Inhaltsbereich, keine Restflächen sowie Erhalt der Host-Such- und Aktionssemantik. Das komponentenspezifische Glide-Verhalten und dessen Messwerte stehen im [D112-Entscheidungsnachweis](../../../docs/ARBEITSRICHTUNG.md#d112--unified-header-card-inhaberauftrag-04122026); portable Implementierungs- und Plattformstände stehen im [Systemregister und QA-Bericht](../../../src/glide/README.md#framework-komponenten-und-showcase-abdeckung).
+
+### Seitenleiste, Einstellungs-Fußzeile und Scrollen (Shell 0.15.0, D113)
+
+`glide_shell.workspaces.WorkspaceHost` führt die gemeinsame Seitenleiste aller Shell-Anwendungen. Verbindlich:
+
+| Zustand | Leiste | Umschalter-Hinweis (DE/EN) | Einstellungen |
+|---|---|---|---|
+| `expanded` | Symbol und Beschriftung je Arbeitsbereich, Gruppen getrennt | „Leiste verschmälern“ / „Collapse sidebar“ | Fußzeile: Zahnrad mit Beschriftung |
+| `compact` | nur zentrierte Symbole (`Workspace.icon`, sonst Anfangsbuchstabe), Name als Hinweis | „Leiste ausblenden“ / „Hide sidebar“ | Fußzeile: zentriertes Zahnrad mit Hinweis |
+| `hidden` | nicht sichtbar, Fokus wandert auf den Umschalter | „Leiste einblenden“ / „Show sidebar“ | App-Menü und Cmd/Strg+, |
+
+- **Ein Umschalter:** `make_sidebar_toggle(master)` erzeugt genau einen Umschalter; mit `toggle_in_actionbar=True` sitzt er in der Aktionsleiste und bleibt damit auch bei ausgeblendeter Leiste erreichbar. `toggle_sidebar()` folgt `next_sidebar_state` vom **angezeigten** Zustand aus.
+- **Responsiv getrennt von der Nutzerwahl:** `compact_below`/`hide_below` (Pixel) und `set_available_width(width)` bestimmen nur den angezeigten Zustand (`effective_sidebar_state`). `on_sidebar_state(state)` meldet ausschließlich bewusste Nutzerwechsel zur Speicherung; die responsive Verschmälerung speichert nie.
+- **Migration:** `migrate_sidebar_state(visible, narrow, stored)` übernimmt alte Schalter `sidebar_visible`/`sidebar_narrow` verlustfrei; ein gültiger gespeicherter Zustand hat Vorrang.
+- **Anatomie:** Navigation oben, scrollbarer Mittelbereich (Bildlaufleiste nur bei Bedarf), feste Fußzeile mit Trennlinie. Die Fußzeile ruft `on_settings` – den bestehenden zentralen Einstellungsbefehl des Hosts; die Shell baut keinen zweiten Einstellungsdialog. Ohne `on_settings` entfällt die Fußzeile.
+- **Kein Theme-Schnellschalter:** Hosts führen keine separaten Theme-Umschalter oder Kopf-Einstellungsknöpfe neben der Fußzeile; das Theme wird nur in den Einstellungen gewählt.
+- **Kontext bleibt:** Zustandswechsel erhalten aktiven Arbeitsbereich, Navigation und Inhalt; nur die Leiste wird neu aufgebaut.
+- **Texte:** `labels` überschreibt die englischen Vorgaben (`collapse`, `hide`, `show`, `settings`); der Host übergibt übersetzte Texte.
+
+**Scrollen:** `ScrollRouter.for_widget(widget)` hängt einen Router an das Toplevel und bindet Mausrad und Trackpad (`<MouseWheel>`, X11 `<Button-4/5>`, Tk 9 `<TouchpadScroll>`) einmal am Toplevel-Bindtag, das jedes Kind trägt. Ein Ereignis scrollt den nächsten registrierten Bereich (`register(area, scroll=None, target=None)`); Widgets mit eigener Mausradbindung und scrollfähige native Text-/Listen-/Baumwidgets behalten Vorrang. Bereiche werden beim Zerstören vergessen, der Router beim Zerstören des Toplevels geschlossen. Hosts binden Mausrad nicht je Widget und nicht über `bind_all`.
+
+**Knopfflächen:** `ShellButton` übernimmt ohne `action_surface` die Fläche seines Elternelements (`controls.parent_surface`: Tk-Hintergrund oder ttk-Stilhintergrund) statt fest der Kartenfläche; so entstehen auf Fenster-, Leisten- oder Akzentflächen keine rechteckigen Restflächen. Gefüllte Varianten behalten ihre Füllfarbe.
+
+Abnahme: Zyklus in beiden Sprachen, Umschalter bei ausgeblendeter Leiste per Tastatur erreichbar, Fußzeile bleibt fest, während die Navigation scrollt, Theme-Wechsel in allen drei Zuständen, responsive Breiten ohne Speicherung, Mausrad über späten Kindern und verschachtelten Textfeldern (T393). Native Prüfung unter macOS/Tk 9 (Trackpad) und Windows ist Teil der Plattformqualifikation.
 
 ### 5.6 Noch nicht in der Shell
 

@@ -1033,6 +1033,7 @@ class ChessApp:
         ))
         self._desktop = workspaces.WorkspaceHost(
             self.root, registry, shell_roles(theme), on_change=self._on_desktop_change,
+            toggle_in_actionbar=False,
         )
         self._desktop.grid(row=1, column=0, sticky="nsew", pady=(PANEL_GAP, PANEL_GAP))
         self._desktop.status.pack_forget()

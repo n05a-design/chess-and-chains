@@ -11,4 +11,4 @@ Der [Chess-Design-Skill](../chess-design-system/SKILL.md) ergänzt Brett, Figure
 Die projektspezifische Übertragung richtet sich nach dem [Entwicklungsvertrag](../../../GLIDE_DEVELOPMENT_CONTRACT.md).
 Die mitgelieferte Hintergrundlektüre behält ihre eigene Lizenz.
 
-[Kanonischer Glide-Skill](https://github.com/n05a-design/glide-to-do/blob/bd67a96ded47f40a6c5ce14d6ddf3aef22fb2e88/.agents/skills/design-richtlinien/SKILL.md)
+[Kanonischer Glide-Skill](https://github.com/n05a-design/glide-to-do/blob/40529200a4e745931581c1f9fbef0f59b57c31e9/.agents/skills/design-richtlinien/SKILL.md)

@@ -1,11 +1,11 @@
 # Zielarchitektur – Chess & Chains
 
-**V.0.4.1 · Stand 07.12.2026 · Glide Shell 0.13.3 und Bento 0.5.6 (Checkpoint `3e7a65d85da90cc4`).**
+**V.0.4.1 · Stand 07.12.2026 · Glide Shell 0.15.0 und Bento 0.5.7 (Checkpoint `2a133b9494309034`).**
 
 ```text
 Chess & Chains Host (Tk, AppHost, Fach- und UI-Adapter)
     ├── chess / game / engines / puzzles / storage / application
-    └── Glide Bento 0.5.6 (Startseite, Visualisierung, About- und Produktfamilienansicht)
+    └── Glide Bento 0.5.7 (Startseite, Visualisierung, About- und Produktfamilienansicht)
         └── Glide Shell 0.13.3 (Fenster, Laufzeitlebensdauer und öffentliche Controls)
 ```
 
@@ -20,7 +20,7 @@ die [Datenverträge](DATA_CONTRACTS.md).
 | Paket | Verantwortung | Darf importieren |
 | --- | --- | --- |
 | `glide_shell/` | Neutrales Tk-Fundament, Shell 0.13.3 | Standardbibliothek und Tk |
-| glide_bento/ | Responsive Startseite, Diagramme und Softwarekatalog, Bento 0.5.6 | Öffentliche Shell-Schnittstellen und Tk |
+| glide_bento/ | Responsive Startseite, Diagramme und Softwarekatalog, Bento 0.5.7 | Öffentliche Shell-Schnittstellen und Tk |
 | `chess/` | Regeln, FEN/SAN/PGN, Historie | nur stdlib |
 | `engines/` | UCI-Prozess, Mock-Engine, Presets, MoveProvider | `chess` |
 | `game/` | GameController, Worker, Spielmodi, Schachuhr, Sitzungsmodell | `chess`, `engines` |

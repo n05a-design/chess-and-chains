@@ -56,11 +56,21 @@ def _build_metric(master, env):
 
 
 def _build_actions(master, env):
+    from .card import BentoCard
     from .components import BentoActions
-    leiste = BentoActions(master, context=_context(env), align="left")
-    leiste.add_action("Primary", lambda: None, "accent")
-    leiste.add_action("Secondary", lambda: None, "button_bg")
-    return leiste
+    kontext = _context(env)
+    rahmen = tk.Frame(master, bg=kontext.resolve_color("canvas_bg"))
+    neutral = BentoActions(rahmen, context=kontext, align="left")
+    neutral.add_action("Primary", lambda: None, "accent")
+    neutral.add_action("Secondary", lambda: None, "button_bg")
+    neutral.pack(fill="x", pady=(0, kontext.tokens.gap_compact))
+    farbig = BentoCard(rahmen, context=kontext, title="Colored card actions", fill_key="ui_accent")
+    bar = BentoActions(farbig.body, context=kontext, align="left")
+    bar.add_action("Main CTA", lambda: None, "accent")
+    bar.add_action("Secondary", lambda: None, "button_bg")
+    bar.pack(fill="x")
+    farbig.pack(fill="x")
+    return rahmen
 
 
 def _build_empty(master, env):
@@ -129,9 +139,10 @@ def bento_entries(version=None):
                       states=("value", "trend up", "trend neutral"), sizes=("font scale from tokens",),
                       theming="confirm / warning / muted roles", build=_build_metric, **gemeinsam),
         ShowcaseEntry("bento.actions", "BentoActions", module="glide_bento.components",
-                      summary="Row of card actions created through the host's button factory.",
-                      states=("primary", "secondary", "focus"), sizes=("left", "right", "fill"),
-                      theming="host button factory (make_button)", build=_build_actions, **gemeinsam),
+                      summary="Row of card actions created through the host's button factory; adapts on colored cards.",
+                      states=("primary", "secondary", "focus", "colored card"), sizes=("left", "right", "fill"),
+                      theming="host button factory (make_button) + card_action_colors on non-neutral BentoCard",
+                      build=_build_actions, **gemeinsam),
         ShowcaseEntry("bento.empty_state", "BentoEmptyState", module="glide_bento.components",
                       summary="Empty state with title, explanation, main and secondary action.",
                       states=("with actions", "message only"), sizes=("card width",),

@@ -50,7 +50,7 @@ Speicherformate werden mit den jeweiligen Arbeitspaketen ergänzt.
 
 ## Glide
 
-Die aktive Desktop-Integration verwendet Glide Shell 0.13.3 und Bento 0.5.6
+Die aktive Desktop-Integration verwendet Glide Shell 0.15.0 und Bento 0.5.7
 gemäß [Integrationsmanifest](../../GLIDE_INTEGRATION_MANIFEST.json). Neue
 Anwendungsbefehle und Ansichtsdaten erhalten ihre fachlichen Identitäten im
 Headless-Code; die Präsentation konsumiert diese Verträge ohne eine zweite

@@ -57,7 +57,7 @@ class BentoSelftestRunner:
         import glide_shell
         from glide_shell.compat import compatible
         from . import SHELL_MIN_VERSION
-        self.check("1. BENTO_VERSION ist 0.5.6 und passt zur Shell", BENTO_VERSION == "0.5.6" and compatible(
+        self.check("1. BENTO_VERSION ist 0.5.7 und passt zur Shell", BENTO_VERSION == "0.5.7" and compatible(
             glide_shell.SHELL_VERSION, SHELL_MIN_VERSION, glide_shell.SHELL_COMPAT_SINCE),
             f"Shell {glide_shell.SHELL_VERSION}, verlangt {SHELL_MIN_VERSION}")
 
