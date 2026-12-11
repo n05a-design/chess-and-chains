@@ -24,7 +24,7 @@ PR #68 hat E1–E5 umgesetzt. Beim Abgleich gegen den Code blieben fünf Punkte 
 | `python -B scripts/build_brand_assets.py --check` | PASS (41 Ausgaben) |
 | `python -B scripts/verify_glide_integration.py` | PASS (109 Host-Module) |
 
-Neue Tests: `tests/test_home_experience.py` (Datumswechsel, Neustart, Öffnen bei aktiver Kette, fehlender Katalog, Repertoire über `LIBRARY_OPEN` mit veralteter Revision, E5-Kartendaten ohne Netzwerk, Kopfuntertitel und Leiste bei 560 px) und `tests/test_home_dashboard.py` (Repertoire-Eintrag mit Revision).
+Neue Tests: `tests/test_home_experience.py` (Datumswechsel, Neustart als frisch geladenes Paket – eine zweite `ChessApp` im selben Prozess blockiert natives macOS-Tk mit py3.11 –, Öffnen bei aktiver Kette, fehlender Katalog, Repertoire über `LIBRARY_OPEN` mit veralteter Revision, E5-Kartendaten ohne Netzwerk, Kopfuntertitel und Leiste bei 560 px) und `tests/test_home_dashboard.py` (Repertoire-Eintrag mit Revision).
 
 Sicht: [hell, DE, 560 px](assets/2026-12-10-dashboard-followup/hell-de-560.png) · [hell, EN, 1280 px, unten](assets/2026-12-10-dashboard-followup/hell-en-1280-unten.png)
 

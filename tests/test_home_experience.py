@@ -385,13 +385,22 @@ class HomeExperienceTests(unittest.TestCase):
         self.assertEqual(home.daily.index, seen[0])
 
     def test_e3_daily_selection_survives_a_restart(self):
-        first = self.home.daily.puzzle.puzzle_id
-        self.app.close()
-        root = create_root(self)
-        again = ChessApp(root, data_layout=DataLayout(Path(self.tmp.name) / "data"), home_on_start=True)
-        self.addCleanup(again.close)
-        root.update()
-        self.assertEqual(again._desktop.view("home").daily.puzzle.puzzle_id, first)
+        from datetime import date
+
+        from chess_and_chains.application.daily_puzzle import daily_puzzle
+
+        # A restart reloads the pack from disk and asks for the same local day.
+        # A second ChessApp in the same process hangs native macOS Tk 8.6 on
+        # py3.11, so the restart is modelled by a freshly loaded pack instead.
+        day = date(2026, 12, 7)
+        with patch("chess_and_chains.ui.home.local_day", return_value=day):
+            self.home.refresh()
+        shown = self.home.daily
+        fresh = load_demo_pack()
+        self.assertEqual(self.app.pack.manifest.pack_id, fresh.manifest.pack_id)
+        again = daily_puzzle(fresh.puzzles, fresh.manifest.pack_id, day)
+        self.assertEqual(again.puzzle.puzzle_id, shown.puzzle.puzzle_id)
+        self.assertEqual(again.index, shown.index)
 
     def test_e3_opening_the_daily_puzzle_keeps_an_active_chain(self):
         home, app = self.home, self.app
