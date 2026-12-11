@@ -158,7 +158,7 @@ aktiver venv ist `PYTHONPATH` nicht nötig; die CI setzt `PYTHONPATH=src`.
 | Testinventar | `python scripts/ci_tests.py inventory` | Sekunden |
 | Headless-Suiten | `python scripts/ci_tests.py headless` | Minuten |
 | pytest-Suite | `python scripts/ci_tests.py pytest` | Sekunden |
-| Tk-Suiten | `python scripts/ci_tests.py gui --group core` und `--group integration` | Minuten, braucht Display |
+| Tk-Suiten | `python scripts/ci_tests.py gui --group shell`, `--group workflows` und `--group integration` ([Architektur](CI_GUI_TEST_ARCHITECTURE.md)) | Minuten, braucht Display |
 | Framework-Selbsttests | `python -B -m glide_shell.selftest`, `python -B -m glide_bento.selftest` (je 16/16) | Sekunden |
 | Lint-Gate (F + E9) | `python -m ruff check .` (Konfiguration in `pyproject.toml`, Glide-Kopien ausgenommen) | Sekunden |
 | Policy und Offline-Audit | `python scripts/check_policy.py`, `python scripts/verify_python_offline.py` | Sekunden |

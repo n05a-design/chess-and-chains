@@ -54,4 +54,4 @@ uv python install 3.11
 xvfb-run -a "$(uv python find --managed-python 3.11)" scripts/ci_tests.py gui
 ```
 
-Die Kopfzeile `GUI runtime:` nennt Python- und Tk-Version.
+Die Zeile `[gui:<gruppe>] runtime:` nennt Python- und Tk-Version.

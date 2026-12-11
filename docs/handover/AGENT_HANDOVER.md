@@ -13,6 +13,7 @@ and start every session with `python3 scripts/dev_environment.py check`.
 
 Dieser Block geht den älteren Abschnitten unten vor; sie bleiben als Verlauf erhalten.
 
+- CI-Stabilisierung (Branch `fix/v05-ci-scalability-and-runner-stability`, PR offen, Merge nur nach Owner-Freigabe des exakten Heads): Main `6ac980d` hatte rote CI `48800118844` (Xvfb 403 auf Ubuntu 26.04; zwei Windows-GUI-Timeouts nach 270 s bei byteidentischem Tree zu PR #85). Korrektur siehe [Bericht](../reports/2026-12-11_V05-ci-scalability.md) und [Architektur](../development/CI_GUI_TEST_ARCHITECTURE.md). Nächster Auftrag: Glide-Übernahme bei qualifiziertem Checkpoint, sonst E-2.
 - `main` `b2dbf26` (PR #77–83 integriert, Main-CI `48773706838` 26/26). Framework unverändert Shell 0.14.0 / Bento 0.5.6; Zwischencheckpoint `2a133b94` nicht übernehmen.
 - Native Windows-Nachweise (TVT0325, Python 3.14.7, Tk 9.0.4): D110-Probe 3/3, Installer `ChessAndChains-0.4.1-windows-x64-offline.exe` (SHA-256 `1859e5d286cc…c026a1`), GUI-Suite 275/275, `perf_phases` 3 Läufe, WinError 1314 nicht reproduzierbar. Details: [Bericht](../reports/2026-12-11_V05-windows-native-qualification.md).
 - Zwei native Produktfehler behoben (Branch `fix/v05-windows-native-qualification`, PR offen, Merge nur nach Owner-Freigabe).
