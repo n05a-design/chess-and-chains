@@ -41,6 +41,7 @@ from chess_and_chains.puzzles.training import (  # noqa: E402
 )
 from chess_and_chains.storage import DataLayout  # noqa: E402
 from chess_and_chains.ui.app import ChessApp  # noqa: E402
+from chess_and_chains.ui.theme import RoundedButton  # noqa: E402
 from tk_support import create_root  # noqa: E402
 
 
@@ -65,6 +66,54 @@ class E12WorkflowTests(unittest.TestCase):
                 root.destroy()
         except Exception:
             pass
+
+    def test_study_library_can_return_from_narrow_editor_without_losing_context(self) -> None:
+        root, app = self._open_app()
+        self.addCleanup(self._close_app, root, app)
+        root.deiconify()
+        root.geometry("860x700")
+        app.db.studies.create("P1.4")
+        workspace = app.open_study_workspace()
+        root.update()
+        self.assertTrue(workspace.library_pane.winfo_ismapped())
+        self.assertFalse(workspace.editor_host.winfo_ismapped())
+        right = workspace.winfo_rootx() + workspace.winfo_width()
+        self.assertLessEqual(workspace.search_button.winfo_rootx() + workspace.search_button.winfo_width(), right)
+        workspace._open_selected()
+        root.update()
+        self.assertTrue(workspace.editor_host.winfo_ismapped())
+        self.assertTrue(workspace.return_to_library.winfo_ismapped())
+        self.assertFalse(workspace.library_pane.winfo_ismapped())
+
+        def descendants(widget):
+            for child in widget.winfo_children():
+                yield child
+                yield from descendants(child)
+
+        right = workspace.editor_host.canvas.winfo_rootx() + workspace.editor_host.canvas.winfo_width()
+        command_text = app.t("study.analysis_workspace")
+        action = next(
+            widget for widget in descendants(workspace.editor.frame)
+            if isinstance(widget, RoundedButton) and widget.cget("text") == command_text
+        )
+        self.assertTrue(action.winfo_ismapped())
+        self.assertLessEqual(action.winfo_rootx() + action.winfo_width(), right)
+        self.assertGreater(int(action.cget("wraplength")), 0)
+        study_id = workspace.editor.study.study_id
+        workspace.return_to_library.invoke()
+        root.update()
+        self.assertTrue(workspace.library_pane.winfo_ismapped())
+        self.assertEqual(workspace.tree.selection(), (study_id,))
+        self.assertEqual(workspace.editor.study.study_id, study_id)
+        if root.winfo_screenwidth() >= 1450:
+            root.geometry("1450x800")
+            root.update()
+        else:
+            workspace._layout(workspace.SPLIT_MIN_WIDTH)
+            root.update_idletasks()
+        self.assertTrue(workspace.editor_host.winfo_ismapped())
+        self.assertTrue(workspace.library_pane.winfo_ismapped())
+        self.assertFalse(workspace.return_to_library.winfo_ismapped())
 
     def test_f04_repertoire_crud_transpositions_and_restart(self) -> None:
         """F04: Create, edit, transpose, reorder, duplicate, archive, delete, and reload repertoire."""

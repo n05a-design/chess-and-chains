@@ -228,3 +228,33 @@ Austauschpfad und die Framework-Grenze.
 2. Complete the macOS clean acceptance checkout (`~/Developer/chess-and-chains-abnahme`), native macOS build/GUI validation, and [ADR-009](../decisions/ADR-009_GIT_ONEDRIVE_STORAGE.md) steps 1–9 on macOS before retiring the shared OneDrive `.git`.
 3. Build and test the native Windows Inno Setup installer (once Inno Setup 6 is installed) and resolve Windows symlink test permissions (`WinError 1314`).
 4. Complete owner human acceptance ([`HUMAN_ACCEPTANCE_PLAN.md`](HUMAN_ACCEPTANCE_PLAN.md)) and ADR-001/005/006 legal, signing, and release gates before any V.0.5.0 tag or publication.
+
+## P1.4-B · Studio Experience (10.12.2026)
+
+[Prüfbericht](../reports/2026-12-10_W04-p14b-studios.md) zu Analyse-Aktionen,
+Lernkarten und nativer Zugänglichkeit. Die Entwicklung gehört in
+[Draft PR #78](https://github.com/n05a-design/chess-and-chains/pull/78)
+auf `feat/v05-product-excellence-macos`. Die private Übergabe ergänzt
+`P1.4-Product-Excellence/P1.4-B` mit den Aufnahmen und Prüfsummen.
+
+1. CI und Remote-SHA am PR prüfen. Review und getrennte Owner-Merge-Freigabe
+   einholen.
+2. Native VoiceOver-Ausgabe für die Canvas-Aktion und die Beschriftung im
+   Ansicht-Menü vergleichen. Danach die physische macOS-Systemskalierung
+   prüfen. Der Bericht hält die reproduzierte AX-Grenze fest.
+3. Sobald die unabhängigen Parallel-PRs aufgenommen sind, die Kombination
+   auf dem dann aktuellen Main regulär qualifizieren.
+
+## P1.4-C · Board Experience (10.12.2026)
+
+[Prüfbericht](../reports/2026-12-10_W04-p14c-board.md) zu Letzter-Zug-Markierung,
+umbrechender Brettleiste mit größerem Brett, Titel des klassischen Sets und der
+nativen AX-Gegenprobe. Entwicklung weiter in
+[Draft PR #78](https://github.com/n05a-design/chess-and-chains/pull/78); private
+Nachweise unter `P1.4-Product-Excellence/P1.4-C`.
+
+1. CI und Remote-SHA am PR prüfen, Review und getrennte Owner-Merge-Freigabe.
+2. Owner: VoiceOver-Hörtest und physische Skalierung nach
+   [Abnahmeplan, Szenario 18](HUMAN_ACCEPTANCE_PLAN.md#scenario-18-in-detail-voiceover-and-physical-scaling-p14-c-10122026).
+3. Glide-Auftrag vorbereiten: Canvas-Bedienelemente unter Tk 9.1 mit
+   `::tk::accessible` beschriften; HiDPI-Figuren auf Retina prüfen.

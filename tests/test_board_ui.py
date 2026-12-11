@@ -305,6 +305,27 @@ class ChessAppActionTests(unittest.TestCase):
         self.assertEqual(self.app.undo_button.cget("state"), tk.NORMAL)
         self.assertEqual(self.app.redo_button.cget("state"), tk.DISABLED)
 
+    def test_play_locale_switch_preserves_pending_bot_level(self):
+        app = self.app
+        desired = app.presets[-1]
+        app.preset_var.set(app.t(desired.label_key))
+        app._play_move(Move(parse_square("e2"), parse_square("e4")))
+        for locale in ("de", "en"):
+            with self.subTest(locale=locale):
+                app.apply_appearance(locale=locale, persist=False)
+                self.assertEqual(app._selected_preset().id, desired.id)
+                self.assertEqual(app.tab_rail.children["play"].cget("text"), app.t("tab.play"))
+                self.assertEqual(app.play_mode_label.cget("text"), app.t("play.mode_label"))
+                self.assertEqual(app.mode_buttons["human-vs-human"].cget("text"), app.t("mode.human"))
+                self.assertEqual(app.text_board_button.cget("text"), app.t("text_board.button"))
+                top = app.top_material_bar
+                captions = [top.itemcget(item, "text") for item in top.find_all() if top.type(item) == "text"]
+                self.assertIn(app.t("side.black"), captions)
+                self.assertTrue(app.controller.view().can_undo)
+        menu = app.level_menu.nametowidget(app.level_menu.cget("menu"))
+        menu.invoke(0)
+        self.assertEqual(app._selected_preset().id, app.presets[0].id)
+
     def test_flip_action_updates_app_and_board_orientation(self):
         self.assertEqual(self.app.orientation, "white")
         self.app._flip_board()
@@ -443,3 +464,131 @@ class BoardMarkerCenteringTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class P14CBoardExperienceTests(unittest.TestCase):
+    """P1.4-C regressions found in the native macOS board review (10.12.2026)."""
+
+    def test_last_move_marker_reaches_3_to_1_on_both_square_colors_in_every_theme(self):
+        from chess_and_chains.ui.theme import THEMES, contrast_ratio, last_move_marker
+
+        for theme_id in THEMES:
+            for accent in ACCENT_CHOICES:
+                theme = resolve_theme(theme_id, accent=accent)
+                for square_color in (theme.square_light, theme.square_dark):
+                    with self.subTest(theme=theme_id, accent=accent, square=square_color):
+                        fill, outline = last_move_marker(theme, square_color)
+                        self.assertRegex(fill, r"^#[0-9A-F]{6}$")
+                        self.assertGreaterEqual(contrast_ratio(outline, square_color), 3.0)
+
+    def test_last_move_is_drawn_without_platform_dependent_stipple(self):
+        root = create_root(self)
+        root.deiconify()
+        board = BoardCanvas(root, lambda _moves: None, theme=resolve_theme("dark"))
+        board.configure(width=400, height=400)
+        board.pack()
+        rules = ChessRules()
+        state = rules.initial_state()
+        move = Move(parse_square("e7"), parse_square("e5"))
+        board.set_position(rules.apply(state, Move(parse_square("e2"), parse_square("e4"))), (), move, False)
+        root.update()
+        board.redraw()
+        frames = board.find_withtag("last-move-frame")
+        self.assertEqual(len(frames), 2)
+        for item in board.find_withtag("last-move"):
+            self.assertEqual(board.itemcget(item, "stipple"), "")
+        # e5 and e7 are dark squares: the frame must stand out from them.
+        from chess_and_chains.ui.theme import contrast_ratio
+
+        theme = resolve_theme("dark")
+        for item in frames:
+            self.assertGreaterEqual(contrast_ratio(board.itemcget(item, "outline"), theme.square_dark), 3.0)
+
+    def test_board_layout_uses_the_label_side_only_for_coordinates(self):
+        from chess_and_chains.ui.board import BOARD_PADDING, COORDINATE_GUTTER, board_layout
+
+        # Native canvas sizes measured at 860 × 700, 1280 × 800, maximised and compact.
+        for width, height, expected in ((414, 359, 38), (830, 489, 54), (1260, 731, 84), (420, 219, 20)):
+            with self.subTest(size=(width, height)):
+                tile, x, y = board_layout(width, height)
+                self.assertEqual(tile, expected)
+                self.assertEqual(tile % 2, 0)
+                side = tile * 8
+                self.assertGreaterEqual(x, COORDINATE_GUTTER)
+                self.assertGreaterEqual(y, BOARD_PADDING)
+                self.assertLessEqual(x + side + BOARD_PADDING, width)
+                self.assertGreaterEqual(height - (y + side), COORDINATE_GUTTER)
+        self.assertIsNone(board_layout(40, 40))
+        self.assertEqual(board_layout(2000, 2000, 320)[0], 40)
+
+
+class P14CBoardControlTests(unittest.TestCase):
+    def test_flow_cells_wraps_before_clipping(self):
+        from chess_and_chains.ui.app import flow_cells
+
+        self.assertEqual(flow_cells([100, 100, 100], 400, 6), ((0, 0), (0, 1), (0, 2)))
+        self.assertEqual(flow_cells([150, 150, 150], 400, 6), ((0, 0), (0, 1), (1, 0)))
+        self.assertEqual(flow_cells([500, 50], 400, 6), ((0, 0), (1, 0)))
+        self.assertEqual(flow_cells([], 400, 6), ())
+
+    def test_board_title_names_every_registered_piece_set(self):
+        from chess_and_chains.i18n.catalog import Translator
+        from chess_and_chains.ui.app import board_title_key
+
+        expected = {
+            ("standard", "2d", "original"): "board.pieces",
+            ("standard", "2d", "top"): "board.top_pieces",
+            ("standard", "2d", "classic"): "board.classic_pieces",
+            ("marble", "2d", "classic"): "board.marble_2d_classic_pieces",
+            ("marble", "2d", "top"): "board.marble_2d_top_pieces",
+            ("marble", "3d", "classic"): "board.marble_pieces",
+            ("custom", "2d", "classic"): "board.custom_pieces",
+        }
+        for args, key in expected.items():
+            with self.subTest(args=args):
+                self.assertEqual(board_title_key(*args), key)
+                for locale in ("de", "en"):
+                    self.assertNotEqual(Translator(locale)(key), key)
+        self.assertNotEqual(Translator("de")("board.classic_pieces"), Translator("de")("board.pieces"))
+
+    def test_board_selectors_stay_inside_the_sheet_at_860x700(self):
+        root = create_root(self)
+        app = ChessApp(root)
+        self.addCleanup(app.close)
+        root.deiconify()
+        root.geometry("860x700+20+20")
+        for locale in ("de", "en"):
+            for piece_set in ("original", "top", "classic"):
+                with self.subTest(locale=locale, piece_set=piece_set):
+                    app.apply_appearance(locale=locale, piece_set=piece_set, persist=False)
+                    app.show_board()
+                    for _ in range(4):
+                        root.update()
+                    controls = app._board_selector_row.master
+                    right = controls.winfo_rootx() + controls.winfo_width()
+                    for button in (app.marble_button, app.board_design_button,
+                                   app.perspective_button, app.piece_view_button):
+                        self.assertTrue(button.winfo_ismapped())
+                        self.assertLessEqual(button.winfo_rootx() + button.winfo_width(), right)
+                    self.assertEqual(app.board_title.cget("text"),
+                                     app.t({"original": "board.pieces", "top": "board.top_pieces",
+                                            "classic": "board.classic_pieces"}[piece_set]))
+
+    def test_wrapped_board_selectors_keep_their_tab_order(self):
+        root = create_root(self)
+        app = ChessApp(root)
+        self.addCleanup(app.close)
+        root.deiconify()
+        expected = [app.marble_button, app.board_design_button, app.perspective_button,
+                    app.piece_view_button, app.board]
+        for geometry in ("860x700", "1280x800"):
+            with self.subTest(geometry=geometry):
+                root.geometry(f"{geometry}+20+20")
+                app.show_board()
+                for _ in range(4):
+                    root.update()
+                widget, seen = app.marble_button, []
+                for _ in expected:
+                    seen.append(widget)
+                    widget = widget.tk_focusNext()
+                self.assertEqual(seen, expected)

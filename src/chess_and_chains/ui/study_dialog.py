@@ -90,8 +90,12 @@ class StudyDialog:
         self.frame = frame
         editor_row = 2 if show_catalog else 0
         frame.rowconfigure(editor_row, weight=1)
-        frame.columnconfigure(0, weight=2)
-        frame.columnconfigure(1, weight=1)
+        if embedded:
+            frame.columnconfigure(0, weight=4, uniform="study-editor")
+            frame.columnconfigure(1, weight=5, uniform="study-editor")
+        else:
+            frame.columnconfigure(0, weight=2)
+            frame.columnconfigure(1, weight=1)
         self.query = tk.StringVar(frame)
         self.archived = tk.BooleanVar(
             frame, value=self.store.get(study_id).archived if study_id else False,
@@ -124,10 +128,10 @@ class StudyDialog:
         ), columns=5)
         self.board = BoardCanvas(frame, self._play, renderer=OwnerSvgPieces(piece_set=app.board.piece_set),
                                  artwork=app.board._artwork, translator=self.t, theme=app.theme)
-        self.board.configure(width=440, height=440)
+        self.board.configure(width=440, height=336 if embedded else 440)
         self.board.set_orientation(app.orientation)
         self.board.set_mark_handler(self._on_board_mark)
-        self.board.grid(row=editor_row, column=0, sticky="nsew", padx=(0, 8))
+        self.board.grid(row=editor_row, column=0, sticky="new" if embedded else "nsew", padx=(0, 8))
         sidebar = ttk.Frame(frame, style="Glide.TFrame")
         sidebar.grid(row=editor_row, column=1, sticky="nsew")
         sidebar.columnconfigure(0, weight=1)
@@ -149,6 +153,8 @@ class StudyDialog:
         self.tree.bind("<<TreeviewSelect>>", self._tree_selected)
         self.notes = ttk.Label(sidebar, style="Glide.TLabel", wraplength=340)
         self.notes.grid(row=3, column=0, sticky="ew")
+        if embedded:
+            sidebar.bind("<Configure>", lambda event: self.notes.configure(wraplength=event.width), add="+")
         tools = ttk.Frame(frame, style="Glide.TFrame")
         tools.grid(row=editor_row + 1, column=0, columnspan=2, sticky="ew")
         self._buttons(tools, (
@@ -175,12 +181,37 @@ class StudyDialog:
         ttk.Button(marks_bar, text=self.t("editor.flip"), command=self._flip_board, style="Glide.TButton").pack(side="left")
         self.status = ttk.Label(frame, style="Glide.TLabel", wraplength=660)
         self.status.grid(row=editor_row + 3, column=0, columnspan=2, sticky="ew", pady=5)
+        if embedded:
+            frame.bind("<Configure>", lambda event: self.status.configure(wraplength=max(1, event.width - 16)),
+                       add="+")
         self._lifecycle_widget.bind("<Destroy>", self._destroyed, add="+")
         if not embedded:
             self.window.bind("<Escape>", lambda _: self.window.destroy())
         self._library()
 
     def _buttons(self, frame, actions, *, columns):
+        if self.embedded:
+            buttons = [self.app._button(frame, self.t(f"study.{key}"), command) for key, command in actions]
+
+            last_width = 0
+
+            def reflow(event):
+                nonlocal last_width
+                if event.width == last_width:
+                    return
+                last_width = event.width
+                active = min(columns, max(1, event.width // 145))
+                wrap = max(1, event.width // active - 28)
+                for column in range(columns):
+                    frame.columnconfigure(column, weight=int(column < active), uniform="study-buttons")
+                for index, button in enumerate(buttons):
+                    row, column = divmod(index, active)
+                    button.grid(row=row, column=column, sticky="nsew", padx=2, pady=2)
+                    if button.cget("wraplength") != wrap:
+                        button.configure(wraplength=wrap, justify="left")
+
+            frame.bind("<Configure>", reflow, add="+")
+            return
         for index, (name, command) in enumerate(actions):
             ttk.Button(frame, text=self.t(f"study.{name}"), style="Glide.TButton", command=command).grid(
                 row=index // columns, column=index % columns, sticky="ew", padx=2, pady=2,

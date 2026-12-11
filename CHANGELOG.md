@@ -21,6 +21,21 @@
   in `i18n/catalog.py` korrigiert sowie app-weites Design-Reaudit unter
   Glide `0.13.3` / Bento `0.5.6` durchgeführt. Version bleibt V.0.4.1.
 
+## Unveröffentlicht – P1.4-C Brett-Erfahrung und native Zugänglichkeit (2026-12-10)
+
+- Letzter Zug plattformgleich ohne Canvas-Stipple markiert: deckende Mischfläche
+  und innerer Rahmen mit mindestens 3:1 Kontrast zu hellen und dunklen Feldern in
+  allen Themes und Akzenten (`theme.last_move_marker`). Vorher war die Markierung
+  im Dunkelthema auf dunklen Feldern unsichtbar (1,02:1).
+- Brettleiste umbricht statt abzuschneiden (B15, `flow_cells`), Tab-Reihenfolge
+  bleibt erhalten; Koordinatenrand nur noch auf der Beschriftungsseite
+  (`board_layout`), dadurch größere Felder bei 860 × 700, 1280 × 800, maximiert
+  und im Kompaktmodus.
+- Brett-Titel nennt das klassische Figurenset korrekt (`board_title_key`, neue
+  DE/EN-Schlüssel). Native AX-Gegenprobe mit Tk 9.0.3 und Tk 9.1 als
+  Aqua-Tk-Grenze eingeordnet; VoiceOver- und Skalierungsabnahme im Abnahmeplan
+  vorbereitet. Version bleibt V.0.4.1.
+
 ## Unveröffentlicht – D2 Fachkern-Typisierung und `mypy`-CI-Gate (2026-12-07)
 
 - Alle 48 `mypy`-Befunde in den vier Tk-freien Kernpaketen `chess/`, `game/`,

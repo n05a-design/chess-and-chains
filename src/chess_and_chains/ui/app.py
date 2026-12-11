@@ -294,6 +294,40 @@ class TabRail(tk.Frame):
         return "break"
 
 
+
+def flow_cells(widths: Sequence[int], available: int, gap: int) -> tuple[tuple[int, int], ...]:
+    """Place items left to right and wrap before an item would exceed ``available``.
+
+    Returns ``(row, column)`` per item. An item wider than the row starts its own
+    row; nothing is clipped, the text stays complete (B15).
+    """
+    cells: list[tuple[int, int]] = []
+    row = column = 0
+    used = 0
+    for width in widths:
+        needed = width if column == 0 else used + gap + width
+        if column > 0 and needed > available:
+            row, column, used = row + 1, 0, width
+        else:
+            used = needed
+        cells.append((row, column))
+        column += 1
+    return tuple(cells)
+
+
+def board_title_key(design: str, perspective: str, piece_set: str) -> str:
+    """Catalog key of the board heading for the active design and piece set.
+
+    Each registered set names itself; before P1.4-C the classic set was shown
+    as "Original" because only the top view had its own heading.
+    """
+    if perspective == "3d" and design == "marble":
+        return "board.marble_pieces"
+    if design == "custom":
+        return "board.custom_pieces"
+    suffix = {"top": "top_pieces", "classic": "classic_pieces"}.get(get_piece_set(piece_set).set_id, "pieces")
+    return f"board.marble_2d_{suffix}" if design == "marble" else f"board.{suffix}"
+
 class ChessApp:
     def __init__(
         self,
@@ -607,6 +641,7 @@ class ChessApp:
             self.settings = replace(self.settings, **changes)
 
         if locale_changed:
+            selected_preset = self._selected_preset()
             self.t = Translator(eff_locale)
             if hasattr(self, "board"):
                 self.board.t = self.t
@@ -653,8 +688,7 @@ class ChessApp:
             self.refresh_sidebar_rail()
         if locale_changed:
             self.pack_header_controls()
-            for btn, key in self._play_button_keys:
-                btn.configure(text=clip_button_text(self.t(key)))
+            self._refresh_play_locale(selected_preset.id)
             self._refresh()
         if self._relayout_play_panel is not None:
             self._relayout_play_panel()
@@ -794,6 +828,7 @@ class ChessApp:
                 (t("button.copy_pgn"), self._copy_pgn, "", "copy_pgn"),
             ]),
             (t("menu.view"), [
+                (t("home.open_board"), self.open_home_game, "", "open_board"),
                 (chk(t("view.compact_mode"), self._compact_mode), self.toggle_compact_mode, "", "compact_mode"),
                 (chk(t("view.sidebar"), self.sidebar_visible and not self._compact_mode), self.toggle_sidebar, "", "toggle_sidebar"),
                 (chk(t("view.sidebar_narrow"), self.sidebar_narrow() and self.sidebar_visible), self.toggle_sidebar_narrow, "", "toggle_sidebar_narrow"),
@@ -1031,18 +1066,21 @@ class ChessApp:
         self.marble_view = tk.BooleanVar(self.root, value=False)
         board_controls = tk.Frame(board_header, background=theme.acetate)
         board_controls.grid(row=1, column=0, columnspan=2, sticky="ew", padx=14, pady=(0, 6))
+        # P1.4-C: checkbox and selectors share one wrapping row instead of two fixed rows.
+        selector_row = tk.Frame(board_controls, background=theme.acetate)
+        selector_row.grid(row=0, column=0, sticky="ew")
+        # Row frames exist before the controls: Tk orders keyboard traversal by
+        # stacking order, so controls created afterwards keep their Tab sequence.
+        selector_lines = [tk.Frame(selector_row, background=theme.acetate) for _ in range(4)]
         self.marble_button = GlideCheckbutton(
-            board_controls, text=t("board.marble"), variable=self.marble_view, command=self._toggle_marble_view,
+            selector_row, text=t("board.marble"), variable=self.marble_view, command=self._toggle_marble_view,
             bg=theme.acetate, fg=theme.ink, selectcolor=theme.paper,
             disabledforeground=theme.disabled_ink,
             highlightthickness=0, highlightbackground=theme.acetate, highlightcolor=theme.focus_ink,
             font=font_spec("body", scale_choice=self.settings.font_scale_choice, weight_choice=self.settings.font_weight_choice),
         )
-        self.marble_button.grid(row=0, column=0, sticky="w")
+        self.marble_button.grid(row=0, column=0, sticky="w", padx=(0, SPACING[8]))
         _bind_button_enter(self.marble_button)
-
-        selector_row = tk.Frame(board_controls, background=theme.acetate)
-        selector_row.grid(row=1, column=0, sticky="w", pady=(SPACING[4], 0))
 
         def make_selector_btn(command, col: int) -> RoundedButton:
             btn = RoundedButton(
@@ -1082,9 +1120,15 @@ class ChessApp:
             ))
             return btn
 
-        self.board_design_button = make_selector_btn(self._cycle_board_design, 0)
-        self.perspective_button = make_selector_btn(self._cycle_board_perspective, 1)
-        self.piece_view_button = make_selector_btn(self._cycle_piece_view, 2)
+        self.board_design_button = make_selector_btn(self._cycle_board_design, 1)
+        self.perspective_button = make_selector_btn(self._cycle_board_perspective, 2)
+        self.piece_view_button = make_selector_btn(self._cycle_piece_view, 3)
+        self._board_selector_row = selector_row
+        self._board_selector_cells: tuple[tuple[int, int], ...] = ()
+        self._board_selector_lines = selector_lines
+        for line in selector_lines:
+            self._register_theme(lambda p, frame=line: frame.configure(background=p.acetate))
+        board_controls.bind("<Configure>", lambda _event: self._reflow_board_selectors(), add="+")
 
         self._register_theme(lambda p: (
             board_controls.configure(background=p.acetate),
@@ -1099,7 +1143,7 @@ class ChessApp:
         self.top_material_bar = CapturedMaterialBar(
             board_sheet,
             top_color,
-            t,
+            lambda key, **values: self.t(key, **values),
             piece_renderer=piece_renderer,
             theme=theme,
             font_scale_choice=self.settings.font_scale_choice,
@@ -1127,7 +1171,7 @@ class ChessApp:
         self.bottom_material_bar = CapturedMaterialBar(
             board_sheet,
             bottom_color,
-            t,
+            lambda key, **values: self.t(key, **values),
             piece_renderer=piece_renderer,
             theme=theme,
             font_scale_choice=self.settings.font_scale_choice,
@@ -1969,7 +2013,8 @@ class ChessApp:
         self.play_viewport, self.play_canvas, self.play_panel = self._scrollable_panel()
         canvas, panel = self.play_canvas, self.play_panel
         row = 0
-        self._label(panel, text=t("play.mode_label"), role="caption", bold=True).grid(row=row, column=0, sticky="ew")
+        self.play_mode_label = self._label(panel, text=t("play.mode_label"), role="caption", bold=True)
+        self.play_mode_label.grid(row=row, column=0, sticky="ew")
         row += 1
         self.mode_buttons: dict[str, GlideRadiobutton] = {}
         for value, key in (("human-vs-human", "mode.human"), ("human-vs-bot-white", "mode.bot_white"),
@@ -1992,7 +2037,7 @@ class ChessApp:
         level_row = tk.Frame(panel, background=theme.acetate)
         level_row.grid(row=row, column=0, sticky="ew", pady=(4, 8))
         level_row.grid_columnconfigure(1, weight=1)
-        level_lbl = tk.Label(
+        self.play_level_label = level_lbl = tk.Label(
             level_row, text=t("play.level_label"), background=theme.acetate, foreground=theme.ink,
             font=font_spec("caption", "bold", scale_choice=self.settings.font_scale_choice, weight_choice=self.settings.font_weight_choice),
         )
@@ -2112,6 +2157,31 @@ class ChessApp:
             (*paired_buttons, *self.mode_buttons.values(), self.level_menu, self.new_game_button, self.position_button),
             resize_content,
         )
+
+    def _refresh_play_locale(self, preset_id: str) -> None:
+        self.text_board_button.configure(text=clip_button_text(self.t("text_board.button")))
+        for tab in ("play", "moves", "puzzles"):
+            self.tab_rail.children[tab].configure(text=self.t(f"tab.{tab}"))
+        self.play_mode_label.configure(text=self.t("play.mode_label"))
+        self.play_level_label.configure(text=self.t("play.level_label"))
+        for mode, key in (
+            ("human-vs-human", "mode.human"),
+            ("human-vs-bot-white", "mode.bot_white"),
+            ("human-vs-bot-black", "mode.bot_black"),
+        ):
+            self.mode_buttons[mode].configure(text=self.t(key))
+        for button, key in self._play_button_keys:
+            button.configure(text=clip_button_text(self.t(key)))
+
+        def select_preset(label: str) -> None:
+            self.preset_var.set(label)
+            self._on_preset_changed()
+
+        menu = self.level_menu.nametowidget(self.level_menu.cget("menu"))
+        for index, preset in enumerate(self.presets):
+            label = self.t(preset.label_key)
+            menu.entryconfigure(index, label=label, command=lambda value=label: select_preset(value))
+        self.preset_var.set(self._preset_label(preset_id))
 
     def _scrollable_panel(self) -> tuple[tk.Frame, tk.Canvas, tk.Frame]:
         theme = self.theme
@@ -3118,18 +3188,8 @@ class ChessApp:
         t = self.t
         design = self.board.board_design
         perspective = self.board.perspective
-        piece_view = self.board.piece_view
         self.marble_view.set(self.board.marble)
-        if perspective == "3d" and design == "marble":
-            title_key = "board.marble_pieces"
-        elif design == "marble":
-            title_key = "board.marble_2d_top_pieces" if piece_view == "top" else "board.marble_2d_pieces"
-        elif design == "custom":
-            title_key = "board.custom_pieces"
-        elif piece_view == "top":
-            title_key = "board.top_pieces"
-        else:
-            title_key = "board.pieces"
+        title_key = board_title_key(design, perspective, getattr(self.board, "piece_set", self.settings.piece_set))
         self.board_title.configure(text=t(title_key))
         self.marble_button.configure(text=t("board.marble"))
         if hasattr(self, "board_design_button"):
@@ -3155,6 +3215,38 @@ class ChessApp:
                 text=clip_button_text(f"{t('board.piece_set.label')}: {piece_label}"),
                 state=piece_state,
             )
+            self._board_selector_cells = ()
+            self._reflow_board_selectors()
+
+    def _reflow_board_selectors(self) -> None:
+        """Wrap the three board selectors instead of clipping them (B15, P1.4-C)."""
+        row = getattr(self, "_board_selector_row", None)
+        if row is None or not row.winfo_exists():
+            return
+        buttons = (self.marble_button, self.board_design_button, self.perspective_button, self.piece_view_button)
+        available = row.master.winfo_width()
+        if available <= 1:
+            return
+        widths = [button.winfo_reqwidth() for button in buttons]
+        widths[0] += SPACING[8] - SPACING[6]
+        cells = flow_cells(widths, available, SPACING[6])
+        if not cells:
+            return
+        if cells == self._board_selector_cells:
+            return
+        self._board_selector_cells = cells
+        # One frame per visual row keeps a true flow: wrapped items start at the
+        # left edge with their own widths instead of sharing grid columns.
+        lines = self._board_selector_lines
+        for index, line in enumerate(lines):
+            if index <= cells[-1][0]:
+                line.grid(row=index, column=0, sticky="w", pady=(0 if index == 0 else SPACING[4], 0))
+            else:
+                line.grid_remove()
+        for index, (button, (line_index, column)) in enumerate(zip(buttons, cells, strict=True)):
+            gap = 0 if column == 0 else (SPACING[8] if index == 1 else SPACING[6])
+            button.grid_forget()
+            button.pack(in_=lines[line_index], side="left", padx=(gap, 0))
 
     def set_board_design(self, design: str, *, persist: bool = True) -> None:
         """Switch board design/material without resetting or altering game state."""

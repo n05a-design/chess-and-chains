@@ -13,6 +13,7 @@ from .pieces import OwnerSvgPieces, PieceRenderer, get_piece_set
 from .theme import (
     LIGHT_THEME,
     ThemePalette,
+    last_move_marker,
 )
 
 Orientation = Literal["white", "black"]
@@ -59,6 +60,33 @@ def moves_between(
         for move in legal_moves
         if move.from_square == source and move.to_square == destination
     )
+
+
+COORDINATE_GUTTER = 28
+"""Logical points reserved left of and below the board for rank and file labels."""
+BOARD_PADDING = 8
+"""Logical points kept free on every side for the focus frame."""
+
+
+def board_layout(width: int, height: int, max_size: float | None = None) -> tuple[int, float, float] | None:
+    """Return ``(square, x, y)`` for a 2D board centred in ``width`` × ``height``.
+
+    Only the label side carries the coordinate gutter. Until P1.4-C the board
+    reserved 72 points on both axes and shifted itself by 12, which left an
+    unused band above the board (36-point squares at 860 × 700 instead of 40).
+    Squares stay even integers so markers and pieces share exact centres.
+    """
+    reserve = COORDINATE_GUTTER + 2 * BOARD_PADDING
+    usable = max(0.0, min(width - reserve, height - reserve))
+    if max_size is not None:
+        usable = min(usable, max_size)
+    if usable < 8:
+        return None
+    tile = (int(usable) // 16) * 2 if usable >= 16 else max(1, int(usable) // 8)
+    side = tile * 8
+    x = float(round((width - side - COORDINATE_GUTTER) / 2 + COORDINATE_GUTTER))
+    y = float(round((height - side - COORDINATE_GUTTER) / 2))
+    return tile, x, y
 
 
 class BoardCanvas(tk.Canvas):
@@ -244,19 +272,13 @@ class BoardCanvas(tk.Canvas):
         self.delete("all")
         width = max(self.winfo_width(), 1)
         height = max(self.winfo_height(), 1)
-        usable = max(0.0, min(width - 72, height - 72))
-        if self._artwork is not None:
-            usable = min(usable, MAX_BOARD_PREVIEW_SIZE)
-        if usable < 8:
+        layout = board_layout(width, height, MAX_BOARD_PREVIEW_SIZE if self._artwork is not None else None)
+        if layout is None:
             self._square_size = 0.0
             return
-        # Snap square size to an integer (even when >= 16) and origin to integer pixels
-        # so square centers and concentric move markers align without sub-pixel drift.
-        tile = (int(usable) // 16) * 2 if usable >= 16 else max(1, int(usable) // 8)
-        usable = float(tile * 8)
+        tile, self._board_x, self._board_y = layout
         self._square_size = float(tile)
-        self._board_x = float(round((width - usable) / 2 + 12))
-        self._board_y = float(round((height - usable) / 2 + 12))
+        usable = float(tile * 8)
         self._draw_board()
         if self._state is not None:
             self._draw_position()
@@ -311,7 +333,7 @@ class BoardCanvas(tk.Canvas):
                     self._last_move.from_square,
                     self._last_move.to_square,
                 ):
-                    self._draw_last_move(x1, y1, size)
+                    self._draw_last_move(x1, y1, size, fill, with_fill=artwork_item is None)
                 if square == self._selected:
                     sel_outer = max(2, round(size * 0.04))
                     sel_inner = sel_outer + max(3, round(size * 0.05))
@@ -519,16 +541,28 @@ class BoardCanvas(tk.Canvas):
                     lifted=True,
                 )
 
-    def _draw_last_move(self, x: float, y: float, size: float) -> None:
+    def _draw_last_move(
+        self, x: float, y: float, size: float, square_color: str, *, with_fill: bool = True
+    ) -> None:
+        """Mark one square of the previous move identically on Aqua, Windows and X11.
+
+        Canvas stipples are ignored by Aqua Tk, so the fill is an opaque blend and
+        an inset frame with at least 3:1 contrast carries the information. Board
+        artwork keeps its texture: there only the frame is drawn.
+        """
+        fill, outline = last_move_marker(self._theme, square_color)
+        if with_fill:
+            self.create_rectangle(x, y, x + size, y + size, fill=fill, outline="", tags=("last-move",))
+        width = max(2, round(size * 0.05))
+        inset = max(1, round(size * 0.03)) + width / 2.0
         self.create_rectangle(
-            x,
-            y,
-            x + size,
-            y + size,
-            fill=self._theme.last_move,
-            stipple="gray25",
-            outline="",
-            tags=("last-move",),
+            x + inset,
+            y + inset,
+            x + size - inset,
+            y + size - inset,
+            outline=outline,
+            width=width,
+            tags=("last-move", "last-move-frame"),
         )
 
     def _draw_coordinates(self) -> None:
