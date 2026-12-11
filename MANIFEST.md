@@ -3,8 +3,9 @@
 **V.0.4.1 · Stand 08.12.2026 · Entwicklungsprototyp, nicht veröffentlicht.** `main` (`baf2cbd`) enthält E12, D2-Core-Typing sowie PR #74 (Glide Shell 0.13.3/Bento 0.5.6) und PR #75 (Shutdown-Stabilität, Caching, i18n, `Checks gate` und Agentenübergabe). Der Prototyp umfasst den lokalen Regelkern, Tk mit Glide Shell 0.13.3/Bento 0.5.6, drei Figurensets, Mock-UCI, Demo-Puzzle-Lab, SQLite-Bibliothek und lokale Workspace-Einstiege für Studien, Eröffnungen, Endspiele und gespeicherte Stellungen. Die 26-Job-CI inklusive `Checks gate` (`48005261019`) ist grün und `main` durch das Repository Ruleset `Main Branch Protection` (`ID 28999036`) geschützt; Owner-/Native-Abnahmen, die konkrete Lizenz- und Installerprüfung sowie die öffentliche Produktfreigabe bleiben offen. [Work Packages](docs/roadmap/WORK_PACKAGES.md), [Statusmodell](docs/governance/STATUS_MODEL.md) und [Reconciliation-Nachweis](docs/reports/2026-12-08_V05-local-first-reconciliation.md) führen Evidenz und offene Gates. `foundation_baseline` im Maschinenmanifest bleibt der historische Planungsstand.
 
 
-Der D110-Integrationsbranch führt den [qualifizierten Framework-Pin](GLIDE_INTEGRATION_MANIFEST.json)
-(Shell 0.14.0 / Bento 0.5.6 / V1.123.1). Der Chess-Merge und die Produktabnahme
+Der [qualifizierte Framework-Pin](GLIDE_INTEGRATION_MANIFEST.json) steht auf dem
+Integrationsbranch (Stand 11.12.2026) bei Shell 0.17.0 / Bento 0.8.0 / V1.131.0
+(Checkpoint 240d2b60, [ADR-010](docs/decisions/ADR-010_NAVIGATION_WORKSPACE_ARCHITECTURE.md)). Der Chess-Merge und die Produktabnahme
 werden [separat nachgewiesen](docs/reports/2026-12-08_V05-local-first-reconciliation.md#d110-übernahme-und-produktprüfung).
 
 ## Single Sources of Truth (SSOT)
