@@ -248,6 +248,23 @@ class NativeShutdownTests(AppTestCase):
             self.wait_for_shutdown(app)
         self.assertEqual(errors, [])
 
+    def test_finished_pack_load_repaints_visible_start_page(self):
+        """Native Windows finding: Start page stayed on 'Demo only' after the 20k catalogue loaded."""
+        with tempfile.TemporaryDirectory() as folder:
+            app = self.make_app(data_layout=DataLayout(Path(folder)))
+            app.show_home()
+            home = app._desktop.view("home")
+            calls = []
+            original = home.refresh
+            home.refresh = lambda: (calls.append(1), original())[1]
+            app._finish_pack_task(app.pack)
+            self.assertEqual(len(calls), 1)
+            app.show_board()
+            app._finish_pack_task(app.pack)
+            self.assertEqual(len(calls), 1, "hidden Start page must not be refreshed")
+            app.close()
+            self.wait_for_shutdown(app)
+
     def test_three_app_roots_close_with_work_in_progress(self):
         from chess_and_chains.resources.bundled import BundleLookup
         from chess_and_chains.ui.app import launch
