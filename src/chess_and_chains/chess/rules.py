@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from typing import Protocol
+from typing import Protocol, cast
 
 from .model import (
     CastlingRights,
@@ -20,6 +20,20 @@ from .model import (
 
 INITIAL_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
 PROMOTION_TYPES = (PieceType.QUEEN, PieceType.ROOK, PieceType.BISHOP, PieceType.KNIGHT)
+
+# Move generation reuses validated, immutable Move instances instead of building
+# (and re-validating) millions of identical objects. ``Move`` is a frozen value
+# type, so a shared instance is indistinguishable from a fresh one (package E).
+# The diagonal (source == target) is never a move and is never looked up.
+_MOVE_TABLE: tuple[tuple[Move, ...], ...] = tuple(
+    tuple(Move(source, target) if source != target else cast(Move, None) for target in range(64))
+    for source in range(64)
+)
+_PROMOTION_TABLE: dict[tuple[Square, Square], tuple[Move, ...]] = {
+    (source, target): tuple(Move(source, target, promotion) for promotion in PROMOTION_TYPES)
+    for source in range(64) for target in range(64)
+    if source != target and (target // 8 in (0, 7))
+}
 
 
 class RulesPort(Protocol):
@@ -234,7 +248,7 @@ class ChessRules:
                         two_rank = rank_pos + 2 * direction
                         two = two_rank * 8 + file_pos
                         if rank_pos == start_rank and state.board[two] is None:
-                            moves.append(Move(source, two))
+                            moves.append(_MOVE_TABLE[source][two])
                     for target_file in (file_pos - 1, file_pos + 1):
                         if not 0 <= target_file < 8:
                             continue
@@ -243,7 +257,7 @@ class ChessRules:
                         if victim is not None and victim.color is piece.color.opposite and victim.kind is not PieceType.KING:
                             self._append_pawn_move(moves, source, target, promotion_rank)
                         elif target == state.en_passant:
-                            moves.append(Move(source, target))
+                            moves.append(_MOVE_TABLE[source][target])
             elif piece.kind is PieceType.KNIGHT:
                 for df, dr in ((1, 2), (2, 1), (-1, 2), (-2, 1), (1, -2), (2, -1), (-1, -2), (-2, -1)):
                     self._append_step(moves, state, source, file_pos + df, rank_pos + dr)
@@ -264,10 +278,10 @@ class ChessRules:
                         target = target_rank * 8 + target_file
                         target_piece = state.board[target]
                         if target_piece is None:
-                            moves.append(Move(source, target))
+                            moves.append(_MOVE_TABLE[source][target])
                         else:
                             if target_piece.color is piece.color.opposite and target_piece.kind is not PieceType.KING:
-                                moves.append(Move(source, target))
+                                moves.append(_MOVE_TABLE[source][target])
                             break
                         target_file += df
                         target_rank += dr
@@ -284,9 +298,9 @@ class ChessRules:
         moves: list[Move], source: Square, target: Square, promotion_rank: int
     ) -> None:
         if target // 8 == promotion_rank:
-            moves.extend(Move(source, target, promotion) for promotion in PROMOTION_TYPES)
+            moves.extend(_PROMOTION_TABLE[(source, target)])
         else:
-            moves.append(Move(source, target))
+            moves.append(_MOVE_TABLE[source][target])
 
     @staticmethod
     def _append_step(
@@ -304,7 +318,7 @@ class ChessRules:
         if moving is not None and (
             piece is None or (piece.color is moving.color.opposite and piece.kind is not PieceType.KING)
         ):
-            moves.append(Move(source, target))
+            moves.append(_MOVE_TABLE[source][target])
 
     def _castling_moves(self, state: GameState, source: Square | None = None) -> tuple[Move, ...]:
         color = state.turn
@@ -333,7 +347,7 @@ class ChessRules:
             if any(self.is_square_attacked(state.board, rank_base + file_pos, opponent) for file_pos in safe_files):
                 continue
             target_file = 6 if rook_file == 7 else 2
-            candidates.append(Move(king_start, rank_base + target_file))
+            candidates.append(_MOVE_TABLE[king_start][rank_base + target_file])
         return tuple(candidates)
 
     @staticmethod

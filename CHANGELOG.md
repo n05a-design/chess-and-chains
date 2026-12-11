@@ -11,6 +11,17 @@
   Workspace-Leiste wird unter 760 px schmal, ohne Labels abzuschneiden (C1-8).
   [Bericht](docs/reports/2026-12-10_P32-dashboard-e1-e5-folgepunkte.md).
 
+## Unveröffentlicht – Paket E: Phasengetrennte Performance-Messung (2026-12-10)
+
+- Neues Messwerkzeug `scripts/perf_phases.py`: Hashes, UCI-Probe, Paket-Parsen,
+  Revalidierung, Indexierung, Engine-Prozesskosten, Speicher, Fenster-Sichtbarkeit,
+  Dashboard-Bedienbarkeit, Tk-Latenz während der Erstbereitstellung, Wiederstart,
+  Dashboard-Abfragen, große Studienbäume und Figurendarstellung, je in eigenem Prozess.
+- Zuggenerierung nutzt vorab geprüfte, unveränderliche `Move`-Instanzen:
+  Revalidierung von 20.000 Rätseln unter Linux 13,4 s → 9,1 s, ohne Prüfung zu entfernen.
+- `StudyGame.notation()` verwendet das Ergebnis für dasselbe Spiel wieder; eine Studie mit
+  9.323 Knoten öffnet unter Linux in 2,1 s statt 5,3 s. Version bleibt V.0.4.1.
+
 ## Unveröffentlicht – D110-Framework-Übernahme (2026-12-09)
 
 - Glide Shell 0.14.0 und Bento 0.5.6 aus dem qualifizierten Glide-Main-Checkpoint übernommen.

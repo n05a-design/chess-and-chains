@@ -1,0 +1,257 @@
+{
+ "commit": "faf99cbdf231b95288d065d6e08052a15ad149ff",
+ "platform": "Linux-6.18.44-fc-v1478-x86_64-with-glibc2.39",
+ "machine": "x86_64",
+ "cpu_count": 4,
+ "python": "3.12.3",
+ "bundle": "synthetic",
+ "bundle_dir": "build/perf-cache/bundle-20000 (synthetic, see report)",
+ "importtime": {
+  "import_ui_total_ms": 593.9,
+  "import_top_cumulative_project": [
+   [
+    "chess_and_chains.ui.app",
+    593.9
+   ],
+   [
+    "chess_and_chains.application.commands",
+    166.1
+   ],
+   [
+    "chess_and_chains.application.errors",
+    161.5
+   ],
+   [
+    "chess_and_chains.storage.database",
+    119.8
+   ],
+   [
+    "chess_and_chains.storage",
+    119.7
+   ],
+   [
+    "chess_and_chains.storage.database",
+    113.7
+   ],
+   [
+    "chess_and_chains.ui.glide_views",
+    51.7
+   ],
+   [
+    "chess_and_chains.ui.appearance_dialog",
+    39.4
+   ],
+   [
+    "chess_and_chains.ui.analysis_dialog",
+    36.5
+   ],
+   [
+    "chess_and_chains.ai.models",
+    33.8
+   ],
+   [
+    "chess_and_chains.ai",
+    33.8
+   ],
+   [
+    "chess_and_chains.ui.home",
+    27.7
+   ]
+  ],
+  "import_top_self_any": [
+   [
+    "chess_and_chains.ui.app",
+    70.1
+   ],
+   [
+    "chess_and_chains.storage.database",
+    17.2
+   ],
+   [
+    "chess_and_chains.puzzles.training",
+    12.5
+   ],
+   [
+    "chess_and_chains.application.learning_analytics",
+    12.1
+   ],
+   [
+    "chess_and_chains.ui.glide_views",
+    12.1
+   ],
+   [
+    "chess_and_chains.ui.theme",
+    11.4
+   ],
+   [
+    "glide_shell.custom_controls",
+    10.3
+   ],
+   [
+    "chess_and_chains.engines.analysis",
+    9.9
+   ],
+   [
+    "chess_and_chains.ui.home",
+    9.6
+   ],
+   [
+    "chess_and_chains.chess.openings",
+    9.1
+   ],
+   [
+    "chess_and_chains.application.viewmodels",
+    8.6
+   ],
+   [
+    "glide_bento.charts",
+    8.5
+   ]
+  ]
+ },
+ "runs": {
+  "data": [
+   {
+    "dashboard_view_first_ms": 18.89,
+    "dashboard_view_sql_statements": 6,
+    "dashboard_view_repeat_median_ms": 17.305,
+    "dashboard_profile": "300 games, 2000 puzzle attempts",
+    "study_d2_build_ms": 20.66,
+    "study_d2_nodes": 421,
+    "study_d2_import_ms": 118.95,
+    "study_d2_load_ms": 116.9,
+    "study_d2_render_notation_ms": 114.11,
+    "study_d2_open_total_ms": 231.01,
+    "study_d3_build_ms": 463.53,
+    "study_d3_nodes": 9323,
+    "study_d3_import_ms": 2755.66,
+    "study_d3_load_ms": 2717.19,
+    "study_d3_render_notation_ms": 2621.66,
+    "study_d3_open_total_ms": 5338.85,
+    "rss_peak_mb": 37.9
+   },
+   {
+    "dashboard_view_first_ms": 18.88,
+    "dashboard_view_sql_statements": 6,
+    "dashboard_view_repeat_median_ms": 17.185000000000002,
+    "dashboard_profile": "300 games, 2000 puzzle attempts",
+    "study_d2_build_ms": 20.68,
+    "study_d2_nodes": 421,
+    "study_d2_import_ms": 117.19,
+    "study_d2_load_ms": 115.59,
+    "study_d2_render_notation_ms": 112.0,
+    "study_d2_open_total_ms": 227.59,
+    "study_d3_build_ms": 456.3,
+    "study_d3_nodes": 9323,
+    "study_d3_import_ms": 2646.05,
+    "study_d3_load_ms": 2650.68,
+    "study_d3_render_notation_ms": 2614.09,
+    "study_d3_open_total_ms": 5264.77,
+    "rss_peak_mb": 37.9
+   },
+   {
+    "dashboard_view_first_ms": 29.21,
+    "dashboard_view_sql_statements": 6,
+    "dashboard_view_repeat_median_ms": 17.29,
+    "dashboard_profile": "300 games, 2000 puzzle attempts",
+    "study_d2_build_ms": 20.59,
+    "study_d2_nodes": 421,
+    "study_d2_import_ms": 119.39,
+    "study_d2_load_ms": 115.75,
+    "study_d2_render_notation_ms": 114.37,
+    "study_d2_open_total_ms": 230.12,
+    "study_d3_build_ms": 478.27,
+    "study_d3_nodes": 9323,
+    "study_d3_import_ms": 2743.73,
+    "study_d3_load_ms": 2673.92,
+    "study_d3_render_notation_ms": 2658.11,
+    "study_d3_open_total_ms": 5332.03,
+    "rss_peak_mb": 38.0
+   }
+  ]
+ },
+ "summary": {
+  "data": {
+   "dashboard_view_first_ms": {
+    "min": 18.88,
+    "median": 18.89,
+    "max": 29.21
+   },
+   "dashboard_view_sql_statements": {
+    "min": 6.0,
+    "median": 6.0,
+    "max": 6.0
+   },
+   "dashboard_view_repeat_median_ms": {
+    "min": 17.19,
+    "median": 17.29,
+    "max": 17.3
+   },
+   "study_d2_build_ms": {
+    "min": 20.59,
+    "median": 20.66,
+    "max": 20.68
+   },
+   "study_d2_nodes": {
+    "min": 421.0,
+    "median": 421.0,
+    "max": 421.0
+   },
+   "study_d2_import_ms": {
+    "min": 117.19,
+    "median": 118.95,
+    "max": 119.39
+   },
+   "study_d2_load_ms": {
+    "min": 115.59,
+    "median": 115.75,
+    "max": 116.9
+   },
+   "study_d2_render_notation_ms": {
+    "min": 112.0,
+    "median": 114.11,
+    "max": 114.37
+   },
+   "study_d2_open_total_ms": {
+    "min": 227.59,
+    "median": 230.12,
+    "max": 231.01
+   },
+   "study_d3_build_ms": {
+    "min": 456.3,
+    "median": 463.53,
+    "max": 478.27
+   },
+   "study_d3_nodes": {
+    "min": 9323.0,
+    "median": 9323.0,
+    "max": 9323.0
+   },
+   "study_d3_import_ms": {
+    "min": 2646.05,
+    "median": 2743.73,
+    "max": 2755.66
+   },
+   "study_d3_load_ms": {
+    "min": 2650.68,
+    "median": 2673.92,
+    "max": 2717.19
+   },
+   "study_d3_render_notation_ms": {
+    "min": 2614.09,
+    "median": 2621.66,
+    "max": 2658.11
+   },
+   "study_d3_open_total_ms": {
+    "min": 5264.77,
+    "median": 5332.03,
+    "max": 5338.85
+   },
+   "rss_peak_mb": {
+    "min": 37.9,
+    "median": 37.9,
+    "max": 38.0
+   }
+  }
+ }
+}
