@@ -1,26 +1,26 @@
 {
   "paket": "glide_shell",
-  "shell_version": "0.13.3",
-  "glide_system_version": "1.122",
-  "quell_commit": "bd67a96ded47f40a6c5ce14d6ddf3aef22fb2e88",
+  "shell_version": "0.14.0",
+  "glide_system_version": "1.123.1",
+  "quell_commit": "834d652992368514b7e69f3774287004958d6d69",
   "quelle_unveraendert": true,
   "lizenz": "MPL-2.0",
   "dateien": {
-    "AI_GUIDE_NEW_PROJECTS.md": "26d02ffc8e6b0b067118d866b4577a89248ccbb4c874fd1d70f4c33d4f51d9bd",
+    "AI_GUIDE_NEW_PROJECTS.md": "08fd64b83c0c24d0c9bb7a395cff10e416a7739c96aa6bcebabe9d9fb8d767c9",
     "AI_MIGRATION_EXISTING_APPS.md": "caf4cbcbe693ad024abf2d1443e9f432d86429327952cf21e2269bcbfd6de356",
     "AKTUALISIERUNG.md": "752b9be1f83b2953fcd315d1645026d4fcd9670f84ac164116433b15939c37db",
-    "DESIGN_RICHTLINIEN.md": "b351953e189aa11511dcd5194e9a3e04285a46bfe18adea6cd4cd2b2d87f7f32",
+    "DESIGN_RICHTLINIEN.md": "ac87c87d9cdd2e23080b1d6afd493fdab765158dcc426ddf7fe8069905584d8e",
     "ECOSYSTEM_CATALOG.json": "8e2a290d762022a100e941e9ab213f157a9c5daceaf05e1c325bfa6ab6cd45fc",
-    "KI_ANLEITUNG_NEUE_PROJEKTE.md": "bfcd6230b658ade13c32137f8675ff3230711f96f3e55bac08d74be58b2ea493",
+    "KI_ANLEITUNG_NEUE_PROJEKTE.md": "bab012c6423c8665ca589d9fafd5ac8b7f7562f33aaa9843e91411d37694027d",
     "KI_MIGRATION_BESTEHENDE_ANWENDUNG.md": "545bf0f9907a8207bc7af8687801ce64252209391d0e5d390115d0cf59a8dbc7",
-    "README.de.md": "41f2828bfa9ae0527e42d9589358ed34893e12e3e2ca962d84a2b22dc932cd2f",
-    "README.md": "68c74645a04d8cc1d22b94bfc9619c6373f36b2c64d2e3741573a6e70f4525e1",
+    "README.de.md": "4697c19ab4c9d48b1562b3a44603e5fd0b3a83e05e704d69debf7de3df2f1505",
+    "README.md": "e0f01ca1d9544a8551747667dccc4192bb031623e4920bc588eb1b8a628cf151",
     "STARTPROMPT_KI.md": "1d1705ceb9b3c1da83955f262c5dcce2afc5448825d51fe7f0686d5cec08dc56",
     "UPDATING.md": "3f6956620cf82d192a9e320afdb7451ddda3703953c8b675c3d8371e3b02d553",
-    "__init__.py": "d0bcd697b6a44db5a08e2091d348797ad5d34d4f0c7041cd09bf379112c5bbfa",
+    "__init__.py": "44685abf2a7447bb5ca4f1c6c764998fa4ff65745f856f98dce25a6a99986800",
     "action_picker.py": "475d03b02cdfae6df751b865a29a4a942c359049a241a0026d32ba318128082e",
     "app_host.py": "3e553382ff2230fc65e9fce8d5aa82770a80a41a1c9ffa7273ab5148b67c8315",
-    "background.py": "e039a9051eeb38f4a4b1a7571db828d2222b5e9489bc075dc8795159619ae7a3",
+    "background.py": "1ee8b958544a03fd448dcab9ee82d14bacb0da4e5e44b4b6a1ca46983eddbb49",
     "color_roles.py": "2d0a2560b9dc1257d2127d60d955eab0c5d3adec4d9ae9c6a65dd112c8737f99",
     "command_history.py": "a3fb332e672c1b2e2a1d899d8c4297e513967d1ce01c06a18990dddea67dd697",
     "compat.py": "61584f5be5e1df47c3e92a1aaf6a383bef0727d9c1a45c110e92deadf836a850",
@@ -54,5 +54,5 @@
     "brand_assets/steps.svg": "3ef4e5b10dda816add78bfc404a6fb9e95651136c5dea0522a192cacc039efa9",
     "LICENSE": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04"
   },
-  "framework_snapshot": "3e7a65d85da90cc4c87562ef98123081bcdaaa8b84d512a79bdede375d261608"
+  "framework_snapshot": "e7d3c406f958be018271f6dfd38bc3a8a28c59988bba955aa9e6b10f8ce2fe92"
 }

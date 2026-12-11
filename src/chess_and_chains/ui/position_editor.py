@@ -24,6 +24,7 @@ from ..storage.positions import SavedPosition
 from .board import BoardCanvas
 from .glide_views import shell_roles
 from .pieces import OwnerSvgPieces
+from .theme import StyledButton
 from .tk_compat import combobox_index, combobox_selection
 
 
@@ -192,7 +193,7 @@ class PositionEditorDialog:
         return ttk.Entry(parent, textvariable=value, width=18, style="Glide.TEntry")
 
     def _button(self, frame, key, command, index):
-        button = ttk.Button(frame, text=self.t(key), command=command, style="Glide.TButton")
+        button = StyledButton(frame, text=self.t(key), command=command, style="Glide.TButton")
         button.grid(row=index // 3, column=index % 3, sticky="ew", padx=(0, 4), pady=(3, 0))
         return button
 
@@ -389,7 +390,7 @@ class PositionEditorDialog:
                     selected.append(entries[index])
                 choice.destroy()
 
-            ttk.Button(choice, text=self.t("editor.open"), command=accept).pack(pady=(0, 12))
+            StyledButton(choice, text=self.t("editor.open"), command=accept).pack(pady=(0, 12))
             modal_session.wait_modal(self.window, choice)
             if selected:
                 self.entry = selected[0]

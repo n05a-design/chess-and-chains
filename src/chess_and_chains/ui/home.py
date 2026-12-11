@@ -13,6 +13,7 @@ from __future__ import annotations
 from datetime import datetime
 import sqlite3
 import tkinter as tk
+from tkinter import font as tkfont
 
 from glide_bento.card import BentoCard
 from glide_bento.charts import ProgressBar
@@ -21,6 +22,7 @@ from glide_bento.grid import BentoGrid
 from glide_bento.marketing import CatalogLogoProvider
 from glide_bento.specs import BentoCardSpec
 from glide_shell import modal_session, software_catalog
+from glide_shell.controls import SIZES
 
 from ..application.commands import CommandContext, CommandId, CommandStatus
 from ..application.daily_puzzle import DailyPuzzleState, daily_puzzle, local_day
@@ -49,6 +51,7 @@ from ..puzzles.training import ChainKind
 from ..storage import StorageError
 from . import branding
 from .glide_views import WORKSPACE_MARGIN, BoardPreview, ScrollPane, bento_context
+from .theme import font_spec
 
 # Reading order: continue -> new today -> keep going -> find again -> discover.
 HOME_CARDS = (
@@ -186,13 +189,19 @@ class ChessHome(ScrollPane):
         self.calendar = None
         self.engine_state = EngineState.MISSING
         self.catalogue_state = CatalogueState.MISSING
+        self._button_font = tkfont.Font(root=self, font=self._button_font_spec())
         self._build()
+
+    def _button_font_spec(self):
+        return font_spec(10, scale_choice=self.app.settings.font_scale_choice,
+                         weight_choice=self.app.settings.font_weight_choice)
 
     def set_theme(self, roles):
         self.configure(bg=roles["bg"])
         self.canvas.configure(bg=roles["bg"])
         self.content.configure(bg=roles["bg"])
-        context = bento_context(self.app, self)
+        self._button_font.config(**tkfont.Font(root=self, font=self._button_font_spec()).actual())
+        context = bento_context(self.app, self, button_font=self._button_font)
         self._theme_context = context
         self.dashboard.update_theme(context)
         self._apply_theme(context, roles)
@@ -202,7 +211,7 @@ class ChessHome(ScrollPane):
     # ----- construction ---------------------------------------------------------
     def _build(self):
         app = self.app
-        context = bento_context(app, self)
+        context = bento_context(app, self, button_font=self._button_font)
         self._theme_context = context
         self._themed_labels = []
         self._themed_frames = []
@@ -259,6 +268,7 @@ class ChessHome(ScrollPane):
         self._build_ecosystem_card(context)
         for card in self._cards.values():
             self.track_actions(card)
+        self._apply_theme(context, context.theme)
         self._update_text()
         self.refresh()
 
@@ -378,37 +388,41 @@ class ChessHome(ScrollPane):
 
         self.preview = BoardPreview(row, app)
         self.preview.grid(row=0, column=1, sticky="e")
-        row.bind("<Configure>", self._layout_hero, add="+")
+        self._hero_row = row
+        self._hero_stacked = None
+        row.bind("<Configure>", lambda event: self._layout_hero(event.width), add="+")
 
-    def _layout_hero(self, event):
-        if not hasattr(self, "preview"):
+    def _layout_hero(self, width):
+        preview_size = 240 if width >= 620 else 220
+        action_width = max(
+            first.winfo_reqwidth() + second.winfo_reqwidth() + 8
+            for first, second in (
+                (self.primary_action, self.local_action),
+                (self.open_board, self.level_action),
+            )
+        )
+        copy_width = width - preview_size - 12
+        narrow = width < 560 or copy_width < action_width
+        if narrow:
+            preview_size = min(200, max(144, width - 44))
+        self.preview.configure(width=preview_size, height=preview_size)
+        if self._hero_stacked == narrow:
             return
-        narrow = event.width < 560
+        self._hero_stacked = narrow
         if narrow:
             self.preview.grid_configure(row=1, column=0, sticky="ew", pady=(12, 0))
-            preview_size = min(200, max(144, event.width - 44))
-            self.preview.configure(width=preview_size, height=preview_size)
-            self.preview.grid_columnconfigure(0, weight=1)
         else:
             self.preview.grid_configure(row=0, column=1, sticky="e", pady=0)
-            preview_size = 240 if event.width >= 620 else 220
-            self.preview.configure(width=preview_size, height=preview_size)
-        description_width = event.width if narrow else event.width - preview_size - 12
-        self.hero_description.configure(wraplength=max(1, description_width))
-        self.primary_action.pack_forget()
-        self.local_action.pack_forget()
-        self.open_board.pack_forget()
-        self.level_action.pack_forget()
-        if narrow:
-            self.primary_action.pack(side="top", fill="x", pady=(0, 6))
-            self.local_action.pack(side="top", fill="x")
-            self.open_board.pack(side="top", fill="x", pady=(0, 6))
-            self.level_action.pack(side="top", fill="x")
-        else:
-            self.primary_action.pack(side="left", padx=(0, 8))
-            self.local_action.pack(side="left")
-            self.open_board.pack(side="left", padx=(0, 8))
-            self.level_action.pack(side="left")
+        for first, second in (
+            (self.primary_action, self.local_action),
+            (self.open_board, self.level_action),
+        ):
+            if narrow:
+                first.pack_configure(side="top", fill="x", padx=0, pady=(0, 6))
+                second.pack_configure(side="top", fill="x")
+            else:
+                first.pack_configure(side="left", fill="none", padx=(0, 8), pady=0)
+                second.pack_configure(side="left", fill="none")
 
     def _open_bot_level(self):
         self.app.open_home_game()
@@ -997,10 +1011,13 @@ class ChessHome(ScrollPane):
                 fg=context.resolve_color(color_role),
                 font=context.resolve_font(size, emphasis) if label is not self.trust else ("TkFixedFont", 9),
             )
-        for button, _key in self._themed_buttons:
+        for button in (
+            *(button for button, _key in self._themed_buttons),
+            self.daily_action, self.review_action, self.analysis_archive,
+        ):
+            button.configure(height=max(SIZES["medium"], self._button_font.metrics("linespace") + 12))
             button.set_theme(roles)
-        for button in (self.daily_action, self.review_action, self.analysis_archive):
-            button.set_theme(roles)
+            button.set_text(button.text)
         for logo in self.ecosystem_logos:
             logo.configure(bg=card_bg)
         if self.training_progress is not None:
@@ -1052,6 +1069,7 @@ class ChessHome(ScrollPane):
             "home.hero.configure_engine"
         )
         self.primary_action.set_text(app.t(action_key))
+        self._layout_hero(self._hero_row.winfo_width())
         intro_key = (
             "home.hero.active_intro" if active else
             "home.hero.ready_intro" if engine_ready else

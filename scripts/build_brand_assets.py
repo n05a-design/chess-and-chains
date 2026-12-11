@@ -47,15 +47,15 @@ GENERATOR_VERSION = 1
 MASTERS: dict[str, dict[str, str]] = {
     "in_app": {
         "file": "Logo_Chess-&-Chains-01.svg",
-        "sha256": "339851432a878ee7f8081ae734a48ca0eac62c240754af21e53b658ac5cdd394",
+        "sha256": "b49dacfc31fd9bcad1b321a53781f49c90832c058d6760d049b3d5cc74899421",
     },
     "internal_brand": {
         "file": "Logo_Chess-&-Chains-02.svg",
-        "sha256": "278c85904a701df0570d78d995c285b23dd3c3c2b2a5590bb82a3f45e6990bca",
+        "sha256": "c1d3b618558e6b0a399f1f81c3978ba2c7296acd32f2270d6b884e5b00b60894",
     },
     "app_icon": {
         "file": "Logo_Chess-&-Chains-03.svg",
-        "sha256": "81026097772f53ab0dfcb7c41d1dcc0a755948e18c252fe00dea8788c721baf4",
+        "sha256": "cf0603b2df50a71e58288496ff041bd4ce7728911b0debb89dba22e30eed325b",
     },
 }
 

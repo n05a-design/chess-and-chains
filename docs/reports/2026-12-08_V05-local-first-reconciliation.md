@@ -124,3 +124,93 @@ For a small owner-led repository (`n05a-design/chess-and-chains`), configure a G
 - Remote push: `git push origin HEAD:refs/heads/fix/v05-shutdown-caching-i18n-reaudit` (`02e7415..a79aeed`, fast-forward).
 - Remote rerun attempt: `gh run rerun 47900708394 --repo n05a-design/chess-and-chains` (exit 1: `startup_failure` cannot be retried).
 - Follow-up commit & push: this report update on `fix/v05-shutdown-caching-i18n-reaudit` plus `gh pr edit 75` body synchronization (Draft preserved).
+
+
+## D110-Übernahme und Produktprüfung
+
+**Stand 09.12.2026 · Chess & Chains V.0.4.1 · Ausgangspunkt `faf99cbd`.**
+
+### Framework und Host
+
+[Glide #235](https://github.com/n05a-design/glide-to-do/pull/235) ist in
+`834d652992368514b7e69f3774287004958d6d69` integriert.
+Die [Main-CI 48177557397](https://github.com/n05a-design/glide-to-do/actions/runs/48177557397)
+einschließlich Windows-Paket und Merge-Tor sowie der separate macOS-Paketlauf
+48177557388, Dokumentation 48177557460 und CodeQL 48177557320 waren erfolgreich.
+Der Format-2-[Checkpoint](../../integrations/glide_shell/CHECKPOINT.json)
+`e7d3c406f958be018271f6dfd38bc3a8a28c59988bba955aa9e6b10f8ce2fe92`
+ist in der [Übernahme](../../GLIDE_INTEGRATION_MANIFEST.json) mit Shell 0.14.0,
+Bento 0.5.6 und System V1.123.1 gepinnt. Die Übernahme erfolgte mit
+`shell_uebernehmen.py --mit-bento --sicherung`. Die alte Shell 0.13.3 und
+Bento 0.5.6 wurden in einer separaten Kopie dateigleich wiederhergestellt.
+
+`ChessApp` schließt alle Queues vor der Ressourcenfreigabe. Ein kurzes
+gemeinsames Wartebudget lässt bereits beendete Arbeit synchron auslaufen.
+Aktive Worker führen zur Wiedervorlage über `AfterScope`. SQLite und das
+Profil-Lease bleiben offen. Nach fünf Sekunden wird eine anhaltende
+Verzögerung gemeldet. Die abgesicherte Aufräumroutine nach einem unerwarteten
+Ende der Ereignisschleife wartet begrenzt und meldet ausstehende Worker als
+Fehler. Ein erneuter AppHost-Start sammelt unerreichbare Zyklen des vorigen
+Tk-Roots ein, bevor wieder Worker anlaufen.
+
+### Prüfungen und Plattformgrenzen
+
+- macOS 27.2.1 / arm64, Python 3.14.5, Tk 9.0.3. Temporäre Profile und
+  vorhandenes natives Stockfish-19/NNUE/lichess-core-20k-Offlinebundle.
+  Manifest SHA-256 `3cb95bb1b7fb96b55e8cdda5b33198947f16c6486582aa4ba1f5a69489e9c62e`.
+- `python3 -B scripts/probe_native_shutdown.py <neuer Ausgabeordner> --runs 3`
+  prüft drei Abbrüche während aktiver Bundle-Verarbeitung und drei
+  Wiederanläufe im selben Prozess. In jedem Fall Exit 0 für die Gesamtprobe,
+  `remaining []`, SQLite `integrity ok`, Wiederanlauf mit der echten
+  Engine und dem Rätselpaket. Abbruchzeiten 58,11 / 47,26 / 53,82 ms,
+  Schließen nach Wiederanlauf 58,36 / 61,75 / 61,37 ms. Keine gemeldeten
+  Tk-Callback-/Destruktorfehler.
+- `scripts/verify_glide_integration.py` Exit 0. Shell-Selbsttest normal
+  und optimiert sowie Bento-Selbsttest je 16/16. Acht gezielte Host-Tests
+  bestanden, darunter ein absichtlich blockierter Worker mit intaktem
+  Profil-Lease und SQLite vor Freigabe. Offline- und Framework-Suite
+  bestanden mit 63 Tests und 20 Subtests.
+- Die Windows-Offline-Produktprobe und ein Windows-Installer mit realem
+  Bundle bleiben BLOCKED, bis die private Windows-Umgebung mit Inno Setup
+  und den vorhandenen Ressourcen verfügbar ist. Die öffentliche CI prüft
+  Lifecycle und Integration ohne Weitergabe des privaten Offlinebundles.
+- Der Integrationsbranch ist ein PR-Kandidat. Produktversion, Main und
+  Freigabestatus von Chess & Chains ändern sich erst über ihre jeweiligen Tore.
+
+### 22-Punkte-Abgleich
+
+1–3, 5–6, 8–10, 12–13, 16, 18–20 betreffen Anforderung, Host und
+Framework-Grenzen, Tests, Versionspin, Manifeste, Skills, Änderungsverlauf,
+Roadmap, QA und Übergabe. Punkt 7 wird durch temporäre Profile,
+Shutdown-Sperre, SQLite-Integrität und Wiederanlauf belegt. Punkte 4, 11,
+14 und 17 betreffen keine Design-, Benutzerhandbuch-, Ressourcen- oder
+Owner-Entscheidungsänderung. Punkte 15, 21 und 22 verwenden den isolierten
+Git-Arbeitsbaum, die externe Paketsicherung, das bestehende OneDrive-D110-Verzeichnis
+und den PR mit dem tatsächlich geprüften Head.
+
+Nächster Schritt ist die separate Windows-Nachprüfung der echten
+Offline-Ressourcen. Danach folgen der Owner-Entscheid über den Chess-Merge
+und die noch offenen Installer-, visuellen und rechtlichen Freigabetore.
+
+
+### D110-Nachlauf · Aqua-Signalverarbeitung und Windows-Abnahmetor
+
+Auf dem bisherigen #77-Head `d1796f7` endete ein direkter SIGTERM-Versuch
+nach Offline-Bereitschaft sowohl mit installiertem macOS-Paket als auch im
+Quellstart mit Prozess-Exit 1. SQLite meldete jeweils `ok`. Nur das Paket
+gab zusätzlich eine Sandboxmeldung aus. Eine instrumentierte Quellprobe
+(Python 3.14.5, Aqua Tk 9.0.3) erreichte den vor `Tk()` registrierten
+Python-Handler nicht. Nach erneuter Registrierung am fertig aufgebauten
+Aqua-Interpreter lief der reguläre Host-Abbau bis Prozess-Exit 0. Der
+gezielte Host-Fix erhält den Signal-Latch vor dem Start und setzt die
+Handler nach Erstellung des Aqua-Interpreters erneut. Ein nativer
+Subprozesstest prüft den vollständigen Abbau bei SIGTERM.
+
+Im früheren privaten Windows-Headless-Log trat `WinError 1314` bereits
+beim Aufruf von `Path.symlink_to()` im Setup von
+`test_rejects_local_only_symlink_outside_resource_directory` auf.
+Der Schutzvertrag wurde dabei nicht erreicht. Der korrespondierende
+Verzeichnissymlink-Test meldete einen Skip. Das belegt ein
+Berechtigungsproblem im damaligen Testkontext. Die private
+Windows-Offline-Produktprobe, das aktuelle Symlink-Verhalten und Inno Setup
+müssen auf dem Windows-Rechner geprüft werden.

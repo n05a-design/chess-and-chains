@@ -7,6 +7,7 @@ from __future__ import annotations
 import argparse
 import faulthandler
 from collections import defaultdict
+from collections.abc import Sequence
 from pathlib import Path
 import sys
 from time import perf_counter
@@ -25,6 +26,7 @@ SUITES = {
         "test_captured_material",
         "test_chess_core",
         "test_chess_golden",
+        "test_ci_tests",
         "test_daily_puzzle",
         "test_database_recovery",
         "test_dev_environment",
@@ -68,6 +70,7 @@ SUITES = {
         "test_glide_shell_integration",
         "test_home_experience",
         "test_regression_audit",
+        "test_scroll_and_controls",
         "test_spacing_design_compliance",
         "test_tk_compat_ui",
     ),
@@ -81,6 +84,7 @@ GUI_GROUPS = {
         "test_glide_shell_integration",
         "test_home_experience",
         "test_regression_audit",
+        "test_scroll_and_controls",
         "test_spacing_design_compliance",
         "test_tk_compat_ui",
     ),
@@ -164,6 +168,63 @@ class GuiTimingResult(unittest.TextTestResult):
             print(f"GUI slow test {seconds:.3f}s {test_id}")
 
 
+def allowed_skips_for_platform(platform: str | None = None) -> dict[str, str]:
+    """Return the explicit allowlist of expected CI skips for ``platform``."""
+    target_platform = sys.platform if platform is None else platform
+    allowed_skips = {
+        "tests.test_regression_audit.Marble2DArtworkFallbackTests.test_svg_path_returns_correct_dimensions":
+            "SVG not supported in this Tk build",
+    }
+    if target_platform == "linux":
+        # Only the Tk 9 job (python-build-standalone, no Xft) reaches this skip;
+        # the Tk 8.6 Xvfb jobs use Xft and still run the full assertion.
+        allowed_skips[
+            "tests.test_glide_shell_integration.GlideShellIntegrationTests."
+            "test_31_monochrome_header_logo_all_themes_accents_and_font_scales"
+        ] = "Tk without Xft: "
+    if target_platform == "win32":
+        allowed_skips[
+            "tests.test_puzzles.PackTests.test_local_library_rejects_redirected_library_and_pack_folders"
+        ] = "Directory symlinks unavailable: "
+    if target_platform in ("linux", "win32"):
+        allowed_skips[
+            "tests.test_app_integration.NativeShutdownTests."
+            "test_sigterm_uses_host_shutdown_after_aqua_tk_starts"
+        ] = "Aqua Tk signal handling is macOS-specific"
+    return allowed_skips
+
+
+def _skip_reason_matches(reason: str, expected: str) -> bool:
+    if expected.endswith(": "):
+        return reason.startswith(expected)
+    return reason == expected
+
+
+def find_unexpected_skips(
+    skipped: Sequence[tuple[unittest.TestCase, str]],
+    platform: str | None = None,
+) -> list[tuple[str, str]]:
+    """Return any skipped tests whose test ID or reason violates the skip allowlist."""
+    allowed_skips = allowed_skips_for_platform(platform)
+    unexpected: list[tuple[str, str]] = []
+    for test, reason in skipped:
+        test_id = test.id()
+        expected = allowed_skips.get(test_id)
+        if expected is None or not _skip_reason_matches(reason, expected):
+            unexpected.append((test_id, reason))
+    return unexpected
+
+
+def evaluate_test_result(
+    result: unittest.TestResult,
+    platform: str | None = None,
+) -> tuple[int, list[tuple[str, str]]]:
+    """Evaluate unittest results together with the platform skip allowlist."""
+    unexpected = find_unexpected_skips(result.skipped, platform=platform)
+    exit_code = 0 if result.wasSuccessful() and not unexpected else 1
+    return exit_code, unexpected
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("suite", choices=("inventory", *SUITES))
@@ -189,28 +250,10 @@ def main() -> int:
         result.print_timings()
     else:
         result = unittest.TextTestRunner(verbosity=2).run(tests)
-    allowed_skips = {
-        "tests.test_regression_audit.Marble2DArtworkFallbackTests.test_svg_path_returns_correct_dimensions":
-            "SVG not supported in this Tk build",
-    }
-    if sys.platform == "linux":
-        # Only the Tk 9 job (python-build-standalone, no Xft) reaches this skip;
-        # the Tk 8.6 Xvfb jobs use Xft and still run the full assertion.
-        allowed_skips[
-            "tests.test_glide_shell_integration.GlideShellIntegrationTests."
-            "test_31_monochrome_header_logo_all_themes_accents_and_font_scales"
-        ] = "Tk without Xft: "
-    if sys.platform == "win32":
-        allowed_skips[
-            "tests.test_puzzles.PackTests.test_local_library_rejects_redirected_library_and_pack_folders"
-        ] = "Directory symlinks unavailable: "
-    unexpected = [
-        (test.id(), reason) for test, reason in result.skipped
-        if test.id() not in allowed_skips or not reason.startswith(allowed_skips[test.id()])
-    ]
+    exit_code, unexpected = evaluate_test_result(result)
     for test_id, reason in unexpected:
         print(f"Unexpected CI skip: {test_id}: {reason}", file=sys.stderr)
-    return 0 if result.wasSuccessful() and not unexpected else 1
+    return exit_code
 
 
 if __name__ == "__main__":

@@ -10,9 +10,12 @@ are applied by polling on the Tk main thread.
 
 from __future__ import annotations
 
+import gc
+import logging
 import signal
 import sqlite3
 import threading
+import time
 import tkinter as tk
 from functools import partial
 from queue import Empty, SimpleQueue
@@ -122,6 +125,7 @@ from .replay import ReplayDialog
 from .studio_views import EndgameWorkspace, OpeningWorkspace, PositionWorkspace
 from .text_board import TextBoardDialog
 from .tk_compat import combobox_index, combobox_selection
+from .scroll_routing import ScrollRouter
 from .theme import (
     ACCENT_CHOICES,
     BACKGROUND_CHOICES,
@@ -291,6 +295,40 @@ class TabRail(tk.Frame):
         return "break"
 
 
+
+def flow_cells(widths: Sequence[int], available: int, gap: int) -> tuple[tuple[int, int], ...]:
+    """Place items left to right and wrap before an item would exceed ``available``.
+
+    Returns ``(row, column)`` per item. An item wider than the row starts its own
+    row; nothing is clipped, the text stays complete (B15).
+    """
+    cells: list[tuple[int, int]] = []
+    row = column = 0
+    used = 0
+    for width in widths:
+        needed = width if column == 0 else used + gap + width
+        if column > 0 and needed > available:
+            row, column, used = row + 1, 0, width
+        else:
+            used = needed
+        cells.append((row, column))
+        column += 1
+    return tuple(cells)
+
+
+def board_title_key(design: str, perspective: str, piece_set: str) -> str:
+    """Catalog key of the board heading for the active design and piece set.
+
+    Each registered set names itself; before P1.4-C the classic set was shown
+    as "Original" because only the top view had its own heading.
+    """
+    if perspective == "3d" and design == "marble":
+        return "board.marble_pieces"
+    if design == "custom":
+        return "board.custom_pieces"
+    suffix = {"top": "top_pieces", "classic": "classic_pieces"}.get(get_piece_set(piece_set).set_id, "pieces")
+    return f"board.marble_2d_{suffix}" if design == "marble" else f"board.{suffix}"
+
 class ChessApp:
     def __init__(
         self,
@@ -420,6 +458,7 @@ class ChessApp:
         self._provider_stale = False
         self._game_headers: dict[str, str] = {}
         self._closed = False
+        self._resources_released = False
         self._text_board: TextBoardDialog | None = None
         self.interaction_text = tk.StringVar(root)
         self._board_feedback = ""
@@ -603,6 +642,7 @@ class ChessApp:
             self.settings = replace(self.settings, **changes)
 
         if locale_changed:
+            selected_preset = self._selected_preset()
             self.t = Translator(eff_locale)
             if hasattr(self, "board"):
                 self.board.t = self.t
@@ -649,8 +689,7 @@ class ChessApp:
             self.refresh_sidebar_rail()
         if locale_changed:
             self.pack_header_controls()
-            for btn, key in self._play_button_keys:
-                btn.configure(text=clip_button_text(self.t(key)))
+            self._refresh_play_locale(selected_preset.id)
             self._refresh()
         if self._relayout_play_panel is not None:
             self._relayout_play_panel()
@@ -790,6 +829,7 @@ class ChessApp:
                 (t("button.copy_pgn"), self._copy_pgn, "", "copy_pgn"),
             ]),
             (t("menu.view"), [
+                (t("home.open_board"), self.open_home_game, "", "open_board"),
                 (chk(t("view.compact_mode"), self._compact_mode), self.toggle_compact_mode, "", "compact_mode"),
                 (chk(t("view.sidebar"), self.sidebar_visible and not self._compact_mode), self.toggle_sidebar, "", "toggle_sidebar"),
                 (chk(t("view.sidebar_narrow"), self.sidebar_narrow() and self.sidebar_visible), self.toggle_sidebar_narrow, "", "toggle_sidebar_narrow"),
@@ -1027,18 +1067,21 @@ class ChessApp:
         self.marble_view = tk.BooleanVar(self.root, value=False)
         board_controls = tk.Frame(board_header, background=theme.acetate)
         board_controls.grid(row=1, column=0, columnspan=2, sticky="ew", padx=14, pady=(0, 6))
+        # P1.4-C: checkbox and selectors share one wrapping row instead of two fixed rows.
+        selector_row = tk.Frame(board_controls, background=theme.acetate)
+        selector_row.grid(row=0, column=0, sticky="ew")
+        # Row frames exist before the controls: Tk orders keyboard traversal by
+        # stacking order, so controls created afterwards keep their Tab sequence.
+        selector_lines = [tk.Frame(selector_row, background=theme.acetate) for _ in range(4)]
         self.marble_button = GlideCheckbutton(
-            board_controls, text=t("board.marble"), variable=self.marble_view, command=self._toggle_marble_view,
+            selector_row, text=t("board.marble"), variable=self.marble_view, command=self._toggle_marble_view,
             bg=theme.acetate, fg=theme.ink, selectcolor=theme.paper,
             disabledforeground=theme.disabled_ink,
             highlightthickness=0, highlightbackground=theme.acetate, highlightcolor=theme.focus_ink,
             font=font_spec("body", scale_choice=self.settings.font_scale_choice, weight_choice=self.settings.font_weight_choice),
         )
-        self.marble_button.grid(row=0, column=0, sticky="w")
+        self.marble_button.grid(row=0, column=0, sticky="w", padx=(0, SPACING[8]))
         _bind_button_enter(self.marble_button)
-
-        selector_row = tk.Frame(board_controls, background=theme.acetate)
-        selector_row.grid(row=1, column=0, sticky="w", pady=(SPACING[4], 0))
 
         def make_selector_btn(command, col: int) -> RoundedButton:
             btn = RoundedButton(
@@ -1078,9 +1121,15 @@ class ChessApp:
             ))
             return btn
 
-        self.board_design_button = make_selector_btn(self._cycle_board_design, 0)
-        self.perspective_button = make_selector_btn(self._cycle_board_perspective, 1)
-        self.piece_view_button = make_selector_btn(self._cycle_piece_view, 2)
+        self.board_design_button = make_selector_btn(self._cycle_board_design, 1)
+        self.perspective_button = make_selector_btn(self._cycle_board_perspective, 2)
+        self.piece_view_button = make_selector_btn(self._cycle_piece_view, 3)
+        self._board_selector_row = selector_row
+        self._board_selector_cells: tuple[tuple[int, int], ...] = ()
+        self._board_selector_lines = selector_lines
+        for line in selector_lines:
+            self._register_theme(lambda p, frame=line: frame.configure(background=p.acetate))
+        board_controls.bind("<Configure>", lambda _event: self._reflow_board_selectors(), add="+")
 
         self._register_theme(lambda p: (
             board_controls.configure(background=p.acetate),
@@ -1095,7 +1144,7 @@ class ChessApp:
         self.top_material_bar = CapturedMaterialBar(
             board_sheet,
             top_color,
-            t,
+            lambda key, **values: self.t(key, **values),
             piece_renderer=piece_renderer,
             theme=theme,
             font_scale_choice=self.settings.font_scale_choice,
@@ -1123,7 +1172,7 @@ class ChessApp:
         self.bottom_material_bar = CapturedMaterialBar(
             board_sheet,
             bottom_color,
-            t,
+            lambda key, **values: self.t(key, **values),
             piece_renderer=piece_renderer,
             theme=theme,
             font_scale_choice=self.settings.font_scale_choice,
@@ -2003,7 +2052,8 @@ class ChessApp:
         self.play_viewport, self.play_canvas, self.play_panel = self._scrollable_panel()
         canvas, panel = self.play_canvas, self.play_panel
         row = 0
-        self._label(panel, text=t("play.mode_label"), role="caption", bold=True).grid(row=row, column=0, sticky="ew")
+        self.play_mode_label = self._label(panel, text=t("play.mode_label"), role="caption", bold=True)
+        self.play_mode_label.grid(row=row, column=0, sticky="ew")
         row += 1
         self.mode_buttons: dict[str, GlideRadiobutton] = {}
         for value, key in (("human-vs-human", "mode.human"), ("human-vs-bot-white", "mode.bot_white"),
@@ -2026,7 +2076,7 @@ class ChessApp:
         level_row = tk.Frame(panel, background=theme.acetate)
         level_row.grid(row=row, column=0, sticky="ew", pady=(4, 8))
         level_row.grid_columnconfigure(1, weight=1)
-        level_lbl = tk.Label(
+        self.play_level_label = level_lbl = tk.Label(
             level_row, text=t("play.level_label"), background=theme.acetate, foreground=theme.ink,
             font=font_spec("caption", "bold", scale_choice=self.settings.font_scale_choice, weight_choice=self.settings.font_weight_choice),
         )
@@ -2147,6 +2197,31 @@ class ChessApp:
             resize_content,
         )
 
+    def _refresh_play_locale(self, preset_id: str) -> None:
+        self.text_board_button.configure(text=clip_button_text(self.t("text_board.button")))
+        for tab in ("play", "moves", "puzzles"):
+            self.tab_rail.children[tab].configure(text=self.t(f"tab.{tab}"))
+        self.play_mode_label.configure(text=self.t("play.mode_label"))
+        self.play_level_label.configure(text=self.t("play.level_label"))
+        for mode, key in (
+            ("human-vs-human", "mode.human"),
+            ("human-vs-bot-white", "mode.bot_white"),
+            ("human-vs-bot-black", "mode.bot_black"),
+        ):
+            self.mode_buttons[mode].configure(text=self.t(key))
+        for button, key in self._play_button_keys:
+            button.configure(text=clip_button_text(self.t(key)))
+
+        def select_preset(label: str) -> None:
+            self.preset_var.set(label)
+            self._on_preset_changed()
+
+        menu = self.level_menu.nametowidget(self.level_menu.cget("menu"))
+        for index, preset in enumerate(self.presets):
+            label = self.t(preset.label_key)
+            menu.entryconfigure(index, label=label, command=lambda value=label: select_preset(value))
+        self.preset_var.set(self._preset_label(preset_id))
+
     def _scrollable_panel(self) -> tuple[tk.Frame, tk.Canvas, tk.Frame]:
         theme = self.theme
         viewport = tk.Frame(self.panel, background=theme.acetate)
@@ -2190,11 +2265,6 @@ class ChessApp:
 
         canvas.bind("<Configure>", resize)
 
-        def scroll(event: tk.Event) -> str:
-            up = event.num == 4 or event.delta > 0
-            canvas.yview_scroll(-1 if up else 1, "units")
-            return "break"
-
         def show_focus(event: tk.Event) -> None:
             widget = event.widget
             top = widget.winfo_rooty() - panel.winfo_rooty()
@@ -2208,12 +2278,8 @@ class ChessApp:
 
         for widget in controls:
             widget.bind("<FocusIn>", show_focus, add="+")
-        remaining = [canvas]
-        while remaining:
-            widget = remaining.pop()
-            remaining.extend(widget.winfo_children())
-            for sequence in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
-                widget.bind(sequence, scroll)
+        # One router per window reaches every descendant, also later ones (P0 scroll).
+        ScrollRouter.for_widget(canvas).register(canvas, target=canvas)
 
     def _build_moves_panel(self) -> None:
         t = self.t
@@ -3152,18 +3218,8 @@ class ChessApp:
         t = self.t
         design = self.board.board_design
         perspective = self.board.perspective
-        piece_view = self.board.piece_view
         self.marble_view.set(self.board.marble)
-        if perspective == "3d" and design == "marble":
-            title_key = "board.marble_pieces"
-        elif design == "marble":
-            title_key = "board.marble_2d_top_pieces" if piece_view == "top" else "board.marble_2d_pieces"
-        elif design == "custom":
-            title_key = "board.custom_pieces"
-        elif piece_view == "top":
-            title_key = "board.top_pieces"
-        else:
-            title_key = "board.pieces"
+        title_key = board_title_key(design, perspective, getattr(self.board, "piece_set", self.settings.piece_set))
         self.board_title.configure(text=t(title_key))
         self.marble_button.configure(text=t("board.marble"))
         if hasattr(self, "board_design_button"):
@@ -3189,6 +3245,38 @@ class ChessApp:
                 text=clip_button_text(f"{t('board.piece_set.label')}: {piece_label}"),
                 state=piece_state,
             )
+            self._board_selector_cells = ()
+            self._reflow_board_selectors()
+
+    def _reflow_board_selectors(self) -> None:
+        """Wrap the three board selectors instead of clipping them (B15, P1.4-C)."""
+        row = getattr(self, "_board_selector_row", None)
+        if row is None or not row.winfo_exists():
+            return
+        buttons = (self.marble_button, self.board_design_button, self.perspective_button, self.piece_view_button)
+        available = row.master.winfo_width()
+        if available <= 1:
+            return
+        widths = [button.winfo_reqwidth() for button in buttons]
+        widths[0] += SPACING[8] - SPACING[6]
+        cells = flow_cells(widths, available, SPACING[6])
+        if not cells:
+            return
+        if cells == self._board_selector_cells:
+            return
+        self._board_selector_cells = cells
+        # One frame per visual row keeps a true flow: wrapped items start at the
+        # left edge with their own widths instead of sharing grid columns.
+        lines = self._board_selector_lines
+        for index, line in enumerate(lines):
+            if index <= cells[-1][0]:
+                line.grid(row=index, column=0, sticky="w", pady=(0 if index == 0 else SPACING[4], 0))
+            else:
+                line.grid_remove()
+        for index, (button, (line_index, column)) in enumerate(zip(buttons, cells, strict=True)):
+            gap = 0 if column == 0 else (SPACING[8] if index == 1 else SPACING[6])
+            button.grid_forget()
+            button.pack(in_=lines[line_index], side="left", padx=(gap, 0))
 
     def set_board_design(self, design: str, *, persist: bool = True) -> None:
         """Switch board design/material without resetting or altering game state."""
@@ -6168,6 +6256,18 @@ class ChessApp:
             self.show_board()
             return
         self._closed = True
+        self.request_shutdown()
+        if not self._finish_close(timeout=0.015):
+            self.root.withdraw()
+            self.scope.after(5000, self._report_pending_shutdown)
+
+    def _report_pending_shutdown(self) -> None:
+        logging.getLogger(__name__).warning("Waiting for background workers before releasing the profile")
+
+    def _finish_close(self, *, timeout: float = 0.0) -> bool:
+        if not self._stop_background_tasks(timeout=timeout):
+            self.scope.after(25, self._finish_close)
+            return False
         if self._host is not None:
             failures = self._host.shutdown()
             for _step, error in failures:
@@ -6178,6 +6278,7 @@ class ChessApp:
                 self.root.destroy()
             except tk.TclError:
                 pass
+        return True
 
     def request_shutdown(self) -> None:
         """Signal cooperative cancellation for background provisioning and close cleanly."""
@@ -6191,6 +6292,7 @@ class ChessApp:
 
     def _start_shutdown_signal_poll(self) -> None:
         def poll() -> None:
+            self._shutdown_poll_job = None
             if self._closed or self.scope.closed:
                 return
             if self._shutdown_requested.is_set():
@@ -6201,11 +6303,26 @@ class ChessApp:
         if self._shutdown_poll_job is None and not self.scope.closed:
             self._shutdown_poll_job = self.scope.after(150, poll)
 
+    def _stop_background_tasks(self, *, timeout: float = 0.0) -> bool:
+        # Signal every queue before waiting for any worker. The UI close path
+        # retries through AfterScope, while launch can wait after mainloop exits.
+        pending = [
+            queue for queue in (self._pack_queue, self._provisioning_queue, self._puzzle_coach_queue)
+            if queue is not None and not queue.close()
+        ]
+        if timeout <= 0:
+            return not pending
+        deadline = time.monotonic() + timeout
+        return all(queue.close(wait=True, timeout=max(0.0, deadline - time.monotonic())) for queue in pending)
+
     def _release_resources(self) -> None:
+        if self._resources_released:
+            return
+        if not self._stop_background_tasks():
+            raise RuntimeError("Cannot release resources while background workers are active")
         self._exercise_generation += 1
-        self._shutdown_requested.set()
         if self._shutdown_poll_job is not None:
-            self._shutdown_poll_job.cancel()
+            self.scope.cancel(self._shutdown_poll_job)
             self._shutdown_poll_job = None
         if self._exercise_job is not None:
             self._exercise_job.cancel()
@@ -6215,18 +6332,6 @@ class ChessApp:
         if unsubscribe is not None:
             unsubscribe()
             del self._unsubscribe_view
-        if self._pack_cancel_event is not None:
-            self._pack_cancel_event.set()
-        if self._pack_queue is not None:
-            self._pack_queue.close(wait=True)
-        if self._provisioning_cancel_event is not None:
-            self._provisioning_cancel_event.set()
-        if self._provisioning_queue is not None:
-            self._provisioning_queue.close(wait=True)
-        if self._puzzle_coach_cancel_event is not None:
-            self._puzzle_coach_cancel_event.set()
-        if self._puzzle_coach_queue is not None:
-            self._puzzle_coach_queue.close(wait=False)
         self.transitions.close()
         self.scope.close()
         self._poll_job = None
@@ -6235,6 +6340,7 @@ class ChessApp:
             self.db.close()
         if self._profile_lock is not None:
             self._profile_lock.close()
+        self._resources_released = True
         try:
             flush_legacy_ttk_events(self.root)
         except tk.TclError:
@@ -6410,28 +6516,37 @@ def launch(
     data_layout: DataLayout | None = None,
 ) -> ChessApp:
     """Launch Chess & Chains through ``glide_shell.app_host.AppHost``."""
+    # A previous root may have left unreferenced widget cycles. Collect them
+    # here, on the Tk thread, before provisioning starts a new worker.
+    gc.collect()
     host = create_app_host()
     active_app: list[ChessApp] = []
     shutdown_pending = threading.Event()
     previous_handlers: dict[int, object] = {}
     install_signals = mainloop and threading.current_thread() is threading.main_thread()
 
-    if install_signals:
-        def _on_signal(_signum: int, _frame: object) -> None:
-            shutdown_pending.set()
-            for app in active_app:
-                app.request_shutdown()
+    def _on_signal(_signum: int, _frame: object) -> None:
+        shutdown_pending.set()
+        for app in active_app:
+            app.request_shutdown()
 
+    if install_signals:
         for sig_name in ("SIGTERM", "SIGINT"):
             sig = getattr(signal, sig_name, None)
             if sig is not None:
                 try:
-                    previous_handlers[sig] = signal.getsignal(sig)
+                    previous = signal.getsignal(sig)
                     signal.signal(sig, _on_signal)
                 except (OSError, RuntimeError, ValueError):
-                    pass
+                    continue
+                previous_handlers[sig] = previous
 
     def build_app(root: tk.Tk) -> ChessApp:
+        if previous_handlers and root.tk.call("tk", "windowingsystem") == "aqua":
+            # Aqua Tk installs its signal handlers during Tk(). Keep the
+            # startup latch, then restore Python's cooperative shutdown path.
+            for sig in previous_handlers:
+                signal.signal(sig, _on_signal)
         artwork = None
         if board_design is not None:
             artwork = BoardArtwork(board_design)
@@ -6466,5 +6581,10 @@ def launch(
                 signal.signal(sig, handler)  # type: ignore[arg-type]
             except (OSError, RuntimeError, ValueError):
                 pass
-        if mainloop and active_app and not active_app[0]._closed:
-            active_app[0]._release_resources()
+        if mainloop and active_app and not active_app[0]._resources_released:
+            app = active_app[0]
+            app._closed = True
+            app.request_shutdown()
+            if not app._stop_background_tasks(timeout=5.0):
+                raise RuntimeError("Background workers did not finish after the Tk event loop exited")
+            app._release_resources()
