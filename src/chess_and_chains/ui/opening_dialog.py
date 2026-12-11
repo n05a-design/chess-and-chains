@@ -25,6 +25,7 @@ from ..storage import StorageError
 from ..storage.exchange import write_atomic_export
 from .board import BoardCanvas
 from .pieces import OwnerSvgPieces
+from .theme import StyledButton
 from .tk_compat import combobox_index
 
 _LOCAL_ERRORS = (ValueError, StorageError, sqlite3.Error, RuntimeError, OSError, KeyError)
@@ -86,8 +87,8 @@ class OpeningLabDialog:
         )
         self.source_box.pack(side="left", padx=(0, 6))
         self.source_box.bind("<<ComboboxSelected>>", lambda _: self._refresh())
-        ttk.Button(top, text=self.t("opening.root"), command=self._go_root).pack(side="left", padx=2)
-        ttk.Button(top, text=self.t("opening.back"), command=self._go_back).pack(side="left", padx=2)
+        StyledButton(top, text=self.t("opening.root"), command=self._go_root).pack(side="left", padx=2)
+        StyledButton(top, text=self.t("opening.back"), command=self._go_back).pack(side="left", padx=2)
 
         self.rep_picker = ttk.Combobox(top, state="readonly", width=26, style="Glide.TCombobox")
         self.rep_picker.pack(side="left", fill="x", expand=True, padx=6)
@@ -102,12 +103,12 @@ class OpeningLabDialog:
             ("opening.rep_export", self._export_repertoire),
             ("opening.rep_train", self._train_repertoire),
         ):
-            ttk.Button(rep_bar, text=self.t(text_key), command=handler).pack(side="left", padx=2)
-        ttk.Button(
+            StyledButton(rep_bar, text=self.t(text_key), command=handler).pack(side="left", padx=2)
+        StyledButton(
             rep_bar, text=self.t("opening.priority_up"),
             command=lambda: self._set_selected_priority(-1),
         ).pack(side="left", padx=2)
-        ttk.Button(
+        StyledButton(
             rep_bar, text=self.t("opening.priority_down"),
             command=lambda: self._set_selected_priority(1),
         ).pack(side="left", padx=2)
@@ -153,14 +154,14 @@ class OpeningLabDialog:
             ("opening.rep_add_alt", lambda: self._add_selected_to_rep(RepertoireRole.OWN_ALT)),
             ("opening.rep_add_opp", lambda: self._add_selected_to_rep(RepertoireRole.OPPONENT_EXPECTED)),
         ):
-            ttk.Button(repertoire_actions, text=self.t(text_key), command=handler).pack(side="left", padx=2)
+            StyledButton(repertoire_actions, text=self.t(text_key), command=handler).pack(side="left", padx=2)
 
         source_actions = ttk.Frame(right, style="Glide.TFrame")
         source_actions.grid(row=3, column=0, sticky="ew", pady=(2, 0))
-        ttk.Button(
+        StyledButton(
             source_actions, text=self.t("opening.rep_remove_edge"), command=self._remove_selected_edge,
         ).pack(side="left", padx=2)
-        self.open_source_button = ttk.Button(
+        self.open_source_button = StyledButton(
             source_actions, text=self.t("opening.open_source"), command=self._open_selected_source,
         )
         self.open_source_button.pack(side="left", padx=2)

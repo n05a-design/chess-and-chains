@@ -6,26 +6,27 @@ from dataclasses import replace
 import sqlite3
 from threading import Event
 import tkinter as tk
-from tkinter import ttk
+from tkinter import font as tkfont, ttk
 from webbrowser import open_new_tab
 from datetime import datetime
 
 from glide_bento.card import BentoCard
 from glide_bento.charts import LineChart
 from glide_bento.data import Point, Series, series
-from glide_bento.components import BentoMetric
+from glide_bento.components import BentoActions, BentoMetric
 from glide_bento.context import BentoContext
 from glide_bento.grid import BentoGrid
-from glide_bento.marketing import ProductAboutView, default_texts
+from glide_bento.marketing import CatalogLogoProvider, ProductAboutView, default_texts
 from glide_bento.showcase import bento_entries
 from glide_bento.specs import BentoCardSpec
 from glide_bento.tokens import BentoTokens
 from glide_shell import background, modal_session, software_catalog, window_lifetime
 from glide_shell.software_catalog import AppInfo
 from glide_shell.color_roles import ThemeProvider
-from glide_shell.controls import ShellButton
+from glide_shell.controls import SIZES, ShellButton
 from glide_shell.showcase import ShowcaseEnv, ShowcaseRegistry, shell_entries
 
+from .scroll_routing import ScrollRouter
 from ..application.learning_analytics import learning_statistics, review_summary, weakness_profile
 from ..application.analysis import build_analysis_studio_view
 from ..chess import ChessError, ChessGame, Color, to_fen, to_san
@@ -50,7 +51,7 @@ def shell_roles(palette):
 WORKSPACE_MARGIN = BentoTokens().gap_default  # 12 px; matches app.PANEL_GAP (SPACING[12]) for unified outer alignment (D112)
 
 
-def bento_context(app, owner):
+def bento_context(app, owner, *, button_font=None):
     scale = app.settings.font_scale_choice
     weight = app.settings.font_weight_choice
 
@@ -59,7 +60,10 @@ def bento_context(app, owner):
 
     def button(master, text, command, role):
         variant = "primary" if role in {"accent", "primary"} else "secondary"
-        return ShellButton(master, text, command, roles, variant=variant, font=font(10, "normal"))
+        return ShellButton(
+            master, text, command, roles, variant=variant,
+            font=button_font if button_font is not None else font(10, "normal"),
+        )
 
     roles = shell_roles(app.theme)
     tokens = BentoTokens.from_host({"card_radius": app._corner_radius})
@@ -156,21 +160,14 @@ class ScrollPane(tk.Frame):
             self.canvas.bind(f"<{key}>", lambda _event, delta=direction: self.canvas.yview_scroll(delta, "pages"))
         self.canvas.bind("<Home>", lambda _event: (self.canvas.yview_moveto(0.0), "break")[1])
         self.canvas.bind("<End>", lambda _event: (self.canvas.yview_moveto(1.0), "break")[1])
-        self.canvas.bind("<MouseWheel>", self._mousewheel)
-        self.canvas.bind("<Button-4>", lambda _event: self.canvas.yview_scroll(-1, "units"))
-        self.canvas.bind("<Button-5>", lambda _event: self.canvas.yview_scroll(1, "units"))
+        ScrollRouter.for_widget(self).register(self.canvas, target=self.canvas)
 
     def track_actions(self, widget):
+        """Reveal focused controls. The wheel needs no per-widget binding any more:
+        the window's ScrollRouter reaches every descendant, also ones created later."""
         widget.bind("<FocusIn>", self._reveal_focus, add="+")
-        widget.bind("<MouseWheel>", self._mousewheel, add="+")
-        widget.bind("<Button-4>", lambda _event: self.canvas.yview_scroll(-1, "units"), add="+")
-        widget.bind("<Button-5>", lambda _event: self.canvas.yview_scroll(1, "units"), add="+")
         for child in widget.winfo_children():
             self.track_actions(child)
-
-    def _mousewheel(self, event):
-        if event.delta:
-            self.canvas.yview_scroll(-1 if event.delta > 0 else 1, "units")
 
     def _reveal_focus(self, event):
         widget = event.widget
@@ -183,6 +180,55 @@ class ScrollPane(tk.Frame):
             self.canvas.yview_moveto((self.canvas.canvasy(0) + delta) / max(1, region[3]))
 
 
+def _wrap_to_widget(label):
+    """Let the allocated width drive line wrapping and the requested height."""
+    def fit(event):
+        padding = label.winfo_pixels(str(label.cget("padx")))
+        border = label.winfo_pixels(str(label.cget("borderwidth")))
+        width = max(1, event.width - 2 * (padding + border))
+        if label.winfo_pixels(str(label.cget("wraplength"))) != width:
+            label.configure(wraplength=width)
+
+    label.configure(justify="left")
+    label.bind("<Configure>", fit, add="+")
+
+
+def _studio_actions(master, context, actions, *, background="card_bg"):
+    """Use Bento's left/fill modes according to the actual button requests."""
+    strip = BentoActions(master, context, actions=actions)
+    color = context.resolve_color(background)
+    strip.configure(bg=color)
+    for button in strip.buttons:
+        button.set_theme(dict(context.theme, card=color))
+    gap = context.tokens.gap_compact
+    scope = window_lifetime.scope_for(strip)
+
+    def layout():
+        width = strip.winfo_width()
+        if width <= 1:
+            return
+        stacked = sum(button.winfo_reqwidth() + gap for button in strip.buttons) > width
+        for button in strip.buttons:
+            button.pack_configure(side="top" if stacked else "left", fill="x" if stacked else "none",
+                                  padx=0 if stacked else (0, gap), pady=(0, gap) if stacked else 0)
+
+    strip.bind("<Configure>", lambda _event: layout(), add="+")
+    return strip, lambda: scope.after_idle(layout)
+
+
+def _fit_studio_button(button, text, font):
+    button.configure(height=max(SIZES["medium"], font.metrics("linespace") + 12))
+    button.set_text(text)
+
+
+def _retitle_cards(cards, titles, translator):
+    for key, card in cards.items():
+        title = translator(titles[key])
+        if title != card.spec.title:
+            card.spec.title = title
+            _wrap_to_widget(card.set_header(title)._title_label)
+
+
 class ConnectedLearningWorkspace(ScrollPane):
     """Real local training overview backed by the existing learning aggregates."""
 
@@ -190,41 +236,49 @@ class ConnectedLearningWorkspace(ScrollPane):
         super().__init__(master, app.theme.window)
         self.app = app
         self._themed_labels = []
-        self._themed_frames = []
         self._themed_buttons = []
+        self._card_actions = []
         self._cards = {}
         self._build()
 
     def _build(self):
         app = self.app
         context = bento_context(app, self)
+        self._action_font = tkfont.Font(root=self, font=context.resolve_font(10))
+        context = bento_context(app, self, button_font=self._action_font)
         self.context = context
 
         header = tk.Frame(self.content, bg=app.theme.window)
+        self.header = header
         header.pack(fill="x", padx=WORKSPACE_MARGIN, pady=(16, 12))
         eyebrow = tk.Label(
             header, text=app.t("learning.workspace.eyebrow"), anchor="w",
             bg=app.theme.window, fg=context.resolve_color("text_muted"),
             font=context.resolve_font(9, "bold"),
         )
-        eyebrow.pack(anchor="w")
+        _wrap_to_widget(eyebrow)
+        eyebrow.pack(fill="x")
         title = tk.Label(
             header, text=app.t("learning.workspace.title"), anchor="w",
             bg=app.theme.window, fg=context.resolve_color("text_primary"),
             font=context.resolve_font(28, "bold"),
         )
-        title.pack(anchor="w", pady=(3, 0))
+        _wrap_to_widget(title)
+        title.pack(fill="x", pady=(3, 0))
         intro = tk.Label(
             header, text=app.t("learning.workspace.intro"), anchor="w",
             bg=app.theme.window, fg=context.resolve_color("text_muted"),
             font=context.resolve_font(11),
             wraplength=760,
         )
-        intro.pack(anchor="w", pady=(3, 0))
-        self.header_labels = ((eyebrow, "learning.workspace.eyebrow"), (title, "learning.workspace.title"),
-                              (intro, "learning.workspace.intro"))
+        _wrap_to_widget(intro)
+        intro.pack(fill="x", pady=(3, 0))
+        self.header_labels = ((eyebrow, "learning.workspace.eyebrow", 9, "bold", "text_muted"),
+                              (title, "learning.workspace.title", 28, "bold", "text_primary"),
+                              (intro, "learning.workspace.intro", 11, "normal", "text_muted"))
 
         grid = BentoGrid(self.content, context)
+        self._grid = grid
         grid.pack(fill="x", padx=WORKSPACE_MARGIN, pady=(0, WORKSPACE_MARGIN))
         card_specs = (
             ("continue", "learning.workspace.continue", "featured", 2, 4),
@@ -234,6 +288,7 @@ class ConnectedLearningWorkspace(ScrollPane):
             ("explore", "learning.workspace.explore", "standard", 2, 4),
             ("activity", "learning.workspace.activity", "standard", 1, 2),
         )
+        self._titles = {key: title_key for key, title_key, *_ in card_specs}
         for order, (key, title_key, variant, span, weight) in enumerate(card_specs):
             card = BentoCard(
                 grid,
@@ -241,6 +296,7 @@ class ConnectedLearningWorkspace(ScrollPane):
                 spec=BentoCardSpec(key, title=app.t(title_key), variant=variant,
                                    span=span, order=order, weight=weight),
             )
+            _wrap_to_widget(card.header._title_label)
             self._cards[key] = card
             grid.add_card(card)
 
@@ -252,6 +308,7 @@ class ConnectedLearningWorkspace(ScrollPane):
 
         progress_body = self._cards["progress"].body
         progress_row = tk.Frame(progress_body, bg=context.resolve_color("card_bg"))
+        self.progress_row = progress_row
         progress_row.pack(fill="x")
         progress_row.columnconfigure((0, 1), weight=1, uniform="learning-progress")
         self.progress_solved = BentoMetric(progress_row, context, value="0",
@@ -260,6 +317,10 @@ class ConnectedLearningWorkspace(ScrollPane):
         self.progress_due = BentoMetric(progress_row, context, value="0",
                                         label=app.t("learning.workspace.due_count"))
         self.progress_due.grid(row=0, column=1, sticky="ew", padx=(8, 0))
+        self._metrics = ((self.progress_solved, "learning.workspace.solved"),
+                         (self.progress_due, "learning.workspace.due_count"))
+        for metric, _ in self._metrics:
+            _wrap_to_widget(metric._text_label)
 
         due_body = self._cards["due"].body
         self.due_label = self._label(due_body, "learning.workspace.due_empty")
@@ -274,18 +335,22 @@ class ConnectedLearningWorkspace(ScrollPane):
         )
 
         explore_body = self._cards["explore"].body
-        explore_row = tk.Frame(explore_body, bg=context.resolve_color("card_bg"))
-        explore_row.pack(fill="x")
-        for column, (key, callback) in enumerate((
+        explore_actions = (
             ("learning.daily", lambda: app._create_learning_chain(ChainKind.MIXED)),
             ("learning.collection", app._open_personal_collection),
             ("learning.puzzle_lab", app.open_puzzle_lab),
             ("learning.endgames", app._open_endgame_lab),
             ("learning.openings", app._open_opening_lab),
-        )):
-            button = self._button(explore_row, key, callback, pack=False)
-            button.grid(row=0, column=column, sticky="ew", padx=(0, 8), pady=4)
-            explore_row.columnconfigure(column, weight=1)
+        )
+        self.explore_toolbar, self._layout_explore = _studio_actions(
+            explore_body, context, [(app.t(key), callback, "neutral") for key, callback in explore_actions],
+        )
+        self.explore_buttons = self.explore_toolbar.buttons
+        self.explore_toolbar.pack(fill="x")
+        self._themed_buttons.extend(
+            (button, key) for button, (key, _) in zip(self.explore_buttons, explore_actions, strict=True)
+        )
+        self.track_actions(self.explore_toolbar)
 
         activity_body = self._cards["activity"].body
         self.activity_label = self._label(activity_body, "learning.workspace.activity_empty")
@@ -298,15 +363,23 @@ class ConnectedLearningWorkspace(ScrollPane):
             bg=self.context.resolve_color("card_bg"), fg=self.context.resolve_color("text_muted"),
             font=self.context.resolve_font(10),
         )
+        _wrap_to_widget(label)
         label.pack(fill="x", pady=(0, 8))
         self._themed_labels.append((label, key))
         return label
 
-    def _button(self, parent, key, callback, role="neutral", *, pack=True):
-        button = self.context.make_button(parent, self.app.t(key), callback, role)
-        if pack:
-            button.pack(anchor="w", pady=(4, 0))
-        self._themed_buttons.append((button, key))
+    def _button(self, parent, key, callback, role="neutral"):
+        button = self.app._button(parent, self.app.t(key), callback, role="new" if role == "accent" else "neutral")
+        button.pack(fill="x", pady=(4, 0))
+
+        def wrap(event):
+            width = max(1, event.width - 28)
+            if int(button.cget("wraplength")) != width:
+                button.configure(wraplength=width, justify="left")
+
+        button.bind("<Configure>", wrap, add="+")
+        self.track_actions(button)
+        self._card_actions.append((button, key))
         return button
 
     def _continue_training(self):
@@ -325,13 +398,27 @@ class ConnectedLearningWorkspace(ScrollPane):
         app._create_learning_chain(ChainKind.MIXED)
 
     def set_theme(self, roles):
-        context = bento_context(self.app, self)
+        context = bento_context(self.app, self, button_font=self._action_font)
+        self._action_font.config(**tkfont.Font(root=self, font=context.resolve_font(10)).actual())
         self.context = context
+        self._grid.update_theme(context)
+        self.explore_toolbar.configure(bg=context.resolve_color("card_bg"))
+        self.header.configure(bg=context.resolve_color("canvas_bg"))
+        card_bg = context.resolve_color("card_bg")
+        self.progress_row.configure(bg=card_bg)
+        for metric, _ in self._metrics:
+            metric.configure(bg=card_bg)
+            metric._value_label.master.configure(bg=card_bg)
+            metric._value_label.configure(bg=card_bg, fg=context.resolve_color("text_primary"),
+                                          font=context.resolve_font(context.tokens.font_size_headline, "bold"))
+            metric._text_label.configure(bg=card_bg, fg=context.resolve_color("text_muted"),
+                                         font=context.resolve_font(context.tokens.font_size_small))
         self.configure(bg=roles["bg"])
         self.canvas.configure(bg=roles["bg"])
         self.content.configure(bg=roles["bg"])
-        for label, _key in self.header_labels:
-            label.configure(bg=context.resolve_color("canvas_bg"))
+        for label, _key, size, weight, color in self.header_labels:
+            label.configure(bg=context.resolve_color("canvas_bg"), fg=context.resolve_color(color),
+                            font=context.resolve_font(size, weight))
         for label, _key in self._themed_labels:
             label.configure(
                 bg=context.resolve_color("card_bg"),
@@ -344,12 +431,19 @@ class ConnectedLearningWorkspace(ScrollPane):
 
     def refresh(self):
         app = self.app
-        for label, key in self.header_labels:
+        _retitle_cards(self._cards, self._titles, app.t)
+        for metric, key in self._metrics:
+            metric.label_str = app.t(key)
+            metric._text_label.configure(text=metric.label_str)
+        for label, key, *_ in self.header_labels:
             label.configure(text=app.t(key))
         for label, key in self._themed_labels:
             label.configure(text=app.t(key))
+        for button, key in self._card_actions:
+            button.configure(text=app.t(key))
         for button, key in self._themed_buttons:
-            button.set_text(app.t(key))
+            _fit_studio_button(button, app.t(key), self._action_font)
+        self._layout_explore()
 
         if app.db is None:
             self.continue_label.configure(text=app.t("learning.workspace.data_unavailable"))
@@ -404,7 +498,7 @@ class ConnectedLearningWorkspace(ScrollPane):
                 text=app.t(
                     "learning.workspace.recent_activity",
                     date=latest.recorded_at.date().isoformat(),
-                    status=latest.status.value,
+                    status=app.t(f"learning.workspace.attempt.{latest.status.value}"),
                 )
             )
         else:
@@ -417,6 +511,9 @@ class ConnectedLearningWorkspace(ScrollPane):
 class StudyWorkspace(tk.Frame):
     """Integrated local study library and editor workspace."""
 
+    SPLIT_MIN_WIDTH = 1060
+    LIBRARY_WIDTH = 390
+
     def __init__(self, master, app):
         super().__init__(master, background=app.theme.window)
         self.app = app
@@ -425,29 +522,70 @@ class StudyWorkspace(tk.Frame):
         self._studies = {}
         self._selected_study_id = None
         self.context = bento_context(app, self)
-        self.grid_columnconfigure(0, weight=0, minsize=260)
-        self.grid_columnconfigure(1, weight=1)
-        self.grid_rowconfigure(0, weight=1)
+        self._editing = False
+        self._split = None
+        self.grid_rowconfigure(1, weight=1)
         self._build_library()
-        self.editor_host = ttk.Frame(self, style="Glide.TFrame")
-        self.editor_host.grid(row=0, column=1, sticky="nsew")
+        self.editor_host = ScrollPane(self, app.theme.window)
+        self.editor_host.canvas.configure(width=1, height=1)
+        self.return_to_library = self._button(self, "study.workspace.back_to_library", self._show_library, "neutral")
         self.editor = None
         self._ensure_editor()
+        self.bind("<Configure>", lambda event: self._layout(event.width), add="+")
+        self._layout(self.winfo_width())
         self.refresh()
+
+    def _layout(self, width):
+        split = width >= self.SPLIT_MIN_WIDTH and self.editor is not None
+        if split == self._split:
+            return
+        self._split = split
+        self._show_panes()
+
+    def _show_panes(self):
+        self.grid_columnconfigure(0, weight=0 if self._split else 1,
+                                  minsize=self.LIBRARY_WIDTH if self._split else 0)
+        self.grid_columnconfigure(1, weight=int(self._split))
+        if self._split or not self._editing:
+            self.library_pane.grid(row=1, column=0, sticky="nsew")
+        else:
+            self.library_pane.grid_remove()
+        if self._split or self._editing:
+            self.editor_host.grid(row=1, column=int(self._split), sticky="nsew")
+        else:
+            self.editor_host.grid_remove()
+        if not self._split and self._editing:
+            self.return_to_library.grid(row=0, column=0, sticky="w", padx=WORKSPACE_MARGIN, pady=(8, 0))
+        else:
+            self.return_to_library.grid_remove()
+
+    def _show_editor(self):
+        self._editing = True
+        self._show_panes()
+        if not self._split:
+            self.return_to_library.focus_set()
+
+    def _show_library(self):
+        self._editing = False
+        self._show_panes()
+        self.tree.focus_set()
 
     def _ensure_editor(self):
         if self.editor is None and self.app.db is not None:
             from .study_dialog import StudyDialog
 
             self.editor = StudyDialog(
-                self.app, parent=self.editor_host, embedded=True, show_catalog=False,
+                self.app, parent=self.editor_host.content, embedded=True, show_catalog=False,
                 on_library_change=self._library_changed,
             )
+            self.editor_host.track_actions(self.editor.frame)
 
     def _build_library(self):
         app = self.app
-        library = ttk.Frame(self, padding=10, style="Glide.TFrame")
-        library.grid(row=0, column=0, sticky="nsew")
+        self.library_pane = ScrollPane(self, app.theme.window)
+        self.library_pane.canvas.configure(width=1, height=1)
+        library = ttk.Frame(self.library_pane.content, padding=10, style="Glide.TFrame")
+        library.pack(fill="x")
         library.columnconfigure(0, weight=1)
         library.rowconfigure(5, weight=1)
         library.bind("<Configure>", self._fit_library, add="+")
@@ -459,7 +597,7 @@ class StudyWorkspace(tk.Frame):
         self.intro.grid(row=2, column=0, sticky="ew", pady=(0, 8))
 
         toolbar = ttk.Frame(library, style="Glide.TFrame")
-        toolbar.grid(row=3, column=0, sticky="ew", pady=(0, 8))
+        toolbar.grid(row=3, column=0, columnspan=2, sticky="ew", pady=(0, 8))
         toolbar.columnconfigure(0, weight=1)
         self.query = tk.StringVar(self)
         self.search_entry = ttk.Entry(toolbar, textvariable=self.query, style="Glide.TEntry")
@@ -482,10 +620,10 @@ class StudyWorkspace(tk.Frame):
 
         columns = ("games", "nodes", "updated")
         self.tree = ttk.Treeview(
-            library, columns=columns, show="tree headings", height=8, selectmode="browse",
+            library, columns=columns, show="tree headings", height=5, selectmode="browse",
         )
         self.tree.heading("#0", text=app.t("study.workspace.name"))
-        self.tree.column("#0", width=220, minwidth=120, stretch=True)
+        self.tree.column("#0", width=120, minwidth=65, stretch=True)
         for column, key, width in (
             ("games", "study.workspace.games", 54),
             ("nodes", "study.workspace.positions", 60),
@@ -526,12 +664,13 @@ class StudyWorkspace(tk.Frame):
             ("study.workspace.analysis", app.open_analysis, "neutral"),
             ("study.workspace.training", app.open_training, "neutral"),
         )
-        for index, (key, callback, role) in enumerate(entries):
-            self._button(actions, key, callback, role).grid(
-                row=index // 2, column=index % 2, sticky="ew", padx=(0, 4), pady=2,
-            )
-        actions.columnconfigure(0, weight=1)
-        actions.columnconfigure(1, weight=1)
+        self.library_actions = [self._button(actions, key, callback, role) for key, callback, role in entries]
+        self._library_columns = None
+        actions.columnconfigure((0, 1), weight=1, uniform="study-actions")
+        actions.bind("<Configure>", self._fit_library_actions, add="+")
+        self.library_pane.track_actions(toolbar)
+        self.library_pane.track_actions(actions)
+        self.tree.bind("<FocusIn>", self.library_pane._reveal_focus, add="+")
 
     def _label(self, parent, key, *, size=10, bold=False, color="text_muted"):
         label = tk.Label(
@@ -544,8 +683,22 @@ class StudyWorkspace(tk.Frame):
 
     def _fit_library(self, event):
         width = max(1, event.width - 36)
-        self.detail.configure(wraplength=width)
-        self.status.configure(wraplength=width)
+        for label in (self.eyebrow, self.title, self.intro, self.detail, self.status):
+            label.configure(wraplength=width)
+
+    def _fit_library_actions(self, event):
+        self._layout_library_actions(event.width)
+
+    def _layout_library_actions(self, width):
+        longest = max(button.winfo_reqwidth() for button in self.library_actions)
+        columns = 1 if width < 2 * (longest + 4) else 2
+        if columns == self._library_columns:
+            return
+        self._library_columns = columns
+        for index, button in enumerate(self.library_actions):
+            row, column = divmod(index, columns)
+            button.grid(row=row, column=column, columnspan=3 - columns,
+                        sticky="ew", padx=(0, 4), pady=2)
 
     def _button(self, parent, key, callback, role):
         button = self.context.make_button(parent, self.app.t(key), callback, role)
@@ -581,13 +734,15 @@ class StudyWorkspace(tk.Frame):
         if route is not None:
             self.app.navigation.open(route)
 
-    def _open_selected(self):
+    def _open_selected(self, *, reveal=True):
         study = self._selected()
         if study is None or self.editor is None:
             return
         self._selected_study_id = study.study_id
         self.editor.open_study(study.study_id, origin="workspace")
         self._sync_navigation()
+        if reveal:
+            self._show_editor()
 
     def open_study(self, study_id=None, *, game_id=None, node_id=None, incoming=None, origin="workspace"):
         self._ensure_editor()
@@ -600,9 +755,10 @@ class StudyWorkspace(tk.Frame):
         )
         self.refresh()
         self._sync_navigation()
+        self._show_editor()
 
     def _with_selected(self, action=None):
-        self._open_selected()
+        self._open_selected(reveal=False)
         if self.editor is None or self.editor.study is None:
             return
         if action is not None:
@@ -658,6 +814,8 @@ class StudyWorkspace(tk.Frame):
             label.configure(text=app.t(key))
         for button, key in self._themed_buttons:
             button.set_text(app.t(key))
+        actions = self.library_actions[0].master
+        self._layout_library_actions(actions.winfo_width())
         self.search_button.configure(text=app.t("study.search"))
         self.archived_check.configure(text=app.t("study.workspace.include_archived"))
         self.favorites_check.configure(text=app.t("study.workspace.favorites"))
@@ -721,6 +879,10 @@ class StudyWorkspace(tk.Frame):
     def set_theme(self, roles):
         self.context = bento_context(self.app, self)
         self.configure(bg=roles["bg"])
+        for pane in (self.library_pane, self.editor_host):
+            pane.configure(bg=roles["bg"])
+            pane.canvas.configure(bg=roles["bg"])
+            pane.content.configure(bg=roles["bg"])
         for label, _key, size, bold, color in self._themed_labels:
             label.configure(
                 bg=self.app.theme.window,
@@ -764,52 +926,58 @@ class AnalysisStudio(ScrollPane):
         self.context = context
 
         header = tk.Frame(self.content, bg=app.theme.window)
+        self.header = header
         header.pack(fill="x", padx=WORKSPACE_MARGIN, pady=(16, 12))
         self.eyebrow = tk.Label(
             header, text=app.t("analysis.workspace.eyebrow"), anchor="w",
             bg=app.theme.window, fg=context.resolve_color("text_muted"),
             font=context.resolve_font(9, "bold"),
         )
-        self.eyebrow.pack(anchor="w")
+        _wrap_to_widget(self.eyebrow)
+        self.eyebrow.pack(fill="x")
         self.title = tk.Label(
             header, text=app.t("analysis.workspace.title"), anchor="w",
             bg=app.theme.window, fg=context.resolve_color("text_primary"),
             font=context.resolve_font(28, "bold"),
         )
-        self.title.pack(anchor="w", pady=(3, 0))
+        _wrap_to_widget(self.title)
+        self.title.pack(fill="x", pady=(3, 0))
         self.intro = tk.Label(
             header, text=app.t("analysis.workspace.intro"), anchor="w",
             bg=app.theme.window, fg=context.resolve_color("text_muted"),
             font=context.resolve_font(11),
             wraplength=760,
         )
-        self.intro.pack(anchor="w", pady=(3, 0))
+        _wrap_to_widget(self.intro)
+        self.intro.pack(fill="x", pady=(3, 0))
         self.source_context_label = tk.Label(
             header, text="", anchor="w", bg=app.theme.window,
             fg=context.resolve_color("text_muted"), font=context.resolve_font(10),
         )
-        self.source_context_label.pack(anchor="w", pady=(4, 0))
+        _wrap_to_widget(self.source_context_label)
+        self.source_context_label.pack(fill="x", pady=(4, 0))
 
-        actions = tk.Frame(header, bg=app.theme.window)
-        actions.pack(fill="x", pady=(10, 0))
-        self.saved_button = context.make_button(
-            actions, app.t("analysis.workspace.saved_game"), self.open_saved_game, "primary",
+        header_actions = (
+            ("analysis.workspace.saved_game", self.open_saved_game, "primary"),
+            ("analysis.archive", self.open_saved_analysis, "secondary"),
+            ("analysis.workspace.current_game", self.open_current_game, "secondary"),
+            ("analysis.position", self.analyze_loaded_position, "secondary"),
         )
-        self.saved_button.pack(side="left", padx=(0, 8))
-        self.archive_button = context.make_button(
-            actions, app.t("analysis.archive"), self.open_saved_analysis, "secondary",
+        self._header_font = tkfont.Font(root=self, font=context.resolve_font(10))
+        actions_context = bento_context(app, self, button_font=self._header_font)
+        self.action_toolbar, self._layout_header_actions = _studio_actions(
+            header, actions_context,
+            [(app.t(key), callback, role) for key, callback, role in header_actions],
+            background="canvas_bg",
         )
-        self.archive_button.pack(side="left", padx=(0, 8))
-        self.current_button = context.make_button(
-            actions, app.t("analysis.workspace.current_game"), self.open_current_game, "neutral",
-        )
-        self.current_button.pack(side="left", padx=(0, 8))
-        self.position_button = context.make_button(
-            actions, app.t("analysis.position"), self.analyze_loaded_position, "neutral",
-        )
-        self.position_button.pack(side="left")
+        buttons = self.action_toolbar.buttons
+        self.saved_button, self.archive_button, self.current_button, self.position_button = buttons
+        self._header_actions = tuple(zip(buttons, (key for key, _, _ in header_actions), strict=True))
+        self.action_toolbar.pack(fill="x", pady=(10, 0))
+        self.track_actions(self.action_toolbar)
 
         grid = BentoGrid(self.content, context)
+        self._grid = grid
         grid.pack(fill="x", padx=WORKSPACE_MARGIN, pady=(0, WORKSPACE_MARGIN))
         specs = (
             ("board", "analysis.workspace.board", "featured", 2, 4),
@@ -817,6 +985,7 @@ class AnalysisStudio(ScrollPane):
             ("graph", "analysis.workspace.graph", "standard", 2, 4),
         )
         self.cards = {}
+        self._titles = {key: title_key for key, title_key, *_ in specs}
         for order, (key, title_key, variant, span, weight) in enumerate(specs):
             card = BentoCard(
                 grid, context,
@@ -825,6 +994,7 @@ class AnalysisStudio(ScrollPane):
                     span=span, order=order, weight=weight,
                 ),
             )
+            _wrap_to_widget(card.header._title_label)
             self.cards[key] = card
             grid.add_card(card)
 
@@ -885,6 +1055,7 @@ class AnalysisStudio(ScrollPane):
             bg=context.resolve_color("card_bg"), fg=context.resolve_color("text_muted"),
             font=context.resolve_font(10),
         )
+        _wrap_to_widget(self.engine_label)
         self.engine_label.pack(fill="x", pady=(0, 8))
         self.moment_label = tk.Label(
             inspector, text=app.t("analysis.workspace.no_moments"),
@@ -892,6 +1063,7 @@ class AnalysisStudio(ScrollPane):
             bg=context.resolve_color("card_bg"), fg=context.resolve_color("text_muted"),
             font=context.resolve_font(10),
         )
+        _wrap_to_widget(self.moment_label)
         self.moment_label.pack(fill="x", pady=(0, 8))
         self.variant_label = tk.Label(
             inspector, text=app.t("analysis.workspace.no_variants"),
@@ -899,6 +1071,7 @@ class AnalysisStudio(ScrollPane):
             bg=context.resolve_color("card_bg"), fg=context.resolve_color("text_muted"),
             font=context.resolve_font(10),
         )
+        _wrap_to_widget(self.variant_label)
         self.variant_label.pack(fill="x", pady=(0, 8))
         self.variant_choice = ttk.Combobox(
             inspector,
@@ -924,12 +1097,14 @@ class AnalysisStudio(ScrollPane):
             bg=context.resolve_color("card_bg"), fg=context.resolve_color("text_primary"),
             font=context.resolve_font(11, "bold"),
         )
+        _wrap_to_widget(self.coach_heading)
         self.coach_heading.pack(fill="x", pady=(0, 4))
         self.coach_status = tk.Label(
             inspector, text=app.t("coach.inspector.idle"), anchor="w", justify="left",
             bg=context.resolve_color("card_bg"), fg=context.resolve_color("text_muted"),
             font=context.resolve_font(9), wraplength=420,
         )
+        _wrap_to_widget(self.coach_status)
         self.coach_status.pack(fill="x", pady=(0, 6))
         coach_actions = ttk.Frame(inspector, style="Glide.TFrame")
         coach_actions.pack(fill="x", pady=(0, 6))
@@ -963,17 +1138,50 @@ class AnalysisStudio(ScrollPane):
             bg=context.resolve_color("card_bg"), fg=context.resolve_color("text_muted"),
             font=context.resolve_font(10),
         )
+        _wrap_to_widget(self.graph_status)
         self.graph_status.pack(fill="x", pady=(0, 8))
         self.graph = LineChart(
             graph_body, [series("evaluation", app.t("analysis.workspace.evaluation"), [], unit="cp")],
             context=context, height=190, on_select=self._select_graph_point,
         )
         self.graph.pack(fill="x")
+        for widget in (self.first_button, self.previous_button, self.next_button,
+                       self.original_button, self.train_button, self.coach_explain_button,
+                       self.coach_settings_button):
+            self.track_actions(widget)
+        for widget in (self.board, self.move_list, self.variant_choice, self.coach_output):
+            widget.bind("<FocusIn>", self._reveal_focus, add="+")
         self.refresh()
 
     def set_theme(self, roles):
         context = bento_context(self.app, self)
         self.context = context
+        self._grid.update_theme(context)
+        self._header_font.config(**tkfont.Font(root=self, font=context.resolve_font(10)).actual())
+        canvas_bg = context.resolve_color("canvas_bg")
+        self.header.configure(bg=canvas_bg)
+        for button, _ in self._header_actions:
+            button.set_theme(dict(roles, card=canvas_bg))
+        self.action_toolbar.configure(bg=canvas_bg)
+        for label, size, weight, color in (
+            (self.eyebrow, 9, "bold", "text_muted"),
+            (self.title, 28, "bold", "text_primary"),
+            (self.intro, 11, "normal", "text_muted"),
+        ):
+            label.configure(bg=canvas_bg, fg=context.resolve_color(color), font=context.resolve_font(size, weight))
+        for label in (self.move_label, self.engine_label, self.moment_label, self.variant_label,
+                      self.coach_heading, self.coach_status, self.graph_status):
+            label.configure(bg=context.resolve_color("card_bg"), fg=context.resolve_color("text_muted"))
+        self.move_label.master.configure(bg=context.resolve_color("card_bg"))
+        self.board.master.configure(bg=context.resolve_color("card_bg"))
+        self.move_list.configure(
+            background=self.app.theme.paper, foreground=self.app.theme.ink,
+            selectbackground=self.app.theme.selection, selectforeground=self.app.theme.selection_text,
+            highlightbackground=self.app.theme.line, font=context.resolve_font(10),
+        )
+        for button in (self.first_button, self.previous_button, self.next_button, self.original_button,
+                       self.train_button, self.coach_explain_button, self.coach_settings_button):
+            button.set_theme(roles)
         self.configure(bg=roles["bg"])
         self.canvas.configure(bg=roles["bg"])
         self.content.configure(bg=roles["bg"])
@@ -996,10 +1204,19 @@ class AnalysisStudio(ScrollPane):
         self.eyebrow.configure(text=app.t("analysis.workspace.eyebrow"))
         self.title.configure(text=app.t("analysis.workspace.title"))
         self.intro.configure(text=app.t("analysis.workspace.intro"))
-        self.saved_button.set_text(app.t("analysis.workspace.saved_game"))
-        self.archive_button.set_text(app.t("analysis.archive"))
-        self.current_button.set_text(app.t("analysis.workspace.current_game"))
-        self.position_button.set_text(app.t("analysis.position"))
+        _retitle_cards(self.cards, self._titles, app.t)
+        for button, key in self._header_actions:
+            _fit_studio_button(button, app.t(key), self._header_font)
+        self._layout_header_actions()
+        self.move_label.configure(text=app.t("analysis.workspace.moves"))
+        self.first_button.set_text(app.t("replay.start"))
+        self.previous_button.set_text(app.t("replay.previous"))
+        self.next_button.set_text(app.t("replay.next"))
+        self.train_button.set_text(app.t("analysis.workspace.save_training"))
+        if self.study_context is not None:
+            self.source_context_label.configure(
+                text=app.t("analysis.workspace.study_source", study=self.study_context["study_title"]),
+            )
         self.original_button.set_text(app.t("analysis.workspace.original_position"))
         self.coach_heading.configure(text=app.t("coach.inspector.title"))
         self.coach_explain_button.set_text(app.t("coach.inspector.explain"))
@@ -1497,6 +1714,13 @@ def software_view(app, *, modal=True, system=False, opener=None, on_close=None):
     remembered = modal_session.remember_focus(app.root, dialog, app.board)
     context = bento_context(app, dialog)
     catalog = software_catalog.load_ecosystem()
+    family_logos = CatalogLogoProvider(dialog, catalog=catalog, size=80)
+
+    def product_logo(product):
+        if product.id == "chess-and-chains":
+            return emblem_image(dialog, 96)
+        return family_logos(product)
+
     dialog.geometry("980x780")
     dialog.minsize(560, 480)
     close = context.make_button(dialog, t("button.cancel" if system else "button.close"), dialog.destroy, "neutral")
@@ -1530,6 +1754,7 @@ def software_view(app, *, modal=True, system=False, opener=None, on_close=None):
         ),
         license_text="MPL-2.0",
         on_link=link_opener,
+        logo_provider=product_logo,
         hero_logo_size=96,
         card_logo_size=80,
         texts=texts,

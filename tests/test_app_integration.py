@@ -4,13 +4,16 @@ Runs a real Tk root (withdrawn). The bot is the project-owned mock UCI
 engine in a subprocess; this is not a test against a real chess engine.
 """
 from dataclasses import replace
+import os
+import sqlite3
+import subprocess
 import sys
 import tempfile
 import threading
 import time
 import tkinter as tk
 import unittest
-from contextlib import ExitStack
+from contextlib import ExitStack, closing
 from pathlib import Path
 from tkinter import ttk
 from unittest.mock import Mock, patch
@@ -26,7 +29,8 @@ from chess_and_chains.engines.mock_engine import ENGINE_NAME  # noqa: E402
 from chess_and_chains.game.clock import TimeControl  # noqa: E402
 from chess_and_chains.game import BotStatus, GameSetup  # noqa: E402
 from chess_and_chains.puzzles import load_demo_pack, write_pack  # noqa: E402
-from chess_and_chains.storage import DataLayout, load_settings, update_settings  # noqa: E402
+from chess_and_chains.storage import DataLayout, StorageError, load_settings, update_settings  # noqa: E402
+from chess_and_chains.storage.profile_lock import acquire_profile_lock  # noqa: E402
 from chess_and_chains.ui.app import ChessApp, EngineDialog  # noqa: E402
 from chess_and_chains.ui.branding import brand_image  # noqa: E402
 from chess_and_chains.ui.board import screen_cell  # noqa: E402
@@ -180,6 +184,123 @@ class AppTestCase(unittest.TestCase):
     def pump_for(self, seconds):
         deadline = time.monotonic() + seconds
         self.pump_until(lambda: time.monotonic() >= deadline, timeout=seconds + 1)
+
+
+class NativeShutdownTests(AppTestCase):
+    def test_incomplete_worker_preserves_profile_until_retry(self):
+        with tempfile.TemporaryDirectory() as folder:
+            layout = DataLayout(Path(folder))
+            app = self.make_app(data_layout=layout)
+            started = threading.Event()
+            release = threading.Event()
+            cancelled = threading.Event()
+            errors = []
+            app.root.report_callback_exception = lambda *exc: errors.append(exc)
+
+            def blocked_worker():
+                started.set()
+                if not release.wait(5):
+                    raise AssertionError("test worker was not released")
+
+            app._start_pack_task(blocked_worker, cancel_event=cancelled)
+            try:
+                self.assertTrue(started.wait(5))
+                app.close()
+                app.close()
+                self.assertTrue(cancelled.is_set())
+                self.assertTrue(app.root.winfo_exists())
+                self.assertFalse(app._resources_released)
+                self.assertEqual(app.db.list_games(), [])
+                with self.assertRaises(StorageError):
+                    acquire_profile_lock(layout.root, exclusive=True)
+                self.assertIsNone(app._pack_queue.submit(lambda: None))
+            finally:
+                release.set()
+                self.wait_for_shutdown(app)
+            self.assertEqual(errors, [])
+            with self.assertRaises(sqlite3.ProgrammingError):
+                app.db.list_games()
+            with closing(acquire_profile_lock(layout.root, exclusive=True)):
+                pass
+
+
+    def wait_for_shutdown(self, app):
+        deadline = time.monotonic() + 5.0
+        while not app._resources_released and time.monotonic() < deadline:
+            app.root.update()
+            time.sleep(0.01)
+        self.assertTrue(app._resources_released)
+
+    def test_three_app_roots_close_with_work_in_progress(self):
+        from chess_and_chains.resources.bundled import BundleLookup
+        from chess_and_chains.ui.app import launch
+
+        errors = []
+
+        def tk_error(error_type, error, _traceback):
+            errors.append(f"{error_type.__name__}: {error}")
+
+        def unraisable(details):
+            errors.append(str(details.exc_value))
+
+        with tempfile.TemporaryDirectory() as folder, \
+                patch("chess_and_chains.ui.app.discover_bundle", return_value=BundleLookup(None, ())), \
+                patch.object(sys, "unraisablehook", unraisable):
+            for index in range(3):
+                layout = DataLayout(Path(folder) / str(index))
+                app = launch(mainloop=False, data_layout=layout)
+                app.root.report_callback_exception = tk_error
+                started = threading.Event()
+                cancelled = threading.Event()
+                pack = app.pack
+
+                def work():
+                    started.set()
+                    if not cancelled.wait(5):
+                        raise RuntimeError("Provisioning cancellation was not signalled")
+                    return pack
+
+                app._start_pack_task(work, cancel_event=cancelled)
+                try:
+                    self.assertTrue(started.wait(5))
+                finally:
+                    app.close()
+                    self.wait_for_shutdown(app)
+                self.assertTrue(cancelled.is_set())
+                self.assertFalse(any(t.name.startswith("glide-shell-task-") for t in threading.enumerate()))
+                with closing(sqlite3.connect(layout.database)) as db:
+                    self.assertEqual(db.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+                del app
+            self.assertEqual(errors, [])
+
+    @unittest.skipUnless(sys.platform == "darwin", "Aqua Tk signal handling is macOS-specific")
+    def test_sigterm_uses_host_shutdown_after_aqua_tk_starts(self):
+        code = """
+import os
+import signal
+from chess_and_chains.ui import app
+
+create_host = app.create_app_host
+
+def host_with_signal():
+    host = create_host()
+    host.on_ready = lambda root: root.after(0, os.kill, os.getpid(), signal.SIGTERM)
+    return host
+
+app.create_app_host = host_with_signal
+instance = app.launch()
+assert instance._resources_released
+print("Host shutdown complete")
+"""
+        with tempfile.TemporaryDirectory() as folder:
+            env = dict(os.environ, PYTHONPATH=str(ROOT / "src"), CHESS_AND_CHAINS_DATA_DIR=folder)
+            env.pop("CHESS_AND_CHAINS_OFFLINE_BUNDLE_DIR", None)
+            completed = subprocess.run(
+                [sys.executable, "-B", "-c", code], cwd=ROOT, env=env,
+                capture_output=True, text=True, timeout=30, check=False,
+            )
+        self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
+        self.assertIn("Host shutdown complete", completed.stdout)
 
 
 class PromotionUiTests(AppTestCase):
@@ -1392,12 +1513,13 @@ class BrandingUiTests(AppTestCase):
                     continue
                 self.assertEqual(self._opaque_colors(logo._logo_image), {_hex_rgb(palette.view_title)})
                 self.assertTrue(logo._logo_image.transparency_get(0, 0))
-        # Logo 02 in the About dialog keeps yellow, blue and the dark board.
+        # Logo 02 in the About dialog uses the local master without the app icon frame.
         about = app.show_about_dialog(modal=False)
         self.addCleanup(lambda: about.winfo_exists() and about.destroy())
         emblem_colours = self._opaque_colors(about._about_emblem)
-        for colour in ((255, 220, 11), (36, 71, 216), (23, 25, 32)):
+        for colour in ((244, 196, 0), (36, 71, 216), (23, 25, 32)):
             self.assertIn(colour, emblem_colours)
+        self.assertNotIn((255, 220, 11), emblem_colours)
         about.destroy()
         # Logo 03 is the window icon, never tinted.
         icon_colours = self._opaque_colors(app._window_icons[-1])

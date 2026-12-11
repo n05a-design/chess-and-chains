@@ -7,6 +7,7 @@
 Neue Berichte bitte in der passenden Gruppe ergänzen. `scripts/verify_document_links.py` prüft die Verweise.
 
 - 2026-12-10 · [Paket E – Phasengetrennte Performance-Messung, Zugtabelle und Studien-Notation](2026-12-10_E-performance-phasenmessung.md)
+- 2026-12-09 · [W04 – Logo V.03](2026-12-09_W04-logo-v03.md)
 - 2026-12-08 - [V0.5.0 Local-first reconciliation](2026-12-08_V05-local-first-reconciliation.md)
 - 2026-12-07 · [V0.5.0 – Shutdown-Stabilität, Caching, i18n-Korrektur & Design-Reaudit](2026-12-07_V05-stabilitaet-caching-i18n-reaudit.md)
 - 2026-12-07 · [D2 – Fachkern-Typisierung (`chess`, `game`, `engines`, `puzzles`) und `mypy`-Gate](2026-12-07_D2-fachkern-typisierung.md)
@@ -125,6 +126,9 @@ Neue Berichte bitte in der passenden Gruppe ergänzen. `scripts/verify_document_
 
 ## W10 · Sprache und Bedienung
 
+- 2026-12-10 · [P1.4-C – Native Zugänglichkeit und Schachbrett-Erfahrung](2026-12-10_W04-p14c-board.md)
+- 2026-12-10 · [P1.4-B – Analyse, Lerntraining und native Zugänglichkeit](2026-12-10_W04-p14b-studios.md)
+- 2026-12-09 · [P1.4 – Native Produktqualität auf macOS](2026-12-09_W04-p14-native-ux.md)
 - 2026-11-22 · [W10/W11 – Spielaktionen und Bedienprüfung bei großer Schrift](2026-11-22_W10-W11-bedienabnahme.md)
 
 - 2026-11-21 · [W10 – Rätselthemen im Puzzle Lab](2026-11-21_W10-raetselthemen.md)
@@ -134,6 +138,8 @@ Neue Berichte bitte in der passenden Gruppe ergänzen. `scripts/verify_document_
 
 ## W11 · QA, CI und Ablage
 
+- 2026-12-05 · [W11 – Ignore-Regeln für lokale Zugangsdaten](2026-12-05_W11-gitignore-zugangsdaten.md)
+- 2026-12-02 · [E11-I.2 – Main Integration Closure](2026-12-02_E11I2-main-integration-closure.md)
 - 2026-11-21 · [W11 · Standabgleich V.0.0.1](2026-11-21_W11-v0.0.1-standsaudit.md)
 - 2026-11-21 · [W11 – Lokale Folgecommits, Projektablage und GitHub](2026-11-21_W11-entwicklungsabgleich.md)
 - 2026-11-21 · [W11 – Dokumentations- und Ablageaudit](2026-11-21_W11-dokumentations-und-ablageaudit.md)

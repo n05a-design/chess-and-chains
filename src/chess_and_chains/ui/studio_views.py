@@ -12,6 +12,7 @@ from ..chess import ChessGame
 from ..storage import StorageError
 from .endgame_dialog import EndgameLabDialog
 from .opening_dialog import OpeningLabDialog
+from .theme import StyledButton
 
 
 class OpeningWorkspace(ttk.Frame):
@@ -132,9 +133,9 @@ class PositionWorkspace(ttk.Frame):
         self.tree.bind("<KP_Enter>", lambda _event: self.open_selected())
         actions = ttk.Frame(self, style="Glide.TFrame")
         actions.grid(row=3, column=0, sticky="ew", pady=(10, 0))
-        self.open_button = ttk.Button(actions, text=app.t("editor.open"), command=self.open_selected)
+        self.open_button = StyledButton(actions, text=app.t("editor.open"), command=self.open_selected)
         self.open_button.pack(side="left", padx=(0, 6))
-        self.new_button = ttk.Button(actions, text=app.t("editor.new_position"), command=self.new_position)
+        self.new_button = StyledButton(actions, text=app.t("editor.new_position"), command=self.new_position)
         self.new_button.pack(side="left")
         self.status = ttk.Label(self, style="Glide.TLabel")
         self.status.grid(row=4, column=0, sticky="w", pady=(8, 0))

@@ -36,7 +36,8 @@ from chess_and_chains.storage import DataLayout, StorageError  # noqa: E402
 from chess_and_chains.ui import glide_views  # noqa: E402
 from chess_and_chains.ui.app import NAV_LABEL_KEYS, ChessApp  # noqa: E402
 from chess_and_chains.ui.home import HOME_CARDS, ChessHome  # noqa: E402
-from tk_support import create_root  # noqa: E402
+from chess_and_chains.ui.theme import FONT_SCALE_MAP  # noqa: E402
+from tk_support import create_root, unscalable_font_reason  # noqa: E402
 
 
 class HomeExperienceTests(unittest.TestCase):
@@ -219,6 +220,111 @@ class HomeExperienceTests(unittest.TestCase):
         self.root.update()
         self.assertEqual(home.headline.cget("text"), "Your next move.")
         self.assertLessEqual(home._headline_photo.width(), home.header.winfo_width() + 2)
+
+    def test_hero_actions_reflow_and_scale_after_appearance_change(self):
+        home = self.home
+        self.app.apply_appearance(locale="de", persist=False)
+        self.root.geometry("860x700")
+        self.root.update()
+        actions = (home.primary_action, home.local_action, home.open_board, home.level_action)
+        original = home.local_action.winfo_reqwidth()
+        with patch.dict(FONT_SCALE_MAP, {"large": 2.0}):
+            self.app.apply_appearance(font_scale_choice="large", persist=False)
+            self.root.update()
+            if unscalable_font_reason(self.root) is None:
+                self.assertGreater(home.local_action.winfo_reqwidth(), original)
+                self.assertEqual(home.preview.grid_info()["row"], 1)
+            for button in actions:
+                self.assertTrue(button.winfo_ismapped())
+                self.assertGreaterEqual(button.winfo_width(), button.winfo_reqwidth())
+        self.root.geometry("1280x860")
+        self.app.apply_appearance(font_scale_choice="standard", persist=False)
+        self.root.update()
+        self.assertEqual(home.preview.grid_info()["row"], 0)
+
+    def _assert_action_fits(self, viewport, action):
+        self.assertTrue(action.winfo_ismapped())
+        self.assertGreaterEqual(action.winfo_width(), action.winfo_reqwidth())
+        self.assertLessEqual(action.winfo_rootx() + action.winfo_width(),
+                             viewport.winfo_rootx() + viewport.winfo_width())
+
+    def test_analysis_position_action_fits_and_keeps_keyboard_activation(self):
+        app = self.app
+        app.open_analysis()
+        view = app._desktop.view("analysis")
+        for width, locale, scale in ((860, "de", "standard"), (860, "de", "large"), (1280, "en", "large")):
+            with self.subTest(width=width, locale=locale, scale=scale):
+                self.root.geometry(f"{width}x700")
+                with patch.dict(FONT_SCALE_MAP, {"large": 2.0}):
+                    app.apply_appearance(locale=locale, font_scale_choice=scale, persist=False)
+                    self.root.update()
+                self.assertEqual(view.position_button.text, app.t("analysis.position"))
+                for action, _ in view._header_actions:
+                    self._assert_action_fits(view.canvas, action)
+        action = view.position_button
+        with patch.object(action, "command") as command:
+            action.focus_force()
+            self.root.update()
+            action.event_generate("<Return>")
+            action.event_generate("<KeyPress-space>")
+            self.root.update()
+            self.assertEqual(command.call_count, 2)
+
+    def test_learning_wraps_copy_and_keeps_actions_in_the_viewport(self):
+        app = self.app
+        self.root.geometry("860x700")
+        app.apply_appearance(locale="de", persist=False)
+        app.open_training()
+        view = app._desktop.view("training")
+        self.root.update()
+        copy = view.personal_label
+        copy.configure(padx="2m")
+        copy.event_generate("<Configure>", width=copy.winfo_width(), height=copy.winfo_height())
+        self.root.update()
+        self.assertEqual(copy.cget("text"), app.t("learning.workspace.personal_empty"))
+        self.assertLessEqual(copy.winfo_reqwidth(), copy.winfo_width())
+        self.assertGreater(copy.winfo_height(), 1)
+        pack = app.pack
+        puzzle = pack.puzzles[0]
+        app.db.record_training_attempt(TrainingAttempt(
+            str(uuid4()), PuzzleKey(pack.manifest.pack_id, puzzle.puzzle_id), datetime.now(timezone.utc),
+            AttemptStatus.SOLVED,
+        ))
+        with patch.dict(FONT_SCALE_MAP, {"large": 2.0}):
+            app.apply_appearance(theme_id="dark", font_scale_choice="large", persist=False)
+            view.refresh()
+            self.root.update()
+        self.assertEqual(view.progress_solved.value_str, "1")
+        self.assertIn(app.t("learning.workspace.attempt.solved"), view.activity_label.cget("text"))
+        self.assertLessEqual(copy.winfo_reqwidth(), copy.winfo_width())
+        self.assertLessEqual(copy.winfo_pixels(str(copy.cget("wraplength"))),
+                             copy.winfo_width() - 2 * copy.winfo_pixels("2m"))
+        for action in view.explore_buttons:
+            self._assert_action_fits(view.canvas, action)
+        gap = view.context.tokens.gap_compact
+        footprint = sum(action.winfo_reqwidth() + gap for action in view.explore_buttons)
+        rows = {action.winfo_rooty() for action in view.explore_buttons}
+        self.assertEqual(len(rows) > 1, footprint > view.explore_toolbar.winfo_width())
+        view.canvas.yview_moveto(0)
+        view.explore_buttons[-1].focus_force()
+        self.root.update()
+        self.assertGreater(view.canvas.yview()[0], 0)
+
+    def test_home_board_action_keeps_focus_during_reflow_and_is_in_native_menu(self):
+        app, home = self.app, self.home
+        app.apply_appearance(locale="de", persist=False)
+        self.root.geometry("1280x800")
+        self.root.update()
+        home.open_board.focus_force()
+        self.root.update()
+        self.assertIs(self.root.focus_get(), home.open_board)
+        self.root.geometry("860x700")
+        with patch.dict(FONT_SCALE_MAP, {"large": 2.0}):
+            app.apply_appearance(font_scale_choice="large", persist=False)
+            self.root.update()
+        self.assertIs(self.root.focus_get(), home.open_board)
+        actions = app.available_menu_actions(app.t("home.open_board"))
+        self.assertTrue(any(action.label == app.t("home.open_board") and action.enabled for action in actions))
 
     def test_e2_daily_puzzle_card_never_shows_catalogue_rating(self):
         home, app = self.home, self.app
