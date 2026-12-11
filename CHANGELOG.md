@@ -1,5 +1,11 @@
 # Changelog
 
+## Unveröffentlicht – Windows Native Qualification (2026-12-11)
+
+- Behoben: `TclError` beim Schließen durch Neuanordnung der Brett-Selektoren während des Fensterabbaus (Tk 9, Windows).
+- Behoben: Startseite zeigte nach Provisionierung weiter „Engine fehlt" und „Nur Demo".
+- Nativ belegt auf Windows 11: D110-Probe 3/3, interner Offline-Installer (Inno Setup 6.7.3), GUI-Suite 275/275, Performance-Phasenmessung. Siehe [Bericht](docs/reports/2026-12-11_V05-windows-native-qualification.md).
+
 ## Unveröffentlicht – Dashboard E1–E5 Folgepunkte (2026-12-10)
 
 - „Zuletzt“ öffnet Partien, Studien, Stellungen und neu auch Repertoires über

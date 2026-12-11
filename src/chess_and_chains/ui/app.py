@@ -3251,9 +3251,13 @@ class ChessApp:
     def _reflow_board_selectors(self) -> None:
         """Wrap the three board selectors instead of clipping them (B15, P1.4-C)."""
         row = getattr(self, "_board_selector_row", None)
-        if row is None or not row.winfo_exists():
+        # Tk 9 on Windows still delivers <Configure> while the root is torn down;
+        # grid on a half-destroyed hierarchy raises "can't determine container window".
+        if self._closed or row is None or not row.winfo_exists():
             return
         buttons = (self.marble_button, self.board_design_button, self.perspective_button, self.piece_view_button)
+        if not all(widget.winfo_exists() for widget in (*buttons, *self._board_selector_lines)):
+            return
         available = row.master.winfo_width()
         if available <= 1:
             return
@@ -4579,6 +4583,7 @@ class ChessApp:
                     cancel_event=open_cancel,
                 )
             self._refresh()
+            self._refresh_home_status()
 
         self._provisioning_queue = background.TaskQueue(self.root, workers=1, max_pending=1)
         self._provisioning_queue.submit(task, on_done=done, on_error=done)
@@ -4620,6 +4625,19 @@ class ChessApp:
             self._set_pack_feedback(self.t("puzzle.pack_error", error=result))
         else:
             self._activate_pack(result)
+        self._refresh_home_status()
+
+    def _refresh_home_status(self) -> None:
+        """Repaint the visible Start page after provisioning or a pack swap.
+
+        Found natively on Windows: the dashboard kept "Engine missing" / "Demo only"
+        although the bundled engine and the 20k catalogue were already active.
+        """
+        if self._closed or getattr(self, "_desktop", None) is None or self._desktop.current != "home":
+            return
+        home = self._desktop.view("home")
+        if home is not None and home.winfo_exists():
+            home.refresh()
 
     def _open_mate_chain(self) -> None:
         if self.db is None:

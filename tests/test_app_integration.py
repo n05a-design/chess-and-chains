@@ -231,6 +231,40 @@ class NativeShutdownTests(AppTestCase):
             time.sleep(0.01)
         self.assertTrue(app._resources_released)
 
+    def test_close_after_first_layout_leaves_no_tk_callback_errors(self):
+        """Configure events of a mapped, laid-out window must not touch destroyed widgets.
+
+        Found by the native Windows shutdown probe (Tk 9): the board selector
+        reflow raised ``can't determine container window`` while the root was
+        being destroyed. Only a window that has been laid out and mapped
+        receives those events, so the app is pumped before it is closed.
+        """
+        errors = []
+        with tempfile.TemporaryDirectory() as folder:
+            app = self.make_app(data_layout=DataLayout(Path(folder)))
+            app.root.report_callback_exception = lambda _kind, error, _tb: errors.append(str(error))
+            self.pump_for(0.4)
+            app.close()
+            self.wait_for_shutdown(app)
+        self.assertEqual(errors, [])
+
+    def test_finished_pack_load_repaints_visible_start_page(self):
+        """Native Windows finding: Start page stayed on 'Demo only' after the 20k catalogue loaded."""
+        with tempfile.TemporaryDirectory() as folder:
+            app = self.make_app(data_layout=DataLayout(Path(folder)))
+            app.show_home()
+            home = app._desktop.view("home")
+            calls = []
+            original = home.refresh
+            home.refresh = lambda: (calls.append(1), original())[1]
+            app._finish_pack_task(app.pack)
+            self.assertEqual(len(calls), 1)
+            app.show_board()
+            app._finish_pack_task(app.pack)
+            self.assertEqual(len(calls), 1, "hidden Start page must not be refreshed")
+            app.close()
+            self.wait_for_shutdown(app)
+
     def test_three_app_roots_close_with_work_in_progress(self):
         from chess_and_chains.resources.bundled import BundleLookup
         from chess_and_chains.ui.app import launch
