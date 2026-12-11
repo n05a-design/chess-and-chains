@@ -6,6 +6,7 @@
 
 Neue Berichte bitte in der passenden Gruppe ergänzen. `scripts/verify_document_links.py` prüft die Verweise.
 
+- 2026-12-11 · [V.0.5.0 – CI-Stabilisierung, Xvfb und GUI-Gruppen](2026-12-11_V05-ci-scalability.md)
 - 2026-12-11 · [V.0.5.0 – Windows Native Qualification (Shutdown-Probe, Installer, Performance, Befunde)](2026-12-11_V05-windows-native-qualification.md)
 - 2026-12-11 · [G4/G6 – Chess-Übernahmematrix für die spätere Glide-Framework-Übernahme](2026-12-11_G4-G6-uebernahmematrix.md)
 - 2026-12-10 · [Dashboard E1–E5: Folgepunkte nach PR #68](2026-12-10_P32-dashboard-e1-e5-folgepunkte.md)
