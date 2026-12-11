@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass, replace
+from functools import lru_cache
 from enum import StrEnum
 from uuid import UUID, uuid4
 
@@ -130,7 +131,16 @@ class StudyGame:
         return tuple(line)
 
     def notation(self) -> dict[str, tuple[str, str]]:
-        """Validate all branches iteratively and derive move numbers and SAN."""
+        """Validate all branches iteratively and derive move numbers and SAN.
+
+        The result is a pure function of the immutable game. Opening a study
+        validates it while loading and again while rendering, so the last few
+        successful results are reused (package E). Invalid games are never
+        cached and raise on every call; callers receive their own copy.
+        """
+        return dict(_cached_notation(self))
+
+    def _compute_notation(self) -> dict[str, tuple[str, str]]:
         game = ChessGame(parse_fen(self.initial_fen), adjudicate_forced_capture_draws=False)
         children = self.children()
         pending: list[StudyNode | None] = list(reversed(children.get(self.root.node_id, ())))
@@ -222,3 +232,8 @@ def validate_study_result(game: ChessGame, result: str) -> None:
         raise ChessError("PGN result contradicts stalemate.")
     if outcome.status is GameStatus.CHECKMATE and result != ("1-0" if outcome.winner is Color.WHITE else "0-1"):
         raise ChessError("PGN result contradicts checkmate.")
+
+
+@lru_cache(maxsize=4)
+def _cached_notation(game: StudyGame) -> dict[str, tuple[str, str]]:
+    return game._compute_notation()

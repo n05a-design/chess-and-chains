@@ -193,3 +193,25 @@ class StudyLibraryTests(unittest.TestCase):
                 self.assertEqual(len(repo.search_games(limit=2, offset=1)), 2)
                 with self.assertRaises(ValueError):
                     repo.search_games(limit=0)
+
+    def test_notation_cache_returns_copies_and_never_caches_invalid_games(self):
+        """Package E: notation() reuses results for identical games only."""
+        from dataclasses import replace
+        from uuid import UUID
+
+        from chess_and_chains.chess.studies import StudyGame, StudyNode, _cached_notation
+
+        root_id, move_id = str(UUID(int=1)), str(UUID(int=2))
+        root = StudyNode(root_id)
+        game = StudyGame(str(UUID(int=0)), "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+                         (("Result", "*"),), "*", (root, StudyNode(move_id, root_id, Move.from_uci("e2e4"))), "*")
+        first = game.notation()
+        first[move_id] = ("x", "tampered")
+        self.assertEqual(game.notation(), {move_id: ("1.", "e4")})
+        hits = _cached_notation.cache_info().hits
+        game.notation()
+        self.assertEqual(_cached_notation.cache_info().hits, hits + 1)
+        illegal = replace(game, nodes=(root, StudyNode(move_id, root_id, Move.from_uci("e2e5"))))
+        for _ in range(2):
+            with self.assertRaises(ChessError):
+                illegal.notation()
