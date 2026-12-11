@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import argparse
 import faulthandler
+import os
 from collections import defaultdict
 from collections.abc import Sequence
 from pathlib import Path
@@ -77,19 +78,30 @@ SUITES = {
     "pytest": ("test_piece_sets",),
 }
 
+# Serial GUI groups, balanced by measured wall time (Windows, Python 3.14, Tk 9.0.4,
+# 2026-12-11): shell ~48s, workflows ~46s, integration ~78s. GitHub runners are
+# roughly 1.5-2x slower. A module belongs to exactly one group; inside a group the
+# tests always run serially in one process.
 GUI_GROUPS = {
-    "core": (
-        "test_board_ui",
-        "test_final_audit",
+    "shell": (
         "test_glide_shell_integration",
-        "test_home_experience",
-        "test_regression_audit",
-        "test_scroll_and_controls",
         "test_spacing_design_compliance",
+        "test_scroll_and_controls",
         "test_tk_compat_ui",
     ),
-    "integration": ("test_app_integration", "test_analysis_explain_ui", "test_e12_workflows", "test_master_iv_ui_acceptance"),
+    "workflows": (
+        "test_home_experience",
+        "test_board_ui",
+        "test_regression_audit",
+        "test_final_audit",
+        "test_e12_workflows",
+        "test_analysis_explain_ui",
+        "test_master_iv_ui_acceptance",
+    ),
+    "integration": ("test_app_integration",),
 }
+# The group that also carries the Shell/Bento self-tests and the macOS dialog probe.
+GUI_SELFTEST_GROUP = "shell"
 
 
 def verify_inventory() -> int:
@@ -138,34 +150,131 @@ def verify_inventory() -> int:
     return pytest.main(["--collect-only", "-q", "tests"], plugins=[Inventory()])
 
 
+# Native GUI watchdog contract (see docs/development/CI_GUI_TEST_ARCHITECTURE.md):
+#   stall limit  - no test boundary (start/stop incl. cleanup) for this long means a
+#                  blocked test, setUp/tearDown or class fixture: dump all thread
+#                  stacks, print the progress summary and abort the process.
+#   group budget - total wall time of one serial native GUI group (Windows/macOS). Checked at every test
+#                  boundary: the run is stopped cleanly and fails with full timings.
+# Both stay far below the workflow step timeout so the internal diagnostics
+# always win against the external hard kill.
+GUI_STALL_SECONDS = 120
+GUI_GROUP_BUDGET_SECONDS = 600
+SLOW_TEST_SECONDS = 15.0
+
+
+def _env_seconds(name: str, default: int) -> int:
+    raw = os.environ.get(name, "").strip()
+    return int(raw) if raw.isdigit() and int(raw) > 0 else default
+
+
 class GuiTimingResult(unittest.TextTestResult):
-    """Measure GUI tests, including their cleanup, on every supported Python."""
+    """Measure GUI tests, including their cleanup, and report progress while running.
+
+    Progress lines are written and flushed as the run advances, so a watchdog
+    abort still leaves finished modules, cumulative time and the blocking test
+    in the log. Python, Tcl and Tk versions are printed before the first test.
+    """
+
+    group_label = "gui"
+    arm_watchdog = False
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.timings: list[tuple[float, str, str]] = []
+        self.stall_seconds = _env_seconds("CHESS_CI_GUI_STALL_SECONDS", GUI_STALL_SECONDS)
+        self.budget_seconds = _env_seconds("CHESS_CI_GUI_BUDGET_SECONDS", GUI_GROUP_BUDGET_SECONDS)
+        self.budget_exceeded = False
+        self.current_test: str | None = None
+        self.module_wall: dict[str, float] = {}
+        self._run_started = perf_counter()
+        self._started = self._run_started
+        self._module: str | None = None
+        self._module_started = self._run_started
+        self._module_tests = 0
 
-    def startTest(self, test):
-        self._started = perf_counter()
-        super().startTest(test)
+    def _say(self, message: str) -> None:
+        print(f"[gui:{self.group_label}] {message}", file=sys.stderr, flush=True)
 
-    def stopTest(self, test):
-        self.timings.append((perf_counter() - self._started, type(test).__module__, test.id()))
-        super().stopTest(test)
+    def elapsed(self) -> float:
+        return perf_counter() - self._run_started
 
-    def print_timings(self) -> None:
+    def print_runtime(self) -> None:
         from tests import tk_support
 
         if tk_support.TK_RUNTIME is not None:
             tk_version, tcl_version, windowing = tk_support.TK_RUNTIME
-            print(f"GUI runtime: {sys.platform}, Python {sys.version.split()[0]}, Tk {tk_version}, Tcl {tcl_version}, {windowing}")
+            self._say(
+                f"runtime: {sys.platform}, Python {sys.version.split()[0]}, "
+                f"Tk {tk_version}, Tcl {tcl_version}, {windowing}"
+            )
+        self._say(f"limits: stall {self.stall_seconds}s, group budget {self.budget_seconds}s")
+
+    def _arm(self) -> None:
+        if self.arm_watchdog:
+            faulthandler.dump_traceback_later(self.stall_seconds, exit=True)
+
+    def _close_module(self) -> None:
+        if self._module is not None:
+            wall = perf_counter() - self._module_started
+            self.module_wall[self._module] = wall
+            self._say(
+                f"module done {self._module}: {self._module_tests} tests, "
+                f"{wall:.1f}s, cumulative {self.elapsed():.1f}s"
+            )
+
+    def startTest(self, test):
+        now = perf_counter()
+        module = type(test).__module__
+        if module != self._module:
+            self._close_module()
+            self._module, self._module_started, self._module_tests = module, now, 0
+            self._say(f"module start {module}, cumulative {self.elapsed():.1f}s")
+        self._started = now
+        self.current_test = test.id()
+        self._arm()
+        super().startTest(test)
+        if self.arm_watchdog and self.elapsed() > self.budget_seconds and not self.budget_exceeded:
+            self.budget_exceeded = True
+            self._say(
+                f"GROUP BUDGET EXCEEDED after {self.elapsed():.1f}s (limit {self.budget_seconds}s); "
+                f"stopping at {self.current_test}"
+            )
+            self.stop()
+
+    def stopTest(self, test):
+        seconds = perf_counter() - self._started
+        self.timings.append((seconds, type(test).__module__, test.id()))
+        self._module_tests += 1
+        super().stopTest(test)
+        self.current_test = None
+        self._arm()
+        if seconds >= SLOW_TEST_SECONDS:
+            self._say(f"slow test {seconds:.1f}s {test.id()}")
+
+    def startTestRun(self):
+        super().startTestRun()
+        self.print_runtime()
+
+    def stopTestRun(self):
+        if self.arm_watchdog:
+            faulthandler.cancel_dump_traceback_later()
+        super().stopTestRun()
+        self.print_timings()
+
+    def print_timings(self) -> None:
+        self._close_module()
+        self._module = None
+        self._say(f"finished {len(self.timings)} tests in {self.elapsed():.1f}s")
         modules: dict[str, float] = defaultdict(float)
         for seconds, module, _ in self.timings:
             modules[module] += seconds
         for module, seconds in sorted(modules.items()):
-            print(f"GUI suite {module}: {seconds:.3f}s")
+            print(f"GUI suite {module}: {seconds:.3f}s", flush=True)
         for seconds, _, test_id in sorted(self.timings, reverse=True)[:10]:
-            print(f"GUI slow test {seconds:.3f}s {test_id}")
+            print(f"GUI slow test {seconds:.3f}s {test_id}", flush=True)
+        if self.budget_exceeded:
+            print(f"GUI group budget of {self.budget_seconds}s exceeded", file=sys.stderr, flush=True)
 
 
 def allowed_skips_for_platform(platform: str | None = None) -> dict[str, str]:
@@ -239,15 +348,17 @@ def main() -> int:
         import pytest
 
         return pytest.main(["-rs", *(f"tests/{module}.py" for module in SUITES[suite])])
-    if suite == "gui" and sys.platform != "linux":
-        faulthandler.dump_traceback_later(270, exit=True)
     modules = GUI_GROUPS[args.group] if (suite == "gui" and args.group) else SUITES[suite]
     tests = unittest.defaultTestLoader.loadTestsFromNames(
         [f"tests.{module}" for module in modules]
     )
     if suite == "gui":
-        result = unittest.TextTestRunner(verbosity=2, resultclass=GuiTimingResult).run(tests)
-        result.print_timings()
+        result_class = type(
+            "ConfiguredGuiTimingResult",
+            (GuiTimingResult,),
+            {"group_label": args.group or "all", "arm_watchdog": sys.platform != "linux"},
+        )
+        result = unittest.TextTestRunner(verbosity=2, resultclass=result_class).run(tests)
     else:
         result = unittest.TextTestRunner(verbosity=2).run(tests)
     exit_code, unexpected = evaluate_test_result(result)

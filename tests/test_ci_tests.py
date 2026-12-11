@@ -5,9 +5,14 @@ SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
 import importlib.util
+import io
+import os
 from pathlib import Path
+import re
+import subprocess
 import sys
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 
 ROOT = Path(__file__).resolve().parents[1]
 _SPEC = importlib.util.spec_from_file_location("ci_tests", ROOT / "scripts" / "ci_tests.py")
@@ -120,6 +125,173 @@ class CiSkipPolicyTests(unittest.TestCase):
         )
         self.assertEqual(exit_cross, 1)
         self.assertEqual(unexpected_cross, [(win_id, "Directory symlinks unavailable: WinError 1314")])
+
+
+SCRIPT = ROOT / "scripts" / "ci_tests.py"
+WORKFLOW = (ROOT / ".github" / "workflows" / "checks.yml").read_text(encoding="utf-8")
+
+
+def _job_block(job: str) -> str:
+    start = WORKFLOW.index(f"\n  {job}:\n")
+    match = re.search(r"\n  [a-z0-9-]+:\n", WORKFLOW[start + 1 :])
+    return WORKFLOW[start : start + 1 + (match.start() if match else len(WORKFLOW))]
+
+
+def _make_cases() -> tuple[type[unittest.TestCase], type[unittest.TestCase], type[unittest.TestCase]]:
+    """Build the probe cases lazily so the loader never collects them as real tests."""
+
+    class Pass(unittest.TestCase):
+        def test_ok(self) -> None:
+            pass
+
+    class Fail(unittest.TestCase):
+        def test_boom(self) -> None:
+            self.fail("boom")
+
+    class Slow(unittest.TestCase):
+        def test_a(self) -> None:
+            pass
+
+        def test_b(self) -> None:
+            pass
+
+    return Pass, Fail, Slow
+
+
+def _run_gui(case: type[unittest.TestCase], *, budget: int | None = None, arm: bool = False):
+    attrs = {"group_label": "unit", "arm_watchdog": arm}
+    if budget is not None:
+        attrs["budget_seconds"] = budget
+    result_class = type("R", (ci_tests.GuiTimingResult,), attrs)
+    if budget is not None:
+        original_init = ci_tests.GuiTimingResult.__init__
+
+        def init(self, *a, **k):
+            original_init(self, *a, **k)
+            self.budget_seconds = budget
+
+        result_class.__init__ = init  # type: ignore[method-assign]
+    stream = io.StringIO()
+    err = io.StringIO()
+    with redirect_stderr(err), redirect_stdout(io.StringIO()):
+        runner = unittest.TextTestRunner(stream=stream, verbosity=2, resultclass=result_class)
+        result = runner.run(unittest.defaultTestLoader.loadTestsFromTestCase(case))
+    return result, err.getvalue()
+
+
+class GuiGroupArchitectureTests(unittest.TestCase):
+    def test_gui_groups_partition_the_gui_suite_exactly_once(self) -> None:
+        grouped = [module for modules in ci_tests.GUI_GROUPS.values() for module in modules]
+        self.assertEqual(len(grouped), len(set(grouped)), "a module runs in two GUI groups")
+        self.assertEqual(set(grouped), set(ci_tests.SUITES["gui"]))
+        self.assertTrue(all(ci_tests.GUI_GROUPS.values()), "empty GUI group")
+        self.assertIn(ci_tests.GUI_SELFTEST_GROUP, ci_tests.GUI_GROUPS)
+
+    def test_unknown_group_and_misplaced_group_are_rejected(self) -> None:
+        for args in (["gui", "--group", "core"], ["headless", "--group", "shell"]):
+            with self.subTest(args=args):
+                proc = subprocess.run([sys.executable, str(SCRIPT), *args], capture_output=True, text=True)
+                self.assertEqual(proc.returncode, 2, proc.stderr)
+
+    def test_every_gui_matrix_lists_exactly_the_runner_groups(self) -> None:
+        expected = "group: [" + ", ".join(ci_tests.GUI_GROUPS) + "]"
+        for job in ("gui-linux", "gui-linux-tk9", "gui-native"):
+            with self.subTest(job=job):
+                self.assertIn(expected, _job_block(job))
+        self.assertEqual(len(re.findall(r"group: \[", WORKFLOW)), 3)
+
+    def test_selftests_and_macos_probe_follow_the_selftest_group(self) -> None:
+        condition = f"matrix.group == '{ci_tests.GUI_SELFTEST_GROUP}'"
+        self.assertEqual(WORKFLOW.count("matrix.group == '"), WORKFLOW.count(condition))
+        self.assertIn("glide_shell.selftest", _job_block("gui-linux"))
+        self.assertIn("probe_macos_file_dialogs.py", _job_block("gui-native"))
+
+    def test_native_step_timeout_exceeds_internal_limits(self) -> None:
+        native = _job_block("gui-native")
+        outer = int(re.search(r"timeout-minutes: (\d+)\n        run: python scripts/ci_tests.py gui", native).group(1))
+        self.assertGreater(outer * 60, ci_tests.GUI_GROUP_BUDGET_SECONDS + 60)
+        self.assertGreater(ci_tests.GUI_GROUP_BUDGET_SECONDS, ci_tests.GUI_STALL_SECONDS)
+
+    def test_xvfb_jobs_use_the_shared_setup_script_and_a_pinned_runner(self) -> None:
+        self.assertNotIn("apt-get", WORKFLOW)
+        for job in ("gui-linux", "gui-linux-tk9", "coverage"):
+            with self.subTest(job=job):
+                block = _job_block(job)
+                self.assertIn("bash scripts/ci_setup_xvfb.sh", block)
+                self.assertIn("runs-on: ubuntu-24.04", block)
+        script = (ROOT / "scripts" / "ci_setup_xvfb.sh").read_text(encoding="utf-8")
+        self.assertIn("set -euo pipefail", script)
+        self.assertNotIn("|| true", script)
+        self.assertNotIn("--allow-unauthenticated", script)
+        self.assertNotIn("AllowInsecure", script)
+        self.assertIn("xauth", script)
+
+    def test_tk9_contract_and_coverage_floor_stay_in_place(self) -> None:
+        self.assertIn("Verify Tk 9 runtime", WORKFLOW)
+        self.assertIn('xvfb-run -a "$TK9_PYTHON" scripts/ci_tests.py gui --group ${{ matrix.group }}', WORKFLOW)
+        self.assertIn('COVERAGE_FLOOR: "78"', WORKFLOW)
+        self.assertIn("xvfb-run -a python -m coverage run scripts/ci_tests.py gui", WORKFLOW)
+
+
+class GuiRunnerBehaviourTests(unittest.TestCase):
+    def test_failing_test_gives_failure_status_and_progress_lines(self) -> None:
+        result, err = _run_gui(_make_cases()[1])
+        exit_code, unexpected = ci_tests.evaluate_test_result(result, platform="linux")
+        self.assertEqual(exit_code, 1)
+        self.assertEqual(unexpected, [])
+        self.assertIn("[gui:unit] module start", err)
+        self.assertIn("[gui:unit] module done", err)
+        self.assertIn("[gui:unit] finished 1 tests", err)
+
+    def test_passing_run_reports_modules_and_cumulative_time(self) -> None:
+        result, err = _run_gui(_make_cases()[0])
+        self.assertEqual(ci_tests.evaluate_test_result(result, platform="linux")[0], 0)
+        self.assertEqual(len(result.timings), 1)
+        self.assertRegex(err, r"module done .*: 1 tests, [\d.]+s, cumulative [\d.]+s")
+
+    def test_group_budget_stops_cleanly_and_fails(self) -> None:
+        result, err = _run_gui(_make_cases()[2], budget=-1, arm=False)
+        self.assertFalse(result.budget_exceeded, "budget applies only to watchdog-armed native runs")
+        original = ci_tests.faulthandler.dump_traceback_later
+        ci_tests.faulthandler.dump_traceback_later = lambda *a, **k: None  # type: ignore[assignment]
+        try:
+            result, err = _run_gui(_make_cases()[2], budget=-1, arm=True)
+        finally:
+            ci_tests.faulthandler.dump_traceback_later = original  # type: ignore[assignment]
+            ci_tests.faulthandler.cancel_dump_traceback_later()
+        self.assertTrue(result.budget_exceeded)
+        self.assertTrue(result.shouldStop)
+        self.assertIn("GROUP BUDGET EXCEEDED", err)
+        self.assertIn("group budget of", err)
+
+    def test_blocked_test_is_aborted_by_the_stall_watchdog_with_diagnostics(self) -> None:
+        code = (
+            "import importlib.util, sys, time, unittest\n"
+            f"spec = importlib.util.spec_from_file_location('ci_tests', r'{SCRIPT}')\n"
+            "m = importlib.util.module_from_spec(spec); sys.modules['ci_tests'] = m; spec.loader.exec_module(m)\n"
+            "class T(unittest.TestCase):\n"
+            "    def test_done(self): pass\n"
+            "    def test_zz_blocked(self): time.sleep(60)\n"
+            "R = type('R', (m.GuiTimingResult,), {'group_label': 'probe', 'arm_watchdog': True})\n"
+            "unittest.TextTestRunner(verbosity=2, resultclass=R).run(unittest.defaultTestLoader.loadTestsFromTestCase(T))\n"
+        )
+        env = {**os.environ, "CHESS_CI_GUI_STALL_SECONDS": "2"}
+        proc = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env, timeout=45)
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("Timeout (0:00:02)", proc.stderr)
+        self.assertIn("test_zz_blocked", proc.stderr)
+        self.assertIn("[gui:probe] module start", proc.stderr)
+
+    def test_skip_allowlist_is_unchanged(self) -> None:
+        self.assertEqual(
+            set(ci_tests.allowed_skips_for_platform("linux")),
+            {
+                "tests.test_regression_audit.Marble2DArtworkFallbackTests.test_svg_path_returns_correct_dimensions",
+                "tests.test_glide_shell_integration.GlideShellIntegrationTests."
+                "test_31_monochrome_header_logo_all_themes_accents_and_font_scales",
+                AQUA_TEST_ID,
+            },
+        )
 
 
 if __name__ == "__main__":

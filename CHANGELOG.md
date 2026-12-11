@@ -1,5 +1,11 @@
 # Changelog
 
+## Unveröffentlicht – CI-Stabilisierung und skalierbare GUI-Gruppen (2026-12-11)
+
+- Linux-Xvfb: gemeinsames `scripts/ci_setup_xvfb.sh` (vorhandene Pakete, signiertes Ubuntu-Archiv), GUI- und Coverage-Jobs auf `ubuntu-24.04`; Ursache war `403` der Microsoft-Paketquelle auf Ubuntu 26.04 (Lauf 48800118844).
+- Native GUI-Prüfung: drei serielle Gruppen `shell`, `workflows`, `integration` statt `core`/`integration`; Pflichtjobs 34 statt 26.
+- Watchdog nach Fortschritt statt pauschal 270 s: 120 s Stillstand, 600 s Gruppenbudget, 12 min Schritt-Timeout; Fortschritts- und Laufzeitdiagnose wird geflusht. Skip-Allowlist, Coverage-Floor und `Checks gate` unverändert. Siehe [Architektur](docs/development/CI_GUI_TEST_ARCHITECTURE.md).
+
 ## Unveröffentlicht – Windows Native Qualification (2026-12-11)
 
 - Behoben: `TclError` beim Schließen durch Neuanordnung der Brett-Selektoren während des Fensterabbaus (Tk 9, Windows).
