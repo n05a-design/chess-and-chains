@@ -187,6 +187,21 @@ class SpacingDesignComplianceTests(unittest.TestCase):
                             self.assertLessEqual(right, view.winfo_rootx() + view.winfo_width(), label)
                             self.assertLessEqual(bottom, viewport.winfo_rooty() + viewport.winfo_height() + 1, label)
 
+    def test_home_training_progress_label_clears_the_bar(self):
+        home = self.app._desktop.view("home")
+        for font_size in ("standard", "large"):
+            self.app.apply_appearance(font_scale_choice=font_size, persist=False)
+            chart = home.training_progress
+            chart.pack(fill="x", before=home.training_empty)
+            chart.label = "Solved puzzles 2/2"
+            chart.maximum = 2
+            chart.set_value(2)
+            self._settle()
+            items = chart.find_all()
+            label, = (chart.bbox(item) for item in items if chart.type(item) == "text")
+            bar_top = min(chart.bbox(item)[1] for item in items if chart.type(item) == "rectangle")
+            self.assertLessEqual(label[3], bar_top, font_size)
+
     def test_position_list_starts_on_workspace_content_edge(self):
         view = self.app._desktop.show("positions")
         self._settle()

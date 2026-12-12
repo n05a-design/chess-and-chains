@@ -541,13 +541,20 @@ class ChessHome(ScrollPane):
         self.daily_preview.set_position(position, self.daily_task.cget("text"), orientation=orientation)
 
     # ----- 3 · keep going -----------------------------------------------------------
+    def _training_progress_height(self, context):
+        label_font = tkfont.Font(root=self, font=context.resolve_font(8))
+        # Bento draws the label at the top and the bar near the centre.
+        return 2 * label_font.metrics("linespace") + context.tokens.gap_relaxed
+
     def _build_training_card(self, context):
         body = self._cards["training"].body
         self.training_description = self._label(body, "home.training.description", "text_muted", 10)
         self.training_description.pack(fill="x", pady=(0, 8))
         self.route_title = self._plain(body, "text_primary", 10, "bold")
         self.route_canvas = ChainRoute(body, self.app.theme)
-        self.training_progress = ProgressBar(body, value=None, context=context)
+        self.training_progress = ProgressBar(
+            body, value=None, context=context, height=self._training_progress_height(context),
+        )
         self.training_progress.pack(fill="x", pady=(0, 8))
         self.training_empty = self._label(body, "home.training.start_hint", "text_muted", 9)
         self.training_empty.pack(fill="x")
@@ -1038,6 +1045,7 @@ class ChessHome(ScrollPane):
         for logo in self.ecosystem_logos:
             logo.configure(bg=card_bg)
         if self.training_progress is not None:
+            self.training_progress.configure(height=self._training_progress_height(context))
             self.training_progress.update_theme(context)
         for metric in self.metrics:
             metric.context = context
