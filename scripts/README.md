@@ -4,7 +4,7 @@
 
 `verify_starter.py` prüft nur Repository-/Prompt-/Manifest-Vollständigkeit. Es testet weder Schachregeln noch GUI, Engines, Lizenzen, Installer oder Plattformkompatibilität. Ziel: Foundation F0 sauber halten. Erweiterungen erst mit neuen getrennten QA-Tools und tatsächlichen Nachweisen.
 
-`python scripts/build_piece_fallback.py` erstellt mit Tk 9 und einem Display die lokale PNG-Grafiktafel aus den zwölf [editierbaren Figuren-SVGs](../src/chess_and_chains/ui/piece_assets/PROVENANCE.md). Diesen Befehl nach Änderungen an den Einzelgrafiken ausführen.
+`build_piece_fallback.py` erzeugt die PNG-Größenbänder aus den autorisierten SVG-Exporten. Werkzeugversionen und Prüfbefehle stehen im [Rendering-Vertrag](../docs/development/PIECE_RENDERING.md). `perf_rendering.py` misst den Brett-, Vorschau- und Startpfad mit nativer Tk-Laufzeit und separaten Prozessen.
 
 ## Reproduzierbare Zusatzprüfungen aus Auftrag II
 

@@ -1652,7 +1652,9 @@ class OwnerPieceUiTests(AppTestCase):
             renderer.draw(canvas, 90, 30, 54, Piece(Color.WHITE, PieceType.KING))
             renderer.draw(canvas, 150, 30, 54, Piece(Color.BLACK, PieceType.KING))
         white, another_white, black = (canvas.itemcget(item, "image") for item in canvas.find_withtag("piece"))
-        self.assertIsNotNone(renderer._atlas)
+        band_cache = root._chess_piece_fallback.atlases
+        self.assertEqual(len(band_cache), 1)
+        self.assertIn(("original", renderer.asset_version, 48), band_cache)
         self.assertEqual(white, another_white)
         self.assertEqual(root.tk.call("image", "width", white), 48)
         self.assertTrue(root.tk.getboolean(root.tk.call(white, "transparency", "get", 0, 0)))
@@ -1671,19 +1673,27 @@ class OwnerPieceUiTests(AppTestCase):
         band = PIECE_FALLBACK_SIZES.index(28)
         first, second, isolated = OwnerSvgPieces(), OwnerSvgPieces(), OwnerSvgPieces()
 
-        first._copy_png_piece(canvas, "wK.svg", band)
-        second._copy_png_piece(canvas, "wK.svg", band)
-        isolated._copy_png_piece(other_canvas, "wK.svg", band)
-        self.assertIs(first._atlas, second._atlas)
-        self.assertIsNot(first._atlas, isolated._atlas)
-        self.assertIs(isolated._atlas.tk, other_root.tk)
+        original = first._copy_png_piece(canvas, "wK.svg", band)
+        same_band = second._copy_png_piece(canvas, "wQ.svg", band)
+        separate = isolated._copy_png_piece(other_canvas, "wK.svg", band)
+        shared = root._chess_piece_fallback.atlases
+        independent = other_root._chess_piece_fallback.atlases
+        original_key = ("original", first.asset_version, 28)
+        self.assertEqual(shared.stats()["misses"], 1)
+        self.assertEqual(shared.stats()["hits"], 1)
+        self.assertIs(same_band.tk, root.tk)
+        self.assertIs(separate.tk, other_root.tk)
+        self.assertIsNot(shared.get(original_key), independent.get(original_key))
+        self.assertIs(independent.get(original_key).tk, other_root.tk)
+        self.assertIs(second._copy_png_piece(canvas, "wK.svg", band), original)
 
         second.set_piece_set("top")
-        second._copy_png_piece(canvas, "wK.svg", band)
-        self.assertIsNot(first._atlas, second._atlas)
+        top = second._copy_png_piece(canvas, "wK.svg", band)
+        self.assertIsNot(original, top)
+        self.assertIsNot(shared.get(original_key), shared.get(("top", second.asset_version, 28)))
         second.set_piece_set("original")
-        second._copy_png_piece(canvas, "wK.svg", band)
-        self.assertIs(first._atlas, second._atlas)
+        self.assertIs(second._copy_png_piece(canvas, "wK.svg", band), original)
+        self.assertEqual(shared.stats()["misses"], 2)
 
     def test_switching_back_to_original_restores_the_board_and_material_renderers(self):
         app = self.make_app()

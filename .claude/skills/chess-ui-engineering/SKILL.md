@@ -15,6 +15,8 @@ Chess & Chains uses **Glide Shell 0.17.0 and Glide Bento 0.8.0** (`src/glide_she
 
 ## Rules
 
+- Use `OwnerSvgPieces` for board, material and appearance artwork. It selects the floor band for PNG and shares assets per Tk root. Create and release images on the Tk thread. Keep caches bounded and clear renderer-owned references through the existing window lifecycle. See the [rendering contract](../../../docs/development/PIECE_RENDERING.md).
+
 - Always launch through `glide_shell.app_host.AppHost` (`create_app_host` / `launch`) with a single `tk.Tk` root.
 - Manage all UI timers through `window_lifetime.AfterScope` (`self.scope.after(...)`), never raw unowned `root.after` loops that survive destruction.
 - Use the application-owned Glide TaskQueue for study opening. Workers own short-lived read-only SQLite snapshots. Window or workspace cancellation stops per-request work, and the D110 barrier waits before releasing the profile. Check the revision again before persisting a node selection. Keep the requested node in the request, use AfterScope for tree batches, and keep edits disabled until the current tree is ready.
