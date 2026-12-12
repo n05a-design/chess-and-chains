@@ -23,6 +23,7 @@ from datetime import datetime, timezone
 from importlib import resources
 from pathlib import Path
 from threading import Event
+from time import sleep
 from typing import TYPE_CHECKING, BinaryIO, Iterable
 
 from ..chess import ChessRules, to_fen
@@ -220,7 +221,11 @@ def _parse_pack(
     seen: set[str] = set()
     validation = ValidationStatus.VALID if revalidate else ValidationStatus.UNVALIDATED
     for line_no, line in enumerate(iter(lambda: body.readline(_RECORD_LIMIT + 1), b""), 1):
-        if (line_no & 15) == 1:
+        if (line_no & 15) == 1 and cancel_event is not None:
+            # Give Tk a short window to dispatch calls without GIL contention
+            # during the CPU-bound legal-move replay.
+            if revalidate and line_no > 1:
+                sleep(0.001)
             _check_cancelled(cancel_event)
         size += len(line)
         if size > _PACK_LIMIT or len(line) > _RECORD_LIMIT:

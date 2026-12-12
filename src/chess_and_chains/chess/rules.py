@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from typing import Protocol, cast
 
 from .model import (
@@ -121,7 +122,7 @@ class ChessRules:
         return self.is_square_attacked(board, next_king, opponent)
 
     def apply(self, state: GameState, move: Move) -> GameState:
-        if move in self._pseudo_moves(state):
+        if move in self._pseudo_moves(state, move.from_square):
             child = self._apply_unchecked(state, move)
             if not self.is_in_check(child, state.turn):
                 return child
@@ -230,11 +231,13 @@ class ChessRules:
             total += self.perft(child, depth - 1)
         return total
 
-    def _pseudo_moves(self, state: GameState) -> tuple[Move, ...]:
-        moves: list[Move] = []
-        for source, piece in enumerate(state.board):
+    def _pseudo_moves(self, state: GameState, from_square: Square | None = None) -> Iterator[Move]:
+        # Apply checks one origin. Existence checks stop as soon as a legal move is found.
+        sources = enumerate(state.board) if from_square is None else ((from_square, state.board[from_square]),)
+        for source, piece in sources:
             if piece is None or piece.color is not state.turn:
                 continue
+            moves: list[Move] = []
             file_pos, rank_pos = source % 8, source // 8
             if piece.kind is PieceType.PAWN:
                 direction = 1 if piece.color is Color.WHITE else -1
@@ -291,7 +294,7 @@ class ChessRules:
                         if df or dr:
                             self._append_step(moves, state, source, file_pos + df, rank_pos + dr)
                 moves.extend(self._castling_moves(state, source))
-        return tuple(moves)
+            yield from moves
 
     @staticmethod
     def _append_pawn_move(

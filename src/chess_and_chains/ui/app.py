@@ -455,6 +455,7 @@ class ChessApp:
         self._shutdown_requested = threading.Event()
         self._shutdown_poll_job = None
         self.offline_problems: tuple[str, ...] = ()
+        self._offline_engine_failed = False
         self._pack_loading = False
         self.pack = puzzle_pack or load_demo_pack()
         self._puzzle_selection = self.pack.puzzles
@@ -4655,7 +4656,9 @@ class ChessApp:
         bundle = lookup.bundle
         if bundle is None:
             if lookup.error or is_product_package():
+                self._offline_engine_failed = True
                 self._report_offline_problems((lookup.error or self.t("offline.bundle_missing"),))
+                self._refresh_home_status()
             return
         if self.layout is None:
             return
@@ -4677,8 +4680,11 @@ class ChessApp:
             if self._closed or cancel_event.is_set():
                 return
             if isinstance(result, Exception):
+                self._offline_engine_failed = True
                 self._report_offline_problems((str(result),))
+                self._refresh_home_status()
                 return
+            self._offline_engine_failed = result.engine_profile_id is None and bool(result.problems)
             changes: dict[str, object] = {}
             engine_choice_unchanged = (
                 self.settings.engine_profile_id == initial_settings.engine_profile_id
@@ -4699,11 +4705,11 @@ class ChessApp:
                     partial(library.open_catalog, result.pack_id, cancel_event=open_cancel),
                     cancel_event=open_cancel,
                 )
-            self._refresh()
             self._refresh_home_status()
 
         self._provisioning_queue = background.TaskQueue(self.root, workers=1, max_pending=1)
         self._provisioning_queue.submit(task, on_done=done, on_error=done)
+        self._refresh_home_status()
 
     def _report_offline_problems(self, problems: tuple[str, ...]) -> None:
         self.offline_problems = tuple(problems)
@@ -4736,25 +4742,20 @@ class ChessApp:
         if self._closed:
             return
         self.puzzle_pack_button.configure(state=tk.NORMAL)
-        if isinstance(result, PackCancelled):
-            return
         if isinstance(result, Exception):
-            self._set_pack_feedback(self.t("puzzle.pack_error", error=result))
+            if not isinstance(result, PackCancelled):
+                self._set_pack_feedback(self.t("puzzle.pack_error", error=result))
         else:
             self._activate_pack(result)
         self._refresh_home_status()
 
     def _refresh_home_status(self) -> None:
-        """Repaint the visible Start page after provisioning or a pack swap.
-
-        Found natively on Windows: the dashboard kept "Engine missing" / "Demo only"
-        although the bundled engine and the 20k catalogue were already active.
-        """
+        """Repaint the resource status and related actions on the visible Start page."""
         if self._closed or getattr(self, "_desktop", None) is None or self._desktop.current != "home":
             return
         home = self._desktop.view("home")
         if home is not None and home.winfo_exists():
-            home.refresh()
+            home.refresh_resources()
 
     def _open_mate_chain(self) -> None:
         if self.db is None:
