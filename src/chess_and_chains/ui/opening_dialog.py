@@ -167,7 +167,6 @@ class OpeningLabDialog:
             style="Glide.TCombobox",
         )
         self.related_source_box.grid(row=1, column=0, sticky="ew")
-        self.related_source_box.bind("<<ComboboxSelected>>", lambda _: self._open_selected_source())
 
         self.status = ttk.Label(frame, style="Glide.TLabel", wraplength=720)
         self.status.grid(row=4, column=0, columnspan=2, sticky="ew", pady=(4, 0))
