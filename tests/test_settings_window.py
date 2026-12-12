@@ -19,6 +19,19 @@ from chess_and_chains.ui import settings_window as sw  # noqa: E402
 from tk_support import create_root  # noqa: E402
 
 
+WHEEL_SEQUENCES = ("<MouseWheel>", "<Button-4>", "<Button-5>")
+
+
+class ForeignWheelOwner:
+    """Foreign component whose Tk callback carries the method name ``_wheel`` too."""
+
+    def __init__(self) -> None:
+        self.calls: list[object] = []
+
+    def _wheel(self, event):
+        self.calls.append(event)
+
+
 class RegistryTest(unittest.TestCase):
     """Tk-free: the registry only describes existing AppSettings fields."""
 
@@ -270,6 +283,123 @@ class SettingsWindowTkTest(unittest.TestCase):
             self.assertLessEqual(title.winfo_x() + title.winfo_width(), hint.winfo_x(), width)
             self.assertLessEqual(hint.winfo_x() + hint.winfo_width(), entry.winfo_x(), width)
             self.assertLessEqual(entry.winfo_x() + entry.winfo_width(), view.winfo_width(), width)
+
+    # -- scroll binding identity (PR #88 P0) ---------------------------------
+    def _bind_foreign(self, owner, add=None):
+        for sequence in WHEEL_SEQUENCES:
+            self.root.bind_all(sequence, owner._wheel, add=add) if add else self.root.bind_all(sequence, owner._wheel)
+        self.addCleanup(lambda: [self.root.unbind_all(s) for s in WHEEL_SEQUENCES])
+
+    def _script_lines(self, sequence: str) -> list[str]:
+        return [line for line in self.root.bind_all(sequence).splitlines() if line.strip()]
+
+    def _wheel_commands(self) -> set[str]:
+        return {str(c) for c in self.root.tk.splitlist(self.root.tk.call("info", "commands")) if str(c).endswith("_wheel") and not str(c).endswith("_on_wheel")}
+
+    def test_p0_foreign_callback_named_wheel_survives_retire_and_lifecycle(self):
+        owner = ForeignWheelOwner()
+        window = self.app.open_settings("appearance")
+        self.pump()
+        self._bind_foreign(owner)
+        before = {s: self.root.bind_all(s) for s in WHEEL_SEQUENCES}
+        window._retire_view_wheel()
+        self.assertEqual({s: self.root.bind_all(s) for s in WHEEL_SEQUENCES}, before)
+        window.draft.set("theme_id", "dark" if window.draft.value("theme_id") != "dark" else "light")
+        ok, problems = window.view.save()
+        self.assertTrue(ok, problems)
+        self.pump()
+        window.close()
+        self.pump()
+        self.assertEqual({s: self.root.bind_all(s) for s in WHEEL_SEQUENCES}, before)
+        self.root.event_generate("<Button-4>", x=1, y=1)
+        self.assertEqual(len(owner.calls), 1)
+
+    def test_p0_multiple_wheel_callbacks_only_the_views_own_is_removed(self):
+        owner = ForeignWheelOwner()
+        window = self.app.open_settings("appearance")
+        self.pump()
+        self._bind_foreign(owner)
+        for sequence in WHEEL_SEQUENCES:
+            window.view.bind_all(sequence, window.view._wheel, add="+")  # leftover framework fallback
+        self.assertEqual(len(self._script_lines("<Button-4>")), 2)
+        window._retire_view_wheel()
+        for sequence in WHEEL_SEQUENCES:
+            self.assertEqual(len(self._script_lines(sequence)), 1, sequence)
+        self.root.event_generate("<Button-4>", x=1, y=1)
+        self.assertEqual(len(owner.calls), 1, "the foreign handler still fires exactly once")
+
+    def test_p0_second_toplevel_keeps_its_router_and_foreign_binding(self):
+        import tkinter as tk
+
+        from glide_shell.workspaces import ScrollRouter
+
+        owner = ForeignWheelOwner()
+        other = tk.Toplevel(self.root)
+        self.addCleanup(lambda: other.winfo_exists() and other.destroy())
+        canvas = tk.Canvas(other, height=50)
+        canvas.pack()
+        other_router = ScrollRouter.for_widget(canvas)
+        other_router.register(canvas)
+        self._bind_foreign(owner)
+        before = {s: self.root.bind_all(s) for s in WHEEL_SEQUENCES}
+        for _ in range(2):
+            window = self.app.open_settings("appearance")
+            self.pump()
+            window.close()
+            self.pump()
+        self.assertEqual({s: self.root.bind_all(s) for s in WHEEL_SEQUENCES}, before)
+        self.assertFalse(other_router.closed)
+        self.assertEqual(other_router.areas(), [str(canvas)])
+
+    def test_p0_repeated_rebuilds_theme_and_language_leave_no_wheel_resources(self):
+        baseline = self._wheel_commands()
+        window = self.app.open_settings("appearance")
+        self.pump()
+        for round_ in range(4):
+            window.draft.set("theme_id", "dark" if window.draft.value("theme_id") != "dark" else "light")
+            window.draft.set("locale", "en" if window.draft.value("locale") != "en" else "de")
+            ok, problems = window.view.save()
+            self.assertTrue(ok, problems)
+            self.pump()
+            router = window.dialog._shell_scroll_router
+            self.assertEqual(router.areas(), [str(window.view.canvas)], round_)
+            self.assertEqual([s for s in WHEEL_SEQUENCES if self.root.bind_all(s)], [], round_)
+            self.assertEqual(self._wheel_commands() - baseline, set(), round_)
+        window.close()
+        self.pump()
+        self.assertEqual(self._wheel_commands() - baseline, set())
+        self.assertEqual([s for s in WHEEL_SEQUENCES if self.root.bind_all(s)], [])
+
+    def test_p0_nested_scroll_areas_scroll_once_per_event(self):
+        import tkinter as tk
+        from unittest.mock import patch
+
+        window = self.app.open_settings("appearance")
+        self.pump()
+        outer = window.view.canvas
+        inner = tk.Canvas(window.view.content, height=40)
+        inner.pack()
+        inner_child = tk.Frame(inner)
+        inner.create_window(0, 0, window=inner_child)
+        router = window.dialog._shell_scroll_router
+        router.register(inner)
+        self.pump()
+        with patch.object(inner, "yview_scroll") as inner_scroll, patch.object(outer, "yview_scroll") as outer_scroll:
+            self.assertEqual(router.route(inner_child, 1), "break")
+            self.assertEqual(router.route(window.view.content, 1), "break")
+        self.assertEqual(inner_scroll.call_count, 1)
+        self.assertEqual(outer_scroll.call_count, 1)
+
+    def test_p0_real_wheel_event_is_handled_once(self):
+        from unittest.mock import patch
+
+        window = self.app.open_settings("appearance")
+        self.pump()
+        canvas = window.view.canvas
+        with patch.object(canvas, "yview_scroll") as scroll:
+            window.view.content.event_generate("<Button-5>", x=2, y=2)
+            self.pump()
+        self.assertEqual(scroll.call_count, 1)
 
     def test_long_choice_lists_use_labelled_dropdown(self):
         from chess_and_chains.ui.dropdown import GlideDropdown

@@ -9,6 +9,11 @@
   die Allowlist).
 - Einstellungsfenster (S01): kein pauschales `unbind_all()` mehr; nur das eigene
   app-weite Mausrad-Binding der View wird entfernt, fremde Bindings bleiben.
+- Einstellungsfenster (S01, Nachschärfung): Die Erkennung per Regulärausdruck `\d+_wheel`
+  traf auch fremde Callbacks mit dem Methodennamen `_wheel` und entfernte bei gemischten
+  Bindings alle Skripte. Eigene Bindings werden jetzt über den beim Binden festgehaltenen
+  eindeutigen Tcl-Commandnamen identifiziert; Fremdzeilen bleiben unverändert, die
+  eigenen Commands werden gelöscht. Sechs Regressionstests (`test_p0_*`).
 
 ## Final Integration Gate PR #87 (2026-12-12, gemergt; Korrekturen erst über PR #88 in `main`)
 
