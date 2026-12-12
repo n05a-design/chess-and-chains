@@ -249,19 +249,30 @@ class NativeShutdownTests(AppTestCase):
         self.assertEqual(errors, [])
 
     def test_finished_pack_load_repaints_visible_start_page(self):
-        """Native Windows finding: Start page stayed on 'Demo only' after the 20k catalogue loaded."""
+        """A pack swap updates visible resource status without rebuilding the entire Start page."""
+        from chess_and_chains.application.home_dashboard import CatalogueState
+
         with tempfile.TemporaryDirectory() as folder:
             app = self.make_app(data_layout=DataLayout(Path(folder)))
             app.show_home()
             home = app._desktop.view("home")
-            calls = []
-            original = home.refresh
-            home.refresh = lambda: (calls.append(1), original())[1]
-            app._finish_pack_task(app.pack)
-            self.assertEqual(len(calls), 1)
-            app.show_board()
-            app._finish_pack_task(app.pack)
-            self.assertEqual(len(calls), 1, "hidden Start page must not be refreshed")
+            demo = app.pack
+            catalogue = replace(demo, manifest=replace(demo.manifest, pack_id="test-catalogue", demo=False))
+            self.assertIs(home.catalogue_state, CatalogueState.DEMO)
+            with (patch.object(home, "refresh_resources", wraps=home.refresh_resources) as refresh_resources,
+                  patch.object(home, "refresh", wraps=home.refresh) as full_refresh):
+                app._finish_pack_task(catalogue)
+                refresh_resources.assert_called_once_with()
+                full_refresh.assert_not_called()
+                self.assertIs(home.catalogue_state, CatalogueState.READY)
+                self.assertEqual(home.device_rows["catalogue"][2].cget("text"), app.t("home.device.ready"))
+
+                app.show_board()
+                app._finish_pack_task(demo)
+                refresh_resources.assert_called_once_with()
+                self.assertIs(home.catalogue_state, CatalogueState.READY, "hidden Start page must not be refreshed")
+            app.show_home()
+            self.assertIs(home.catalogue_state, CatalogueState.DEMO)
             app.close()
             self.wait_for_shutdown(app)
 
