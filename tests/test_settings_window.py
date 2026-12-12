@@ -209,14 +209,91 @@ class SettingsWindowTkTest(unittest.TestCase):
             for sequence in sequences:
                 self.assertEqual(self.root.bind_all(sequence), foreign[sequence], sequence)
 
-    def test_s01_view_owned_app_wide_binding_is_still_retired(self):
+    SEQUENCES = ("<MouseWheel>", "<Button-4>", "<Button-5>")
+
+    def _bind_foreign(self, name: str = "_wheel", *, twice: bool = False) -> dict[str, str]:
+        """App-wide handlers whose Tk command name ends in ``_wheel`` like the view's own."""
+        calls: list[str] = []
+
+        def make(sequence):
+            def handler(_event):
+                calls.append(sequence)
+            handler.__name__ = name
+            return handler
+
+        for sequence in self.SEQUENCES:
+            self.root.bind_all(sequence, make(sequence), add="+")
+            if twice:
+                self.root.bind_all(sequence, make(sequence), add="+")
+        self.addCleanup(lambda: [self.root.unbind_all(s) for s in self.SEQUENCES])
+        return {sequence: self.root.bind_all(sequence) for sequence in self.SEQUENCES}
+
+    def _exercise_lifecycle(self, window) -> None:
+        """Pointer entry/exit, rebuild hooks, theme and language change, close."""
+        for widget in (window.view.canvas, window.view.content):
+            widget.event_generate("<Enter>")
+            widget.event_generate("<Leave>")
+        window.view._wheel_on()
+        window.view._wheel_off()
+        self.pump()
+        for key, value in (("theme_id", "dark" if window.draft.value("theme_id") != "dark" else "light"),
+                           ("locale", "de" if window.draft.value("locale") != "de" else "en")):
+            window.draft.set(key, value)
+            ok, problems = window.view.save()
+            self.assertTrue(ok, problems)
+            self.pump()
+            window.view.canvas.event_generate("<Enter>")
+            window.view.canvas.event_generate("<Leave>")
+
+    def test_s01_view_registers_no_global_wheel_fallback_at_all(self):
         window = self.app.open_settings("appearance")
         self.pump()
-        for sequence in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
-            window.view.bind_all(sequence, window.view._wheel)  # leftover framework fallback
-        self.assertTrue(window.view.bind_all("<MouseWheel>"))
-        window._adopt_scroll_router()
+        window.view._wheel_on()
         self.assertEqual(self._wheel_bindings(window), [])
+        self._exercise_lifecycle(window)
+        self.assertEqual(self._wheel_bindings(window), [])
+
+    def test_s01_foreign_handler_with_same_function_name_survives(self):
+        before = self._bind_foreign("_wheel")
+        window = self.app.open_settings("appearance")
+        self.pump()
+        self._exercise_lifecycle(window)
+        for sequence in self.SEQUENCES:
+            self.assertEqual(self.root.bind_all(sequence), before[sequence], sequence)
+        window.close()
+        self.pump()
+        for sequence in self.SEQUENCES:
+            self.assertEqual(self.root.bind_all(sequence), before[sequence], sequence)
+
+    def test_s01_script_shared_by_own_and_foreign_handlers_is_left_intact(self):
+        # A framework-style own handler sits in the same Tk script as foreign ones.
+        window = self.app.open_settings("appearance")
+        self.pump()
+        before = self._bind_foreign("_wheel", twice=True)
+        for sequence in self.SEQUENCES:
+            window.view.bind_all(sequence, window.view._wheel, add="+")
+        shared = {sequence: self.root.bind_all(sequence) for sequence in self.SEQUENCES}
+        self.assertTrue(all(shared[s] != before[s] for s in self.SEQUENCES))
+        window._adopt_scroll_router()
+        self._exercise_lifecycle(window)
+        for sequence in self.SEQUENCES:
+            self.assertIn(before[sequence].splitlines()[0], self.root.bind_all(sequence), sequence)
+            self.assertEqual(self.root.bind_all(sequence), shared[sequence], sequence)
+
+    def test_s01_repeated_open_close_keeps_independent_bindings(self):
+        before = self._bind_foreign("scroll_wheel")
+        self.root.bind_all("<Control-Key-9>", lambda _e: None)
+        extra = self.root.bind_all("<Control-Key-9>")
+        self.addCleanup(lambda: self.root.unbind_all("<Control-Key-9>"))
+        for _ in range(3):
+            window = self.app.open_settings("appearance")
+            self.pump()
+            self._exercise_lifecycle(window)
+            window.close()
+            self.pump()
+        for sequence in self.SEQUENCES:
+            self.assertEqual(self.root.bind_all(sequence), before[sequence], sequence)
+        self.assertEqual(self.root.bind_all("<Control-Key-9>"), extra)
 
     def test_s01_router_follows_rebuilds_and_dies_with_the_window(self):
         window = self.app.open_settings("appearance")
@@ -285,7 +362,7 @@ class SettingsWindowTkTest(unittest.TestCase):
             self.assertLessEqual(entry.winfo_x() + entry.winfo_width(), view.winfo_width(), width)
 
     # -- scroll binding identity (PR #88 P0) ---------------------------------
-    def _bind_foreign(self, owner, add=None):
+    def _bind_foreign_owner(self, owner, add=None):
         for sequence in WHEEL_SEQUENCES:
             self.root.bind_all(sequence, owner._wheel, add=add) if add else self.root.bind_all(sequence, owner._wheel)
         self.addCleanup(lambda: [self.root.unbind_all(s) for s in WHEEL_SEQUENCES])
@@ -294,15 +371,14 @@ class SettingsWindowTkTest(unittest.TestCase):
         return [line for line in self.root.bind_all(sequence).splitlines() if line.strip()]
 
     def _wheel_commands(self) -> set[str]:
-        return {str(c) for c in self.root.tk.splitlist(self.root.tk.call("info", "commands")) if str(c).endswith("_wheel") and not str(c).endswith("_on_wheel")}
+        return {str(c) for c in self.root.tk.splitlist(self.root.tk.call("info", "commands")) if str(c).endswith("_wheel") and not str(c).endswith(("_on_wheel", "_no_global_wheel"))}
 
-    def test_p0_foreign_callback_named_wheel_survives_retire_and_lifecycle(self):
+    def test_p0_foreign_callback_named_wheel_survives_theme_change_and_close(self):
         owner = ForeignWheelOwner()
         window = self.app.open_settings("appearance")
         self.pump()
-        self._bind_foreign(owner)
+        self._bind_foreign_owner(owner)
         before = {s: self.root.bind_all(s) for s in WHEEL_SEQUENCES}
-        window._retire_view_wheel()
         self.assertEqual({s: self.root.bind_all(s) for s in WHEEL_SEQUENCES}, before)
         window.draft.set("theme_id", "dark" if window.draft.value("theme_id") != "dark" else "light")
         ok, problems = window.view.save()
@@ -313,20 +389,6 @@ class SettingsWindowTkTest(unittest.TestCase):
         self.assertEqual({s: self.root.bind_all(s) for s in WHEEL_SEQUENCES}, before)
         self.root.event_generate("<Button-4>", x=1, y=1)
         self.assertEqual(len(owner.calls), 1)
-
-    def test_p0_multiple_wheel_callbacks_only_the_views_own_is_removed(self):
-        owner = ForeignWheelOwner()
-        window = self.app.open_settings("appearance")
-        self.pump()
-        self._bind_foreign(owner)
-        for sequence in WHEEL_SEQUENCES:
-            window.view.bind_all(sequence, window.view._wheel, add="+")  # leftover framework fallback
-        self.assertEqual(len(self._script_lines("<Button-4>")), 2)
-        window._retire_view_wheel()
-        for sequence in WHEEL_SEQUENCES:
-            self.assertEqual(len(self._script_lines(sequence)), 1, sequence)
-        self.root.event_generate("<Button-4>", x=1, y=1)
-        self.assertEqual(len(owner.calls), 1, "the foreign handler still fires exactly once")
 
     def test_p0_second_toplevel_keeps_its_router_and_foreign_binding(self):
         import tkinter as tk
@@ -340,7 +402,7 @@ class SettingsWindowTkTest(unittest.TestCase):
         canvas.pack()
         other_router = ScrollRouter.for_widget(canvas)
         other_router.register(canvas)
-        self._bind_foreign(owner)
+        self._bind_foreign_owner(owner)
         before = {s: self.root.bind_all(s) for s in WHEEL_SEQUENCES}
         for _ in range(2):
             window = self.app.open_settings("appearance")

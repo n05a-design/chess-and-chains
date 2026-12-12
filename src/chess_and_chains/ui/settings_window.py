@@ -18,8 +18,9 @@ existing Chess & Chains preferences through the framework contracts
   production verifier exists. Every chess function stays free.
 * one scroll router per window: the content canvas is registered with the
   window's ``glide_shell.workspaces.ScrollRouter`` (again after every rebuild
-  of the view), and the view's own ``bind_all`` wheel fallback is retired so a
-  wheel turn is handled exactly once and no global binding outlives the window.
+  of the view), and the view's own ``bind_all`` wheel fallback is never registered (its hooks are
+  no-ops), so a wheel turn is handled exactly once, no global binding is created
+  and no foreign global binding is ever removed.
 
 SPDX-License-Identifier: MPL-2.0
 """
@@ -29,7 +30,6 @@ SPDX-License-Identifier: MPL-2.0
 
 from __future__ import annotations
 
-import re
 import tkinter as tk
 from typing import TYPE_CHECKING, Any, Callable
 
@@ -61,7 +61,6 @@ PREMIUM_FEATURES: frozenset[str] = frozenset()
 DROPDOWN_ABOVE = 3
 DEFAULT_SEARCH_CHARS = 28  # SettingsView default; the host only narrows it
 MIN_SEARCH_CHARS = 8
-WHEEL_SEQUENCES = ("<MouseWheel>", "<Button-4>", "<Button-5>")
 
 # Settings shown in the window, in category order. Keys are storage.settings.Settings fields.
 APPEARANCE_KEYS = ("theme_id", "accent_choice", "background_choice", "radius_choice")
@@ -263,76 +262,19 @@ class SettingsWindow:
         for widget in (view.canvas, view.content):
             for sequence in ("<Enter>", "<Leave>"):
                 widget.unbind(sequence)
-        # The framework view calls ``unbind_all`` on every rebuild and on destroy and
-        # binds app-wide on pointer entry. Those calls are application-wide and would
-        # also remove wheel bindings of other windows or components. The host
-        # replaces the two instance hooks (no framework file is edited): the router is
-        # the only wheel handler, and the view only ever retires its own binding.
-        self._track_view_wheel_commands()
-        view._wheel_on = lambda _event=None: None  # type: ignore[method-assign]
-        view._wheel_off = lambda _event=None: self._retire_view_wheel()  # type: ignore[method-assign]
-        self._retire_view_wheel()
+        # The framework view binds app-wide on pointer entry (``_wheel_on``) and calls
+        # ``unbind_all`` on every rebuild, pointer exit and destroy (``_wheel_off``).
+        # Both are application-wide: ownership of a global binding cannot be told
+        # apart reliably, so the view never registers one and never removes one. The
+        # host replaces the two instance hooks (no framework file is edited); the
+        # ScrollRouter of this toplevel is the only wheel handler.
+        view._wheel_on = self._no_global_wheel  # type: ignore[method-assign]
+        view._wheel_off = self._no_global_wheel  # type: ignore[method-assign]
 
-    def _track_view_wheel_commands(self) -> None:
-        """Record the Tcl command name of every ``view._wheel`` callback the view binds app-wide.
-
-        ``Misc.bind_all`` registers the callback on the *root* and returns its unique
-        command name, so the name is only known at bind time. The host wraps the
-        view's own ``bind_all`` once (instance level, no framework file is edited);
-        a callback counts as the view's only when it is exactly this view's bound
-        ``_wheel`` method.
-        """
-        view = self.view
-        if getattr(view, "_cc_wheel_tracking", None) is not None:
-            return
-        original = view.bind_all
-        owned: set[str] = set()
-
-        def bind_all(sequence=None, func=None, add=None):
-            funcid = original(sequence, func, add)
-            if (func is not None and not isinstance(func, str) and funcid
-                    and getattr(func, "__self__", None) is view
-                    and getattr(func, "__func__", None) is type(view)._wheel):
-                owned.add(str(funcid))
-            return funcid
-
-        view.bind_all = bind_all  # type: ignore[method-assign]
-        view._cc_wheel_tracking = owned
-
-    def _retire_view_wheel(self) -> None:
-        """Remove the app-wide wheel binding of this view only, never a foreign one.
-
-        Identity is the Tcl command name recorded when the view registered its own
-        ``_wheel`` callback (``_track_view_wheel_commands``). Only script lines that
-        call one of *those* commands are dropped; a foreign callback that merely
-        carries the method name ``_wheel`` has another name, and every other line of
-        a mixed binding is written back unchanged. The view's commands are then deleted.
-        """
-        view = self.view
-        owned = getattr(view, "_cc_wheel_tracking", None)
-        if not owned:
-            return
-        pattern = re.compile(r"(?<![\w])(?:%s)(?![\w])" % "|".join(re.escape(name) for name in owned))
-        for sequence in WHEEL_SEQUENCES:
-            try:
-                script = view.bind_all(sequence)
-                if not script or not pattern.search(script):
-                    continue
-                kept = [line for line in script.splitlines() if line.strip() and not pattern.search(line)]
-                view.tk.call("bind", "all", sequence, "\n".join(kept) + "\n" if kept else "")
-            except tk.TclError:
-                continue
-        root = view._root()
-        for name in sorted(owned):
-            try:
-                view.tk.deletecommand(name)
-            except tk.TclError:
-                pass
-            try:  # keep the root's command list consistent so its teardown never double-deletes
-                root._tclCommands.remove(name)
-            except (AttributeError, ValueError):
-                pass
-        owned.clear()
+    @staticmethod
+    def _no_global_wheel(_event: tk.Event | None = None) -> None:
+        """Neither bind nor unbind an app-wide wheel binding (S01)."""
+        return None
 
     # -- responsive header ---------------------------------------------------
     def _fit_header(self, _event: tk.Event | None = None) -> None:
