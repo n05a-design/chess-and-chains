@@ -146,15 +146,22 @@ class SpacingDesignComplianceTests(unittest.TestCase):
                 self.assertEqual(sum(lane.span for lane in band.lanes if lane.cards),
                                  plan.column_count, (geometry, plan.placements()))
 
-    def test_studio_actions_remain_visible_at_supported_widths(self):
+    def test_german_studio_actions_remain_reachable(self):
+        self._check_studio_actions("de", ("standard", "large"))
+
+    def test_english_studio_actions_remain_reachable(self):
+        self._check_studio_actions("en", ("large",))
+
+    def _check_studio_actions(self, locale, font_sizes):
         def actions(widget):
             if isinstance(widget, StudioActionRows):
                 yield from widget.buttons
             for child in widget.winfo_children():
                 yield from actions(child)
 
-        for locale, font_size in (("de", "standard"), ("en", "large"), ("de", "large")):
-            self.app.apply_appearance(locale=locale, font_scale_choice=font_size, persist=False)
+        self.app.apply_appearance(locale=locale, persist=False)
+        for font_size in font_sizes:
+            self.app.apply_appearance(font_scale_choice=font_size, persist=False)
             for geometry in ("860x700", "1280x800", "860x700"):
                 self.root.geometry(geometry)
                 for workspace, count in (("openings", 12), ("endgames", 5)):

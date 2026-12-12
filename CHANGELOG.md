@@ -1,5 +1,11 @@
 # Changelog
 
+## Unveröffentlicht – PQ04 und PQ05 (2026-12-12)
+
+- Opening und Endgame Studio brechen Aktionen bei schmalen Fenstern um. Fokus folgt in den sichtbaren Bereich. Beschreibungstexte nutzen die verfügbare Breite und Tabellen behalten horizontalen Zugriff auf ihre Spalten.
+- Position Studio verwendet den gemeinsamen Arbeitsbereichsabstand von 12 px.
+- Privater macOS-arm64-Offline-Kandidat und Nachweise zum globalen UX-Audit. [Qualifikationsbericht](docs/reports/2026-12-12_V05-global-ux-native-continuation.md).
+
 ## Unveröffentlicht – Produktqualifikation V.0.4.1 für V.0.5.0 (2026-12-12)
 
 - Nach Wiederherstellung eines Profils in ein frisches Verzeichnis lädt Puzzle Lab den zuvor gewählten Offline-Katalog direkt nach dessen automatischer Bereitstellung.

@@ -15,9 +15,10 @@ Use the Windows x64 internal installer for V.0.4.1 from the private OneDrive
 handover `.integration-handover/V0.5.0-Product-Qualification-2026-12-12/`.
 The installer was built from `40d44c28af08f4dbf2c4a22385b9cce92804dc34`.
 Verify `ChessAndChains-0.4.1-windows-x64-offline.exe` against the SHA-256
-in the build receipt and `SHA256SUMS.txt` in the private handover. The current macOS arm64
-candidate is pending. See the [technical qualification](../reports/2026-12-12_V05-product-qualification.md)
-for build receipts, observed platform limits and the older macOS evidence.
+in the build receipt. This Windows build covers PQ01–PQ03. For PQ04 and PQ05,
+use the private arm64 DMG in the `PQ04-PQ05-UX-and-Native-Continuation`
+subfolder. Its receipt and the [continuation report](../reports/2026-12-12_V05-global-ux-native-continuation.md)
+identify the macOS source and the shared Windows qualification still due.
 
 Install per user on a test workstation without an existing Chess & Chains
 installation, leaving “Launch” unchecked. In PowerShell, use your actual
@@ -31,6 +32,19 @@ $app = Join-Path $env:LOCALAPPDATA 'Programs\Chess & Chains\ChessAndChains.exe'
 & $app --headless-check
 & $app --offline-check
 & $app
+```
+
+On macOS, mount the checked DMG and copy the app to a private test folder.
+Use the same isolated profile for first start, restart and persistence checks,
+and a separate isolated target for restore.
+
+```bash
+export CHESS_AND_CHAINS_DATA_DIR="$(mktemp -d)"
+app="$PWD/Chess & Chains.app/Contents/MacOS/Chess & Chains"
+"$app" --version
+"$app" --headless-check
+"$app" --offline-check
+"$app"
 ```
 
 For a source-only fallback, use the [development setup](../development/DEVELOPMENT_SETUP.md)
@@ -71,6 +85,19 @@ NOT TESTED.
 | 20 | Puzzle of the day (E2/E3): no catalogue rating on the card; same puzzle after restart on the same day; new puzzle after the date changes; solved state shown; empty state without catalogue; an active training chain is unchanged. Puzzle Lab still shows ratings and filters. |  | NOT TESTED |
 | 21 | Overview dialog parity (E4): every function of the former overview dialog is reachable from Home or a workspace by mouse and keyboard, per the parity matrix, before the dialog is removed. |  | NOT TESTED |
 | 22 | More software card (E5): compact card at the end of Home shows Glide, STEPS and Chess & Chains offline; external pages open only after a deliberate click; no network request at start. |  | NOT TESTED |
+
+### Qualification follow-up for existing scenarios
+
+- **PQ01 (7, 15, 16)** Restore a backup with the full catalogue selected into
+  an isolated profile. On its first start, wait for provisioning and open Puzzle
+  Lab. Verify that the selected 20,000-puzzle catalogue appears in this session.
+- **PQ02 (20)** Return Home after Training, Study and Analysis. Check that the
+  daily puzzle pieces are still visible.
+- **PQ03/PQ04 (8, 12–14, 18)** Review navigation states, Settings and card
+  alignment. Check wrapped studio actions, full table columns, and whether
+  keyboard focus scrolls those actions into view.
+- **PQ05 (1–18)** Record the arm64 DMG receipt and keep installation, restart,
+  physical input, scaling and the disconnected offline run as separate evidence.
 
 ### Scenario 18 in detail: VoiceOver and physical scaling (P1.4-C, 10.12.2026)
 

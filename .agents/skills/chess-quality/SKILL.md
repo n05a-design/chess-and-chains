@@ -32,6 +32,7 @@ Every code or documentation change must be verified with actual command executio
 4. CLI & Packaging Checks (using isolated `CHESS_AND_CHAINS_DATA_DIR`):
    - `PYTHONPATH=src python3 -m chess_and_chains --version`
    - `PYTHONPATH=src python3 -m chess_and_chains --headless-check`
+   - Studio geometry (PQ04): check all wrapped actions and focused visibility at 860×700 and 1280×800 in DE/EN with standard and large fonts. Check the tables retain usable height and scroll when the available width is smaller than the columns. [PQ04/PQ05 report](../../../docs/reports/2026-12-12_V05-global-ux-native-continuation.md).
 5. Offline product candidate:
    - Use a byte-faithful, clean checkout and `packaging/build_native.py` with the pinned verified offline bundle. Under Windows use `--require-installer`. Match the receipt to the package and verify the installed payload, first run and profile preservation.
    - Follow the 22 scenarios in the [human acceptance plan](../../../docs/handover/HUMAN_ACCEPTANCE_PLAN.md). Record E2 large studies/switching, E3 first provision/restart, and E4 per-platform rendering as technical observations. A process using local resources is distinct from a network-disconnected run. Preserve prior measurements and rerun full comparisons only for a concrete regression.
