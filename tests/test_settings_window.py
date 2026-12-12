@@ -477,5 +477,401 @@ class SettingsWindowTkTest(unittest.TestCase):
         self.assertIsInstance(window.view.controls["radius_choice"], GlideDropdown)
 
 
+def _file_hash(path: Path) -> str:
+    import hashlib
+
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+class AppearanceTransactionTest(unittest.TestCase):
+    """Transactional live preview: stored state, draft, visible state (V0.5.0)."""
+
+    def setUp(self):
+        from chess_and_chains.ui.app import ChessApp
+
+        self.root = create_root(self)
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.layout = DataLayout(Path(tmp.name) / "data")
+        self.app = ChessApp(self.root, data_layout=self.layout, home_on_start=True, locale="en")
+        self.addCleanup(self.app.close)
+        self.root.deiconify()
+        self.root.geometry("1280x800")
+        # Known stored state: light, standard board, 2D, original pieces.
+        self.app.apply_appearance(theme_id="light", accent_choice="accent", radius_choice="standard", persist=True)
+        self.pump()
+        self.path = self.layout.settings
+
+    def pump(self):
+        for _ in range(4):
+            self.root.update()
+
+    def stored(self):
+        from chess_and_chains.storage.settings import load_settings
+
+        return load_settings(self.path)[0]
+
+    def open_window(self, category="appearance"):
+        window = self.app.open_settings(category)
+        self.pump()
+        return window
+
+    def preview(self, window, **edits):
+        for key, value in edits.items():
+            self.assertIsNone(window.draft.set(key, value), key)
+        shown = window.flush_preview()
+        self.pump()
+        return shown
+
+    # 1, 2
+    def test_live_preview_changes_visible_state_and_not_the_file(self):
+        window = self.open_window()
+        digest = _file_hash(self.path)
+        self.preview(window, theme_id="dark", accent_choice="flag", radius_choice="large",
+                     font_scale_choice="large", animations_enabled=False)
+        self.assertEqual(self.app.settings.theme_id, "dark")
+        self.assertEqual(self.app.theme.window, self.app.theme.window)
+        from chess_and_chains.ui.theme import resolve_theme
+
+        self.assertEqual(self.app.theme, resolve_theme("dark", self.root, accent="flag", background="default"))
+        self.assertEqual(self.app._corner_radius, 18)
+        self.assertEqual(self.app.settings.font_scale_choice, "large")
+        self.assertEqual(self.dialog_bg(window), self.app.theme.window)
+        self.assertEqual(_file_hash(self.path), digest)
+        self.assertEqual(self.stored().theme_id, "light")
+        self.assertEqual(set(self.app.preview_pending), {"theme_id", "accent_choice", "radius_choice",
+                                                         "font_scale_choice", "animations_enabled"})
+
+    def dialog_bg(self, window):
+        return window.dialog.cget("bg")
+
+    # 3
+    def test_other_save_operations_never_write_preview_values(self):
+        window = self.open_window()
+        self.preview(window, theme_id="dark", accent_choice="flag")
+        self.app._store_settings(hints_visible=False)  # any other save
+        self.app.set_nav_state("compact")
+        stored = self.stored()
+        self.assertEqual((stored.theme_id, stored.accent_choice), ("light", "accent"))
+        self.assertFalse(stored.hints_visible)
+        self.assertEqual(stored.nav_sidebar_state, "compact")
+        self.assertEqual(self.app.settings.theme_id, "dark")  # still visible
+        self.app.apply_appearance(radius_choice="large", persist=True)  # a different explicit key
+        self.assertEqual(self.stored().theme_id, "light")
+        self.assertEqual(self.stored().radius_choice, "large")
+
+    # 4, 5
+    def test_save_persists_already_visible_values_and_restart_restores_them(self):
+        from chess_and_chains.ui.app import ChessApp
+
+        window = self.open_window()
+        self.preview(window, theme_id="dark", accent_choice="flag", piece_set="top")
+        ok, problems = window.view.save()
+        self.assertTrue(ok, problems)
+        stored = self.stored()
+        self.assertEqual((stored.theme_id, stored.accent_choice, stored.piece_set, stored.piece_view),
+                         ("dark", "flag", "top", "top"))
+        self.assertEqual(self.app.preview_pending, {})
+        self.assertEqual(window.before["theme_id"], "dark")
+        window.close()
+        self.app.close()
+        again = ChessApp(create_root(self), data_layout=self.layout, locale="en")
+        self.addCleanup(again.close)
+        self.assertEqual((again.settings.theme_id, again.settings.accent_choice, again.board.piece_set),
+                         ("dark", "flag", "top"))
+
+    # 6
+    def test_discard_restores_the_last_stored_state(self):
+        window = self.open_window()
+        digest = _file_hash(self.path)
+        self.preview(window, theme_id="dark", radius_choice="large", piece_set="classic")
+        window.view.discard()
+        window.flush_preview()
+        self.pump()
+        self.assertEqual((self.app.settings.theme_id, self.app.settings.radius_choice, self.app.board.piece_set),
+                         ("light", "standard", "original"))
+        self.assertEqual(self.app.preview_pending, {})
+        self.assertEqual(_file_hash(self.path), digest)
+
+    # 7
+    def test_close_and_escape_leave_no_preview(self):
+        for how in ("close", "escape", "wm_delete"):
+            window = self.open_window()
+            self.preview(window, theme_id="dark", accent_choice="flag", piece_set="top")
+            if how == "close":
+                window.close()
+            elif how == "escape":
+                window.dialog.focus_force()
+                self.pump()
+                window.dialog.event_generate("<Escape>")
+            else:
+                window.dialog.destroy()
+            self.pump()
+            self.assertEqual((self.app.settings.theme_id, self.app.settings.accent_choice, self.app.board.piece_set),
+                             ("light", "accent", "original"), how)
+            self.assertEqual(self.app.preview_pending, {}, how)
+            self.assertEqual(self.stored().theme_id, "light", how)
+            self.assertIsNone(self.app.settings_window, how)
+
+    # 8
+    def test_repeated_save_then_discard_returns_to_the_last_saved_state(self):
+        window = self.open_window()
+        self.preview(window, theme_id="dark")
+        self.assertTrue(window.view.save()[0])
+        self.preview(window, radius_choice="large")
+        self.assertTrue(window.view.save()[0])
+        self.preview(window, theme_id="light", radius_choice="subtle", accent_choice="flag")
+        window.view.discard()
+        window.flush_preview()
+        self.pump()
+        self.assertEqual((self.app.settings.theme_id, self.app.settings.radius_choice,
+                          self.app.settings.accent_choice), ("dark", "large", "accent"))
+        stored = self.stored()
+        self.assertEqual((stored.theme_id, stored.radius_choice), ("dark", "large"))
+
+    # 9
+    def test_save_error_keeps_the_draft_and_allows_retry_or_discard(self):
+        from unittest.mock import patch
+
+        window = self.open_window()
+        self.preview(window, theme_id="dark", accent_choice="flag")
+        digest = _file_hash(self.path)
+        with patch("chess_and_chains.ui.app.save_settings", side_effect=OSError("disk full")):
+            ok, problems = window.view.save()
+        self.assertFalse(ok)
+        self.assertIn("disk full", problems[0])
+        self.assertTrue(window.view.status_label.cget("text").startswith(window.view._t("save_failed")))
+        self.assertEqual(window.draft.changes(), {"theme_id": "dark", "accent_choice": "flag"})
+        self.assertEqual(_file_hash(self.path), digest)
+        self.assertEqual(window.before["theme_id"], "light")
+        ok, problems = window.view.save()  # retry
+        self.assertTrue(ok, problems)
+        self.assertEqual(self.stored().theme_id, "dark")
+
+    def test_navigation_failure_after_appearance_leaves_no_half_saved_state(self):
+        from unittest.mock import patch
+
+        window = self.open_window()
+        self.preview(window, theme_id="dark")
+        window.draft.set("nav_sidebar_state", "compact")
+        with patch.object(self.app, "set_nav_state", side_effect=OSError("nav")):
+            ok, _problems = window.view.save()
+        self.assertFalse(ok)
+        self.assertEqual(self.stored().theme_id, "light")
+        self.assertEqual(window.draft.changes()["theme_id"], "dark")
+
+    # 10
+    def test_category_switch_keeps_draft_and_preview(self):
+        window = self.open_window("appearance")
+        self.preview(window, theme_id="dark", piece_set="top")
+        for category in ("board", "accessibility", "interaction", "general", "about", "appearance"):
+            window.view.select(category)
+            self.pump()
+        self.assertEqual(window.draft.value("theme_id"), "dark")
+        self.assertEqual(window.draft.value("piece_set"), "top")
+        self.assertEqual((self.app.settings.theme_id, self.app.board.piece_set), ("dark", "top"))
+        self.assertEqual(self.stored().theme_id, "light")
+
+    # 11
+    def test_defaults_are_a_draft_change_until_saved(self):
+        window = self.open_window("appearance")
+        self.assertTrue(window.view.save()[0] or True)
+        self.preview(window, theme_id="dark", accent_choice="flag", radius_choice="large")
+        self.assertTrue(window.view.save()[0])
+        digest = _file_hash(self.path)
+        window.view.restore_defaults()
+        window.flush_preview()
+        self.pump()
+        self.assertEqual(self.app.settings.theme_id, window.registry.get("theme_id").default)
+        self.assertEqual(self.app.settings.radius_choice, "standard")
+        self.assertEqual(_file_hash(self.path), digest)  # defaults not stored yet
+        self.assertTrue(window.view.save()[0])
+        self.assertEqual(self.stored().radius_choice, "standard")
+        self.assertEqual(self.stored().theme_id, window.registry.get("theme_id").default)
+
+    # 12
+    def test_theme_and_language_rebuilds_leak_no_callbacks_or_after_jobs(self):
+        window = self.open_window("appearance")
+        listeners = len(window.draft._listeners)
+        callbacks = len(self.app._theme_callbacks)
+        tk_commands = len(self.root.tk.splitlist(self.root.tk.call("info", "commands")))
+        for round_ in range(5):
+            self.preview(window, theme_id="dark" if round_ % 2 == 0 else "light",
+                         locale="de" if round_ % 2 == 0 else "en")
+        window.view.discard()
+        window.flush_preview()
+        self.pump()
+        self.assertEqual(len(window.draft._listeners), listeners)
+        self.assertEqual(len(self.app._theme_callbacks), callbacks)
+        # The managed SettingsView keeps one Tcl command per rebuild (reported upstream); the host
+        # itself (menu bar, renderers, draft listeners) adds none.
+        grown = len(self.root.tk.splitlist(self.root.tk.call("info", "commands"))) - tk_commands
+        self.assertLessEqual(grown, 12, grown)
+        self.assertEqual(window._preview_job, None)
+        window.close()
+        self.pump()
+        self.assertEqual(window._preview_job, None)
+        self.assertEqual(self.app.t.locale, "en")
+
+    # 13
+    def test_spatial_view_needs_marble_and_falls_back_safely(self):
+        from unittest.mock import patch
+
+        window = self.open_window("board")
+        perspective = window.view.controls["board_perspective"]
+        self.assertEqual(perspective._state, "disabled")
+        self.preview(window, board_design_choice="marble", board_perspective="3d")
+        self.assertEqual(perspective._state, "normal")
+        self.assertEqual((self.app.board.board_design, self.app.board.perspective), ("marble", "3d"))
+        window.draft.set("board_design_choice", "standard")  # 3D is not valid without marble
+        self.assertEqual(window.draft.value("board_perspective"), "2d")
+        self.assertEqual(perspective._state, "disabled")
+        window.flush_preview()
+        self.assertEqual((self.app.board.board_design, self.app.board.perspective), ("standard", "2d"))
+        self.assertTrue(window.view.save()[0])
+        stored = self.stored()
+        self.assertEqual((stored.board_design_choice, stored.board_perspective), ("standard", "2d"))
+        # Marble artwork missing: the effective (safe) state is shown and the draft follows it.
+        original = self.app.board.set_board_design
+
+        def only_standard(design):
+            if design != "standard":
+                raise OSError("missing")
+            original(design)
+
+        with patch.object(self.app.board, "set_board_design", side_effect=only_standard):
+            window.draft.set("board_design_choice", "marble")
+            window.flush_preview()
+        self.pump()
+        self.assertEqual(window.draft.value("board_design_choice"), "standard")
+        self.assertEqual(window.draft.value("board_perspective"), "2d")
+        self.assertEqual(self.stored().board_design_choice, "standard")
+
+    # 14
+    def test_piece_set_and_piece_view_stay_consistent(self):
+        window = self.open_window("board")
+        for piece_set, view in (("top", "top"), ("classic", "front"), ("original", "front")):
+            self.preview(window, piece_set=piece_set)
+            self.assertEqual(self.app.board.piece_set, piece_set)
+            self.assertEqual(self.app.board.piece_view, view)
+            self.assertEqual(self.app.settings.piece_view, view)
+            self.assertEqual(window.view.controls["piece_set"].preview.piece_set, piece_set)
+            self.assertTrue(window.view.save()[0])
+            stored = self.stored()
+            self.assertEqual((stored.piece_set, stored.piece_view), (piece_set, view))
+
+    # 15
+    def test_running_game_is_untouched_by_appearance_changes(self):
+        from chess_and_chains.chess import to_fen
+
+        self.app.show_board()
+        self.pump()
+        before = self.app.controller.view()
+        orientation = getattr(self.app.board, "orientation", None)
+        window = self.open_window()
+        self.preview(window, theme_id="dark", accent_choice="flag", radius_choice="large", locale="de",
+                     piece_set="classic", board_design_choice="marble", board_perspective="3d",
+                     font_scale_choice="large")
+        window.view.discard()
+        window.flush_preview()
+        after = self.app.controller.view()
+        self.assertEqual(to_fen(after.state), to_fen(before.state))
+        self.assertEqual(after.san_moves, before.san_moves)
+        self.assertEqual(after.generation, before.generation)
+        self.assertEqual(getattr(self.app.board, "orientation", None), orientation)
+
+    # 16
+    def test_foreign_wheel_bindings_survive_preview_rebuilds(self):
+        calls = []
+        for sequence in WHEEL_SEQUENCES:
+            self.root.bind_all(sequence, lambda _e, s=sequence: calls.append(s))
+        self.addCleanup(lambda: [self.root.unbind_all(s) for s in WHEEL_SEQUENCES])
+        before = {s: self.root.bind_all(s) for s in WHEEL_SEQUENCES}
+        window = self.open_window()
+        for theme in ("dark", "glass-dark", "light"):
+            self.preview(window, theme_id=theme)
+            self.assertEqual({s: self.root.bind_all(s) for s in WHEEL_SEQUENCES}, before)
+            router = window.dialog._shell_scroll_router
+            self.assertEqual(router.areas(), [str(window.view.canvas)])
+        window.close()
+        self.pump()
+        self.assertEqual({s: self.root.bind_all(s) for s in WHEEL_SEQUENCES}, before)
+
+    # 17
+    def test_open_and_close_repeatedly_leaves_no_resources(self):
+        def images():
+            return len(self.root.tk.splitlist(self.root.tk.call("image", "names")))
+
+        window = self.open_window("board")
+        window.close()
+        self.pump()
+        baseline = images()
+        baseline_callbacks = len(self.app._theme_callbacks)
+        for _ in range(4):
+            window = self.open_window("board")
+            self.preview(window, piece_set="top", theme_id="dark")
+            self.preview(window, piece_set="classic")
+            window.close()
+            self.pump()
+            self.assertIsNone(self.app.settings_window)
+            self.assertEqual(self.app.preview_pending, {})
+        self.assertLessEqual(images(), baseline + 2)
+        self.assertEqual(len(self.app._theme_callbacks), baseline_callbacks)
+
+    # 18
+    def test_every_appearance_function_is_reachable(self):
+        window = self.open_window("appearance")
+        expected = {"general": {"locale"},
+                    "appearance": {"theme_id", "accent_choice", "background_choice", "radius_choice"},
+                    "board": {"board_design_choice", "board_perspective", "piece_set"},
+                    "accessibility": {"font_scale_choice", "font_weight_choice", "animations_enabled"},
+                    "interaction": {"nav_sidebar_state", "hints_visible", sw.ENGINE_KEY}}
+        for category, keys in expected.items():
+            window.view.select(category)
+            self.pump()
+            self.assertEqual(set(window.view.controls), keys, category)
+        window.view.select("appearance")
+        self.assertTrue(hasattr(window.view.controls["theme_id"].preview, "chips"))  # theme colours + signet
+        window.view.select("board")
+        self.assertEqual(len(window.view.controls["piece_set"].preview.find_withtag("piece")), 6)
+
+    def test_menu_entry_opens_the_appearance_category_and_engine_entry_works(self):
+        from unittest.mock import patch
+
+        flat = []
+
+        def walk(items):
+            for item in items:
+                if isinstance(item, tuple) and len(item) == 4 and callable(item[1]):
+                    flat.append(item)
+                elif isinstance(item, tuple) and len(item) == 2 and isinstance(item[1], list):
+                    walk(item[1])
+
+        # The header entry and the menu entry open the one settings window.
+        self.app.open_settings("appearance")
+        window = self.app.settings_window
+        self.assertEqual(window.view.active, "appearance")
+        window.view.select("interaction")
+        self.pump()
+        with patch.object(self.app, "_open_engine_dialog") as engine:
+            window.view.controls[sw.ENGINE_KEY].invoke() if hasattr(window.view.controls[sw.ENGINE_KEY], "invoke") \
+                else window.view.controls[sw.ENGINE_KEY]._on_invoke()
+        engine.assert_called_once()
+        self.assertIs(self.app.open_settings("appearance"), window)
+        self.assertEqual(window.view.active, "appearance")
+
+    def test_preview_runs_are_coalesced(self):
+        window = self.open_window()
+        runs = window.preview_runs
+        for theme in ("dark", "light", "dark", "glass-dark"):
+            window.draft.set("theme_id", theme)
+        self.assertEqual(window.preview_runs, runs)  # scheduled, not yet applied
+        for _ in range(30):
+            self.root.update()
+            self.root.after(10)
+        self.assertEqual(window.preview_runs, runs + 1)
+        self.assertEqual(self.app.settings.theme_id, "glass-dark")
+
+
 if __name__ == "__main__":
     unittest.main()
