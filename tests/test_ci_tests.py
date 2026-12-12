@@ -490,6 +490,11 @@ class GuiRunnerBehaviourTests(unittest.TestCase):
             f"{body}\n"
             "suite = unittest.defaultTestLoader.loadTestsFromTestCase(T)\n"
             "unittest.defaultTestLoader.loadTestsFromNames = lambda names: suite\n"
+            # Import everything the run needs lazily BEFORE faking the platform: on
+            # Linux/macOS a later stdlib import (shutil, tkinter) would load Windows-only modules.
+            "import argparse, shutil, tkinter, faulthandler\n"
+            f"sys.path.insert(0, r'{ROOT}'); sys.path.insert(0, r'{ROOT / 'src'}')\n"
+            "import tests.tk_support\n"
             "sys.platform = 'win32'  # watchdog and budget are armed on native platforms\n"
             "sys.argv = ['ci_tests.py', 'gui', '--group', 'shell']\n"
             "code = m.main()\n"
