@@ -5,6 +5,8 @@ SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Callable
+from contextvars import ContextVar
 from dataclasses import dataclass, replace
 from functools import lru_cache
 from enum import StrEnum
@@ -17,6 +19,7 @@ from .position_identity import MAX_POSITION_PATH_PLIES, PositionPath
 
 MAX_STUDY_NODES = 20_000
 MAX_COMMENT_BYTES = 65_536
+_notation_checkpoint: ContextVar[Callable[[], None] | None] = ContextVar("study_notation_checkpoint", default=None)
 RESULTS = frozenset(("*", "1-0", "0-1", "1/2-1/2"))
 
 
@@ -130,7 +133,7 @@ class StudyGame:
             line.append(parent)
         return tuple(line)
 
-    def notation(self) -> dict[str, tuple[str, str]]:
+    def notation(self, *, checkpoint: Callable[[], None] | None = None) -> dict[str, tuple[str, str]]:
         """Validate all branches iteratively and derive move numbers and SAN.
 
         The result is a pure function of the immutable game. Opening a study
@@ -138,14 +141,24 @@ class StudyGame:
         successful results are reused (package E). Invalid games are never
         cached and raise on every call; callers receive their own copy.
         """
-        return dict(_cached_notation(self))
+        if checkpoint is None:
+            return dict(_cached_notation(self))
+        checkpoint()
+        token = _notation_checkpoint.set(checkpoint)
+        try:
+            return dict(_cached_notation(self))
+        finally:
+            _notation_checkpoint.reset(token)
 
     def _compute_notation(self) -> dict[str, tuple[str, str]]:
         game = ChessGame(parse_fen(self.initial_fen), adjudicate_forced_capture_draws=False)
         children = self.children()
         pending: list[StudyNode | None] = list(reversed(children.get(self.root.node_id, ())))
         result: dict[str, tuple[str, str]] = {}
+        checkpoint = _notation_checkpoint.get()
         while pending:
+            if checkpoint is not None:
+                checkpoint()
             node = pending.pop()
             if node is None:
                 game.undo()
@@ -158,7 +171,9 @@ class StudyGame:
             pending.append(None)
             pending.extend(reversed(children.get(node.node_id, ())))
         last = self.mainline()
-        position = self.path(last[-1].node_id if last else self.root.node_id).replay(historical=True)
+        position = self.path(last[-1].node_id if last else self.root.node_id).replay(
+            historical=True, checkpoint=checkpoint,
+        )
         validate_study_result(position, self.result)
         return result
 

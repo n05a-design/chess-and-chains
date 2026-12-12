@@ -42,6 +42,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 from pathlib import Path
 import platform
@@ -412,6 +413,142 @@ def _clear_notation_cache() -> None:
         cached.cache_clear()
 
 
+def child_study_ui() -> dict:
+    """Open deterministic studies through the actual editor on native Tk."""
+    _setup_path()
+    import sqlite3
+    import tkinter as tk
+    from contextlib import closing
+    from unittest.mock import patch
+
+    from benchmark_study_restore import make_study
+    from chess_and_chains.chess import Move, studies
+    from chess_and_chains.storage import DataLayout
+    from chess_and_chains.storage.studies import StudyRepository
+    from chess_and_chains.ui.app import ChessApp
+    from chess_and_chains.ui.study_dialog import StudyDialog
+
+    rec = {}
+    for depth in (2, 3):
+        with tempfile.TemporaryDirectory(prefix="cc_perf_study_ui_") as tmp:
+            layout = DataLayout(Path(tmp))
+            root = tk.Tk()
+            root.geometry("1280x800")
+            rec["tk"] = root.tk.call("package", "provide", "Tk")
+            app = ChessApp(root, data_layout=layout, locale="en")
+            tree = make_study(depth)
+            empty = app.db.studies.create("Empty")
+            study, (game_id,) = app.db.studies.create_from_import("Synthetic study", (tree,))
+            editor = StudyDialog(app, study_id=empty.study_id)
+            root.update()
+            notation = studies.StudyGame._compute_notation
+            play = studies.ChessGame.play
+            timings = {}
+
+            def timed_notation(game, *args, **kwargs):
+                start = time.perf_counter()
+                try:
+                    return notation(game, *args, **kwargs)
+                finally:
+                    timings["validation_and_notation_ms"] = _ms(start)
+
+            def timed_play(game, *args, **kwargs):
+                start = time.perf_counter()
+                try:
+                    return play(game, *args, **kwargs)
+                finally:
+                    timings["notation_play_ms"] += (time.perf_counter() - start) * 1000
+
+            for mode in ("cold", "warm"):
+                editor.open_study(empty.study_id)
+                root.update()
+                if mode == "cold":
+                    _clear_notation_cache()
+                timings = {"notation_play_ms": 0.0, "validation_and_notation_ms": 0.0}
+                samples = []
+                first_response = first_board = tree_ready = None
+                tick_job = None
+                start = due = 0.0
+                board = editor.board.set_position
+                interval = 0.010
+
+                def tick():
+                    nonlocal due, tick_job
+                    now = time.perf_counter()
+                    samples.append(max(0.0, (now - due) * 1000))
+                    due = now + interval
+                    tick_job = root.after(10, tick)
+
+                def visible():
+                    nonlocal first_response
+                    first_response = _ms(start)
+
+                def valid_board(state, *args):
+                    nonlocal first_board
+                    board(state, *args)
+                    if state is not None and first_board is None:
+                        first_board = _ms(start)
+
+                def observe_tree():
+                    nonlocal tree_ready
+                    if editor.tree.exists(tree.nodes[-1].node_id) and getattr(editor, "_load_request", None) is None:
+                        tree_ready = _ms(start)
+                        root.after_idle(root.quit)
+                    else:
+                        root.after(5, observe_tree)
+
+                def open_study():
+                    nonlocal start, due, tick_job
+                    start = time.perf_counter()
+                    due = start + interval
+                    tick_job = root.after(10, tick)
+                    root.after_idle(visible)
+                    editor.open_study(study.study_id, game_id=game_id)
+                    root.after(0, observe_tree)
+
+                with (patch.object(studies.StudyGame, "_compute_notation", timed_notation),
+                      patch.object(studies.ChessGame, "play", timed_play),
+                      patch.object(editor.board, "set_position", valid_board)):
+                    timeout_job = root.after(60_000, root.quit)
+                    root.after(0, open_study)
+                    root.mainloop()
+                root.after_cancel(timeout_job)
+                root.after_cancel(tick_job)
+                if tree_ready is None or first_board is None or first_response is None:
+                    raise RuntimeError(f"Study open timed out: {editor.status.cget('text')}")
+                elapsed = time.perf_counter() - due
+                if elapsed >= 0:
+                    samples.append(elapsed * 1000)
+                with closing(sqlite3.connect(layout.database)) as reader:
+                    phase_start = time.perf_counter()
+                    raw = reader.execute(
+                        "SELECT node_id,parent_id,move,ordinal,notes FROM study_nodes "
+                        "WHERE game_id=? ORDER BY ordinal", (game_id,),
+                    ).fetchall()
+                    sqlite_ms = _ms(phase_start)
+                if len(raw) != len(tree.nodes):
+                    raise RuntimeError("Study fixture differs from stored rows")
+                frozen = dict(timings)
+                phase_start = time.perf_counter()
+                nodes = tuple(studies.StudyNode(node_id, parent, Move.from_uci(move) if move else None,
+                                                StudyRepository._notes(notes))
+                              for node_id, parent, move, _ordinal, notes in raw)
+                studies.StudyGame(game_id, tree.initial_fen, tree.tags, tree.result, nodes, tree.original_result)
+                ordered = sorted(samples)
+                rec[f"d{depth}_{mode}"] = {
+                    "nodes": len(tree.nodes), "sqlite_rows_ms": sqlite_ms,
+                    "decode_and_construct_ms": _ms(phase_start), **frozen,
+                    "first_idle_ms": first_response, "first_board_ms": first_board,
+                    "full_tree_ms": tree_ready, "rss_peak_mb": _peak_rss_mb(),
+                    "event_p50_ms": statistics.median(ordered),
+                    "event_p95_ms": ordered[math.ceil(0.95 * len(ordered)) - 1],
+                    "event_max_ms": max(ordered), "event_samples": len(ordered),
+                }
+            editor.window.destroy()
+            app.close()
+    return rec
+
+
 def child_ui(t0_wall: float, label: str) -> dict:
     """Launch the real app; measure visibility, operability and loop latency."""
     import threading  # noqa: F401 - imported before Tk for parity with the app
@@ -558,7 +695,7 @@ def child_importtime() -> dict:
     }
 
 
-CHILDREN = {"core": child_core, "engine": child_engine, "data": child_data, "importtime": child_importtime}
+CHILDREN = {"core": child_core, "engine": child_engine, "data": child_data, "study_ui": child_study_ui, "importtime": child_importtime}
 
 
 # --------------------------------------------------------------------------- parent
@@ -604,7 +741,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--skip-ui", action="store_true")
     parser.add_argument("--groups", default="core,engine,data,ui",
-                        help="comma-separated subset of core,engine,data,ui (default: all)")
+                        help="comma-separated subset of core,engine,data,ui,study_ui (default: all)")
     parser.add_argument("--xvfb", action="store_true", help="wrap UI runs in xvfb-run")
     parser.add_argument("--out", type=Path)
     parser.add_argument("extra", nargs="*", help=argparse.SUPPRESS)
@@ -631,10 +768,10 @@ def main(argv: list[str] | None = None) -> int:
     }
     payload["importtime"] = _run_child("importtime", env)
     selected = {name.strip() for name in args.groups.split(",") if name.strip()}
-    groups: dict[str, list[dict]] = {"core": [], "engine": [], "data": [], "ui_first_start": [], "ui_restart": []}
+    groups: dict[str, list[dict]] = {"core": [], "engine": [], "data": [], "study_ui": [], "ui_first_start": [], "ui_restart": []}
     for run in range(max(1, args.runs)):
         print(f"run {run + 1}/{args.runs}", file=sys.stderr)
-        for name in ("core", "engine", "data"):
+        for name in ("core", "engine", "data", "study_ui"):
             if name in selected:
                 groups[name].append(_run_child(name, env))
         if "ui" in selected and not args.skip_ui:

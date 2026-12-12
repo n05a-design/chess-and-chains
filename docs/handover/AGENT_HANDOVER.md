@@ -1,6 +1,6 @@
 # Chess & Chains – Agent handover
 
-**Snapshot:** 2026-12-08 · **Product:** V.0.4.1 development snapshot ·
+**Snapshot:** 2026-12-12 · **Product:** V.0.4.1 development snapshot ·
 **Status:** local technical prototype; not released.
 
 This is the agent-independent entry point. The normative decisions remain in
@@ -9,24 +9,13 @@ the next bounded work, not new product approvals. Set up a workstation only as
 described in the [development setup guide](../development/DEVELOPMENT_SETUP.md)
 and start every session with `python3 scripts/dev_environment.py check`.
 
-## Aktueller Stand (2026-12-12, Unified Appearance auf Branch `feat/v05-unified-appearance-settings`)
+## Aktueller Stand (2026-12-12)
 
-Dieser Block geht allen Abschnitten unten vor; die Blöcke zu PR #87/#88 sind historisch.
-
-- PR #88 ist **gemergt** (Main `8d9a4bc3`, Post-Merge-CI `48952967920` grün; Merge-Head `bb1b0246`, PR-CI `48948641790` 34/34). Es gibt keine offenen PRs und keine weiteren Remote-Branches außer `main`.
-- Neuer, eigener PR (Draft, kein Merge ohne Owner-Freigabe): `AppearanceDialog` → gemeinsame `SettingsView`. Gespeicherter Zustand, Entwurf und sichtbare Vorschau sind getrennt (`ChessApp._preview_baseline`, `revert_appearance_preview`); Live-Vorschau, Rollback bei Verwerfen/Schließen/Escape, 3D nur mit Marmor, Figuren-/Themenvorschau, Engine-Einstieg. „Erscheinungsbild…“ öffnet die Kategorie `appearance`. Details und Paritätsmatrix: [Bericht](../reports/2026-12-12_V050-unified-appearance-integration.md).
-- `ui/appearance_dialog.py` bleibt als nicht erreichbares, veraltetes Kompatibilitätsmodul, bis das verwaltete `GLIDE_INTEGRATION_MANIFEST.json` es nicht mehr als Host-Adapter führt.
-- Offen: Owner-Abnahme und Merge-Freigabe; native Abnahmen mit entsperrtem Bildschirm (physische Tastatur, Fokus, Mausrad, High-DPI 125/150/200 %, Screenreader, Systemsprachwechsel, macOS).
-- Nächstes unabhängiges Paket nach freigegebenem Merge: **E2** (große Studien asynchron laden: 9.323 Knoten, 3,947 s, TaskQueue, kooperative Cancellation, Studienrevision, SQLite-Zuständigkeit). E2 ist nicht Teil dieses PRs.
-- Windows-Arbeitsweise: sauberer Checkout außerhalb OneDrive mit `core.autocrlf=false` (z. B. `C:\dev\chess-and-chains`); mit `autocrlf=true` meldet `verify_glide_integration.py` Hash-Abweichungen, Prüfsummen werden nicht angepasst.
-
-## Stand (2026-12-12, Post-Merge-Integration PR #88; historisch)
-
-- PR #87 ist **gemergt** (Main `90b8a464`, Main-CI `48920254250`, 34/34). Der Merge enthielt nur den PR-Head `fa390fab`; die drei späteren Commits `5547209c` (CI-F01), `f042a88a` (Testisolation, S01, S03) und `8aa23650` (Doku) fehlten in `main` (alte CI-F01-Implementierung).
-- Nachführung: PR #88 (Draft, Branch `claude/project-thread-demgma`) führt `main` regulär in den Branch und enthält die drei Commits plus Soll-/Ist-Testumfang in `scripts/ci_tests.py` und den S01-Fix ohne pauschales `unbind_all()`. Merge nur durch den Owner; die Qualifikation gilt erst mit der CI des PR-Heads.
-- Offen: Merge-Freigabe PR #88, Post-Merge-CI, native Abnahmen (High-DPI 125/150/200 %, Screenreader, physische Tastatur und Mausrad, macOS), Branch-Löschung nur nach ausdrücklicher Freigabe.
-- Reihenfolge danach, jeweils eigener PR auf qualifiziertem Main: (1) AppearanceDialog-Parität in der SettingsView (Live-Vorschau, Rollback, Figuren-/Brettvorschau, 3D nur mit Marmorbrett); (2) E2 große Studien im Hintergrund laden (9.323 Knoten, 3,947 s).
-- Lokale Windows-Hinweise: mit `core.autocrlf=true` meldet `verify_glide_integration.py` „manifest hash differs“ (CRLF), die Linux-CI ist maßgeblich.
+- Basis für E2 ist `main` `f5aa47014add939110abfac8a127f13bfe29b8da` nach [PR #89](https://github.com/n05a-design/chess-and-chains/pull/89). PR-Head `07798d9f`, [PR-CI](https://github.com/n05a-design/chess-and-chains/actions/runs/48957775540), [Main-CI](https://github.com/n05a-design/chess-and-chains/actions/runs/48959299591) erfolgreich. PR #88 ist seit `8d9a4bc3` integriert ([Post-Merge-CI](https://github.com/n05a-design/chess-and-chains/actions/runs/48952967920)). Die folgenden Stände sind historisch.
+- Unified Appearance ist integriert. Die gemeinsame SettingsView führt transaktionale Vorschau, Persistenz und Rollback. `ui/appearance_dialog.py` bleibt ein im Integrationsmanifest geführter Kompatibilitätsadapter. [Paritätsmatrix](../reports/2026-12-12_V050-unified-appearance-integration.md)
+- Codex hat die E2-Entwicklung von Claude Code auf `perf/v05-async-study-loading` übernommen. Die Studie wird über eine eigene Leseverbindung in Glide TaskQueue validiert, der Variantenbaum wird portionsweise aufgebaut und der Knoten revisionsgebunden gespeichert. Messung, Tests, Rückkehr und offene Freigaben stehen im [E2-Bericht](../reports/2026-12-12_V05-E2-asynchronous-study-loading.md).
+- Übergabeablage `.integration-handover/V0.5.0-E2-Async-Studies-2026-12-12/`. GitHub-Status am exakten E2-Head und Nachweispaket mit SHA-256 prüfen. Danach Owner-Review und getrennte native Produktabnahme. Nächster Entwicklungsauftrag nach E2 ist E3 (Start- und Ressourcenperformance).
+- Framework-Basis Shell 0.17.0 / Bento 0.8.0 / System V1.131.0, Checkpoint `240d2b60`. Unter Windows `core.autocrlf=false` im sauberen Arbeitsbaum außerhalb OneDrive verwenden.
 
 ## Stand (2026-12-12, Final Integration Gate PR #87; historisch)
 

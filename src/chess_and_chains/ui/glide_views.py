@@ -565,7 +565,13 @@ class StudyWorkspace(tk.Frame):
         if not self._split:
             self.return_to_library.focus_set()
 
+    def on_hide(self):
+        if self.editor is not None:
+            self.editor.suspend_load()
+
     def _show_library(self):
+        if self.editor is not None:
+            self.editor.suspend_load()
         self._editing = False
         self._show_panes()
         self.tree.focus_set()
@@ -739,7 +745,8 @@ class StudyWorkspace(tk.Frame):
         if study is None or self.editor is None:
             return
         self._selected_study_id = study.study_id
-        self.editor.open_study(study.study_id, origin="workspace")
+        if not (reveal and self.editor.resume_load(study.study_id)):
+            self.editor.open_study(study.study_id, origin="workspace")
         self._sync_navigation()
         if reveal:
             self._show_editor()
@@ -810,6 +817,8 @@ class StudyWorkspace(tk.Frame):
         if not hasattr(self, "tree"):
             return
         self._ensure_editor()
+        if self.editor is not None:
+            self.editor.refresh_load_feedback()
         for label, key, _size, _bold, _color in self._themed_labels:
             label.configure(text=app.t(key))
         for button, key in self._themed_buttons:
@@ -896,6 +905,8 @@ class StudyWorkspace(tk.Frame):
         self.refresh()
 
     def on_show(self):
+        if self.editor is not None and (self._split or self._editing):
+            self.editor.resume_load()
         self.refresh()
 
 

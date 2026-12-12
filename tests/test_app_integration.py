@@ -2447,7 +2447,7 @@ class NativeStudyTests(AppTestCase):
         _, added = repo.import_games(entry, preview.games)
         self.assertEqual(len(added), 1)
         dialog = StudyDialog(app)
-        self.root.update_idletasks()
+        self.pump_until(lambda: dialog.game is not None and dialog._load_request is None)
         game = preview.games[0]
         variant = game.children()[game.root.node_id][1]
         dialog.tree.selection_set(variant.node_id)
@@ -2487,6 +2487,7 @@ class NativeStudyTests(AppTestCase):
         study, _ = app.db.studies.import_games(study, (game,))
 
         dialog = StudyDialog(app, study_id=study.study_id)
+        self.pump_until(lambda: dialog.game is not None and dialog._load_request is None)
         self.assertEqual(len(dialog.game.nodes), len(game.nodes))
         self.assertTrue(all(dialog.tree.exists(node.node_id) for node in game.nodes))
         target = game.nodes[-1]
@@ -2783,6 +2784,7 @@ class NativeBoardAnnotationsTests(AppTestCase):
         dialog = StudyDialog(app)
         dialog.study_picker.current(0)
         dialog._open_study()
+        self.pump_until(lambda: dialog.game is not None and dialog._load_request is None)
         child = dialog.game.mainline()[0]
         with patch.object(dialog.board, "winfo_width", return_value=400), \
              patch.object(dialog.board, "winfo_height", return_value=400):
@@ -3072,6 +3074,7 @@ class ProductIntegrityUiTests(AppTestCase):
         editor = workspace.editor
         self.assertTrue(editor.embedded)
         self.assertIs(editor.window, app.root)
+        self.pump_until(lambda: editor.game is not None and editor._load_request is None)
         game = editor.game
         root = game.root
         move_d4 = next(move for move in game.path(root.node_id).replay().rules.legal_moves(
@@ -3167,6 +3170,7 @@ class ProductIntegrityUiTests(AppTestCase):
         )
         app.open_study_workspace(study.study_id)
         workspace = app._desktop.view("studies")
+        self.pump_until(lambda: workspace.editor.game is not None and workspace.editor._load_request is None)
 
         with patch("chess_and_chains.ui.app.messagebox.askyesno", return_value=True):
             workspace.editor._learn()
@@ -3222,6 +3226,7 @@ class ProductIntegrityUiTests(AppTestCase):
         study, _ = app.db.studies.import_games(study, games)
 
         dialog = StudyDialog(app, study_id=study.study_id)
+        self.pump_until(lambda: dialog.game is not None and dialog._load_request is None)
         child = dialog.game.mainline()[0]
         dialog._select(child.node_id)
 

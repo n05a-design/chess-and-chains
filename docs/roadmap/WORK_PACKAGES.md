@@ -37,7 +37,14 @@ und [aktuelles Konsolidierungsaudit](../reports/2026-12-04_W00-W12-consolidation
 
 ## V0.5.0 Appearance-Integration
 
-Stand 12.12.2026: IMPLEMENTED und TESTED (CI-Freigabe des PR-Heads und Owner-Abnahme OFFEN): gemeinsame SettingsView mit transaktionaler Live-Vorschau, Persistenzvertrag (`ChessApp._preview_baseline`), Theme-/Figurenvorschau, 3D↔Marmor-Abhängigkeit, Engine-Einstieg; Paritätsmatrix und Framework-Grenzen im [Bericht](../reports/2026-12-12_V050-unified-appearance-integration.md). Nächstes unabhängiges Paket: E2 (asynchrones Laden großer Studien), erst nach freigegebenem Merge.
+Stand 12.12.2026: **INTEGRATED** in PR #89 (`f5aa4701`), [Post-Merge-CI erfolgreich](https://github.com/n05a-design/chess-and-chains/actions/runs/48959299591). Gemeinsame SettingsView mit transaktionaler Live-Vorschau, Persistenz und Paritätsmatrix. Die persönliche Abnahme bleibt offen. [Bericht](../reports/2026-12-12_V050-unified-appearance-integration.md)
+
+## Performance E2 · Asynchrones Laden großer Studien
+
+- **Basis:** V0.4.1, `main` `f5aa4701`. PR #88 einschließlich CI-F01 ist seit `8d9a4bc3` integriert.
+- **Umsetzung:** Glide TaskQueue mit revisionsgebundener Leseverbindung, kooperativem Abbruch und schrittweisem Variantenbaum. Navigation und Knotenauswahl folgen ADR-010.
+- **Gate:** Vergleichbare native Messungen, Lifecycle und vollständige Pflichtmatrix am E2-Head. [E2-Bericht](../reports/2026-12-12_V05-E2-asynchronous-study-loading.md)
+- **Reihenfolge:** Owner-Review E2, dann E3 (Start und Ressourcen), danach E4 (Rendering). Persönliche Plattformabnahme und V0.5.0-Freigabe bleiben getrennt.
 
 ## W03-Nachlauf · D110
 

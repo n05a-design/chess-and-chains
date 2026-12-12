@@ -429,6 +429,7 @@ class ChessApp:
         from ..ai import ExplanationSessionCache
         self._coach_cache = ExplanationSessionCache(maximum_entries=32)
         self._puzzle_coach_queue: background.TaskQueue | None = None
+        self._study_queue: background.TaskQueue | None = None
         self._puzzle_coach_job = None
         self._puzzle_coach_generation = 0
         self._puzzle_coach_cancel_event: threading.Event | None = None
@@ -6437,11 +6438,16 @@ class ChessApp:
         if self._shutdown_poll_job is None and not self.scope.closed:
             self._shutdown_poll_job = self.scope.after(150, poll)
 
+    def _study_tasks(self) -> background.TaskQueue:
+        if self._study_queue is None:
+            self._study_queue = background.TaskQueue(self.root, workers=1, max_pending=8, poll_ms=15)
+        return self._study_queue
+
     def _stop_background_tasks(self, *, timeout: float = 0.0) -> bool:
         # Signal every queue before waiting for any worker. The UI close path
         # retries through AfterScope, while launch can wait after mainloop exits.
         pending = [
-            queue for queue in (self._pack_queue, self._provisioning_queue, self._puzzle_coach_queue)
+            queue for queue in (self._pack_queue, self._provisioning_queue, self._puzzle_coach_queue, self._study_queue)
             if queue is not None and not queue.close()
         ]
         if timeout <= 0:

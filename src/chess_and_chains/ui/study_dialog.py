@@ -4,10 +4,13 @@ SPDX-License-Identifier: MPL-2.0
 """
 from __future__ import annotations
 
+from concurrent.futures import CancelledError
+from dataclasses import replace
 from pathlib import Path
 from queue import Empty, SimpleQueue
 import sqlite3
 from threading import Event, Thread
+from time import perf_counter
 import tkinter as tk
 from tkinter import filedialog, messagebox, simpledialog, ttk
 from uuid import uuid4
@@ -15,7 +18,8 @@ from uuid import uuid4
 from glide_shell import modal_session, window_lifetime
 
 from ..application.navigation import AppRoute, OpenIntent, WorkspaceArea
-from ..chess import Color, GameStatus, square_name, to_san
+from ..application.study_tools import OpenedStudy, StudyOpenRequest, load_study
+from ..chess import ChessRules, Color, GameStatus, square_name, to_san
 from ..chess.annotations import ArrowMark, MarkColor, SquareMark, parse_board_marks, update_board_marks
 from ..chess.game import ChessGame
 from ..chess.studies import AnnotationAnchor, StudyAnnotation, StudyGame
@@ -24,6 +28,7 @@ from ..engines.analysis import AnalysisProgress, AnalysisRequest, JobStatus
 from ..puzzles.personal import ExerciseSource
 from ..storage import StorageError
 from ..storage.exchange import write_atomic_export
+from ..storage.studies import StudyConflict
 from .analysis_dialog import AnalysisDialog
 from .board import BoardCanvas
 from .pieces import OwnerSvgPieces
@@ -57,6 +62,7 @@ class StudyDialog:
         self.on_library_change = on_library_change
         self._initial_study_id = study_id
         self._initial_game_id = game_id
+        self._initial_node_id = None
         self.study = None
         self.game = None
         self.node_id = None
@@ -68,6 +74,13 @@ class StudyDialog:
         self._tree_state_cache = {}
         self._tree_rules = None
         self._notation = {}
+        self._load_stop = None
+        self._load_job = None
+        self._load_callback = None
+        self._load_feedback = None
+        self._load_request = None
+        self._resume_request = None
+        self._game_controls = []
         if embedded:
             if parent is None:
                 raise ValueError("An embedded study editor requires a parent widget.")
@@ -135,26 +148,39 @@ class StudyDialog:
         sidebar = ttk.Frame(frame, style="Glide.TFrame")
         sidebar.grid(row=editor_row, column=1, sticky="nsew")
         sidebar.columnconfigure(0, weight=1)
-        sidebar.rowconfigure(2, weight=1)
+        sidebar.rowconfigure(3, weight=1)
         self.game_picker = ttk.Combobox(sidebar, state="readonly", width=38, style="Glide.TCombobox")
         self.game_picker.grid(row=0, column=0, sticky="ew")
         self.game_picker.bind("<<ComboboxSelected>>", lambda _: self._open_game())
+        feedback = ttk.Frame(sidebar, style="Glide.TFrame")
+        feedback.grid(row=1, column=0, sticky="ew")
+        self.status = ttk.Label(feedback, style="Glide.TLabel", wraplength=340)
+        self.status.grid(row=0, column=0, sticky="w")
+        self.cancel_load_button = app._button(feedback, self.t("study.load_cancel"), self._cancel_load_action, stretch=False)
+        self.cancel_load_button.grid(row=1, column=0, sticky="w", pady=(2, 4))
+        self.cancel_load_button.grid_remove()
         navigation = ttk.Frame(sidebar, style="Glide.TFrame")
-        navigation.grid(row=1, column=0, sticky="ew")
+        navigation.grid(row=2, column=0, sticky="ew")
         self._buttons(navigation, (
             ("root", lambda: self._go("root")), ("back", lambda: self._go("back")),
             ("next", lambda: self._go("next")), ("end", lambda: self._go("end")),
             ("game_up", lambda: self._order_game(-1)), ("game_down", lambda: self._order_game(1)),
             ("game_delete", self._delete_game), ("export", lambda: self._export(False)),
             ("export_all", lambda: self._export(True)),
-        ), columns=3)
+        ), columns=3, game_controls=True)
         self.tree = ttk.Treeview(sidebar, show="tree", selectmode="browse", height=8)
-        self.tree.grid(row=2, column=0, sticky="nsew", pady=5)
+        self.tree.grid(row=3, column=0, sticky="nsew", pady=5)
         self.tree.bind("<<TreeviewSelect>>", self._tree_selected)
         self.notes = ttk.Label(sidebar, style="Glide.TLabel", wraplength=340)
-        self.notes.grid(row=3, column=0, sticky="ew")
+        self.notes.grid(row=4, column=0, sticky="ew")
+
+        def wrap_sidebar(event):
+            for label in (self.notes, self.status):
+                if int(label.cget("wraplength")) != event.width:
+                    label.configure(wraplength=event.width)
+
         if embedded:
-            sidebar.bind("<Configure>", lambda event: self.notes.configure(wraplength=event.width), add="+")
+            sidebar.bind("<Configure>", wrap_sidebar, add="+")
         tools = ttk.Frame(frame, style="Glide.TFrame")
         tools.grid(row=editor_row + 1, column=0, columnspan=2, sticky="ew")
         self._buttons(tools, (
@@ -163,7 +189,7 @@ class StudyDialog:
             ("analyze", self._analyze), ("analysis_workspace", self._analysis_workspace),
             ("analysis_open", self._saved_analysis), ("analysis_cancel", self._cancel_analysis),
             ("use_pv", self._use_pv), ("learn", self._learn),
-        ), columns=4)
+        ), columns=4, game_controls=True)
         marks_bar = ttk.Frame(frame, style="Glide.TFrame")
         marks_bar.grid(row=editor_row + 2, column=0, columnspan=2, sticky="ew", pady=(4, 0))
         self.mark_color_var = tk.StringVar(frame, value=MarkColor.GREEN.value)
@@ -177,22 +203,21 @@ class StudyDialog:
             marks_bar, text=self.t("study.marks"), variable=self.mark_mode_var,
             command=self._toggle_mark_mode,
         ).pack(side="left", padx=(0, 6))
-        ttk.Button(marks_bar, text=self.t("editor.clear"), command=self._clear_marks, style="Glide.TButton").pack(side="left", padx=(0, 4))
+        clear_marks = ttk.Button(marks_bar, text=self.t("editor.clear"), command=self._clear_marks, style="Glide.TButton")
+        clear_marks.pack(side="left", padx=(0, 4))
+        self._game_controls.append(clear_marks)
         ttk.Button(marks_bar, text=self.t("editor.flip"), command=self._flip_board, style="Glide.TButton").pack(side="left")
-        self.status = ttk.Label(frame, style="Glide.TLabel", wraplength=660)
-        self.status.grid(row=editor_row + 3, column=0, columnspan=2, sticky="ew", pady=5)
-        if embedded:
-            frame.bind("<Configure>", lambda event: self.status.configure(wraplength=max(1, event.width - 16)),
-                       add="+")
         self._lifecycle_widget.bind("<Destroy>", self._destroyed, add="+")
         if not embedded:
             self.window.bind("<Escape>", lambda _: self.window.destroy())
         self._library()
 
-    def _buttons(self, frame, actions, *, columns):
+    def _buttons(self, frame, actions, *, columns, game_controls=False):
         if self.embedded:
             buttons = [self.app._button(frame, self.t(f"study.{key}"), command) for key, command in actions]
 
+            if game_controls:
+                self._game_controls.extend(buttons)
             last_width = 0
 
             def reflow(event):
@@ -213,13 +238,26 @@ class StudyDialog:
             frame.bind("<Configure>", reflow, add="+")
             return
         for index, (name, command) in enumerate(actions):
-            ttk.Button(frame, text=self.t(f"study.{name}"), style="Glide.TButton", command=command).grid(
-                row=index // columns, column=index % columns, sticky="ew", padx=2, pady=2,
-            )
+            button = ttk.Button(frame, text=self.t(f"study.{name}"), style="Glide.TButton", command=command)
+            button.grid(row=index // columns, column=index % columns, sticky="ew", padx=2, pady=2)
+            if game_controls:
+                self._game_controls.append(button)
 
     def _message(self, text):
+        self._load_feedback = None
         if self.status.winfo_exists():
             self.status.configure(text=str(text))
+
+    def _load_message(self, key):
+        self._load_feedback = key
+        self.refresh_load_feedback()
+
+    def refresh_load_feedback(self):
+        text = self.app.t("study.load_cancel")
+        if self.cancel_load_button.cget("text") != text:
+            self.cancel_load_button.configure(text=text)
+        if self._load_feedback is not None:
+            self.status.configure(text=self.app.t(self._load_feedback))
 
     def _notify_library_change(self) -> None:
         if self.on_library_change is not None:
@@ -243,7 +281,9 @@ class StudyDialog:
                 self.study = None
                 self._refresh_games()
         except _LOCAL_ERRORS as error:
-            self._message(error)
+            self.study = None
+            self._cancel_load(clear=True)
+            self._load_message("study.load_changed" if isinstance(error, StudyConflict) else "study.load_failed")
 
     def open_study(
         self,
@@ -258,25 +298,39 @@ class StudyDialog:
             self.incoming = incoming
         if origin is not None:
             self.origin = origin
-        if (study_id is not None and self.study is not None
-                and self.study.study_id == study_id
-                and (game_id is None or self.game is not None and self.game.game_id == game_id)):
-            if node_id and self.game and any(node.node_id == node_id for node in self.game.nodes):
-                self._select(node_id)
+        request = self._load_request
+        if (request is not None and request.study_id == study_id and game_id in (None, request.game_id)
+                and node_id in (None, request.node_id)):
             return
+        if (request is None and study_id is not None and self.study is not None and self.game is not None
+                and self.study.study_id == study_id and game_id in (None, self.game.game_id)):
+            try:
+                current = self.store.get(study_id)
+                if self.study.revision == current.revision:
+                    if node_id and any(node.node_id == node_id for node in self.game.nodes):
+                        self._select(node_id)
+                    return
+            except StudyConflict:
+                pass  # The library path clears the stale selection and shows the conflict.
         self._initial_study_id = study_id
         self._initial_game_id = game_id
+        self._initial_node_id = node_id
         self._library()
-        if node_id and self.game and any(node.node_id == node_id for node in self.game.nodes):
-            self._select(node_id)
 
     def _open_study(self):
         index = combobox_selection(self.study_picker, len(self.studies))
         if index is not None:
-            self.study = self.store.get(self.studies[index].study_id)
+            wanted, node_id = self._initial_game_id, self._initial_node_id
+            self._initial_game_id = self._initial_node_id = None
+            try:
+                self.study = self.store.get(self.studies[index].study_id)
+            except _LOCAL_ERRORS:
+                self.study = None
+                self._refresh_games()
+                self._load_message("study.load_changed")
+                return
             self._undo = None
-            self._refresh_games(wanted=self._initial_game_id)
-            self._initial_game_id = None
+            self._refresh_games(wanted=wanted, node_id=node_id)
 
     def _search_games(self):
         from .study_game_search import open_study_game_search
@@ -428,52 +482,184 @@ class StudyDialog:
         try:
             self.study, added = self.store.import_games(target, games, origin=origin)
             self._refresh_games(wanted=added[0] if added else None)
-            self._message(self.t("study.import_count", count=len(added)))
+            if self._load_request is None:
+                self._message(self.t("study.import_count", count=len(added)))
             self._notify_library_change()
         except _LOCAL_ERRORS as error:
             self._message(error)
 
-    def _refresh_games(self, wanted=None):
+    def _refresh_games(self, wanted=None, node_id=None):
         self.games = self.store.games(self.study.study_id) if self.study is not None else ()
         self.game_picker.configure(values=[self._game_title(game) for game in self.games])
         if not self.games:
             self.game_picker.set("")
             self._cancel_analysis()
-            self.game = self.node_id = None
+            self._cancel_load(clear=True)
+            self._message("")
             self._render()
             return
         wanted = wanted or self.study.selected_game
         self.game_picker.current(next((i for i, game in enumerate(self.games) if game.game_id == wanted), 0))
-        self._open_game()
+        self._open_game(node_id=node_id)
 
     @staticmethod
     def _game_title(game):
         tags = dict(game.tags)
         return " · ".join(value for value in (tags.get("Event"), tags.get("White"), tags.get("Black"), game.result) if value)
 
-    def _open_game(self):
+    def _open_game(self, *, node_id=None):
         index = combobox_selection(self.game_picker, len(self.games))
-        if index is not None:
+        if index is None or self.app._closed:
+            return
+
+        self._resume_request = None
+        self._cancel_load(clear=True)
+        self._cancel_analysis()
+        profile = self.app.db
+        game_id = self.games[index].game_id
+        if node_id is None and game_id == self.study.selected_game:
+            node_id = self.study.selected_node
+        request = StudyOpenRequest(profile.path.absolute(), self.study.study_id, game_id,
+                                   self.study.revision, node_id)
+        self._load_request = request
+        stop = self._load_stop = Event()
+        queue = self.app._study_tasks()
+        shutdown = queue.shutdown_event
+        self._load_message("study.loading")
+        self.cancel_load_button.grid()
+        self._sync_navigation_route()
+
+        def checkpoint():
+            if stop.is_set() or shutdown.is_set():
+                raise CancelledError()
+
+        def active():
+            return (self._load_stop is stop and not self.scope.closed and not self.app._closed
+                    and self.app.db is profile)
+
+        def failed(error):
+            if active():
+                self._cancel_load(clear=True)
+                name = "study.load_changed" if isinstance(error, StudyConflict) else "study.load_failed"
+                self._load_message(name)
+
+        def complete(result):
+            if not active():
+                return
+            self._load_job = None
             try:
-                self._cancel_analysis()
-                self.game = self.store.load_game(self.games[index].game_id)
-                self._undo = None
-                node = self.study.selected_node if self.study.selected_game == self.game.game_id else None
-                self._select(node if any(item.node_id == node for item in self.game.nodes) else self.game.root.node_id)
+                if self.store.get(request.study_id).revision != request.revision:
+                    raise StudyConflict("Study revision changed before display.")
             except _LOCAL_ERRORS as error:
-                self._message(error)
+                failed(error)
+                return
+
+            self.game, self.node_id = result.game, result.node_id
+            self._sync_navigation_route()
+            self._render(opened=result)
+            rows = iter(result.rows)
+            root_label = self.t("study.root")
+
+            def insert_rows():
+                if not active():
+                    return False
+                deadline = perf_counter() + 0.005
+                for _ in range(1024):
+                    row = next(rows, None)
+                    if row is None:
+                        try:
+                            self._save_selection(result.node_id, revision=request.revision)
+                        except _LOCAL_ERRORS as error:
+                            failed(error)
+                            return False
+                        self._sync_tree_selection()
+                        self._cancel_load()
+                        self._set_game_controls(True)
+                        self._message("")
+                        return False
+                    identity, parent, label = row
+                    self.tree.insert(parent or "", "end", iid=identity,
+                                     text=label if parent is not None else root_label, open=False)
+                    if perf_counter() >= deadline:
+                        break
+                return True
+
+            self._load_callback = self.scope.after(1, self._step_study_load, 1, insert_rows)
+
+        def submit():
+            if not active() or shutdown.is_set():
+                return False
+            self._load_job = queue.submit(load_study, request, checkpoint, on_done=complete, on_error=failed)
+            # A cancelled queued job can occupy a slot until the worker drains it.
+            return self._load_job is None
+
+        self._step_study_load(15, submit)
+
+    def _step_study_load(self, delay, step):
+        # Schedule via a bound method so the continuation has no self-reference
+        # that could retain Tk objects until Python collects cycles on a worker.
+        self._load_callback = None
+        if step():
+            self._load_callback = self.scope.after(delay, self._step_study_load, delay, step)
+
+    def _set_game_controls(self, available):
+        for widget in self._game_controls:
+            widget.state(("!disabled" if available else "disabled",))
+
+    def _cancel_load(self, *, clear=False, destroying=False):
+        if self._load_stop is not None:
+            self._load_stop.set()
+            self._load_stop = None
+        if self._load_job is not None:
+            self.app._study_queue.cancel(self._load_job)
+            self._load_job = None
+        if self._load_callback is not None:
+            self.scope.cancel(self._load_callback)
+            self._load_callback = None
+        self._load_request = None
+        if destroying:
+            return
+        self.cancel_load_button.grid_remove()
+        if clear:
+            self.game = self.node_id = self._undo = None
+            self._set_game_controls(False)
+            self._render()
+
+    def _cancel_load_action(self):
+        self._cancel_load(clear=True)
+        self._load_message("study.load_cancelled")
+        self.game_picker.focus_set()
+
+    def suspend_load(self):
+        if self._load_request is not None:
+            self._resume_request = self._load_request
+            self._cancel_load(clear=True)
+            self._message("")
+
+    def resume_load(self, study_id=None):
+        request = self._resume_request
+        if request is None or study_id not in (None, request.study_id):
+            return False
+        self._resume_request = None
+        self.open_study(request.study_id, game_id=request.game_id, node_id=request.node_id)
+        return True
+
+    def _save_selection(self, node, *, revision=None):
+        expected = self.study.revision if revision is None else revision
+        self.store.select(self.study.study_id, self.game.game_id, node, revision=expected)
+        self.study = replace(self.study, selected_game=self.game.game_id, selected_node=node)
 
     def _select(self, node):
         if node != self.node_id:
             self._cancel_analysis()
+        self._save_selection(node)
         self.node_id = node
-        self.store.select(self.study.study_id, self.game.game_id, node)
         self._sync_navigation_route()
         self._render()
 
     def _tree_selected(self, _event):
         chosen = self.tree.selection()
-        if self.game is not None and chosen and chosen[0] != self.node_id:
+        if self.game is not None and self._load_request is None and chosen and chosen[0] != self.node_id:
             try:
                 self._select(chosen[0])
             except _LOCAL_ERRORS as error:
@@ -486,8 +672,11 @@ class StudyDialog:
                 entity_kind="study-editor", entity_id="library",
             )
         anchor = None
+        request = self._load_request or self._resume_request
         if self.game is not None and self.node_id is not None:
             anchor = f"{self.game.game_id}/{self.node_id}"
+        elif request is not None and request.study_id == self.study.study_id and request.node_id is not None:
+            anchor = f"{request.game_id}/{request.node_id}"
         return AppRoute(
             WorkspaceArea.STUDY, OpenIntent.INSPECT, "study", self.study.study_id,
             anchor, self.study.revision,
@@ -580,19 +769,32 @@ class StudyDialog:
         self._tree_structure = structure
         self._rendered_game = game
 
-    def _render(self):
-        self._sync_tree()
-        if self.game is None:
-            self.board.set_position(None, (), None, False)
-            self.notes.configure(text=self.t("study.empty"))
-            return
+    def _sync_tree_selection(self):
         if self.tree.exists(self.node_id) and self.tree.selection() != (self.node_id,):
             self.tree.selection_set(self.node_id)
             self.tree.see(self.node_id)
-        position = self.game.path(self.node_id).replay(historical=True)
-        last = position.moves[-1] if position.moves else None
-        moves = position.rules.legal_moves(position.state) if position.outcome().status is GameStatus.ACTIVE else ()
-        self.board.set_position(position.state, moves, last, position.rules.is_in_check(position.state))
+
+    def _render(self, *, opened: OpenedStudy | None = None):
+        if opened is None:
+            self._sync_tree()
+        else:
+            self._rendered_game = opened.game
+            self._tree_structure = opened.structure
+            self._notation = dict(opened.notation)
+            self._tree_rules = ChessRules()
+        if self.game is None:
+            self.board.set_position(None, (), None, False)
+            self.board.set_annotations((), ())
+            self.notes.configure(text=self.t("study.empty"))
+            return
+        if opened is None:
+            self._sync_tree_selection()
+            position = self.game.path(self.node_id).replay(historical=True)
+            last = position.moves[-1] if position.moves else None
+            moves = position.rules.legal_moves(position.state) if position.outcome().status is GameStatus.ACTIVE else ()
+            self.board.set_position(position.state, moves, last, position.rules.is_in_check(position.state))
+        else:
+            self.board.set_position(opened.state, opened.moves, opened.last_move, opened.in_check)
         selected = self._node()
         parsed = parse_board_marks(" ".join(note.text for note in selected.annotations if note.text))
         self.board.set_annotations(parsed.arrows, parsed.squares)
@@ -614,6 +816,8 @@ class StudyDialog:
             self._select(target)
 
     def _play(self, moves):
+        if self.game is None or self._load_request is not None:
+            return
         if len(moves) > 1:
             choice = simpledialog.askstring(self.t("promotion.title"), "Q / R / B / N", parent=self.window)
             if not choice:
@@ -624,6 +828,8 @@ class StudyDialog:
             self._edit(changed, node_id)
 
     def _edit(self, game, node_id, *, recoverable=True):
+        if self.game is None or self._load_request is not None:
+            return
         try:
             if game == self.game:
                 self._select(node_id)
@@ -924,6 +1130,7 @@ class StudyDialog:
 
     def _destroyed(self, event):
         if event.widget is self._lifecycle_widget:
+            self._cancel_load(destroying=True)
             if self._import_stop is not None:
                 self._import_stop.set()
             self._cancel_analysis()
