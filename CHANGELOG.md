@@ -4,6 +4,7 @@
 
 - Opening und Endgame Studio brechen Aktionen bei schmalen Fenstern um. Fokus folgt in den sichtbaren Bereich. Beschreibungstexte nutzen die verfügbare Breite und Tabellen behalten horizontalen Zugriff auf ihre Spalten.
 - Position Studio verwendet den gemeinsamen Arbeitsbereichsabstand von 12 px.
+- Die Höhe des Fortschrittsbalkens auf Home folgt der Beschriftungsschrift.
 - Privater macOS-arm64-Offline-Kandidat und Nachweise zum globalen UX-Audit. [Qualifikationsbericht](docs/reports/2026-12-12_V05-global-ux-native-continuation.md).
 
 ## Unveröffentlicht – Produktqualifikation V.0.4.1 für V.0.5.0 (2026-12-12)
