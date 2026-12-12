@@ -1,6 +1,6 @@
 # Glide Shell – guide for follow-up projects
 
-Status as of 04.12.2026 · Glide 1.3.0 · Glide Shell 0.14.0 (compatible since 0.6.2) · Software catalog 2026.11.29
+Status as of 11.12.2026 · Glide 1.3.1 · Glide Shell 0.17.0 (compatible since 0.6.2) · Software catalog 2026.12.07
 
 **Software catalog & brand asset maintenance (since 0.12.0):** `ECOSYSTEM_CATALOG.json` and the shared brand logos under `glide_shell/brand_assets/<id>.{svg,png}` are maintained offline as versioned framework assets (no GitHub requests at runtime). Updates or new ecosystem products follow a four-step workflow in Glide: (1) fetch official GitHub description with fetch date and update EN + DE entries, (2) verify master SVG SHA-256, strip any external `<!DOCTYPE>` (`symbols.inspect_svg` must pass) and render a 256 px PNG fallback (`symbols.inspect_png` must pass), (3) bump `catalog_version`, (4) verify T375/T376/T378 and roll out via a new framework checkpoint.
 
@@ -68,16 +68,19 @@ Import the building blocks one by one, for example `from glide_shell import moda
 | `action_picker` | Searchable picker over the entries of an existing menu | `entries`, `search`, `grouped`, `first_enabled` |
 | `runtime_paths` | Data and cache folders by platform convention, environment variable and pointer file | `platform_data_dir`, `platform_cache_dir`, `resolve_base` |
 | `command_history` | Undo and redo for command objects or state snapshots, with a rollback path on failure | `Command`, `CommandHistory` (`execute`, `record`, `undo`, `redo_step`) |
-| `app_host` | Start the main window: steps before Tk, startup checks, placeholder, controller, menu bar, shortcuts, close path | `AppHost`, `bind_shortcuts`, `primary_shortcuts`, `attach_menubar`, `install_close` |
+| `app_host` | Start the main window: steps before Tk, startup checks, placeholder, controller, menu bar, shortcuts, close path, `SIGTERM` shutdown | `AppHost`, `bind_shortcuts`, `primary_shortcuts`, `attach_menubar`, `install_close`, `install_signal_shutdown` |
+
+Since Shell 0.14.3, a new installation replaces the previous process signal owner. A cancelled close rearms graceful handling. A second signal during a blocked cleanup callback still forces process termination.
 | `compat` | Version checks for consumers (since 0.7.0) | `require_shell`, `compatible`, `ShellVersionError` |
 | `conformance` | Architecture check of your project (layers, public modules, cycles, versions) | `check_project`, `python -m glide_shell.conformance <folder>` |
 | `showcase` | Gallery registry: every general component with builder, states and usage | `ShowcaseRegistry`, `ShowcaseEntry`, `shell_entries` |
 | `custom_controls` (0.9.0) | Action target, drop feedback and optical glyph positioning | `ActionHandle`, `DropIndicator`, `symbol_ink_offset` |
 | `spellcheck` | Spell-checking contract without its own engine; the host chooses the engine (since 0.8.0) | `SpellChecker`, `WordListChecker`, `LayeredChecker`, `words`, `misspelled`, `probe_backends` |
 | `color_roles` (0.10.0) | Colour-role contract and theme provider: neutral light/dark, brand accent, WCAG check | `CORE_ROLES`, `neutral_theme`, `with_accent`, `validate`, `ThemeProvider` |
-| `settings_registry` (0.10.0) | Describe, validate and group settings; the host keeps its own storage | `Setting`, `SettingsRegistry`, `shell_settings`, `framework_info` |
+| `settings_registry` (0.10.0, categories 0.16.0) | Describe, validate and group settings; categories, cards, draft, navigation and search for the shared settings surface (`glide_bento.settings_view`); the host keeps its own storage | `Setting`, `SettingsRegistry`, `shell_settings`, `framework_info` |
+| `licensing` (0.17.0) | Offline licence and entitlement contract: tiers, `glide-license` document, `Entitlements` (`is_entitled`, `require`); no own cryptography, the host injects the signature verifier with a public key |
 | `controls` (0.10.0; `HeaderCard` 0.13.0) | General controls and a shared header-card surface with colour roles | `ShellButton`, `SearchField`, `Tooltip`, `Toolbar`, `HeaderCard` |
-| `workspaces` (0.10.0) | Product areas as workspaces: navigation, lazy views, actions, status line, teardown | `Workspace`, `WorkspaceRegistry`, `WorkspaceHost` |
+| `workspaces` (0.10.0, sidebar 0.15.0) | Product areas as workspaces: navigation, lazy views, actions, status line, teardown; shared sidebar Expanded → Compact → Hidden with one toggle, fixed settings footer, responsive narrowing kept apart from the stored choice; wheel and trackpad routing on the toplevel bindtag | `Workspace`, `WorkspaceRegistry`, `WorkspaceHost`, `next_sidebar_state`, `effective_sidebar_state`, `migrate_sidebar_state`, `ScrollRouter` |
 | `software_catalog` (0.11.0) | Software catalogue and product manifests (`ECOSYSTEM_CATALOG.json`), app and system information, no network | `load_ecosystem`, `Product`, `Catalog`, `AppInfo`, `system_info`, `open_link` |
 | `symbols` (0.11.0) | Symbol contract, providers, favourites, safe SVG/PNG checks | `Symbol`, `SymbolRegistry`, `SymbolState`, `inspect_svg`, `inspect_png` |
 | `symbol_picker` (0.11.0) | Symbol picker with categories, search, favourites, preview and bounded cache | `SymbolPicker` |
@@ -97,6 +100,7 @@ class App:
         platform = app_host.platform_of(root.tk.call("tk", "windowingsystem"))
         app_host.bind_shortcuts(root, app_host.primary_shortcuts("z", lambda _e: self.history.undo(), platform), platform)
         app_host.install_close(root, root.destroy, platform)
+        app_host.install_signal_shutdown(root, root.destroy)
 
 app_host.AppHost(preflight=(lambda root: None,)).run(App)
 ```

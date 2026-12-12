@@ -1,12 +1,21 @@
 # Bento Design Contract – Portabler Gestaltungsvertrag
 
-Stand 07.12.2026 · Glide 1.3.0 · Bento Version 0.5.6 · Glide Shell ≥ 0.12.0 · Glide-System V1.123.1 · Entscheidungen D100, D106, D110, D112
+Stand 11.12.2026 · Glide 1.3.1 · Bento Version 0.8.0 · Glide Shell ≥ 0.12.0 · Glide-System V1.131.0 · Entscheidungen D100, D106, D110, D112
 
 Ergänzend gilt der [Shell-First-Vertrag](../glide_shell/DESIGN_RICHTLINIEN.md#5-shell-first-vertrag-d105-d106): Bento nutzt nur öffentliche Shell-Module, deklariert `SHELL_MIN_VERSION` und beschreibt jede Komponente in `glide_bento.showcase`.
 
 Dieser Gestaltungsvertrag definiert die verbindlichen visuellen und interaktiven Standards für alle Bento-Komponenten (`glide_bento`). Er gilt gleichermaßen für Glide als Host sowie für jedes Folgeprojekt, das Bento übernimmt.
 
 ---
+
+## Aktionen auf farbigen Kacheln
+
+Gilt für Glide, STEPS und Chess & Chains ab dem gemeinsamen Checkpoint mit **Shell 0.13.4 und Bento 0.5.7**. BentoCard gibt ihre tatsächliche Füllfarbe an untergeordnete Aktionen weiter. Eine neutrale Karte beendet die Vererbung. Der Host benennt die Hauptaktion und setzt weitere Aktionen als sekundär. Ein unabhängiger Host-Kontext kann eine gleichartige Fläche über die Shell-Rolle `action_surface` übergeben.
+
+- Die primäre Aktion erhält die kontraststärkere neutrale Fläche. Sekundäre Aktionen erhalten eine leichte Tönung der Kachel, soweit die Mindestwerte gehalten werden.
+- Fläche zu Kachel mindestens 3:1. Text zu Schaltfläche mindestens 4,5:1. Diese Werte gelten auch für Hover und Drücken.
+- Der Tastaturfokus erhält einen eigenen, zur Füllung kontrastierenden Innenring. Der Aktivierungs-, Deaktivierungs- und Auswahlvertrag des Controls bleibt erhalten. Destruktive Aktionen, Symbolknöpfe und unauffällige Werkzeugaktionen behalten ihre fachliche Rolle.
+- Nach Themewechsel gilt die neu gemalte Oberfläche. ShellButton und die Glide-Schaltfläche zeichnen die Zustände mit derselben Farbregel. Produktive Kopien werden aus einem kanonischen Framework-Checkpoint übernommen.
 
 ## 1. Gestaltungsleitsätze (P1–P6)
 

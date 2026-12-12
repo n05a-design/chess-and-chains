@@ -5,6 +5,8 @@ Wiederverwendbare generische UI-Bausteine für Bento-Karteninhalte (D100, D102).
 """
 import tkinter as tk
 from typing import Any, Callable, Sequence
+from glide_shell.color_roles import card_action_colors
+from glide_shell.controls import card_action_surface
 from .context import BentoContext
 
 
@@ -117,7 +119,7 @@ class BentoActions(tk.Frame):
         actions: Sequence[tuple[str, Callable[[], None], str]] | None = None,
         **kwargs,
     ):
-        bg = context.resolve_color("card_bg")
+        bg = card_action_surface(master) or context.resolve_color("card_bg")
         super().__init__(master, bg=bg, bd=0, highlightthickness=0, **kwargs)
         self.context = context
         self.align = align
@@ -139,10 +141,13 @@ class BentoActions(tk.Frame):
         width: int | None = None,
     ) -> tk.Button:
         """Fügt einen Aktionsknopf zur Leiste hinzu."""
-        bg = self.context.resolve_color("card_bg")
+        surface = card_action_surface(self.master)
         btn_bg = self.context.resolve_color(color_role, self.context.resolve_color("accent"))
         is_highlight = color_role in ("accent", "confirm", "danger", "primary")
         btn_fg = "#FFFFFF" if is_highlight else self.context.resolve_color("text_primary")
+        if surface:
+            palette = card_action_colors(surface, primary=is_highlight)
+            btn_bg, btn_fg = palette.fill, palette.text
         tokens = self.context.tokens
 
         if self.context.button_factory is not None:
@@ -227,7 +232,11 @@ class BentoEmptyState(tk.Frame):
         self._build_ui()
 
     def _build_ui(self) -> None:
-        bg = self.context.resolve_color(self.background_role)
+        bg = (
+            card_action_surface(self.master)
+            if self.background_role in ("card", "card_bg")
+            else None
+        ) or self.context.resolve_color(self.background_role)
         fg = self.context.resolve_color("text_primary")
         fg_muted = self.context.resolve_color("text_muted")
         tokens = self.context.tokens

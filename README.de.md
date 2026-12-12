@@ -29,7 +29,7 @@
   <a href="README.md">English</a>
 </p>
 
-<p align="center"><sub>V.0.4.1 (04.12.2026) · Glide Shell 0.14.0 · Glide Bento 0.5.6 (Glide-System V1.123.1) · <a href="CHANGELOG.md">Änderungsverlauf</a> · <a href="docs/governance/GOVERNANCE.md#projektversion">Versionspflege</a> · <a href="START_HERE.md">Einstieg</a> · <a href="MANIFEST.md">Manifest</a> · <a href="docs/questions/OPEN_QUESTIONS.md">Offene Fragen</a></sub></p>
+<p align="center"><sub>V.0.4.1 (04.12.2026) · Glide Shell 0.17.0 · Glide Bento 0.8.0 (Glide-System V1.131.0) · <a href="CHANGELOG.md">Änderungsverlauf</a> · <a href="docs/governance/GOVERNANCE.md#projektversion">Versionspflege</a> · <a href="START_HERE.md">Einstieg</a> · <a href="MANIFEST.md">Manifest</a> · <a href="docs/questions/OPEN_QUESTIONS.md">Offene Fragen</a></sub></p>
 
 Im Menü **Vernetztes Lernen** lassen sich persönliche Übungen prüfen, Ketten fortsetzen und Lernstatistiken einsehen.
 Der optionale lokale Schach-Coach ist standardmäßig deaktiviert. Das Analysis
@@ -79,7 +79,7 @@ GitHub ist der Entwicklungsort und beschreibt, wie das fertige Produkt funktioni
 
 ## Was bereits vorhanden ist
 
-Der **GUI-freie Python-Regelkern** unterstützt legale Züge, FEN/SAN/PGN, Remisregeln und Rückgängig/Wiederholen. Die Tk-Desktop-Anwendung nutzt **Glide Shell 0.14.0 und Glide Bento 0.5.6** aus dem gemeinsamen [E07-Checkpoint](GLIDE_INTEGRATION_MANIFEST.json) als technisches Fundament (`AppHost`, `window_lifetime`, `modal_session`, `desktop_adapter`, `action_picker`, `window_geometry`, `system_appearance`, `motion`, `runtime_paths`, `command_history`, `text_fit`, `custom_controls`) bei voller Wahrung der Markenidentität **Connected System** (Light-/Dark-/System-Theme mit WCAG 2.2 AA Kontrast). Perft- und Golden-Tests decken die Umsetzung ab. Der Regelkern erkennt tote Stellungen in kurzen Zwangsfolgen zu Patt oder ungenügendem Material sowie geschlossene Bauernsperren, die kein König öffnen kann. Die allgemeine Erkennung und die Inhaberabnahme stehen aus.
+Der **GUI-freie Python-Regelkern** unterstützt legale Züge, FEN/SAN/PGN, Remisregeln und Rückgängig/Wiederholen. Die Tk-Desktop-Anwendung nutzt **Glide Shell 0.17.0 und Glide Bento 0.8.0** aus dem gemeinsamen [E07-Checkpoint](GLIDE_INTEGRATION_MANIFEST.json) als technisches Fundament (`AppHost`, `window_lifetime`, `modal_session`, `desktop_adapter`, `action_picker`, `window_geometry`, `system_appearance`, `motion`, `runtime_paths`, `command_history`, `text_fit`, `custom_controls`) bei voller Wahrung der Markenidentität **Connected System** (Light-/Dark-/System-Theme mit WCAG 2.2 AA Kontrast). Perft- und Golden-Tests decken die Umsetzung ab. Der Regelkern erkennt tote Stellungen in kurzen Zwangsfolgen zu Patt oder ungenügendem Material sowie geschlossene Bauernsperren, die kein König öffnen kann. Die allgemeine Erkennung und die Inhaberabnahme stehen aus.
 
 Der lokale Tk-Prototyp umfasst folgende Funktionen.
 

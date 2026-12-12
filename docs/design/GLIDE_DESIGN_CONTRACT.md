@@ -1,6 +1,6 @@
 # Chess & Chains – Designvertrag (Connected System × Glide Shell)
 
-Stand 09.12.2026 · Chess & Chains V.0.4.1 · Glide Shell 0.14.0 und Bento 0.5.6
+Stand 09.12.2026 · Chess & Chains V.0.4.1 · Glide Shell 0.17.0 und Bento 0.8.0
 
 Dieses Dokument verbindet den portablen Gestaltungs- und Interaktionsvertrag der **Glide Shell** ([`src/glide_shell/DESIGN_RICHTLINIEN.md`](../../src/glide_shell/DESIGN_RICHTLINIEN.md)) mit der Marken- und Produktidentität von **Chess & Chains** ([`CONNECTED_SYSTEM.md`](CONNECTED_SYSTEM.md)).
 
@@ -101,7 +101,7 @@ Im Brettbereich (`board_sheet`) befinden sich oberhalb und unterhalb des Schachb
 - **Themenfarbe-Vorteilspille (`+N`):** Zeigt ausschließlich beim führenden Spieler die relative Punktedifferenz (`+N`) in der aktiven Themenfarbe (WCAG >= 3:1) an; bei Gleichstand entfällt die Zahl.
 - **Orientierung & Wiedergabe:** Schläge erscheinen immer auf der Seite des schlagenden Spielers (Normalorientierung: Schwarz oben, Weiß unten; bei Brettdrehung vertauscht); dieselbe Logik synchronisiert Zug für Zug in der Partiewiedergabe ([`ReplayDialog`](../../src/chess_and_chains/ui/replay.py)).
 
-## Kopfkarte und Bento-Flächen (Shell 0.13.3 / Bento 0.5.6, D112)
+## Kopfkarte und Bento-Flächen (Shell 0.13.3 / Bento 0.8.0, D112)
 
 Der Kopfbereich nutzt seit P1.3 die neutrale `glide_shell.controls.HeaderCard`.
 Logo, Titel, Modusanzeige und Kopfaktionen bleiben Chess-&-Chains-Inhalt im
@@ -119,3 +119,26 @@ Katalogwertung auf „Rätsel des Tages“, Auswahl nach lokalem Datum, Entfernu
 des `DashboardDialog` erst nach nachgewiesener Funktionsparität und die
 kompakte Karte „Weitere Programme“ am Ende ohne Dominanz gegenüber den
 Schachfunktionen.
+
+## Globale Navigation, Brett-Seitenfeld und Einstellungen (Shell 0.17.0 / Bento 0.8.0, ADR-010)
+
+Verbindlich nach [ADR-010](../decisions/ADR-010_NAVIGATION_WORKSPACE_ARCHITECTURE.md):
+
+- Die globale Navigation ist die Glide-Shell-Seitenleiste mit drei Zuständen
+  (`expanded`, `compact`, `hidden`) und dem Einstellungsknopf unten. Chess &
+  Chains baut keine eigene Hauptnavigation und keine zweite Zustandsmaschine.
+- Das Brett trägt `Workspace.sidebar=False` und zeigt sein fachliches
+  Seitenfeld (Spieler, Uhren, Notation, Status, Material, Partie-, Analyse- und
+  Trainingsaktionen). Dessen Zustände (`sidebar_visible`, `sidebar_narrow`)
+  sind von `nav_sidebar_state` getrennt.
+- Kopfzeile am Brett: Startseite, Feld-Umschalter, Feldbreite, Darstellung,
+  Einstellungen; außerhalb des Bretts der Navigationsumschalter. Ein Wechsel
+  der Navigation setzt keine Partie, Uhr, Variante, Zugposition oder
+  Orientierung zurück.
+- Einstellungen öffnen das gemeinsame `glide_bento.settings_view.SettingsView`
+  (`ui/settings_window.py`): nur befüllte Kategorien, unten „Lizenz und
+  Premium“, „Über diese App“, „Weitere Projekte“. Lange Auswahllisten nutzen
+  `GlideDropdown` über `renderers=`. Keine Premium-Funktion, keine Sperre.
+- Genau ein ScrollRouter je Fenster (`glide_shell.workspaces.ScrollRouter`);
+  `ui/scroll_routing.py` ist nur ein Re-Export.
+

@@ -277,6 +277,12 @@ def check_theme_and_settings(_root):
     registry = settings_registry.SettingsRegistry(settings_registry.shell_settings())
     values, problems = registry.normalize({"shell.font_scale": 9, "host.own": 1})
     expect(values["shell.font_scale"] == 1.0 and values["host.own"] == 1 and len(problems) == 1, problems)
+    categorised = settings_registry.SettingsRegistry(settings_registry.shell_settings(),
+                                                     categories=settings_registry.standard_categories())
+    draft = settings_registry.SettingsDraft(categorised, {})
+    draft.set("shell.font_scale", 1.2)
+    expect(draft.is_dirty("appearance") and not draft.is_dirty("general"), "settings draft per category")
+    expect([c.id for c in categorised.categories(pages=("about",))][-1] == "about", "footer category order")
     return f"{len(color_roles.CORE_ROLES)} roles AA in light and dark, accent, provider, {len(registry)} settings"
 
 
@@ -364,7 +370,25 @@ def check_workspaces(root):
     expect(events == ["close"] and host.view("b") is None, f"keep_alive handling {events}")
     win.destroy()
     expect(events == ["close", "close"], "views not closed with the host")
-    return "lazy views, keep_alive, teardown on destroy"
+    stored, opened = [], []
+    win = tk.Toplevel(root)
+    host = workspaces.WorkspaceHost(win, registry, color_roles.neutral_theme("light"),
+                                    on_sidebar_state=stored.append, on_settings=lambda: opened.append(1),
+                                    compact_below=500)
+    host.pack(fill="both", expand=True)
+    host.show("a")
+    seen = []
+    for _ in range(3):
+        host.toggle_sidebar()
+        seen.append(host.sidebar_state)
+    expect(seen == ["compact", "hidden", "expanded"] and stored == seen, f"sidebar cycle {seen} {stored}")
+    host.set_available_width(400)
+    expect(host.sidebar_state == "compact" and host.sidebar_user_state == "expanded" and stored == seen,
+           "responsive narrowing changed the stored choice")
+    expect(host.current == "a", "sidebar change lost the active workspace")
+    expect(workspaces.migrate_sidebar_state(visible=True, narrow=True) == "compact", "sidebar migration")
+    win.destroy()
+    return "lazy views, keep_alive, teardown on destroy, sidebar cycle and responsive separation"
 
 
 def check_manifest(_root=None, folder=None):

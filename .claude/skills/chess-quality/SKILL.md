@@ -1,6 +1,6 @@
 ---
 name: chess-quality
-description: Verification and quality assurance checklist for Chess & Chains and Glide Shell 0.14.0 and Glide Bento 0.5.6. Use before committing or opening a PR to run selftest, unit/GUI tests, manifest checks, policy checks, and agent bootstrap validation.
+description: Verification and quality assurance checklist for Chess & Chains and Glide Shell 0.17.0 and Glide Bento 0.8.0. Use before committing or opening a PR to run selftest, unit/GUI tests, manifest checks, policy checks, and agent bootstrap validation.
 ---
 
 # Chess & Chains Quality Assurance
@@ -23,6 +23,7 @@ Every code or documentation change must be verified with actual command executio
    - `python3 -m ruff check .` (dev extra; gate F + E9, zero findings; exceptions only as commented line `noqa`)
    - `python3 -m mypy` (dev extra; Tk-free core packages configured in `pyproject.toml`)
    - `python3 scripts/ci_tests.py inventory`
+   - Navigation/settings contract (ADR-010): `tests/test_navigation_architecture.py`, `tests/test_settings_window.py`; window sizes 480×560, 860×700, 1280×800, maximised, Light/Dark, DE/EN. Label container results "Linux/Tk 8.6, künstliche Daten"; native Windows/macOS checks only with real screenshots.
 4. CLI & Packaging Checks (using isolated `CHESS_AND_CHAINS_DATA_DIR`):
    - `PYTHONPATH=src python3 -m chess_and_chains --version`
    - `PYTHONPATH=src python3 -m chess_and_chains --headless-check`

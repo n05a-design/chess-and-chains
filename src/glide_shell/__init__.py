@@ -28,6 +28,7 @@ Bausteine:
 - `showcase`: Tk-freies Galerie-Register (`ShowcaseEntry`, `ShowcaseRegistry`, `shell_entries`; seit 0.7.0).
 - `color_roles`: Farbrollenvertrag, neutrale Hell-/Dunkelthemen, Markenfarbe, WCAG-Prüfung, `ThemeProvider` (seit 0.10.0).
 - `settings_registry`: Einstellungen beschreiben, prüfen und gruppieren, ohne eigenes Speicherformat (seit 0.10.0).
+- `licensing`: Offline-Lizenz- und Berechtigungsvertrag ohne eigene Kryptografie; Signaturprüfer injiziert der Host (seit 0.17.0).
 - `controls`: `ShellButton`, `SearchField`, `Tooltip`, `Toolbar` (seit 0.10.0),
   `HeaderCard` als gemeinsame Identitäts- und Werkzeugfläche (seit 0.13.0).
 - `workspaces`: Arbeitsbereiche mit Navigation, Ansichtsfläche, Statuszeile und Abbau (seit 0.10.0).
@@ -44,7 +45,7 @@ Beispiel ohne Glide ist `python -m glide_shell.demo`; die Anleitung für
 Folgeprojekte steht in `README.md` (Englisch) und `README.de.md` (Deutsch).
 """
 
-SHELL_VERSION = "0.14.0"
+SHELL_VERSION = "0.17.0"
 # Älteste Fassung mit unveränderter öffentlicher Schnittstelle; ein inkompatibler
 # Schnitt hebt sie auf die neue Version (Prüfung in `compat.require_shell`).
 SHELL_COMPAT_SINCE = "0.6.2"
@@ -52,5 +53,5 @@ SHELL_COMPAT_SINCE = "0.6.2"
 __all__ = ["SHELL_VERSION", "SHELL_COMPAT_SINCE", "modal_session", "window_lifetime", "custom_controls", "desktop_adapter", "motion",
            "window_geometry", "system_appearance", "redo_history", "text_fit", "action_picker",
            "runtime_paths", "command_history", "app_host", "compat", "conformance", "showcase", "spellcheck",
-           "color_roles", "settings_registry", "controls", "workspaces", "software_catalog", "symbols",
+           "color_roles", "settings_registry", "licensing", "controls", "workspaces", "software_catalog", "symbols",
            "symbol_picker", "resources", "background", "selftest", "demo"]

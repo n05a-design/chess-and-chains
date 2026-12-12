@@ -39,6 +39,9 @@ PIECE_VIEWS = ("front", "top")
 PIECE_SET_CHOICES = ("original", "top", "classic")
 DEFAULT_PIECE_SET = "original"
 AI_PROVIDERS = ("lm_studio",)
+# Global main navigation (Glide Shell D113). None = not chosen yet; the UI migrates
+# the former shared sidebar_visible/sidebar_narrow once (owner decision 11.12.2026).
+NAV_SIDEBAR_STATES = ("expanded", "compact", "hidden")
 AI_EXPLANATION_LEVELS = ("beginner", "intermediate", "advanced")
 AI_TIMEOUT_PROFILES = ("fast", "standard", "deep", "benchmark")
 
@@ -66,6 +69,7 @@ class Settings:
     compact_window: str | None = None
     sidebar_visible: bool = True
     sidebar_narrow: bool = False
+    nav_sidebar_state: str | None = None
     background_choice: str = "default"
     accent_choice: str = "accent"
     radius_choice: str = "standard"
@@ -110,6 +114,8 @@ class Settings:
         ):
             if not isinstance(getattr(self, name), bool):
                 raise SettingsError(f"Invalid {name}.")
+        if self.nav_sidebar_state is not None and self.nav_sidebar_state not in NAV_SIDEBAR_STATES:
+            raise SettingsError(f"Unsupported navigation state {self.nav_sidebar_state!r}.")
         if self.coach_provider not in AI_PROVIDERS:
             raise SettingsError(f"Unsupported local AI provider {self.coach_provider!r}.")
         if self.coach_explanation_level not in AI_EXPLANATION_LEVELS:

@@ -70,8 +70,10 @@ SUITES = {
         "test_final_audit",
         "test_glide_shell_integration",
         "test_home_experience",
+        "test_navigation_architecture",
         "test_regression_audit",
         "test_scroll_and_controls",
+        "test_settings_window",
         "test_spacing_design_compliance",
         "test_tk_compat_ui",
     ),
@@ -85,6 +87,8 @@ SUITES = {
 GUI_GROUPS = {
     "shell": (
         "test_glide_shell_integration",
+        "test_navigation_architecture",
+        "test_settings_window",
         "test_spacing_design_compliance",
         "test_scroll_and_controls",
         "test_tk_compat_ui",

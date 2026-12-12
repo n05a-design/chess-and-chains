@@ -1,10 +1,12 @@
 # Portabler Designvertrag für Folgeprojekte der Glide Shell
 
-Stand 07.12.2026 · Glide 1.3.0 · Glide Shell 0.14.0 · Lizenz MPL-2.0
+Stand 11.12.2026 · Glide 1.3.1 · Glide Shell 0.17.0 · Lizenz MPL-2.0
 
 Dieses Dokument definiert den verbindlichen, transportablen Gestaltungs- und Interaktionsvertrag für alle Anwendungen, die die **Glide Shell** als UI-Fundament einsetzen. Es ist offline-fähig und unabhängig vom Glide-Hauptrepository nutzbar.
 
 ---
+
+Für gefüllte Aktionen auf ausdrücklich farbigen Karten liefert `color_roles.card_action_colors()` Farben für Ruhe, Hover, Drücken, Text und Fokus. `ShellButton` nutzt die Regel für `primary` und `secondary`, sobald eine nächstgelegene Bento-Karte eine Akzentfläche meldet oder der Host die Rolle `action_surface` übergibt. Eine neutrale Bento-Karte beendet eine geerbte Fläche.
 
 ## 1. Universelle Gestaltungsgrundsätze P1–P6
 
@@ -77,7 +79,7 @@ Die Glide Shell stellt neutrale Mechanismen bereit, die der Host mit seinen spez
 | `misspelled` / `LayeredChecker` | `spellcheck` | Rechtschreibvertrag: Host liefert Engine und Wörterbuch, markiert Befunde mit eigener Farbe (seit 0.8.0). |
 | `ShowcaseRegistry` / `shell_entries` | `showcase` | Galerie-Register: jede allgemeine Komponente mit Builder, Zuständen und Einsatzort (seit 0.7.0). |
 | `ThemeProvider` / `validate` / `with_accent` | `color_roles` | Farbrollen (14 Kernrollen im Glide-Vokabular), neutrale Hell-/Dunkelthemen, eigene Markenfarbe, WCAG-2.2-AA-Prüfung, Benachrichtigung bei Themenwechsel (seit 0.10.0). |
-| `SettingsRegistry` / `shell_settings` | `settings_registry` | Einstellungen beschreiben, prüfen, gruppieren; Speicherformat bleibt beim Host (seit 0.10.0). |
+| `SettingsRegistry` / `shell_settings` | `settings_registry` | Einstellungen beschreiben, prüfen, gruppieren; Speicherformat bleibt beim Host (seit 0.10.0). Kategorien, Karten, Entwurf, Navigation und Suche seit 0.16.0 (D114); Oberfläche `glide_bento.settings_view.SettingsView`. |
 | `ShellButton` / `SearchField` / `Tooltip` / `Toolbar` | `controls` | Allgemeine Knöpfe (feste Größen 28/34/42 px, sichtbarer Fokus), Suchfeld, Tooltip, gruppierte Werkzeugleiste mit Umbruch (seit 0.10.0). |
 | `HeaderCard` | `controls` | Gemeinsame, neutrale Kartenfläche mit Slots für Identität, vorhandene Kompaktidentität und optionale Werkzeuge; dynamische Höhe, semantische Karten-/Konturrollen, Host-Geometrie und Inhalte (seit 0.13.0). |
 | `WorkspaceHost` / `Workspace` | `workspaces` | Arbeitsbereiche des Hosts mit Navigation, Statuszeile, Kürzeln und Abbau; kein Datenmodell (seit 0.10.0). |
@@ -162,11 +164,51 @@ Die Shell besitzt weder Bento-Komponenten noch Produktlogik. Eine Bento-Karte is
 
 Abnahme umfasst Themewechsel, dynamisches Ein-/Ausblenden vorhandener Zeilen, mindestens breite und schmale Größen, Tastatur-/Fokuszugänglichkeit, Fluchten mit dem Inhaltsbereich, keine Restflächen sowie Erhalt der Host-Such- und Aktionssemantik. Das komponentenspezifische Glide-Verhalten und dessen Messwerte stehen im [D112-Entscheidungsnachweis](../../../docs/ARBEITSRICHTUNG.md#d112--unified-header-card-inhaberauftrag-04122026); portable Implementierungs- und Plattformstände stehen im [Systemregister und QA-Bericht](../../../src/glide/README.md#framework-komponenten-und-showcase-abdeckung).
 
+### Einstellungen (Shell 0.16.0, Bento 0.6.0, D114)
+
+Verbindlich für jede Glide-Anwendung. Die Einstellungen sind eine kategorisierte Oberfläche, keine lange Einzelseite. Die Shell beschreibt (`settings_registry`), Bento zeigt (`glide_bento.settings_view.SettingsView`), der Host registriert nur seine tatsächlichen Einstellungen und speichert selbst.
+
+- **Anatomie:** Kopfzeile (Titel, lokale Suche, Status ungespeicherter Änderungen) · Kategorienavigation links, Hauptblock oben, unterer Block (Lizenz und Premium, Über diese App, Weitere Projekte) fest am unteren Rand und immer erreichbar · Inhaltsbereich mit Kategorietitel, Kurzbeschreibung und einer Bento-Karte je Gruppe · Aktionsleiste (Schließen links; Standard wiederherstellen, Verwerfen, Speichern rechts).
+- **Zielmodell:** `general`, `appearance`, `interaction`, `accessibility`, `app`, `data`, `privacy`, `license`, `about`, `ecosystem` (`STANDARD_CATEGORIES`, Texte DE/EN in `SETTINGS_TEXTS.json`). Kategorien ohne Einstellung oder Host-Seite erscheinen nicht. Produktkategorien registriert der Host mit eigener ID und Reihenfolge; Fachlogik bleibt im Host.
+- **Wechsel:** Nur der Inhaltsbereich wird neu aufgebaut; Navigation, Kopf und Aktionsleiste bleiben stehen. Kein zusätzlicher Dialog. Pfeil hoch/runter, Pos1/Ende wechseln mit Umlauf; Return/Leertaste wählen.
+- **Speichern:** Änderungen liegen im `SettingsDraft` und überleben Kategoriewechsel; ein Punkt am Kategorienamen zeigt ungespeicherte Änderungen. Nur „Speichern“ übergibt an den Host; ein Speicherfehler lässt alle Eingaben stehen. „Standard wiederherstellen“ wirkt auf die aktive Kategorie und erst mit Speichern. Ungültige Eingaben stehen direkt unter dem Feld, ohne technischen Schlüssel.
+- **Karten:** eine klar abgegrenzte Gruppe je Karte, keine verschachtelten Rahmen, Beschreibung kurz und unter dem Feld; eine Spalte bei schmalem, zwei bis drei bei breitem Inhalt; Inhalt scrollt bei kleinen Fenstern, Knöpfe werden nicht abgeschnitten.
+- **Suche:** sucht Beschriftung, Beschreibung, Karte und Kategorie in der aktiven Sprache; ein Treffer wählt die Kategorie und setzt den Fokus auf das Feld.
+- **Lizenzseite (Shell 0.17.0, Bento 0.8.0, G3):** `glide_shell.licensing.Entitlements` entscheidet, `glide_bento.license_view` zeigt Stufe, Grund einer Ablehnung, Lizenznehmer, Laufzeit und Premium-Funktionen. Kein Kaufknopf, kein Preis, keine Erfolgsmeldung ohne geprüfte Lizenzdatei; Hinweis, dass heutige Funktionen kostenlos bleiben. Import und Entfernen über Host-Rückrufe. Grenzen und Schlüsselregeln: [Veröffentlichung](../../../docs/10_VEROEFFENTLICHUNG.md#premium-lizenzen-schlüssel-prüfung-und-grenzen-d114-g3-11122026).
+- **Lizenz:** `requires` kennzeichnet eine Einstellung als lizenzpflichtig; gesperrt wird nur, wenn der Host `is_entitled` übergibt und die Berechtigung fehlt. Die geschützte Aktion prüft die Berechtigung selbst erneut; bestehende kostenlose Funktionen werden nie gesperrt.
+- **Einstieg:** Fußzeile der Seitenleiste (D113), Cmd/Strg+, und App-Menü rufen denselben Host-Befehl `open_settings(category=None)`; Info-Menüeinträge öffnen `about` bzw. `ecosystem` direkt.
+- **Über diese App / Weitere Projekte (Bento 0.7.0, G2):** Seiten aus `glide_bento.settings_view.product_pages` mit dem gemeinsamen Katalog. „Über diese App“ zeigt Produktinformation, technische Angaben und optional Open-Source-Komponenten nur aus Host-Angaben, aber keine Produktfamilie; die steht allein unter „Weitere Projekte“ (alle Katalogprodukte, aktuelle App markiert). Keine zweite Info-Oberfläche, kein Netzwerkzugriff beim Aufbau, keine Telemetrie, Links erst nach Klick. „Standard wiederherstellen“ ist auf diesen Seiten deaktiviert. Eine bestehende kompakte Ökosystemkarte des Hosts (z. B. Chess & Chains) bleibt nach Inhaberentscheidung erhalten und verweist auf dieselbe Kategorie.
+
+### Seitenleiste, Einstellungs-Fußzeile und Scrollen (Shell 0.15.0, D113)
+
+`glide_shell.workspaces.WorkspaceHost` führt die gemeinsame Seitenleiste aller Shell-Anwendungen. Verbindlich:
+
+| Zustand | Leiste | Umschalter-Hinweis (DE/EN) | Einstellungen |
+|---|---|---|---|
+| `expanded` | Symbol und Beschriftung je Arbeitsbereich, Gruppen getrennt | „Leiste verschmälern“ / „Collapse sidebar“ | Fußzeile: Zahnrad mit Beschriftung |
+| `compact` | nur zentrierte Symbole (`Workspace.icon`, sonst Anfangsbuchstabe), Name als Hinweis | „Leiste ausblenden“ / „Hide sidebar“ | Fußzeile: zentriertes Zahnrad mit Hinweis |
+| `hidden` | nicht sichtbar, Fokus wandert auf den Umschalter | „Leiste einblenden“ / „Show sidebar“ | App-Menü und Cmd/Strg+, |
+
+- **Ein Umschalter:** `make_sidebar_toggle(master)` erzeugt genau einen Umschalter; mit `toggle_in_actionbar=True` sitzt er in der Aktionsleiste und bleibt damit auch bei ausgeblendeter Leiste erreichbar. `toggle_sidebar()` folgt `next_sidebar_state` vom **angezeigten** Zustand aus.
+- **Responsiv getrennt von der Nutzerwahl:** `compact_below`/`hide_below` (Pixel) und `set_available_width(width)` bestimmen nur den angezeigten Zustand (`effective_sidebar_state`). `on_sidebar_state(state)` meldet ausschließlich bewusste Nutzerwechsel zur Speicherung; die responsive Verschmälerung speichert nie.
+- **Migration:** `migrate_sidebar_state(visible, narrow, stored)` übernimmt alte Schalter `sidebar_visible`/`sidebar_narrow` verlustfrei; ein gültiger gespeicherter Zustand hat Vorrang.
+- **Anatomie:** Navigation oben, scrollbarer Mittelbereich (Bildlaufleiste nur bei Bedarf), feste Fußzeile mit Trennlinie. Die Fußzeile ruft `on_settings` – den bestehenden zentralen Einstellungsbefehl des Hosts; die Shell baut keinen zweiten Einstellungsdialog. Ohne `on_settings` entfällt die Fußzeile.
+- **Kein Theme-Schnellschalter:** Hosts führen keine separaten Theme-Umschalter oder Kopf-Einstellungsknöpfe neben der Fußzeile; das Theme wird nur in den Einstellungen gewählt.
+- **Arbeitsbereich mit eigenem Seitenfeld (0.15.1):** `Workspace.sidebar=False` blendet die Shell-Leiste dort aus. Umschalter (deaktiviert) und `set_sidebar_state` sind dort wirkungslos, die gespeicherte Wahl bleibt unverändert und kommt beim Rückwechsel unverändert zurück; der Fokus wandert aus der Leiste auf den Arbeitsbereich.
+- **Kontext bleibt:** Zustandswechsel erhalten aktiven Arbeitsbereich, Navigation und Inhalt; nur die Leiste wird neu aufgebaut.
+- **Texte:** `labels` überschreibt die englischen Vorgaben (`collapse`, `hide`, `show`, `settings`); der Host übergibt übersetzte Texte.
+
+**Scrollen:** `ScrollRouter.for_widget(widget)` hängt einen Router an das Toplevel und bindet Mausrad und Trackpad (`<MouseWheel>`, X11 `<Button-4/5>`, Tk 9 `<TouchpadScroll>`) einmal am Toplevel-Bindtag, das jedes Kind trägt. Ein Ereignis scrollt den nächsten registrierten Bereich (`register(area, scroll=None, target=None)`); Widgets mit eigener Mausradbindung und scrollfähige native Text-/Listen-/Baumwidgets behalten Vorrang. Bereiche werden beim Zerstören vergessen, der Router beim Zerstören des Toplevels geschlossen. Hosts binden Mausrad nicht je Widget und nicht über `bind_all`.
+
+**Knopfflächen:** `ShellButton` übernimmt ohne `action_surface` die Fläche seines Elternelements (`controls.parent_surface`: Tk-Hintergrund oder ttk-Stilhintergrund) statt fest der Kartenfläche; so entstehen auf Fenster-, Leisten- oder Akzentflächen keine rechteckigen Restflächen. Gefüllte Varianten behalten ihre Füllfarbe.
+
+Abnahme: Zyklus in beiden Sprachen, Umschalter bei ausgeblendeter Leiste per Tastatur erreichbar, Fußzeile bleibt fest, während die Navigation scrollt, Theme-Wechsel in allen drei Zuständen, responsive Breiten ohne Speicherung, Mausrad über späten Kindern und verschachtelten Textfeldern (T393). Native Prüfung unter macOS/Tk 9 (Trackpad) und Windows ist Teil der Plattformqualifikation.
+
 ### 5.6 Noch nicht in der Shell
 
 Seit 0.10.0 und 0.11.0 liegen allgemeine Knöpfe, Suchfelder, Tooltips, Werkzeugleisten, Theme-Provider, Einstellungsregister, Arbeitsbereiche, Softwarekatalog, Symbolauswahl, begrenzte Caches und Hintergrundaufträge in der Shell; Diagramme, Tabellen, Fortschritt, Zeitachsen, Graphen und Produktkarten in Glide Bento 0.4.0. Folgeprojekte nutzen diese statt eigener allgemeiner Fassungen.
 
-Noch nicht vorhanden: segmentierte Auswahl, Inline-Eingabe, aufklappbare Abschnitte, fertige Fortschritts-, Datei- und Einstellungsdialoge, virtualisierte Listen. Bedarf meldet ein Folgeprojekt über den Rückmeldevertrag (Entwicklungsplan §4.8.2); eine eigene allgemeine Komponente baut es dafür nicht.
+Noch nicht vorhanden: segmentierte Auswahl, Inline-Eingabe, aufklappbare Abschnitte, fertige Fortschritts- und Dateidialoge, virtualisierte Listen. Bedarf meldet ein Folgeprojekt über den Rückmeldevertrag (Entwicklungsplan §4.8.2); eine eigene allgemeine Komponente baut es dafür nicht.
 
 ### Aktionsgriff und Ablageanzeige (Shell 0.9.0)
 

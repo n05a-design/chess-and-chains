@@ -12,9 +12,11 @@ Gruppen nennen.
 
 | Gruppe | Module | Windows lokal (Py 3.14, Tk 9.0.4) |
 | --- | --- | --- |
-| `shell` | `test_glide_shell_integration`, `test_spacing_design_compliance`, `test_scroll_and_controls`, `test_tk_compat_ui` | 46,6 s |
+| `shell` | `test_glide_shell_integration`, `test_navigation_architecture`, `test_settings_window`, `test_spacing_design_compliance`, `test_scroll_and_controls`, `test_tk_compat_ui` | 46,6 s (ohne Navigations-/Einstellungstests) |
 | `workflows` | `test_home_experience`, `test_board_ui`, `test_regression_audit`, `test_final_audit`, `test_e12_workflows`, `test_analysis_explain_ui`, `test_master_iv_ui_acceptance` | 45,2 s |
 | `integration` | `test_app_integration` | 75,3 s |
+
+Linux/Tk 8.6 (Xvfb, Py 3.12, mit Glide-Checkpoint 240d2b60): `shell` 57 s (77 Tests), `workflows` 66 s (97), `integration` 85 s (121). `test_navigation_architecture` und `test_settings_window` gehören zu `shell` (Shell-/Bento-Framework); Zuordnung nach nativen Läufen neu prüfen.
 
 Vorher: `core` 86,6 s und `integration` 85,6 s lokal. Auf GitHub-Windows-Runnern lief `core`
 einmal in 138 s; zweimal reichte das Limit von 270 s für den ganzen Prozess nicht.

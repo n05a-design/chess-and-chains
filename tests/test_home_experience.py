@@ -196,8 +196,12 @@ class HomeExperienceTests(unittest.TestCase):
         app.apply_appearance(locale="de", persist=False)
         self.root.update()
         self.assertEqual(home._cards["library"].spec.title, "Zuletzt")
+        compact = app._desktop.sidebar_state == "compact"  # 560 px: the Shell shows symbols
         for workspace_id, key in NAV_LABEL_KEYS.items():
-            self.assertEqual(app._desktop.nav_buttons[workspace_id].text, Translator("de")(key), workspace_id)
+            # The navigation is drawn from the registry, so a later rebuild keeps the language.
+            self.assertEqual(app._desktop.registry.get(workspace_id).title, Translator("de")(key), workspace_id)
+            expected = app._desktop.registry.get(workspace_id).icon if compact else Translator("de")(key)
+            self.assertEqual(app._desktop.nav_buttons[workspace_id].text, expected, workspace_id)
         for key, card in home._cards.items():
             self.assertIs(card.inner.pack_slaves()[0], card.header, key)
 
@@ -501,14 +505,14 @@ class HomeExperienceTests(unittest.TestCase):
         self.root.geometry("560x700")
         self.root.update()
         self.root.update()
-        width = int(app._desktop.sidebar.cget("width"))
-        self.assertLess(width, 200)
-        for button in app._desktop.nav_buttons.values():
-            self.assertLessEqual(button.font.measure(button.text) if hasattr(button.font, "measure")
-                                 else 0, width - 16)
+        # Responsive Shell navigation: compact symbols below 760 px, the stored choice stays.
+        self.assertEqual(app._desktop.sidebar_state, "compact")
+        self.assertEqual(app.nav_state(), "expanded")
+        self.assertEqual(int(app._desktop.sidebar.cget("width")), app._desktop.compact_width)
         self.root.geometry("1280x860")
         self.root.update()
         self.root.update()
+        self.assertEqual(app._desktop.sidebar_state, "expanded")
         self.assertEqual(int(app._desktop.sidebar.cget("width")), 200)
 
 

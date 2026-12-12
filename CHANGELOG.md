@@ -1,5 +1,21 @@
 # Changelog
 
+## Unveröffentlicht – Glide-Checkpoint 240d2b60, Navigation und Einstellungen (2026-12-11)
+
+- Glide Shell 0.17.0 / Bento 0.8.0 / Glide-System V1.131.0 aus dem kanonischen
+  Checkpoint 240d2b60 (Glide-Commit 3c43321b) übernommen.
+- Globale Navigation über die Shell-Seitenleiste mit drei Zuständen und
+  Einstellungsknopf unten; das Brett behält sein eigenes Seitenfeld
+  (`Workspace.sidebar=False`), der gespeicherte Navigationszustand bleibt dabei
+  unverändert ([ADR-010](docs/decisions/ADR-010_NAVIGATION_WORKSPACE_ARCHITECTURE.md)).
+- Ein ScrollRouter je Fenster: `ui/scroll_routing.py` re-exportiert den Shell-Router.
+- Neues Einstellungsfenster auf der gemeinsamen `SettingsView` mit Über, Weitere
+  Projekte und Lizenzstatus (alles kostenlos, keine Sperren). „Erscheinungsbild…“
+  mit Live-Vorschau bleibt im Menü.
+- Bestehende Präferenzen bleiben; `nav_sidebar_state` wird einmalig aus
+  `sidebar_visible`/`sidebar_narrow` abgeleitet.
+- Neue GUI-Module `test_navigation_architecture` und `test_settings_window` laufen in der Gruppe `shell` der CI-GUI-Testarchitektur (Pflichtjobs unverändert 34).
+
 ## Unveröffentlicht – CI-Stabilisierung und skalierbare GUI-Gruppen (2026-12-11)
 
 - Linux-Xvfb: gemeinsames `scripts/ci_setup_xvfb.sh` (vorhandene Pakete, signiertes Ubuntu-Archiv), GUI- und Coverage-Jobs auf `ubuntu-24.04`; Ursache war `403` der Microsoft-Paketquelle auf Ubuntu 26.04 (Lauf 48800118844).

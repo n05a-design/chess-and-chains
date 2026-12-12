@@ -11,12 +11,12 @@ import stat
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-SNAPSHOT = "e7d3c406f958be018271f6dfd38bc3a8a28c59988bba955aa9e6b10f8ce2fe92"
-SOURCE = "834d652992368514b7e69f3774287004958d6d69"
+SNAPSHOT = "240d2b605216bc2def0dbe99bda8c7cc10f07cea28ac9f41aaddfb1a8726f3b9"
+SOURCE = "3c43321bc1ffcee34e7ace57e9b0b2d587eb9f01"
 EXCLUDED = {"__pycache__", "build", "dist", "venv", ".venv", ".git"}
 PACKAGES = {
-    "glide_shell": ("SHELL_MANIFEST.json", "shell_version", "0.14.0"),
-    "glide_bento": ("BENTO_MANIFEST.json", "bento_version", "0.5.6"),
+    "glide_shell": ("SHELL_MANIFEST.json", "shell_version", "0.17.0"),
+    "glide_bento": ("BENTO_MANIFEST.json", "bento_version", "0.8.0"),
 }
 DOMAIN = {"chess", "game", "engines", "puzzles", "application"}
 

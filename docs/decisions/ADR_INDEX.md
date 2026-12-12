@@ -14,5 +14,6 @@ Only the owner may change status from **PROPOSED** to **ACCEPTED**. Approved dec
 | ADR-007 | Bot-Profile und Schwierigkeitskalibrierung | OPEN | W07 |
 | [ADR-008](ADR-008_DASHBOARD_OWNER_DECISIONS.md) | Dashboard-Entscheidungen E1–E5 | DECIDED (07.12.2026; E4 an Funktionsparität gebunden) / Umsetzung getrennt geführt | W03/W06/W10 |
 | [ADR-009](ADR-009_GIT_ONEDRIVE_STORAGE.md) | Git- und OneDrive-Ablagevertrag (Q-025) | DECIDED (07.12.2026) / Migration NOT STARTED | W11 |
+| [ADR-010](ADR-010_NAVIGATION_WORKSPACE_ARCHITECTURE.md) | Globale Navigation (Glide Shell) und Brett-Seitenfeld, SettingsView | DECIDED (11.12.2026) / Umsetzung Draft-PR, native Prüfung offen | W03/W06 |
 
 Owner approval of a decision is not implementation, test, integration or acceptance evidence; ADR-008 and ADR-009 keep those states in separate columns. Do not silently treat README suggestions as accepted ADRs. Use `ADR_TEMPLATE.md` for new decisions.

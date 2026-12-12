@@ -1,11 +1,11 @@
 ---
 name: chess-ui-engineering
-description: UI engineering contract for Chess & Chains built on Glide Shell 0.14.0 and Glide Bento 0.5.6 (AppHost, single Tk root, window_lifetime.AfterScope, modal_session dialogs, GameController authority, runtime_paths). Use when editing src/chess_and_chains/ui/ or storage/paths.py.
+description: UI engineering contract for Chess & Chains built on Glide Shell 0.17.0 and Glide Bento 0.8.0 (AppHost, single Tk root, window_lifetime.AfterScope, modal_session dialogs, GameController authority, runtime_paths). Use when editing src/chess_and_chains/ui/ or storage/paths.py.
 ---
 
 # Chess & Chains UI Engineering
 
-Chess & Chains uses **Glide Shell 0.14.0 and Glide Bento 0.5.6** (`src/glide_shell/`) as its neutral desktop host layer.
+Chess & Chains uses **Glide Shell 0.17.0 and Glide Bento 0.8.0** (`src/glide_shell/`) as its neutral desktop host layer.
 
 ## References
 
@@ -21,6 +21,9 @@ Chess & Chains uses **Glide Shell 0.14.0 and Glide Bento 0.5.6** (`src/glide_she
 - Keep `GameController` as the single authoritative source of truth for chess move undo/redo; never maintain a second conflicting move undo stack.
 - Keep `chess_and_chains.chess`, `game`, `engines`, and `puzzles` completely free of `tkinter` and `glide_shell` imports.
 - Never edit files inside `src/glide_shell/` manually; update only via `shell_uebernehmen.py`.
+- Global navigation is the Glide Shell sidebar (three states, settings button at the bottom). Workspaces with their own side panel go into `OWN_SIDE_PANEL_WORKSPACES` (`Workspace.sidebar=False`); never build a second navigation state machine and never mix `nav_sidebar_state` with the board panel (`sidebar_visible`, `sidebar_narrow`). Navigation must not reset game, clocks, variation, ply or orientation ([ADR-010](../../../docs/decisions/ADR-010_NAVIGATION_WORKSPACE_ARCHITECTURE.md)).
+- One scroll router per window: register scroll areas with `glide_shell.workspaces.ScrollRouter` (`ui/scroll_routing.py` is only a re-export).
+- Settings go through `ui/settings_window.py` (`SettingsView`, `product_pages`, `license_pages`); add a preference as a `Setting` in an existing category, never an empty category, never a premium lock on an existing free function.
 - Remove `DashboardDialog` (`ui/dashboard_dialog.py`) only after a documented parity matrix proves every function, entry point, shortcut and empty/error state is available on Home or in a workspace (owner decision E4, [ADR-008](../../../docs/decisions/ADR-008_DASHBOARD_OWNER_DECISIONS.md)). Visual similarity alone is no reason to remove it.
 
 The [Glide development contract](../../../GLIDE_DEVELOPMENT_CONTRACT.md) governs shared components and the 22-point closeout.
