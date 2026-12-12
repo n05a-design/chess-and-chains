@@ -3,8 +3,10 @@
 
 from concurrent.futures import CancelledError
 from contextlib import closing
+import gc
 from pathlib import Path
 import sqlite3
+import sys
 from tempfile import TemporaryDirectory
 from threading import Event, enumerate as live_threads
 from unittest.mock import patch
@@ -22,11 +24,18 @@ from tests.test_app_integration import AppTestCase
 
 class AsyncStudyTests(AppTestCase):
     def setUp(self):
+        # The previous unittest case keeps its root reachable during its own
+        # cleanup. Now that it has returned, collect those widget cycles on Tk's
+        # thread before allocating a study tree on the worker, as launch() does.
+        gc.collect()
         directory = TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.layout = DataLayout(Path(directory.name))
         errors = []
         self.addCleanup(self.assertEqual, errors, [])
+        unraisable = patch.object(sys, "unraisablehook", lambda failure: errors.append(str(failure.exc_value)))
+        unraisable.start()
+        self.addCleanup(unraisable.stop)
         self.make_app(data_layout=self.layout)
         self.root.report_callback_exception = lambda *exc: errors.append(exc)
         self.repo = self.app.db.studies
