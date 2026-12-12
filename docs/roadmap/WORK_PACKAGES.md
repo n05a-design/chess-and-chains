@@ -44,7 +44,13 @@ Stand 12.12.2026: **INTEGRATED** in PR #89 (`f5aa4701`), [Post-Merge-CI erfolgre
 - **Basis:** V0.4.1, `main` `f5aa4701`. PR #88 einschließlich CI-F01 ist seit `8d9a4bc3` integriert.
 - **Umsetzung:** Glide TaskQueue mit revisionsgebundener Leseverbindung, kooperativem Abbruch und schrittweisem Variantenbaum. Navigation und Knotenauswahl folgen ADR-010.
 - **Gate:** Vergleichbare native Messungen, Lifecycle und vollständige Pflichtmatrix am E2-Head. [E2-Bericht](../reports/2026-12-12_V05-E2-asynchronous-study-loading.md)
-- **Reihenfolge:** Owner-Review E2, dann E3 (Start und Ressourcen), danach E4 (Rendering). Persönliche Plattformabnahme und V0.5.0-Freigabe bleiben getrennt.
+- **Integration:** PR #90 ist seit `7e85bd0` in Main, mit [34/34 Jobs im Post-Merge-Lauf](https://github.com/n05a-design/chess-and-chains/actions/runs/48965180686). Persönliche Plattformabnahme und V0.5.0-Freigabe bleiben getrennt.
+
+## Performance E3 · Start und Offline-Ressourcen
+
+- **Basis** Main `7e85bd0` nach PR #90 und erfolgreiche 34-Job-Post-Merge-Matrix.
+- **Umsetzung** Gezielte Erzeugung von Zugkandidaten bei der vollständigen Validierung, kurze Scheduler-Pausen im abbrechbaren Rätselkatalogimport und gezielte Statusaktualisierung in Home.
+- **Gate** Vergleich auf derselben nativen Hardware mit dem echten Bundle, D110-Probe mit Wiederanlauf und `Checks gate` am exakten Remote-Head. [E3-Bericht](../reports/2026-12-12_V05-E3-startup-resource-performance.md) · Owner-Entscheidung im PR.
 
 ## W03-Nachlauf · D110
 

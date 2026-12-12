@@ -6,6 +6,7 @@
 
 Neue Berichte bitte in der passenden Gruppe ergänzen. `scripts/verify_document_links.py` prüft die Verweise.
 
+- 2026-12-12 · [Performance E3 – Start und Offline-Ressourcen](2026-12-12_V05-E3-startup-resource-performance.md)
 - 2026-12-12 · [Performance E2 – Asynchrones Laden großer Studien](2026-12-12_V05-E2-asynchronous-study-loading.md)
 - 2026-12-12 · [V.0.5.0 – Unified Appearance Experience und transaktionale Einstellungen (Live-Vorschau, Persistenzvertrag, Paritätsmatrix)](2026-12-12_V050-unified-appearance-integration.md)
 - 2026-12-12 · [V.0.5.0 – Final Integration Gate PR #87; Nachführung PR #88 (CI-F01, Testisolation, SettingsView, native Qualifikation, D110)](2026-12-12_V05-final-integration-gate.md)
