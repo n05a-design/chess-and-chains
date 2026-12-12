@@ -117,6 +117,34 @@ class SpacingDesignComplianceTests(unittest.TestCase):
         board_right = app._board_slot.winfo_rootx() + app._board_slot.winfo_width()
         self.assertEqual(board_right, hc_right)
 
+    def test_global_navigation_has_workspace_inset_at_top_and_footer(self):
+        desktop = self.app._desktop
+        for geometry, expected in (("1280x800", "expanded"), ("600x700", "compact")):
+            self.root.geometry(geometry)
+            self._settle()
+            self.assertEqual(desktop.sidebar_state, expected)
+            top = desktop.sidebar_body.winfo_rooty() - desktop.sidebar.winfo_rooty()
+            bottom = (desktop.sidebar.winfo_rooty() + desktop.sidebar.winfo_height()
+                      - desktop.sidebar_footer.winfo_rooty() - desktop.sidebar_footer.winfo_height())
+            self.assertEqual(top, WORKSPACE_MARGIN, geometry)
+            self.assertIn(bottom, (WORKSPACE_MARGIN, WORKSPACE_MARGIN + 1), geometry)
+        self.app.show_board()
+        self._settle()
+        self.assertFalse(desktop.sidebar.winfo_ismapped())
+
+    def test_training_cards_fill_each_available_band(self):
+        self.app._desktop.show("training")
+        view = self.app._desktop.view("training")
+        for geometry in ("1280x800", "980x700", "700x700"):
+            self.root.geometry(geometry)
+            self._settle()
+            view._grid.reflow()
+            self._settle()
+            plan = view._grid._last_plan
+            for band in plan.bands:
+                self.assertEqual(sum(lane.span for lane in band.lanes if lane.cards),
+                                 plan.column_count, (geometry, plan.placements()))
+
     def test_d32_total_top_chrome_above_content_stays_within_fifteen_percent(self):
         app = self.app
         self.root.geometry("1280x800")

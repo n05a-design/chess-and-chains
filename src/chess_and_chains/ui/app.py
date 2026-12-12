@@ -1061,6 +1061,7 @@ class ChessApp:
             compact_below=SIDEBAR_AUTO_NARROW_WIDTH,
             toggle_in_actionbar=False,
         )
+        self._desktop.sidebar.configure(pady=PANEL_GAP)
         self._desktop.grid(row=1, column=0, sticky="nsew", pady=(PANEL_GAP, PANEL_GAP))
         self._desktop.status.pack_forget()
         self._body = body = tk.Frame(self._desktop.area, background=theme.window, padx=PANEL_GAP, pady=0)

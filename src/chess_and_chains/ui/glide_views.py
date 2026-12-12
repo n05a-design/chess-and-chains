@@ -287,12 +287,12 @@ class ConnectedLearningWorkspace(ScrollPane):
         self._grid = grid
         grid.pack(fill="x", padx=WORKSPACE_MARGIN, pady=(0, WORKSPACE_MARGIN))
         card_specs = (
-            ("continue", "learning.workspace.continue", "featured", 2, 4),
+            ("continue", "learning.workspace.continue", "featured", 2, 2),
             ("progress", "learning.workspace.progress", "standard", 1, 2),
             ("due", "learning.workspace.due", "standard", 1, 2),
             ("personal", "learning.workspace.personal", "standard", 1, 2),
-            ("explore", "learning.workspace.explore", "standard", 2, 4),
             ("activity", "learning.workspace.activity", "standard", 1, 2),
+            ("explore", "learning.workspace.explore", "standard", 2, 4),
         )
         self._titles = {key: title_key for key, title_key, *_ in card_specs}
         for order, (key, title_key, variant, span, weight) in enumerate(card_specs):
