@@ -52,8 +52,10 @@ def measure(set_id: str, force_png: bool, startup: bool) -> dict:
     if startup:
         from chess_and_chains.storage import DataLayout
         from chess_and_chains.ui.app import ChessApp, launch
+        from glide_shell.app_host import AppHost
         phases = []
         window_times = {}
+        create_root = AppHost.create_root
         initialize = ChessApp.__init__
         redraw = BoardCanvas.redraw
 
@@ -62,22 +64,37 @@ def measure(set_id: str, force_png: bool, startup: bool) -> dict:
             redraw(board)
             phases.append(_ms(start))
 
-        def timed_init(app, root, *args, **kwargs):
+        def timed_root(host):
+            root = create_root(host)
+
             def mapped(event):
-                if event.widget is root and "window_map_ms" not in window_times:
-                    window_times["window_map_ms"] = _ms(start)
-                    root.after_idle(lambda: window_times.update(mapped_idle_ms=_ms(start)))
+                if event.widget is root:
+                    window_times.setdefault("first_map_ms", _ms(start))
 
             root.bind("<Map>", mapped, add="+")
+            if root.winfo_viewable():
+                window_times.setdefault("first_map_ms", _ms(start))
+            return root
+
+        def timed_init(app, root, *args, **kwargs):
             initialize(app, root, *args, **kwargs)
             window_times["app_built_ms"] = _ms(start)
 
+            def ready():
+                if root.winfo_viewable():
+                    window_times.setdefault("mapped_idle_ms", _ms(start))
+
+            root.after_idle(ready)
+
         with TemporaryDirectory(prefix="cc-e4-startup-") as profile:
             start = float(os.environ["CC_E4_START"])
-            with (patch.object(ChessApp, "__init__", timed_init),
+            with (patch.object(AppHost, "create_root", timed_root),
+                  patch.object(ChessApp, "__init__", timed_init),
                   patch.object(BoardCanvas, "redraw", timed_redraw)):
                 app = launch(mainloop=False, data_layout=DataLayout(Path(profile)))
                 app.root.update()
+                if app.root.winfo_viewable():
+                    window_times.setdefault("mapped_idle_ms", _ms(start))
             result = {**window_times, "update_done_ms": _ms(start), "mapped": bool(app.root.winfo_viewable()),
                       "board_redraws": len(phases), "board_redraw_total_ms": round(sum(phases), 2),
                       "board_redraw_ms": phases,

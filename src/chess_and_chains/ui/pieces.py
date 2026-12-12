@@ -158,7 +158,7 @@ class OwnerSvgPieces:
         self._images = BoundedCache("chess-piece-images", _PIECE_CACHE_LIMIT)
 
     def set_piece_set(self, piece_set: str) -> None:
-        """Switch the active assets, retaining bounded entries for a later switch back."""
+        """Switch the active assets, retaining bounded PNG entries for a later switch back."""
         info = get_piece_set(piece_set)
         if info.set_id == self.piece_set:
             return
@@ -167,6 +167,7 @@ class OwnerSvgPieces:
         self.top_view = (info.perspective == "top")
         self._assets = files(__package__).joinpath("piece_assets").joinpath(info.subpath)
         self._svg_sources.clear()
+        self._images.invalidate(lambda key: key[-2] == "svg")
 
     def clear_cache(self) -> None:
         """Release this renderer’s references to piece images on the Tk thread."""
