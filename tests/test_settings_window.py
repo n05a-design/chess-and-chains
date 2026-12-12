@@ -458,8 +458,13 @@ class SettingsWindowTkTest(unittest.TestCase):
         window = self.app.open_settings("appearance")
         self.pump()
         canvas = window.view.canvas
+        router = window.dialog._shell_scroll_router
+        legacy_x11 = router.windowing == "x11" and router.tk_major < 9  # Button-4/5 notches
         with patch.object(canvas, "yview_scroll") as scroll:
-            window.view.content.event_generate("<Button-5>", x=2, y=2)
+            if legacy_x11:
+                window.view.content.event_generate("<Button-5>", x=2, y=2)
+            else:  # Windows, macOS and every Tk 9 platform deliver 120 units per notch
+                window.view.content.event_generate("<MouseWheel>", delta=-120, x=2, y=2)
             self.pump()
         self.assertEqual(scroll.call_count, 1)
 
