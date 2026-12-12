@@ -4,6 +4,7 @@ SPDX-License-Identifier: MPL-2.0
 """
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from hashlib import sha256
 
@@ -37,9 +38,11 @@ class PositionPath:
         fields = ("chess-and-chains:position-path:v1", self.initial_fen, *(move.to_uci() for move in self.moves))
         return sha256("\n".join(fields).encode("ascii")).hexdigest()
 
-    def replay(self, *, historical: bool = False) -> ChessGame:
+    def replay(self, *, historical: bool = False, checkpoint: Callable[[], None] | None = None) -> ChessGame:
         game = ChessGame(parse_fen(self.initial_fen), adjudicate_forced_capture_draws=not historical)
         for move in self.moves:
+            if checkpoint is not None:
+                checkpoint()
             game.play(move)
         return game
 

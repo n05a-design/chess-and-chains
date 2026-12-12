@@ -4,10 +4,12 @@ SPDX-License-Identifier: MPL-2.0
 """
 from __future__ import annotations
 
-from contextlib import contextmanager
+from collections.abc import Callable
+from contextlib import closing, contextmanager
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 import json
+from pathlib import Path
 import sqlite3
 from uuid import UUID, uuid4
 
@@ -277,7 +279,29 @@ class StudyRepository:
                          order, payload))
         return rows
 
+    @classmethod
+    def read_game(cls, path: Path, study_id: str, game_id: str, revision: int,
+                  checkpoint: Callable[[], None]) -> tuple[StudyGame, dict[str, tuple[str, str]]]:
+        """Read one consistent revision using a worker-owned read-only connection."""
+        checkpoint()
+        with closing(sqlite3.connect(f"{path.as_uri()}?mode=ro", uri=True, timeout=0.1)) as conn:
+            conn.execute("BEGIN")
+            row = conn.execute(
+                "SELECT s.revision FROM studies s JOIN study_games g USING(study_id) "
+                "WHERE s.study_id=? AND g.game_id=?", (study_id, game_id),
+            ).fetchone()
+            if row != (revision,):
+                raise StudyConflict("Study revision changed before reading.")
+            game = cls(conn)._decode_game(game_id, checkpoint)
+        # Release the read snapshot before replaying potentially thousands of moves.
+        return game, game.notation(checkpoint=checkpoint)
+
     def load_game(self, game_id: str) -> StudyGame:
+        game = self._decode_game(game_id)
+        game.notation()
+        return game
+
+    def _decode_game(self, game_id: str, checkpoint: Callable[[], None] | None = None) -> StudyGame:
         row = self._conn.execute(
             "SELECT initial_fen,tags,result,original_result,node_count FROM study_games WHERE game_id=?", (game_id,),
         ).fetchone()
@@ -292,15 +316,15 @@ class StudyRepository:
             "SELECT node_id,parent_id,move,ordinal,notes FROM study_nodes WHERE game_id=? ORDER BY ordinal LIMIT ?",
             (game_id, MAX_STUDY_NODES + 1),
         ):
+            if checkpoint is not None:
+                checkpoint()
             total += len(payload.encode())
             if total > MAX_ANNOTATION_BYTES or ordinal != len(nodes):
                 raise ValueError("Invalid study-node order or size.")
             nodes.append(StudyNode(identity, parent, Move.from_uci(move) if move else None, self._notes(payload)))
         if len(nodes) != count:
             raise ValueError("Study-node count differs from its index.")
-        game = StudyGame(game_id, fen, self._read_tags(tags), result, tuple(nodes), original)
-        game.notation()
-        return game
+        return StudyGame(game_id, fen, self._read_tags(tags), result, tuple(nodes), original)
 
     def import_games(self, old: StudyLibrarySummary, games: tuple[StudyGame, ...], *,
                      origin: str = "pgn") -> tuple[StudyLibrarySummary, tuple[str, ...]]:
@@ -390,7 +414,17 @@ class StudyRepository:
         self._conn.execute("UPDATE studies SET selected_game=?,selected_node=? WHERE study_id=?",
                            (game_id, node_id, study_id))
 
-    def select(self, study_id: str, game_id: str, node_id: str) -> None:
+    def select(self, study_id: str, game_id: str, node_id: str, *, revision: int | None = None) -> None:
+        if revision is not None:
+            updated = self._conn.execute(
+                "UPDATE studies SET selected_game=?,selected_node=? WHERE study_id=? AND revision=? "
+                "AND EXISTS (SELECT 1 FROM study_nodes n JOIN study_games g USING(game_id) "
+                "WHERE g.study_id=studies.study_id AND n.game_id=? AND n.node_id=?)",
+                (game_id, node_id, study_id, revision, game_id, node_id),
+            )
+            if updated.rowcount != 1:
+                raise StudyConflict("Study selection or revision changed.")
+            return
         if not self._conn.execute(
             "SELECT 1 FROM study_nodes n JOIN study_games g USING(game_id) WHERE g.study_id=? AND n.game_id=? AND n.node_id=?",
             (study_id, game_id, node_id),

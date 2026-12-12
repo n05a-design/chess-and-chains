@@ -4,8 +4,11 @@ SPDX-License-Identifier: MPL-2.0
 """
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 
+from ..chess import GameState, GameStatus, Move
 from ..chess.endgames import (
     EndgameCategory,
     EndgameCollectionView,
@@ -24,7 +27,46 @@ from ..chess.positions import PositionDraft, PositionLaunchRequest, PositionVali
 from ..chess.studies import StudyAnnotation, StudyGame
 from ..puzzles.personal import PersonalExercise
 from ..storage.positions import SavedPosition
-from ..storage.studies import StoredStudyAnalysis, StudyGameSummary, StudyLibrarySummary
+from ..storage.studies import StoredStudyAnalysis, StudyGameSummary, StudyLibrarySummary, StudyRepository
+
+
+@dataclass(frozen=True, slots=True)
+class StudyOpenRequest:
+    database: Path
+    study_id: str
+    game_id: str
+    revision: int
+    node_id: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class OpenedStudy:
+    game: StudyGame
+    node_id: str
+    state: GameState
+    moves: tuple[Move, ...]
+    last_move: Move | None
+    in_check: bool
+    rows: tuple[tuple[str, str | None, str], ...]
+    notation: tuple[tuple[str, tuple[str, str]], ...]
+    structure: tuple[tuple[str, str | None, Move | None], ...]
+
+
+def load_study(request: StudyOpenRequest, checkpoint: Callable[[], None]) -> OpenedStudy:
+    game, notation = StudyRepository.read_game(
+        request.database, request.study_id, request.game_id, request.revision, checkpoint,
+    )
+    node_id = request.node_id if request.node_id is not None and (request.node_id == game.root.node_id or request.node_id in notation) else game.root.node_id
+    position = game.path(node_id).replay(historical=True, checkpoint=checkpoint)
+    moves = position.rules.legal_moves(position.state) if position.outcome().status is GameStatus.ACTIVE else ()
+    checkpoint()
+    return OpenedStudy(
+        game, node_id, position.state, tuple(moves), position.moves[-1] if position.moves else None,
+        position.rules.is_in_check(position.state),
+        tuple((node.node_id, node.parent_id, " ".join(notation.get(node.node_id, ()))) for node in game.nodes),
+        tuple(notation.items()),
+        tuple((node.node_id, node.parent_id, node.move) for node in game.nodes),
+    )
 
 
 @dataclass(frozen=True, slots=True)
