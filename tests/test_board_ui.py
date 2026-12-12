@@ -631,7 +631,8 @@ class PieceAtlasUiTests(unittest.TestCase):
         for info in list_piece_sets():
             renderer.set_piece_set(info.set_id)
             for size in PIECE_FALLBACK_SIZES:
-                renderer._load_image(root, "wP.svg", size)
+                for name in ("wP.svg", "wK.svg", "bK.svg"):
+                    renderer._load_image(root, name, size)
         shared = root._chess_piece_fallback
         stats = shared.atlases.stats()
         self.assertLessEqual(stats["cost"], 4 * 1024 * 1024)
@@ -640,6 +641,9 @@ class PieceAtlasUiTests(unittest.TestCase):
         self.assertEqual(len(renderer._images), 48)
         renderer.clear_cache()
         self.assertEqual(len(shared.tiles), 0)
+        self.assertEqual(len(shared.atlases), 0)
+        renderer._load_image(root, "bP.svg", 72)
+        self.assertEqual(len(shared.atlases), 1)
         root.destroy()
         self.assertEqual(len(shared.atlases), 0)
 

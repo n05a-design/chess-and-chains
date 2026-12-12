@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from importlib.resources import as_file, files
 
 from typing import Protocol
-from weakref import WeakValueDictionary
+from weakref import WeakSet, WeakValueDictionary
 
 from glide_shell.resources import BoundedCache
 
@@ -128,6 +128,10 @@ class _FallbackImages:
 
         root.bind("<Destroy>", release, add="+")
 
+    def discard_unused_bands(self) -> None:
+        in_use = {(set_id, version, size) for set_id, version, _name, size in self.tiles}
+        self.atlases.invalidate(lambda key: key not in in_use)
+
 
 class PieceRenderer(Protocol):
     renderer_id: str
@@ -156,9 +160,10 @@ class OwnerSvgPieces:
         self._svg_sources: dict[str, bytes] = {}
         self._native_svg = tk.TkVersion >= 9
         self._images = BoundedCache("chess-piece-images", _PIECE_CACHE_LIMIT)
+        self._fallback_caches: WeakSet[_FallbackImages] = WeakSet()
 
     def set_piece_set(self, piece_set: str) -> None:
-        """Switch the active assets, retaining bounded PNG entries for a later switch back."""
+        """Switch the active assets, leaving shared bands available for a later switch back."""
         info = get_piece_set(piece_set)
         if info.set_id == self.piece_set:
             return
@@ -167,11 +172,14 @@ class OwnerSvgPieces:
         self.top_view = (info.perspective == "top")
         self._assets = files(__package__).joinpath("piece_assets").joinpath(info.subpath)
         self._svg_sources.clear()
-        self._images.invalidate(lambda key: key[-2] == "svg")
+        self._images.clear()
 
     def clear_cache(self) -> None:
-        """Release this renderer’s references to piece images on the Tk thread."""
+        """Release this renderer’s references and unowned bands on the Tk thread."""
         self._images.clear()
+        for shared in self._fallback_caches:
+            shared.discard_unused_bands()
+        self._fallback_caches.clear()
 
     def draw(self, canvas, center_x: float, center_y: float, square_size: float,
              piece: Piece, *, lifted: bool = False) -> None:
@@ -212,6 +220,7 @@ class OwnerSvgPieces:
         shared = getattr(root, "_chess_piece_fallback", None)
         if shared is None:
             shared = root._chess_piece_fallback = _FallbackImages(root)
+        self._fallback_caches.add(shared)
         size = PIECE_FALLBACK_SIZES[band]
         atlas_key = (self.piece_set, self.asset_version, size)
         tile_key = (self.piece_set, self.asset_version, name, size)
