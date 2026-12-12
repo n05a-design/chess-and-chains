@@ -9,7 +9,17 @@ the next bounded work, not new product approvals. Set up a workstation only as
 described in the [development setup guide](../development/DEVELOPMENT_SETUP.md)
 and start every session with `python3 scripts/dev_environment.py check`.
 
-## Aktueller Stand (2026-12-12, Final Integration Gate PR #87)
+## Aktueller Stand (2026-12-12, Post-Merge-Integration PR #88)
+
+Dieser Block geht allen Abschnitten unten vor; der Abschnitt „Final Integration Gate PR #87“ ist historisch.
+
+- PR #87 ist **gemergt** (Main `90b8a464`, Main-CI `48920254250`, 34/34). Der Merge enthielt nur den PR-Head `fa390fab`; die drei späteren Commits `5547209c` (CI-F01), `f042a88a` (Testisolation, S01, S03) und `8aa23650` (Doku) fehlten in `main` (alte CI-F01-Implementierung).
+- Nachführung: PR #88 (Draft, Branch `claude/project-thread-demgma`) führt `main` regulär in den Branch und enthält die drei Commits plus Soll-/Ist-Testumfang in `scripts/ci_tests.py` und den S01-Fix ohne pauschales `unbind_all()`. Merge nur durch den Owner; die Qualifikation gilt erst mit der CI des PR-Heads.
+- Offen: Merge-Freigabe PR #88, Post-Merge-CI, native Abnahmen (High-DPI 125/150/200 %, Screenreader, physische Tastatur und Mausrad, macOS), Branch-Löschung nur nach ausdrücklicher Freigabe.
+- Reihenfolge danach, jeweils eigener PR auf qualifiziertem Main: (1) AppearanceDialog-Parität in der SettingsView (Live-Vorschau, Rollback, Figuren-/Brettvorschau, 3D nur mit Marmorbrett); (2) E2 große Studien im Hintergrund laden (9.323 Knoten, 3,947 s).
+- Lokale Windows-Hinweise: mit `core.autocrlf=true` meldet `verify_glide_integration.py` „manifest hash differs“ (CRLF), die Linux-CI ist maßgeblich.
+
+## Stand (2026-12-12, Final Integration Gate PR #87; historisch)
 
 Dieser Block geht den älteren Abschnitten unten vor.
 

@@ -52,3 +52,13 @@ sofort geflusht nach stderr. Die Skip-Allowlist ist unverändert.
 `packages.microsoft.com` auf dem Wegwerf-Runner beiseitegelegt (protokolliert), danach
 `apt-get update` und Installation aus dem signierten Ubuntu-Archiv. Keine
 Signaturabschaltung, kein `|| true`.
+
+## Soll-/Ist-Testumfang (PR #88)
+
+`scripts/ci_tests.py` ermittelt den Soll-Umfang vor dem Lauf (`countTestCases()` der
+geladenen Module bzw. Gruppe) und vergleicht ihn mit `result.testsRun`. Wurden weniger
+Tests gestartet, endet der Lauf mit Exitcode 1 und der Meldung „Incomplete run“, auch ohne
+Assertion-Fehler. Tests, die sich selbst überspringen (`skipTest`, `@skip`), zählen als
+gelaufen; ihre Zulässigkeit regelt unverändert die Skip-Allowlist. Klassen- und
+Modul-Fixture-Skips erhöhen `testsRun` nicht, werden aber über die Allowlist als
+unerwartete Skips gemeldet.

@@ -66,7 +66,7 @@ gemeinsame `SettingsView` mit „Über diese App“, „Weitere Projekte“ und
 | Stufe | Stand |
 | --- | --- |
 | Entscheidung | DECIDED (11.12.2026) |
-| Umsetzung | PR #87 (Branch `claude/project-thread-demgma`), kein Draft, konfliktfrei auf `main` 774c76eb |
+| Umsetzung | PR #87 (gemergt, Main `90b8a464`) und PR #88 (Nachführung der drei nach dem Merge fehlenden Commits, Draft, Merge nur durch den Owner) |
 | Automatisierte Prüfung | Linux/Tk 8.6, künstliche Daten: `tests/test_navigation_architecture.py`, `tests/test_settings_window.py`, volle Suite |
 | Native Prüfung Windows | AUSGEFÜHRT auf TVT0325 (Python 3.14.7, Tk 9.0.4, 100 % Skalierung), Fensteraufnahmen per `PrintWindow`; kein High-DPI, kein Screenreader, keine physische Tastatur; Details im [Integrationsbericht](../reports/2026-12-12_V05-final-integration-gate.md) |
 | Native Prüfung macOS | OFFEN (kein Mac verfügbar) |

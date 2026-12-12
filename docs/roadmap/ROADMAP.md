@@ -1,5 +1,7 @@
 # Chess & Chains – Roadmap
 
+**Aktueller Abgleich 12.12.2026:** PR #87 ist gemergt (Main `90b8a464`, Main-CI `48920254250`, 34/34). Drei Korrekturen (CI-F01, Testisolation/SettingsView, Doku) kommen über PR #88 nach. Danach: AppearanceDialog-Parität in der SettingsView, dann E2 (Studien im Hintergrund laden). Nachfolgende Absätze sind historisch.
+
 **Aktueller Abgleich 08.12.2026 (V0.4.1; Ziel V0.5.0):** GitHub-main `baf2cbd55878a2ce614bfa9d6c33e37e8312fb13` enthält PR #68–70 und #72–75 (PR #71 ersetzt); PR #75 bestand `48005261019` (26/26 inkl. `Checks gate`). `main` ist durch das aktive Repository Ruleset `Main Branch Protection` (`ID 28999036`, Required Check `Checks gate`) geschützt. Shell 0.13.3 / Bento 0.5.6 / System V1.122 bleiben gepinnt. F04, F07, F11, F12 sind technisch implementiert und in PR #72 integriert ([E12-Nachweis](../reports/2026-12-07_E12-ende-zu-ende-nutzerablaeufe.md)); persönliche und neue native Abnahme bleiben offen. Nächster technischer Upstream-Auftrag ist D110 (`n05a-design/glide-to-do`). Aktuelle CI- und Meilenstein-Gates siehe [Bestandsabgleich](../reports/2026-12-08_V05-local-first-reconciliation.md).
 
 **Versionsstand: V.0.4.1 · 05.12.2026.** Der historische Pre-Glide Integrity Gate VII+ ist im [Nachweis vom 29.11.2026](../reports/2026-11-29_VII-plus-product-integrity.md) dokumentiert. Die aktuelle Roadmap priorisiert die noch offenen Owner-, Lizenz-, Plattform-, Ressourcen- und Installer-Gates; sie erklärt weder die frühere Integrationsbasis noch CI-Erfolg zu einer Produktfreigabe.

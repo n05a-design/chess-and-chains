@@ -1,6 +1,16 @@
 # Changelog
 
-## Unveröffentlicht – Final Integration Gate PR #87 (2026-12-12)
+## Unveröffentlicht – Post-Merge-Integration PR #88 (2026-12-12)
+
+- Nachträgliche Übernahme der drei nach dem Merge von PR #87 offenen Korrekturen
+  (CI-F01, Testisolation/S01/S03, Dokumentation) per regulärem Merge von `main`.
+- CI: Soll-Testumfang wird vor dem Lauf ermittelt und mit der Zahl gestarteter
+  Tests verglichen; nie gestartete Tests ergeben Exitcode 1 (Skips unverändert über
+  die Allowlist).
+- Einstellungsfenster (S01): kein pauschales `unbind_all()` mehr; nur das eigene
+  app-weite Mausrad-Binding der View wird entfernt, fremde Bindings bleiben.
+
+## Final Integration Gate PR #87 (2026-12-12, gemergt; Korrekturen erst über PR #88 in `main`)
 
 - CI-F01: Eine Überschreitung des GUI-Gruppenbudgets (auch im letzten Test oder
   Cleanup) führt jetzt zu Exitcode 1; der Stillstands-Watchdog gilt ab der ersten
