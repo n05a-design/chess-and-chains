@@ -25,11 +25,11 @@ class AsyncStudyTests(AppTestCase):
         directory = TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.layout = DataLayout(Path(directory.name))
+        errors = []
+        self.addCleanup(self.assertEqual, errors, [])
         self.make_app(data_layout=self.layout)
-        self.errors = []
-        self.root.report_callback_exception = lambda *exc: self.errors.append(exc)
+        self.root.report_callback_exception = lambda *exc: errors.append(exc)
         self.repo = self.app.db.studies
-        self.addCleanup(self.assertEqual, self.errors, [])
 
     def create(self, title="Study", pgn="1. e4 (1. d4) e5 *"):
         games = parse_study_pgn(pgn).games
@@ -64,6 +64,10 @@ class AsyncStudyTests(AppTestCase):
         return started, release, cancelled
 
     def test_large_study_shows_valid_board_before_full_tree_and_tk_remains_responsive(self):
+        # Create the empty editor first. Its default open must not race the
+        # explicit request or warm the notation cache before the gate is active.
+        workspace = self.app.open_study_workspace()
+        editor = workspace.editor
         game = make_study(3)
         self.assertEqual(len(game.nodes), 9323)
         study, (game_id,) = self.repo.create_from_import("Large study", (game,))
@@ -71,6 +75,8 @@ class AsyncStudyTests(AppTestCase):
         entered, release = Event(), Event()
         self.addCleanup(release.set)
         compute = StudyGame._compute_notation
+        show_board = editor.board.set_position
+        first_board = []
 
         def gated_compute(game):
             entered.set()
@@ -78,11 +84,15 @@ class AsyncStudyTests(AppTestCase):
                 raise AssertionError("Validation gate not released")
             return compute(game)
 
-        workspace = self.app.open_study_workspace()
-        with patch.object(StudyGame, "_compute_notation", gated_compute):
+        def observe_board(state, *args):
+            show_board(state, *args)
+            if state is not None and not first_board:
+                first_board.append((editor._load_request is not None, editor.tree.exists(game.nodes[-1].node_id)))
+
+        with (patch.object(StudyGame, "_compute_notation", gated_compute),
+              patch.object(editor.board, "set_position", observe_board)):
             workspace.open_study(study.study_id, game_id=game_id, node_id=game.nodes[-1].node_id)
-            editor = workspace.editor
-            self.assertTrue(entered.wait(5))
+            self.pump_until(entered.is_set)
             heartbeat = Event()
             editor.scope.after(0, heartbeat.set)
             self.pump_until(heartbeat.is_set)
@@ -92,11 +102,9 @@ class AsyncStudyTests(AppTestCase):
             self.assertTrue(all("disabled" in button.state() for button in editor._game_controls))
             self.assertIsNone(self.repo.get(study.study_id).selected_node)
             release.set()
-            self.pump_until(lambda: editor.board._state is not None)
-            self.assertIsNotNone(editor._load_request)
-            self.assertFalse(editor.tree.exists(game.nodes[-1].node_id))
             self.wait_ready(editor, game_id)
 
+        self.assertEqual(first_board, [(True, False)])
         self.assertEqual(editor.node_id, game.nodes[-1].node_id)
         self.assertTrue(all(editor.tree.exists(node.node_id) for node in game.nodes))
         self.assertEqual(editor.tree.selection(), (editor.node_id,))

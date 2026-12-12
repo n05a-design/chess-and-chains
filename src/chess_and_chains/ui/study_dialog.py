@@ -561,9 +561,8 @@ class StudyDialog:
             root_label = self.t("study.root")
 
             def insert_rows():
-                self._load_callback = None
                 if not active():
-                    return
+                    return False
                 deadline = perf_counter() + 0.005
                 for _ in range(1024):
                     row = next(rows, None)
@@ -572,31 +571,36 @@ class StudyDialog:
                             self._save_selection(result.node_id, revision=request.revision)
                         except _LOCAL_ERRORS as error:
                             failed(error)
-                            return
+                            return False
                         self._sync_tree_selection()
                         self._cancel_load()
                         self._set_game_controls(True)
                         self._message("")
-                        return
+                        return False
                     identity, parent, label = row
                     self.tree.insert(parent or "", "end", iid=identity,
                                      text=label if parent is not None else root_label, open=False)
                     if perf_counter() >= deadline:
                         break
-                self._load_callback = self.scope.after(1, insert_rows)
+                return True
 
-            self._load_callback = self.scope.after(1, insert_rows)
+            self._load_callback = self.scope.after(1, self._step_study_load, 1, insert_rows)
 
         def submit():
-            self._load_callback = None
             if not active() or shutdown.is_set():
-                return
+                return False
             self._load_job = queue.submit(load_study, request, checkpoint, on_done=complete, on_error=failed)
-            if self._load_job is None:
-                # A cancelled queued job can occupy a slot until the worker drains it.
-                self._load_callback = self.scope.after(15, submit)
+            # A cancelled queued job can occupy a slot until the worker drains it.
+            return self._load_job is None
 
-        submit()
+        self._step_study_load(15, submit)
+
+    def _step_study_load(self, delay, step):
+        # Schedule via a bound method so the continuation has no self-reference
+        # that could retain Tk objects until Python collects cycles on a worker.
+        self._load_callback = None
+        if step():
+            self._load_callback = self.scope.after(delay, self._step_study_load, delay, step)
 
     def _set_game_controls(self, available):
         for widget in self._game_controls:
