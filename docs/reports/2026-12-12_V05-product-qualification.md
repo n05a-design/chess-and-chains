@@ -8,7 +8,7 @@
 | --- | --- |
 | Ausgangs-Main | `e5a3b72289e2e70afe9ab632288ee32a4120323e`, [PR #92](https://github.com/n05a-design/chess-and-chains/pull/92), PR-Head `fa41e2c130025c740c3f214b0abb3a70aab21f31`. Zu Beginn war `main` der einzige Remote-Branch. Es gab keinen offenen PR. |
 | Bestehende CI | [PR-Matrix 48980178383](https://github.com/n05a-design/chess-and-chains/actions/runs/48980178383), [Native CI 48980178397](https://github.com/n05a-design/chess-and-chains/actions/runs/48980178397), [Post-Merge 48981186923, 34/34](https://github.com/n05a-design/chess-and-chains/actions/runs/48981186923). |
-| Korrigierter Buildquellstand | `d3736bdd553385ec27937a304582c28470ff9c00`, sauberer Checkout, `core.autocrlf=false`, Windows x64, Python 3.14.7 / Tcl/Tk 9.0.4, PyInstaller 6.22.3, Inno Setup 6.7.4. |
+| Korrigierter Buildquellstand | `40d44c28af08f4dbf2c4a22385b9cce92804dc34`, sauberer Checkout, `core.autocrlf=false`, Windows x64, Python 3.14.7 / Tcl/Tk 9.0.4, PyInstaller 6.22.3, Inno Setup 6.7.4. |
 | Framework | Shell 0.17.0, Bento 0.8.0, Glide-System V1.131.0, Checkpoint `240d2b605216bc2def0dbe99bda8c7cc10f07cea28ac9f41aaddfb1a8726f3b9`. |
 | CI der Qualifikationsänderung | Exakter Remote-Head und Schlussstatus in den Checks des [Qualifikationsbranches](https://github.com/n05a-design/chess-and-chains/commits/quality/v05-product-qualification/) und in der privaten Übergabe. |
 
@@ -20,6 +20,7 @@ Der Worktree und seine Git-Datenbank liegen außerhalb von OneDrive. Der bestehe
 | --- | --- |
 | **P1–PQ01 · wiederhergestellte Katalogauswahl** | Der Backup-Import in ein frisches Profil bringt die Einstellung `lichess-core-20k` mit. Nach erfolgreicher Bereitstellung blieb Puzzle Lab bis zum nächsten Start beim Demo-Katalog. Die Korrektur lädt den bereitgestellten, zuvor gewählten Katalog sofort und wahrt währenddessen geänderte Nutzerauswahlen. Der neue GUI-Test scheitert auf Main und besteht mit der Korrektur. Alle vier Fälle der Offline-GUI-Gruppe bestanden lokal. |
 | **P2–PQ02 · Figuren der Tagesrätsel-Vorschau** | Nach Puzzle Lab und Analysis Studio waren die Figuren bei Rückkehr zu Home verschwunden. Das Canvas referenzierte Tk-Bilder, deren Python-Objekte der Renderer-Cache verdrängt hatte. Sichtbare Vorschauen halten ihre Bilder je Zeichnung und geben sie beim Neuzeichnen oder Schließen frei. Der GUI-Test provoziert die Verdrängung und prüft die tatsächlich vorhandenen Tk-Bilder. |
+| **P2–PQ03 · Arbeitsbereichsabstände** | Im Dashboard und den weiteren globalen Ansichten lag die Linkliste direkt an der oberen Innenkante. Die Spalte hält jetzt oben und am Einstellungsfuß das 12-px-Arbeitsbereichsraster ein. Auf Training stand eine einzelne Karte in einem Band mit zwei leeren Spalten. Die bestehende Bento-Planung verteilt den Inhalt über vollständig belegte Bänder. Native Geometrieproben für erweiterte und kompakte Navigation sowie 3/2/1 Spalten. |
 | Lokales Spiel und Daten | Die vorhandenen Fach- und nativen Tk-Tests prüfen Regeln, Spezialzüge, Undo/Redo, Uhren, PGN/FEN, Bibliothek, Stellungseditor und Session-Wiederaufnahme. Die bestehende Grenze für die Erkennung allgemeiner toter Stellungen bleibt dokumentiert. Die native Probe hat eine lokale Partie gespielt und archiviert. |
 | Offline-Engine und Analyse | Gepinnter Stockfish 19 mit separatem EvalFile und sechs Presets. Native Quellprobe mit echtem Bundle prüfte Preset-Auswahl, eine legale Botantwort, gespeicherte Mehrvariantenanalyse und Abbruch einer laufenden Partieanalyse. Der installierte Ausgangsbuild antwortete auf `1. e4` mit `1. … c5`. Der Fehlerpfad einer fehlenden Paket-Engine wurde im GUI-Test geprüft. |
 | Puzzle Lab / Connected Learning | `lichess-core-20k` automatisch provisioniert, echtes Rätsel `Jn9x1` gelöst und gespeichert, Hinweis zum folgenden Rätsel und persönliche Übung ausgeführt. Die Testgruppen decken Filter, Tagesrätsel, Empty States, Fehler und Trainingsketten mit Neustart ab. |
@@ -38,7 +39,7 @@ Katalog ohne Profilschreibzugriff.
 Der private Übergabeordner enthält den **korrigierten** Installer
 `ChessAndChains-0.4.1-windows-x64-offline.exe`, den zugehörigen Build-Receipt,
 die verbindliche SHA-256-Liste, Inventar, Originalprotokolle der Installation
-und Startproben sowie Profilvergleiche. Die früheren Installer auf `e5a3b72` und `ef55cd3` dienen der
+und Startproben sowie Profilvergleiche. Die früheren Installer auf `e5a3b72`, `ef55cd3` und `d3736bd` dienen der
 Diagnose von PQ01 und PQ02. Die Belege sind nach Quellstand gekennzeichnet.
 
 Das Entwicklungsstand-Upgrade verwendet ein ausschließlich für diese Prüfung

@@ -11,7 +11,7 @@ and start every session with `python3 scripts/dev_environment.py check`.
 
 ## Produktqualifikation V.0.5.0 (2026-12-12)
 
-- Ausgangs-Main `e5a3b72289e2e70afe9ab632288ee32a4120323e`. Windows-Bauquelle `d3736bdd553385ec27937a304582c28470ff9c00` mit PQ01 (Katalogauswahl nach Profilrestore) und PQ02 (Brettvorschau nach Cache-Verdrängung). [PR #92](https://github.com/n05a-design/chess-and-chains/pull/92) ist integriert. [Post-Merge-CI 34/34](https://github.com/n05a-design/chess-and-chains/actions/runs/48981186923).
+- Ausgangs-Main `e5a3b72289e2e70afe9ab632288ee32a4120323e`. Windows-Bauquelle `40d44c28af08f4dbf2c4a22385b9cce92804dc34` mit PQ01 (Katalogauswahl nach Profilrestore), PQ02 (Brettvorschau nach Cache-Verdrängung) und PQ03 (Navigations- und Kartenabstände). [PR #92](https://github.com/n05a-design/chess-and-chains/pull/92) ist integriert. [Post-Merge-CI 34/34](https://github.com/n05a-design/chess-and-chains/actions/runs/48981186923).
 - Interner Windows-x64-Offline-Kandidat V.0.4.1. Artefakt, SHA-256, technische Befunde und offene Gates stehen im [Qualifikationsbericht](../reports/2026-12-12_V05-product-qualification.md). Private Ablage `.integration-handover/V0.5.0-Product-Qualification-2026-12-12/` im kanonischen OneDrive-Projektordner.
 - Nächste Schritte: aktuellen arm64-DMG auf Apple Silicon privat bauen und installieren, physisch getrennten Offlinelauf durchführen und den [persönlichen Abnahmeplan](HUMAN_ACCEPTANCE_PLAN.md) je Plattform ausfüllen. Lizenz-, Signatur- und Distributionsentscheidungen bleiben beim Owner.
 

@@ -13,7 +13,7 @@ product acceptance.
 
 Use the Windows x64 internal installer for V.0.4.1 from the private OneDrive
 handover `.integration-handover/V0.5.0-Product-Qualification-2026-12-12/`.
-The installer was built from `d3736bdd553385ec27937a304582c28470ff9c00`.
+The installer was built from `40d44c28af08f4dbf2c4a22385b9cce92804dc34`.
 Verify `ChessAndChains-0.4.1-windows-x64-offline.exe` against the SHA-256
 in the build receipt and `SHA256SUMS.txt` in the private handover. The current macOS arm64
 candidate is pending. See the [technical qualification](../reports/2026-12-12_V05-product-qualification.md)
