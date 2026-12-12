@@ -68,6 +68,18 @@ class HomeExperienceTests(unittest.TestCase):
         for key, card in self.home._cards.items():
             self.assertIs(card.inner.pack_slaves()[0], card.header, key)
 
+    def test_daily_preview_keeps_displayed_images_after_renderer_eviction(self):
+        canvas = self.home.daily_preview
+        items = canvas.find_withtag("piece")
+        self.assertTrue(items)
+        names = {canvas.itemcget(item, "image") for item in items}
+        renderer = self.app.board.renderer
+        for size in range(32, 180, 2):
+            for piece in {piece for piece in canvas.position.board if piece is not None}:
+                renderer.photo_image(canvas, piece, size)
+        self.root.update_idletasks()
+        self.assertTrue(names <= set(self.root.tk.call("image", "names")))
+
     def test_unverified_engine_is_never_shown_ready(self):
         home, app = self.home, self.app
         untested = EngineConfig(("stockfish",), "Stockfish 19", False, "environment")

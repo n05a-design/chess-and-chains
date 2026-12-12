@@ -82,8 +82,10 @@ class BoardPreview(tk.Canvas):
         self.position_label = ""
         self._signature = None
         self._pending = None
+        self._piece_images: list[tk.PhotoImage] = []
         self.scope = window_lifetime.scope_for(self)
         self.bind("<Configure>", self._schedule_draw, add="+")
+        self.bind("<Destroy>", lambda _event: self._piece_images.clear(), add="+")
 
     def set_position(self, position, label, *, orientation=None):
         self.position = position
@@ -117,6 +119,7 @@ class BoardPreview(tk.Canvas):
             return
         self._signature = signature
         self.delete("all")
+        self._piece_images.clear()
         inset = max(2, round(size * 0.035))
         cell = max(1, (size - inset * 2) // 8)
         board_size = cell * 8
@@ -133,7 +136,10 @@ class BoardPreview(tk.Canvas):
             square_color = light if (column + row) % 2 == 0 else dark
             self.create_rectangle(x0, y0, x0 + cell, y0 + cell, fill=square_color, outline=square_color)
             if piece is not None:
-                renderer.draw(self, x0 + cell / 2, y0 + cell / 2, cell * 0.9, piece)
+                image = renderer.draw(self, x0 + cell / 2, y0 + cell / 2, cell * 0.9, piece)
+                if image is not None:
+                    # Tk canvas items do not retain Python PhotoImage objects.
+                    self._piece_images.append(image)
         border = self.app.theme.line
         self.create_rectangle(
             x_offset - 1, y_offset - 1,

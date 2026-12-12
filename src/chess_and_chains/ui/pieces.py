@@ -182,10 +182,11 @@ class OwnerSvgPieces:
         self._fallback_caches.clear()
 
     def draw(self, canvas, center_x: float, center_y: float, square_size: float,
-             piece: Piece, *, lifted: bool = False) -> None:
+             piece: Piece, *, lifted: bool = False) -> tk.PhotoImage:
         size = max(1, round(square_size * (1.08 if lifted else 1)))
         image = self.photo_image(canvas, piece, size)
         canvas.create_image(center_x, center_y, image=image, tags=("piece",))
+        return image
 
     def photo_image(self, master: tk.Misc, piece: Piece, size: int) -> tk.PhotoImage:
         """Return the active owner's artwork using the native SVG or the offline atlas."""
