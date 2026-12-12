@@ -32,7 +32,11 @@ Every code or documentation change must be verified with actual command executio
 4. CLI & Packaging Checks (using isolated `CHESS_AND_CHAINS_DATA_DIR`):
    - `PYTHONPATH=src python3 -m chess_and_chains --version`
    - `PYTHONPATH=src python3 -m chess_and_chains --headless-check`
-5. Shared Development State & Handover:
+5. Offline product candidate:
+   - Use a byte-faithful, clean checkout and `packaging/build_native.py` with the pinned verified offline bundle. Under Windows use `--require-installer`. Match the receipt to the package and verify the installed payload, first run and profile preservation.
+   - Follow the 22 scenarios in the [human acceptance plan](../../../docs/handover/HUMAN_ACCEPTANCE_PLAN.md). Record E2 large studies/switching, E3 first provision/restart, and E4 per-platform rendering as technical observations. A process using local resources is distinct from a network-disconnected run. Preserve prior measurements and rerun full comparisons only for a concrete regression.
+   - Verify the canonical local OneDrive handover with SHA-256. Record any available client status and independent cloud access separately. Follow the [product qualification evidence](../../../docs/reports/2026-12-12_V05-product-qualification.md).
+6. Shared Development State & Handover:
    - Never leave handover-relevant work solely in a local checkout/worktree/chat: follow [ADR-009](../../../docs/decisions/ADR-009_GIT_ONEDRIVE_STORAGE.md) and [STATUS_MODEL.md](../../../docs/governance/STATUS_MODEL.md) (GitHub + OneDrive persistence before `HANDOVER_READY`).
 
 ## References

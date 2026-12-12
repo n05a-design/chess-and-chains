@@ -57,7 +57,12 @@ Stand 12.12.2026: **INTEGRATED** in PR #89 (`f5aa4701`), [Post-Merge-CI erfolgre
 - **Basis** E2, Unified Appearance und E3 integriert auf `main` `e336354` nach PR #91.
 - **Umfang** SVG-Master und Bandwahl erhalten. Tk 8.6 dekodiert nur benötigte PNG-Bänder. Tk 9 nutzt bevorzugt SVG. Der Interpreter-Cache teilt Bänder und bereits vorhandene Kacheln.
 - **Gate** RGBA-Vergleich für 756 Kacheln, drei vergleichbare Läufe je nativer Runtime, Paket- und Lifecycle-Prüfung sowie alle Pflichtjobs am E4-PR-Head. [E4-Bericht](../reports/2026-12-12_V05-E4-rendering-performance.md).
-- **Folgepaket** V.0.5.0-Produktqualifikation auf Windows und macOS einschließlich Human Acceptance Plan, Offline-Installer und Lizenzentscheidungen.
+- **Integration** [PR #92](https://github.com/n05a-design/chess-and-chains/pull/92) in `main` `e5a3b72`. [Post-Merge-CI 34/34](https://github.com/n05a-design/chess-and-chains/actions/runs/48981186923).
+
+## V.0.5.0 · Produktqualifikation
+
+- **Technischer Stand** Privater Windows-x64-Offline-Installer V.0.4.1 mit Integritäts-, Installations- und Wiederanlaufnachweis. [Qualifikationsbericht](../reports/2026-12-12_V05-product-qualification.md).
+- **Offen** Aktueller macOS-arm64-Kandidat und Paketabnahme, physischer netzloser Lauf, persönliche Abnahme, Freigabe für Quellenangebot, Lizenzen, Signierung und Distribution.
 
 ## W03-Nachlauf · D110
 
