@@ -16,6 +16,12 @@ existing Chess & Chains preferences through the framework contracts
 * licensing is read-only: no premium feature is registered, nothing is locked
   (``is_entitled`` is not passed), no licence file can be imported because no
   production verifier exists. Every chess function stays free.
+* transactional live preview: every appearance value of the draft is shown at once
+  (``ChessApp.apply_appearance(..., persist=False)``, coalesced), nothing is stored
+  before "Save"; "Discard", closing and Escape return to the stored state
+  (``ChessApp.revert_appearance_preview``). The app keeps the stored state of every
+  previewed key, so a later "Save" also writes values that are already visible and
+  no other save writes a preview value (``ChessApp._store_settings``);
 * one scroll router per window: the content canvas is registered with the
   window's ``glide_shell.workspaces.ScrollRouter`` (again after every rebuild
   of the view), and the view's own ``bind_all`` wheel fallback is never registered (its hooks are
@@ -41,6 +47,7 @@ from glide_shell.software_catalog import AppInfo
 from glide_shell.workspaces import ScrollRouter
 
 from ..i18n import Translator
+from .appearance_preview import PiecePreview, ThemePreview
 from .dropdown import GlideDropdown
 from .theme import (
     ACCENT_CHOICES,
@@ -49,6 +56,7 @@ from .theme import (
     FONT_WEIGHT_CHOICES,
     RADIUS_CHOICES,
     THEME_OPTIONS,
+    resolve_theme,
 )
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -68,6 +76,21 @@ BOARD_KEYS = ("board_design_choice", "board_perspective", "piece_set")
 DISPLAY_KEYS = ("font_scale_choice", "font_weight_choice", "animations_enabled")
 NAVIGATION_KEYS = ("nav_sidebar_state", "hints_visible")
 SETTING_KEYS = ("locale",) + APPEARANCE_KEYS + BOARD_KEYS + DISPLAY_KEYS + NAVIGATION_KEYS
+# Everything but the navigation state is shown live; the navigation state is applied by "Save".
+PREVIEW_KEYS = tuple(key for key in SETTING_KEYS if key != "nav_sidebar_state")
+# Changing one of these re-themes the settings window itself.
+THEME_KEYS = frozenset({"theme_id", "accent_choice", "background_choice", "radius_choice",
+                        "font_scale_choice", "font_weight_choice", "locale"})
+ENGINE_KEY = "engine_settings"  # action row (opens the engine dialog); holds no value
+PREVIEW_DELAY_MS = 60
+
+_TEXTS: dict[str, dict[str, str]] = {
+    "engine_button": {"de": "Engine-Einstellungen…", "en": "Engine settings…"},
+    "save_failed": {"de": "Die Einstellungen konnten nicht gespeichert werden.",
+                    "en": "The settings could not be saved."},
+    "preview_failed": {"de": "Die Vorschau konnte nicht angewendet werden.",
+                       "en": "The preview could not be applied."},
+}
 
 _LABELS: dict[str, dict[str, str]] = {
     "locale": {"de": "Sprache", "en": "Language"},
@@ -83,8 +106,17 @@ _LABELS: dict[str, dict[str, str]] = {
     "animations_enabled": {"de": "Animationen", "en": "Animations"},
     "nav_sidebar_state": {"de": "Navigation", "en": "Navigation"},
     "hints_visible": {"de": "Hinweise anzeigen", "en": "Show hints"},
+    ENGINE_KEY: {"de": "Schach-Engine", "en": "Chess engine"},
 }
 _DESCRIPTIONS: dict[str, dict[str, str]] = {
+    "board_perspective": {
+        "de": "3D nur mit dem Marmorbrett.",
+        "en": "3D only with the marble board.",
+    },
+    ENGINE_KEY: {
+        "de": "Engine wählen und prüfen.",
+        "en": "Choose and test an engine.",
+    },
     "nav_sidebar_state": {
         "de": "Globale Seitenleiste. Das Brett nutzt sein eigenes Seitenfeld und ändert diese Wahl nicht.",
         "en": "Global sidebar. The board uses its own side panel and leaves this choice unchanged.",
@@ -96,6 +128,7 @@ _CARDS = (
     ("board", "board", {"de": "Schachbrett", "en": "Chessboard"}),
     ("accessibility", "display", {"de": "Darstellung", "en": "Display"}),
     ("interaction", "navigation", {"de": "Navigation und Hinweise", "en": "Navigation and hints"}),
+    ("interaction", "engine", {"de": "Schach-Engine", "en": "Chess engine"}),
 )
 _GROUP = {"locale": "language", **{k: "theme" for k in APPEARANCE_KEYS}, **{k: "board" for k in BOARD_KEYS},
           **{k: "display" for k in DISPLAY_KEYS}, **{k: "navigation" for k in NAVIGATION_KEYS}}
@@ -156,6 +189,9 @@ def build_registry(*, has_custom_board: bool = False) -> sr.SettingsRegistry:
             default = "standard"
         settings.append(sr.Setting(key, "choice", default, group, _LABELS[key]["en"], choices=ids,
                                    choice_labels=names, **options))
+    settings.append(sr.Setting(ENGINE_KEY, "str", "", "engine", _LABELS[ENGINE_KEY]["en"], category="interaction",
+                               order=len(SETTING_KEYS), labels=_LABELS[ENGINE_KEY],
+                               descriptions=_DESCRIPTIONS[ENGINE_KEY]))
     registry = sr.SettingsRegistry(settings, categories=sr.standard_categories(*STANDARD_IDS) + [BOARD_CATEGORY])
     for category, card_id, labels in _CARDS:
         registry.register_card(sr.SettingsCard(card_id, category, labels["en"], labels=labels))
@@ -182,13 +218,29 @@ def current_values(app: "ChessApp", registry: sr.SettingsRegistry) -> dict[str, 
 
 
 def save_values(app: "ChessApp", before: dict[str, Any], values: dict[str, Any]) -> dict[str, Any]:
-    """Write changed values through the existing host paths. Returns the applied changes."""
+    """Write changed values through the existing host paths. Returns the applied changes.
+
+    ``before`` is the *stored* state, not the visible one: a value that a live preview
+    already shows is still written when it differs from ``before``. A failure leaves no
+    half-saved state: if the navigation state cannot be stored after the appearance was,
+    the appearance is restored to ``before`` and the error is raised.
+    """
     changes = {key: values[key] for key in SETTING_KEYS if values.get(key) != before.get(key)}
     nav = changes.pop("nav_sidebar_state", None)
-    if changes:
-        app.apply_appearance(**changes, persist=True)
+    appearance = dict(changes)
+    if appearance:
+        app.apply_appearance(**appearance, persist=True)
     if nav is not None:
-        app.set_nav_state(nav)
+        try:
+            app.set_nav_state(nav)
+        except Exception:
+            restore = {key: before[key] for key in appearance if key in before}
+            if restore:
+                try:
+                    app.apply_appearance(**restore, persist=True)
+                except Exception:  # noqa: BLE001 - the original failure is the one to report
+                    pass
+            raise
         changes["nav_sidebar_state"] = nav
     return changes
 
@@ -214,6 +266,8 @@ def build_pages(app: "ChessApp", entitlements: licensing.Entitlements, *, on_lin
     return pages
 
 
+
+
 class SettingsWindow:
     """One settings window per app; ``open(category)`` raises the existing one."""
 
@@ -224,9 +278,12 @@ class SettingsWindow:
         from .glide_views import bento_context
 
         self.app = app
+        self.closed = False
+        self._preview_job: str | None = None
+        self.preview_runs = 0
         self.entitlements = entitlements or licensing.Entitlements(PRODUCT_ID, PREMIUM_FEATURES)
         self.registry = build_registry(has_custom_board=app._custom_board_artwork is not None)
-        self.before = current_values(app, self.registry)
+        self.before = current_values(app, self.registry)  # the stored state
         self.draft = sr.SettingsDraft(self.registry, self.before)
         t = app.t
         self.dialog = modal_session.create_dialog(app.root, t("header.settings"), background=app.theme.window,
@@ -239,6 +296,7 @@ class SettingsWindow:
             title=t("header.settings"), pages=build_pages(app, self.entitlements, on_link=on_link or open_new_tab),
             renderers=self._renderers(), on_save=self._save, on_close=self.close,
         )
+        self._stop_draft = self.draft.subscribe(self._on_draft)
         self.view.pack(fill="both", expand=True)
         self._adopt_scroll_router()
         self.view.bind("<Configure>", self._fit_header, add="+")
@@ -306,43 +364,219 @@ class SettingsWindow:
 
     # -- renderers ---------------------------------------------------------
     def _renderers(self) -> dict[str, Callable]:
-        """Choice lists above ``DROPDOWN_ABOVE`` entries use the app's labelled dropdown.
+        """Host controls: labelled dropdowns, preview rows and the engine entry.
 
         The built-in control shows raw ids in an OptionMenu above four entries and
         radio rows that clip in a narrow card at four entries.
         """
-        return {key: self._dropdown for key in SETTING_KEYS
-                if self.registry.get(key).kind == "choice" and len(self.registry.get(key).choices) > DROPDOWN_ABOVE}
+        renderers: dict[str, Callable] = {
+            key: self._dropdown for key in SETTING_KEYS
+            if self.registry.get(key).kind == "choice" and len(self.registry.get(key).choices) > DROPDOWN_ABOVE
+        }
+        # The design follows the draft when the host corrects it (marble artwork unavailable),
+        # which the built-in radio control would not show.
+        renderers["board_design_choice"] = self._dropdown
+        renderers["theme_id"] = self._theme_row
+        renderers["piece_set"] = self._piece_set_row
+        renderers["board_perspective"] = self._perspective_row
+        renderers[ENGINE_KEY] = self._engine_row
+        return renderers
 
-    def _dropdown(self, parent: tk.Misc, setting: sr.Setting, draft: sr.SettingsDraft, view: SettingsView) -> tk.Misc:
+    def _make_dropdown(self, parent: tk.Misc, setting: sr.Setting, draft: sr.SettingsDraft,
+                       view: SettingsView) -> GlideDropdown:
         language = view.language.split("-")[0]
         names = (setting.choice_labels or {}).get(language) or (setting.choice_labels or {}).get("en") or {}
         var = tk.StringVar(master=parent, value=draft.value(setting.key))
         widget = GlideDropdown(parent, var, [(c, names.get(c, c)) for c in setting.choices], self.app.theme,
                                corner_radius=8, scale_choice=self.app.settings.font_scale_choice,
-                               weight_choice=self.app.settings.font_weight_choice, width=260,
+                               weight_choice=self.app.settings.font_weight_choice, width=220,
                                on_change=lambda value, key=setting.key: draft.set(key, value))
         widget.variable = var  # type: ignore[attr-defined]
+        self._follow_draft(widget, (setting.key,), lambda: var.set(draft.value(setting.key)))
         return widget
+
+    def _dropdown(self, parent: tk.Misc, setting: sr.Setting, draft: sr.SettingsDraft, view: SettingsView) -> tk.Misc:
+        return self._make_dropdown(parent, setting, draft, view)
+
+    def _follow_draft(self, widget: tk.Misc, keys: tuple[str, ...], refresh: Callable[[], None]) -> None:
+        """Refresh ``widget`` when one of ``keys`` changes in the draft; unsubscribe on destroy."""
+        def on_change(key: str) -> None:
+            if key in keys and widget.winfo_exists():
+                refresh()
+
+        stop = self.draft.subscribe(on_change)
+        widget.bind("<Destroy>", lambda e: stop() if e.widget is widget else None, add="+")
+
+    def _row_font(self, view: SettingsView):
+        return view._f(view.context.tokens.font_size_caption)
+
+    def _theme_row(self, parent: tk.Misc, setting: sr.Setting, draft: sr.SettingsDraft, view: SettingsView) -> tk.Misc:
+        """Theme dropdown; below it the colour roles and the signet of the chosen combination."""
+        fill = parent.cget("bg")
+        dropdown = self._make_dropdown(parent, setting, draft, view)
+        dropdown.pack(fill="x", anchor="w")
+        preview = ThemePreview(parent, self._draft_palette(parent), background=fill,
+                               text=view._c("text_muted"), caption_font=self._row_font(view), language=view.language)
+        preview.pack(fill="x", anchor="w", pady=(8, 0))
+        dropdown.preview = preview  # type: ignore[attr-defined]
+        self._follow_draft(preview, ("theme_id", "accent_choice", "background_choice"),
+                           lambda: preview.set_palette(self._draft_palette(preview)))
+        return dropdown
+
+    def _draft_palette(self, master: tk.Misc):
+        values = self.draft.values()
+        return resolve_theme(values["theme_id"], master, accent=values["accent_choice"],
+                             background=values["background_choice"])
+
+    def _piece_set_row(self, parent: tk.Misc, setting: sr.Setting, draft: sr.SettingsDraft,
+                       view: SettingsView) -> tk.Misc:
+        """Piece-set dropdown; below it six pieces on the board colours of the chosen theme."""
+        fill = parent.cget("bg")
+        dropdown = self._make_dropdown(parent, setting, draft, view)
+        dropdown.pack(fill="x", anchor="w")
+        preview = PiecePreview(parent, self._draft_palette(parent), draft.value("piece_set"), background=fill)
+        preview.pack(anchor="w", pady=(8, 0))
+        dropdown.preview = preview  # type: ignore[attr-defined]
+        self._follow_draft(preview, ("piece_set",), lambda: preview.set_piece_set(draft.value("piece_set")))
+        self._follow_draft(preview, ("theme_id", "accent_choice", "background_choice"),
+                           lambda: preview.set_palette(self._draft_palette(preview)))
+        return dropdown
+
+    def _perspective_row(self, parent: tk.Misc, setting: sr.Setting, draft: sr.SettingsDraft,
+                         view: SettingsView) -> tk.Misc:
+        """Perspective dropdown; only the marble board offers the spatial view."""
+        dropdown = self._make_dropdown(parent, setting, draft, view)
+
+        def sync() -> None:
+            dropdown.set_state("normal" if draft.value("board_design_choice") == "marble" else "disabled")
+
+        sync()
+        self._follow_draft(dropdown, ("board_design_choice",), sync)
+        return dropdown
+
+    def _engine_row(self, parent: tk.Misc, setting: sr.Setting, draft: sr.SettingsDraft,
+                    view: SettingsView) -> tk.Misc:
+        language = view.language.split("-")[0]
+        button = view.context.make_button(parent, _TEXTS["engine_button"].get(language, _TEXTS["engine_button"]["en"]),
+                                          self._open_engine, "button_bg")
+        button.pack(anchor="w")
+        return button
+
+    def _open_engine(self) -> None:
+        self.app._open_engine_dialog()
+
+    # -- live preview ----------------------------------------------------------
+    def _on_draft(self, key: str) -> None:
+        """Keep dependent values valid and schedule one preview run for a burst of edits."""
+        if self.closed:
+            return
+        if key == "board_design_choice" and self.draft.value(key) != "marble" \
+                and self.draft.value("board_perspective") != "2d":
+            self.draft.set("board_perspective", "2d")  # the spatial view needs the marble board
+        if key in PREVIEW_KEYS and self._preview_job is None and self.dialog.winfo_exists():
+            self._preview_job = self.dialog.after(PREVIEW_DELAY_MS, self._run_preview)
+
+    def _run_preview(self) -> None:
+        self._preview_job = None
+        if not self.closed and self.dialog.winfo_exists():
+            self.flush_preview()
+
+    def flush_preview(self) -> dict[str, Any]:
+        """Show the draft now (also what "Discard" and "Defaults" produced). Returns what changed."""
+        self._cancel_preview_job()
+        if self.closed or not self.dialog.winfo_exists():
+            return {}
+        shown = current_values(self.app, self.registry)
+        errors = self.draft.errors
+        wanted = {key: self.draft.value(key) for key in PREVIEW_KEYS
+                  if key not in errors and self.draft.value(key) != shown[key]}
+        if not wanted:
+            return {}
+        self.preview_runs += 1
+        try:
+            self.app.apply_appearance(**wanted, persist=False)
+        except (ValueError, tk.TclError, OSError):
+            self.view._update_status(self._text("preview_failed"))
+            return {}
+        self._settle_preview(wanted)
+        return wanted
+
+    def _settle_preview(self, wanted: dict[str, Any]) -> None:
+        """Show what actually became effective (e.g. marble unavailable) and re-theme the window."""
+        shown = current_values(self.app, self.registry)
+        if any(shown[key] != value for key, value in wanted.items() if key in ("board_design_choice",
+                                                                                "board_perspective")):
+            for key in ("board_design_choice", "board_perspective"):
+                self.draft.set(key, shown[key])
+            self.view._update_status(self.app.t("board.marble_unavailable"))
+        if THEME_KEYS & set(wanted):
+            self._retheme(language="locale" in wanted)
+
+    def _retheme(self, *, language: bool = False) -> None:
+        """Rebuild the view with the effective theme, keeping scroll position and focus."""
+        from .glide_views import bento_context
+
+        view = self.view
+        if self.closed or not view.winfo_exists():
+            return
+        top = view.canvas.yview()[0]
+        focused = self._focused_key()
+        self.dialog.configure(bg=self.app.theme.window)
+        self.context = bento_context(self.app, self.dialog)
+        if language:
+            view.context = self.context
+            view._title = self.app.t("header.settings")
+            self.dialog.title(self.app.t("header.settings"))
+            view.set_language(self.app.t.locale)
+        else:
+            view.update_theme(self.context)
+        self._adopt_scroll_router()
+        self._fit_header()
+        self.dialog.update_idletasks()
+        view.canvas.yview_moveto(top)
+        control = view.controls.get(focused) if focused else None
+        if control is not None:
+            for widget in (control, *control.winfo_children()):
+                if str(widget.cget("takefocus")) not in ("0", ""):
+                    widget.focus_set()
+                    break
+
+    def _focused_key(self) -> str | None:
+        try:
+            focus = self.dialog.focus_get()
+        except (KeyError, tk.TclError):
+            return None
+        if focus is None:
+            return None
+        path = str(focus)
+        for key, control in self.view.controls.items():
+            if path == str(control) or path.startswith(str(control) + "."):
+                return key
+        return None
+
+    def _cancel_preview_job(self) -> None:
+        job, self._preview_job = self._preview_job, None
+        if job is not None:
+            try:
+                self.dialog.after_cancel(job)
+            except tk.TclError:
+                pass
+
+    def _text(self, key: str) -> str:
+        return _TEXTS[key].get(self.app.t.locale, _TEXTS[key]["en"])
 
     # -- actions -------------------------------------------------------------
     def _save(self, values: dict[str, Any]) -> None:
-        changes = save_values(self.app, self.before, values)
-        self.before = dict(values)
+        self._cancel_preview_job()
+        try:
+            changes = save_values(self.app, self.before, values)
+        except (OSError, ValueError) as error:
+            raise RuntimeError(f"{self._text('save_failed')} ({error})") from error
+        self.before = {key: values.get(key, self.before.get(key)) for key in SETTING_KEYS}
         if not self.dialog.winfo_exists():
             return
-        if "locale" in changes:
-            self.view.set_language(self.app.t.locale)
-            self._adopt_scroll_router()
-            self._fit_header()
-        if changes:
-            self.dialog.configure(bg=self.app.theme.window)
-            from .glide_views import bento_context
-
-            self.context = bento_context(self.app, self.dialog)
-            self.view.update_theme(self.context)
-            self._adopt_scroll_router()
-            self._fit_header()
+        if THEME_KEYS & set(changes):
+            self._retheme(language="locale" in changes)
 
     def open(self, category: str | None = None) -> None:
         if category:
@@ -352,9 +586,31 @@ class SettingsWindow:
         self.view.focus_set()
 
     def close(self) -> None:
+        """Close without saving: every unsaved preview value returns to the stored state."""
+        if self.closed:
+            return
+        self.closed = True
+        self._cancel_preview_job()
         if self.dialog.winfo_exists():
+            self._release()
             self.dialog.destroy()
 
+    def _release(self) -> None:
+        stop, self._stop_draft = self._stop_draft, None
+        if stop is not None:
+            stop()
+        if not getattr(self.app, "_closed", False):
+            try:
+                self.app.revert_appearance_preview()
+            except tk.TclError:
+                pass
+
     def _on_destroy(self, event: tk.Event) -> None:
-        if event.widget is self.dialog and getattr(self.app, "settings_window", None) is self:
+        if event.widget is not self.dialog:
+            return
+        self.closed = True
+        self._cancel_preview_job()
+        if self._stop_draft is not None:
+            self._release()
+        if getattr(self.app, "settings_window", None) is self:
             self.app.settings_window = None

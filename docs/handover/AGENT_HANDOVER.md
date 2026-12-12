@@ -9,9 +9,18 @@ the next bounded work, not new product approvals. Set up a workstation only as
 described in the [development setup guide](../development/DEVELOPMENT_SETUP.md)
 and start every session with `python3 scripts/dev_environment.py check`.
 
-## Aktueller Stand (2026-12-12, Post-Merge-Integration PR #88)
+## Aktueller Stand (2026-12-12, Unified Appearance auf Branch `feat/v05-unified-appearance-settings`)
 
-Dieser Block geht allen Abschnitten unten vor; der Abschnitt „Final Integration Gate PR #87“ ist historisch.
+Dieser Block geht allen Abschnitten unten vor; die Blöcke zu PR #87/#88 sind historisch.
+
+- PR #88 ist **gemergt** (Main `8d9a4bc3`, Post-Merge-CI `48952967920` grün; Merge-Head `bb1b0246`, PR-CI `48948641790` 34/34). Es gibt keine offenen PRs und keine weiteren Remote-Branches außer `main`.
+- Neuer, eigener PR (Draft, kein Merge ohne Owner-Freigabe): `AppearanceDialog` → gemeinsame `SettingsView`. Gespeicherter Zustand, Entwurf und sichtbare Vorschau sind getrennt (`ChessApp._preview_baseline`, `revert_appearance_preview`); Live-Vorschau, Rollback bei Verwerfen/Schließen/Escape, 3D nur mit Marmor, Figuren-/Themenvorschau, Engine-Einstieg. „Erscheinungsbild…“ öffnet die Kategorie `appearance`. Details und Paritätsmatrix: [Bericht](../reports/2026-12-12_V050-unified-appearance-integration.md).
+- `ui/appearance_dialog.py` bleibt als nicht erreichbares, veraltetes Kompatibilitätsmodul, bis das verwaltete `GLIDE_INTEGRATION_MANIFEST.json` es nicht mehr als Host-Adapter führt.
+- Offen: Owner-Abnahme und Merge-Freigabe; native Abnahmen mit entsperrtem Bildschirm (physische Tastatur, Fokus, Mausrad, High-DPI 125/150/200 %, Screenreader, Systemsprachwechsel, macOS).
+- Nächstes unabhängiges Paket nach freigegebenem Merge: **E2** (große Studien asynchron laden: 9.323 Knoten, 3,947 s, TaskQueue, kooperative Cancellation, Studienrevision, SQLite-Zuständigkeit). E2 ist nicht Teil dieses PRs.
+- Windows-Arbeitsweise: sauberer Checkout außerhalb OneDrive mit `core.autocrlf=false` (z. B. `C:\dev\chess-and-chains`); mit `autocrlf=true` meldet `verify_glide_integration.py` Hash-Abweichungen, Prüfsummen werden nicht angepasst.
+
+## Stand (2026-12-12, Post-Merge-Integration PR #88; historisch)
 
 - PR #87 ist **gemergt** (Main `90b8a464`, Main-CI `48920254250`, 34/34). Der Merge enthielt nur den PR-Head `fa390fab`; die drei späteren Commits `5547209c` (CI-F01), `f042a88a` (Testisolation, S01, S03) und `8aa23650` (Doku) fehlten in `main` (alte CI-F01-Implementierung).
 - Nachführung: PR #88 (Draft, Branch `claude/project-thread-demgma`) führt `main` regulär in den Branch und enthält die drei Commits plus Soll-/Ist-Testumfang in `scripts/ci_tests.py` und den S01-Fix ohne pauschales `unbind_all()`. Merge nur durch den Owner; die Qualifikation gilt erst mit der CI des PR-Heads.

@@ -76,9 +76,13 @@ gemeinsame `SettingsView` mit „Über diese App“, „Weitere Projekte“ und
 
 - Neue Workspaces mit eigenem Seitenfeld tragen sich in
   `OWN_SIDE_PANEL_WORKSPACES` ein, statt eine zweite Navigation zu bauen.
-- Der `AppearanceDialog` bleibt als Vorschau-Dialog („Erscheinungsbild…“) neben
-  dem Einstellungsfenster bestehen, bis eine Paritätsprüfung (Live-Vorschau,
-  Figurenvorschau, eigenes Brettbild, Engine-Einstieg) seine Entfernung trägt.
+- V.0.5.0: Die Paritätsprüfung (Live-Vorschau, Figurenvorschau, Brettbild,
+  Engine-Einstieg) ist erfolgt ([Bericht](../reports/2026-12-12_V050-unified-appearance-integration.md)).
+  „Erscheinungsbild…“ öffnet die Kategorie `appearance` des Einstellungsfensters;
+  der `AppearanceDialog` ist nicht mehr erreichbar und bleibt nur als
+  Kompatibilitätsmodul, bis das verwaltete Manifest ihn nicht mehr führt. Die
+  globale Navigationspräferenz und das Brett-Seitenfeld bleiben unabhängig von
+  rein visuellen Einstellungen.
 - Upstream-Befunde für Glide (nicht in diesem Auftrag behoben): `SettingsView`
   bindet das Mausrad zusätzlich per `bind_all`/`unbind_all` statt über den
   ScrollRouter; Auswahllisten über vier Einträge zeigen im eingebauten

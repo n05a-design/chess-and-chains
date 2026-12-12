@@ -369,6 +369,7 @@ class ChessApp:
         self._cli_piece_override = piece_renderer is not None
         self.layout = data_layout
         self.settings_warning: str | None = None
+        self._preview_baseline: dict[str, object] = {}  # unsaved live-preview keys -> stored values
         database_warning: str | None = None
         self._profile_lock = open_profile(data_layout) if data_layout is not None else None
         if data_layout is not None:
@@ -621,6 +622,7 @@ class ChessApp:
         eff_piece_set = getattr(self.board, "piece_set", self.settings.piece_set)
         eff_piece = self.board.piece_view if hasattr(self, "board") else self.settings.piece_view
 
+        effective: dict[str, object] = {}
         for key, val in (
             ("theme_id", eff_theme),
             ("background_choice", eff_bg),
@@ -638,6 +640,7 @@ class ChessApp:
             ("piece_set", eff_piece_set),
             ("piece_view", eff_piece),
         ):
+            effective[key] = val
             if getattr(self.settings, key) != val:
                 changes[key] = val
 
@@ -647,9 +650,31 @@ class ChessApp:
         )
 
         if persist:
+            # Explicitly requested keys are always written, even when a live preview
+            # already shows them in memory (the preview is not the stored state).
+            # Preview keys that were not requested stay unsaved.
+            requested = {
+                key for key, given in (
+                    ("theme_id", theme_id), ("background_choice", background_choice),
+                    ("accent_choice", accent_choice), ("radius_choice", radius_choice),
+                    ("font_scale_choice", font_scale_choice), ("font_weight_choice", font_weight_choice),
+                    ("animations_enabled", animations_enabled), ("hints_visible", hints_visible),
+                    ("locale", locale), ("sidebar_visible", sidebar_visible), ("sidebar_narrow", sidebar_narrow),
+                    ("board_design_choice", board_design_choice), ("board_perspective", board_perspective),
+                    ("piece_set", piece_set), ("piece_view", piece_view),
+                ) if given is not None
+            }
+            if requested & {"piece_set", "piece_view"}:
+                requested |= {"piece_set", "piece_view"}
+            for key in requested & set(self._preview_baseline):
+                changes[key] = effective[key]
             self._store_settings(**changes)
         elif changes:
+            for key in changes:
+                self._preview_baseline.setdefault(key, getattr(self.settings, key))
             self.settings = replace(self.settings, **changes)
+            for key in [k for k, base in self._preview_baseline.items() if getattr(self.settings, k) == base]:
+                del self._preview_baseline[key]
 
         if locale_changed:
             selected_preset = self._selected_preset()
@@ -721,7 +746,7 @@ class ChessApp:
         return self.apply_appearance(theme_id=theme_id, persist=persist)
 
     def open_appearance_dialog(self, *, modal: bool = True) -> AppearanceDialog:
-        """Open the unified Glide Settings & Appearance dialog."""
+        """Deprecated legacy dialog; the UI opens ``open_settings("appearance")`` instead."""
         cur_design = self.board.board_design if hasattr(self, "board") else self.settings.board_design_choice
         cur_persp = self.board.perspective if hasattr(self, "board") else self.settings.board_perspective
         cur_piece_set = getattr(self.board, "piece_set", self.settings.piece_set)
@@ -771,7 +796,7 @@ class ChessApp:
 
         return [
             (t("header.settings"), self.open_settings, desktop_adapter.format_accelerator(","), "settings"),
-            (t("menu.appearance"), self.open_appearance_dialog, "", "appearance"),
+            (t("menu.appearance"), lambda: self.open_settings("appearance"), "", "appearance"),
             None,
             (t("menu.theme"), theme_items),
             (t("theme.accent.menu"), [
@@ -870,8 +895,14 @@ class ChessApp:
                 *self._theme_menu_entries(),
             ]),
         ]
+        previous = getattr(self, "menubar", None)
         self.menubar = desktop_adapter.build_menu_tree(self.root, entries, menus_out=self._menus)
         app_host.attach_menubar(self.root, self.menubar)
+        if previous is not None and previous is not self.menubar:
+            try:  # the replaced menu tree would keep its entry commands for the whole session
+                previous.destroy()
+            except tk.TclError:
+                pass
 
     def available_menu_actions(self, query: str = "") -> list[action_picker.Entry]:
         """Collect searchable actions from the live menu tree via ``action_picker``."""
@@ -2271,15 +2302,20 @@ class ChessApp:
         for button, key in self._play_button_keys:
             button.configure(text=clip_button_text(self.t(key)))
 
-        def select_preset(label: str) -> None:
-            self.preset_var.set(label)
-            self._on_preset_changed()
-
         menu = self.level_menu.nametowidget(self.level_menu.cget("menu"))
-        for index, preset in enumerate(self.presets):
-            label = self.t(preset.label_key)
-            menu.entryconfigure(index, label=label, command=lambda value=label: select_preset(value))
+        self._level_labels = [self.t(preset.label_key) for preset in self.presets]
+        for index, label in enumerate(self._level_labels):
+            if not hasattr(self, "_level_menu_bound"):
+                # One command per entry for the whole session: configuring a new lambda on
+                # every language change would leave the old Tcl commands behind.
+                menu.entryconfigure(index, command=lambda i=index: self._select_preset_label(self._level_labels[i]))
+            menu.entryconfigure(index, label=label)
+        self._level_menu_bound = True
         self.preset_var.set(self._preset_label(preset_id))
+
+    def _select_preset_label(self, label: str) -> None:
+        self.preset_var.set(label)
+        self._on_preset_changed()
 
     def _scrollable_panel(self) -> tuple[tk.Frame, tk.Canvas, tk.Frame]:
         theme = self.theme
@@ -2605,10 +2641,31 @@ class ChessApp:
         self._autosave_session(self.controller.view())
 
     def _store_settings(self, **changes) -> None:
+        """Persist ``changes``; unsaved live-preview values are never written.
+
+        ``self.settings`` is the effective (visible) state. While a preview is open
+        (``apply_appearance(..., persist=False)``) the stored state differs from it by
+        ``_preview_baseline``; the file always receives the stored state plus ``changes``.
+        """
         updated = replace(self.settings, **changes)
         if self.layout is not None:
-            save_settings(self.layout.settings, updated)
+            stored = replace(updated, **{k: v for k, v in self._preview_baseline.items() if k not in changes})
+            save_settings(self.layout.settings, stored)
         self.settings = updated
+        for key in changes:
+            self._preview_baseline.pop(key, None)
+
+    @property
+    def preview_pending(self) -> dict[str, object]:
+        """Settings shown by a live preview but not saved, mapped to their stored values."""
+        return dict(self._preview_baseline)
+
+    def revert_appearance_preview(self) -> None:
+        """Return every unsaved preview value to its stored state (no disk access)."""
+        stored = {k: v for k, v in self._preview_baseline.items() if k != "piece_view"}
+        if self._preview_baseline:
+            self.apply_appearance(**stored, persist=False)
+        self._preview_baseline.clear()
 
     def _register_engine_path(
         self, executable: Path, arguments: tuple[str, ...] = (), display_name: str | None = None,

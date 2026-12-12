@@ -1,4 +1,12 @@
-"""Redesigned Glide Settings & Customization Modal Dialog for Chess & Chains.
+"""Legacy Glide appearance dialog (superseded by the unified settings window, V0.5.0).
+
+No menu, shortcut or header entry opens this dialog any more: "Appearance…" opens the
+"appearance" category of ``settings_window.SettingsWindow`` (shared SettingsView, live
+preview, transactional save/discard). The class stays as a compatibility module, because
+the managed ``GLIDE_INTEGRATION_MANIFEST.json`` still lists it as a host adapter and the
+regression suites exercise it; it is removed together with the next manifest update.
+
+Original description:
 
 Follows the Glide 1.0.2 settings dialog pattern:
 - Compact ``GlideDropdown`` selectors instead of long radio-button lists

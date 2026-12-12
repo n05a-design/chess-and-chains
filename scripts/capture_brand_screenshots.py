@@ -77,7 +77,7 @@ def main() -> int:
                 target = app.show_about_dialog(modal=False)
                 target.attributes("-topmost", True)
             elif action == "settings":
-                target = app.open_appearance_dialog(modal=False)
+                target = app.open_settings("appearance").dialog
                 target.attributes("-topmost", True)
             grab(target, args.out / f"{name}.png")
             app.close()
