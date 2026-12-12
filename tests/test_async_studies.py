@@ -45,8 +45,8 @@ class AsyncStudyTests(AppTestCase):
         study, ids = self.repo.create_from_import(title, games)
         return study, ids, games
 
-    def wait_ready(self, editor, game_id):
-        self.pump_until(lambda: editor.game is not None and editor._load_request is None)
+    def wait_ready(self, editor, game_id, *, timeout=10.0):
+        self.pump_until(lambda: editor.game is not None and editor._load_request is None, timeout=timeout)
         self.assertEqual(editor.game.game_id, game_id)
 
     def hold_worker(self, game_id):
@@ -111,7 +111,9 @@ class AsyncStudyTests(AppTestCase):
             self.assertTrue(all("disabled" in button.state() for button in editor._game_controls))
             self.assertIsNone(self.repo.get(study.study_id).selected_node)
             release.set()
-            self.wait_ready(editor, game_id)
+            # Coverage traces the cold validation of every branch. Responsive
+            # Tk dispatch is asserted independently above.
+            self.wait_ready(editor, game_id, timeout=45.0)
 
         self.assertEqual(first_board, [(True, False)])
         self.assertEqual(editor.node_id, game.nodes[-1].node_id)
