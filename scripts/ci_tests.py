@@ -218,6 +218,20 @@ class GuiTimingResult(unittest.TextTestResult):
         if self.arm_watchdog:
             faulthandler.dump_traceback_later(self.stall_seconds, exit=True)
 
+    def _disarm(self) -> None:
+        if self.arm_watchdog:
+            faulthandler.cancel_dump_traceback_later()
+
+    def _check_budget(self, where: str) -> None:
+        """Stop the run once the group budget is spent, whichever boundary notices it."""
+        if self.arm_watchdog and not self.budget_exceeded and self.elapsed() > self.budget_seconds:
+            self.budget_exceeded = True
+            self._say(
+                f"GROUP BUDGET EXCEEDED after {self.elapsed():.1f}s (limit {self.budget_seconds}s); "
+                f"{where} {self.current_test or '<none>'}"
+            )
+            self.stop()
+
     def _close_module(self) -> None:
         if self._module is not None:
             wall = perf_counter() - self._module_started
@@ -238,31 +252,33 @@ class GuiTimingResult(unittest.TextTestResult):
         self.current_test = test.id()
         self._arm()
         super().startTest(test)
-        if self.arm_watchdog and self.elapsed() > self.budget_seconds and not self.budget_exceeded:
-            self.budget_exceeded = True
-            self._say(
-                f"GROUP BUDGET EXCEEDED after {self.elapsed():.1f}s (limit {self.budget_seconds}s); "
-                f"stopping at {self.current_test}"
-            )
-            self.stop()
+        self._check_budget("stopping at")
 
     def stopTest(self, test):
         seconds = perf_counter() - self._started
         self.timings.append((seconds, type(test).__module__, test.id()))
         self._module_tests += 1
         super().stopTest(test)
-        self.current_test = None
-        self._arm()
         if seconds >= SLOW_TEST_SECONDS:
             self._say(f"slow test {seconds:.1f}s {test.id()}")
+        self._check_budget("after finishing")
+        self.current_test = None
+        self._arm()
 
     def startTestRun(self):
         super().startTestRun()
         self.print_runtime()
+        # Armed before the first setUpModule/setUpClass fixture, so a blocked fixture
+        # is diagnosed like a blocked test.
+        self._arm()
 
     def stopTestRun(self):
-        if self.arm_watchdog:
-            faulthandler.cancel_dump_traceback_later()
+        try:
+            # The last test's class/module cleanup has run by now: a budget overrun
+            # that only shows up here still fails the run.
+            self._check_budget("run ended after")
+        finally:
+            self._disarm()
         super().stopTestRun()
         self.print_timings()
 
@@ -334,7 +350,9 @@ def evaluate_test_result(
 ) -> tuple[int, list[tuple[str, str]]]:
     """Evaluate unittest results together with the platform skip allowlist."""
     unexpected = find_unexpected_skips(result.skipped, platform=platform)
-    exit_code = 0 if result.wasSuccessful() and not unexpected else 1
+    # An incomplete run (group budget exceeded, run stopped early) never counts as success.
+    incomplete = bool(getattr(result, "budget_exceeded", False) or getattr(result, "shouldStop", False))
+    exit_code = 0 if result.wasSuccessful() and not unexpected and not incomplete else 1
     return exit_code, unexpected
 
 
@@ -362,7 +380,10 @@ def main() -> int:
             (GuiTimingResult,),
             {"group_label": args.group or "all", "arm_watchdog": sys.platform != "linux"},
         )
-        result = unittest.TextTestRunner(verbosity=2, resultclass=result_class).run(tests)
+        try:
+            result = unittest.TextTestRunner(verbosity=2, resultclass=result_class).run(tests)
+        finally:
+            faulthandler.cancel_dump_traceback_later()
     else:
         result = unittest.TextTestRunner(verbosity=2).run(tests)
     exit_code, unexpected = evaluate_test_result(result)

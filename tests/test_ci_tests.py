@@ -263,6 +263,118 @@ class GuiRunnerBehaviourTests(unittest.TestCase):
         self.assertTrue(result.shouldStop)
         self.assertIn("GROUP BUDGET EXCEEDED", err)
         self.assertIn("group budget of", err)
+        # CI-F01: even though every executed test passed, the incomplete run must fail.
+        self.assertTrue(result.wasSuccessful())
+        self.assertEqual(ci_tests.evaluate_test_result(result, platform="linux")[0], 1)
+
+    def _run_with_fake_clock(self, case: type[unittest.TestCase], clock: list[float]):
+        class Clocked(ci_tests.GuiTimingResult):
+            group_label = "unit"
+            arm_watchdog = True
+            budget_seconds = 50
+
+            def __init__(self, *a, **k):
+                super().__init__(*a, **k)
+                self.budget_seconds = 50
+
+            def elapsed(self) -> float:
+                return clock[0]
+
+        original = ci_tests.faulthandler.dump_traceback_later
+        ci_tests.faulthandler.dump_traceback_later = lambda *a, **k: None  # type: ignore[assignment]
+        err = io.StringIO()
+        try:
+            with redirect_stderr(err), redirect_stdout(io.StringIO()):
+                runner = unittest.TextTestRunner(stream=io.StringIO(), verbosity=2, resultclass=Clocked)
+                result = runner.run(unittest.defaultTestLoader.loadTestsFromTestCase(case))
+        finally:
+            ci_tests.faulthandler.dump_traceback_later = original  # type: ignore[assignment]
+            ci_tests.faulthandler.cancel_dump_traceback_later()
+        return result, err.getvalue()
+
+    def test_budget_overrun_in_the_last_test_fails_the_run(self) -> None:
+        clock = [0.0]
+
+        class Last(unittest.TestCase):
+            def test_only(self) -> None:
+                clock[0] = 100.0  # budget is only spent while this last test runs
+
+        result, err = self._run_with_fake_clock(Last, clock)
+        self.assertTrue(result.wasSuccessful())
+        self.assertTrue(result.budget_exceeded)
+        self.assertIn("GROUP BUDGET EXCEEDED", err)
+        self.assertEqual(ci_tests.evaluate_test_result(result, platform="linux")[0], 1)
+
+    def test_budget_overrun_in_the_last_cleanup_fails_the_run(self) -> None:
+        clock = [0.0]
+
+        class LastCleanup(unittest.TestCase):
+            @classmethod
+            def tearDownClass(cls) -> None:
+                clock[0] = 100.0  # spent only in the final class cleanup
+
+            def test_only(self) -> None:
+                pass
+
+        result, err = self._run_with_fake_clock(LastCleanup, clock)
+        self.assertTrue(result.budget_exceeded)
+        self.assertEqual(ci_tests.evaluate_test_result(result, platform="linux")[0], 1)
+
+    def _run_main(self, body: str, env: dict[str, str], *, after: str = "", timeout: int = 60):
+        """Run the real ``main()`` in a child process and return its process result."""
+        code = (
+            "import importlib.util, sys, time, unittest\n"
+            f"spec = importlib.util.spec_from_file_location('ci_tests', r'{SCRIPT}')\n"
+            "m = importlib.util.module_from_spec(spec); sys.modules['ci_tests'] = m; spec.loader.exec_module(m)\n"
+            f"{body}\n"
+            "suite = unittest.defaultTestLoader.loadTestsFromTestCase(T)\n"
+            "unittest.defaultTestLoader.loadTestsFromNames = lambda names: suite\n"
+            "sys.platform = 'win32'  # watchdog and budget are armed on native platforms\n"
+            "sys.argv = ['ci_tests.py', 'gui', '--group', 'shell']\n"
+            "code = m.main()\n"
+            f"{after}\n"
+            "raise SystemExit(code)\n"
+        )
+        return subprocess.run(
+            [sys.executable, "-c", code],
+            capture_output=True,
+            text=True,
+            env={**os.environ, **env},
+            timeout=timeout,
+        )
+
+    def test_main_exits_with_code_1_when_the_group_budget_is_exceeded(self) -> None:
+        body = (
+            "class T(unittest.TestCase):\n"
+            "    def test_a_slow(self): time.sleep(1.5)\n"
+            "    def test_b_never_runs(self): pass\n"
+        )
+        proc = self._run_main(body, {"CHESS_CI_GUI_BUDGET_SECONDS": "1", "CHESS_CI_GUI_STALL_SECONDS": "30"})
+        self.assertEqual(proc.returncode, 1, proc.stderr)
+        self.assertIn("GROUP BUDGET EXCEEDED", proc.stderr)
+        self.assertIn("group budget of 1s exceeded", proc.stderr)
+
+    def test_main_exits_with_code_0_inside_the_budget_and_cancels_the_watchdog(self) -> None:
+        body = "class T(unittest.TestCase):\n    def test_ok(self): pass\n"
+        proc = self._run_main(
+            body,
+            {"CHESS_CI_GUI_BUDGET_SECONDS": "30", "CHESS_CI_GUI_STALL_SECONDS": "2"},
+            after="time.sleep(3.5)  # outlives the stall limit: a leftover watchdog would abort here",
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertNotIn("Timeout", proc.stderr)
+
+    def test_watchdog_is_armed_before_the_first_class_fixture(self) -> None:
+        body = (
+            "class T(unittest.TestCase):\n"
+            "    @classmethod\n"
+            "    def setUpClass(cls): time.sleep(60)\n"
+            "    def test_never_reached(self): pass\n"
+        )
+        proc = self._run_main(body, {"CHESS_CI_GUI_STALL_SECONDS": "2", "CHESS_CI_GUI_BUDGET_SECONDS": "300"}, timeout=45)
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("Timeout (0:00:02)", proc.stderr)
+        self.assertIn("setUpClass", proc.stderr)
 
     def test_blocked_test_is_aborted_by_the_stall_watchdog_with_diagnostics(self) -> None:
         code = (
