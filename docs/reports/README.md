@@ -6,6 +6,7 @@
 
 Neue Berichte bitte in der passenden Gruppe ergänzen. `scripts/verify_document_links.py` prüft die Verweise.
 
+- 2026-12-12 · [V.0.5.0 – Unified Appearance Experience und transaktionale Einstellungen (Live-Vorschau, Persistenzvertrag, Paritätsmatrix)](2026-12-12_V050-unified-appearance-integration.md)
 - 2026-12-12 · [V.0.5.0 – Final Integration Gate PR #87; Nachführung PR #88 (CI-F01, Testisolation, SettingsView, native Qualifikation, D110)](2026-12-12_V05-final-integration-gate.md)
 - 2026-12-11 · [V.0.5.0 – CI-Stabilisierung, Xvfb und GUI-Gruppen](2026-12-11_V05-ci-scalability.md)
 - 2026-12-11 · [V.0.5.0 – Windows Native Qualification (Shutdown-Probe, Installer, Performance, Befunde)](2026-12-11_V05-windows-native-qualification.md)

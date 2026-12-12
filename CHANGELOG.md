@@ -1,5 +1,12 @@
 # Changelog
 
+## Unveröffentlicht – Unified Appearance (2026-12-12, eigener PR, Owner-Freigabe offen)
+
+- Einstellungen: Der bisherige `AppearanceDialog` ist in die gemeinsame `SettingsView` überführt. „Erscheinungsbild…“ öffnet deren Kategorie; das Fenster zeigt Änderungen live (Theme, Akzent, Hintergrund, Radius, Schrift, Sprache, Brett, Figurenset, Animationen, Hinweise), speichert erst mit „Speichern“ und stellt bei Verwerfen, Schließen und Escape den gespeicherten Zustand wieder her. Neu: Themenfarben-Vorschau mit Signet, Figurenvorschau, Engine-Einstieg, 3D nur mit Marmorbrett (sicherer Fallback bei fehlender Marmorgrafik).
+- Persistenz: gespeicherter Zustand und sichtbare Vorschau sind getrennt. Andere Speichervorgänge schreiben keine Vorschauwerte mehr, „Speichern“ persistiert auch bereits sichtbare Werte, Speicherfehler erhalten den Entwurf.
+- Behoben: die Menüleiste und das Bot-Level-Menü hinterließen bei jedem Theme- bzw. Sprachwechsel Tcl-Befehle.
+- `AppearanceDialog` ist nicht mehr erreichbar und bleibt als veraltetes Kompatibilitätsmodul (verwaltetes Manifest). Keine Framework-Änderung, keine Versionsanhebung. Bericht: `docs/reports/2026-12-12_V050-unified-appearance-integration.md`.
+
 ## Unveröffentlicht – Post-Merge-Integration PR #88 (2026-12-12)
 
 - Nachträgliche Übernahme der drei nach dem Merge von PR #87 offenen Korrekturen

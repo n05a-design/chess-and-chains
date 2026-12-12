@@ -35,6 +35,10 @@ und [aktuelles Konsolidierungsaudit](../reports/2026-12-04_W00-W12-consolidation
 | W11 | TESTED | PRs #12 bis #17 mit je 14/14 Jobs nach dem Merge in `main`, einschließlich nativer GUI-Tests auf Windows und macOS für Python 3.11 und 3.14. R02 PR #44/#45 und die zugehörigen Main-Commits bestanden jeweils 20/20 Jobs; PR #75 (`baf2cbd`) bestand 26/26 Jobs inkl. `Checks gate` (`48005261019`) und aktivierte das `Main Branch Protection` Ruleset (`ID 28999036`). Native Installations-, Offline- und Artefaktabnahme stehen aus. [Ablageaudit](../reports/2026-11-21_W11-dokumentations-und-ablageaudit.md) · [R02-Bericht](../reports/2026-12-04_R02-resource-handover-closure.md) · [Reconciliation-Bericht](../reports/2026-12-08_V05-local-first-reconciliation.md) |
 | W12 | BLOCKED | Historische lokale Integrität der Build-Ressourcen ist belegt; eine neue direkte Prüfung im kanonischen OneDrive-Bestand wurde in diesem Workspace nicht ausgeführt. [Offline-Ressourcenprüfung](../reports/2026-12-04_W02-W08-W12-offline-ressourcenpruefung.md) Öffentliche Distribution wartet auf konkrete Lizenz- und Assetprüfung, Plattformabnahme und separate Erstfreigabe. [Vertriebsstrategie](../release/RELEASE_STRATEGY.md) · [aktueller Scope-Nachweis](../reports/2026-12-04_W00-W12-consolidation-audit.md) |
 
+## V0.5.0 Appearance-Integration
+
+Stand 12.12.2026: IMPLEMENTED und TESTED (CI-Freigabe des PR-Heads und Owner-Abnahme OFFEN): gemeinsame SettingsView mit transaktionaler Live-Vorschau, Persistenzvertrag (`ChessApp._preview_baseline`), Theme-/Figurenvorschau, 3D↔Marmor-Abhängigkeit, Engine-Einstieg; Paritätsmatrix und Framework-Grenzen im [Bericht](../reports/2026-12-12_V050-unified-appearance-integration.md). Nächstes unabhängiges Paket: E2 (asynchrones Laden großer Studien), erst nach freigegebenem Merge.
+
 ## W03-Nachlauf · D110
 
 Stand 11.12.2026: Glide-Main `3c43321b` liefert Shell 0.17.0, Bento 0.8.0 und System
