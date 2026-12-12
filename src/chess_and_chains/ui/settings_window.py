@@ -17,7 +17,9 @@ existing Chess & Chains preferences through the framework contracts
   (``is_entitled`` is not passed), no licence file can be imported because no
   production verifier exists. Every chess function stays free.
 * one scroll router per window: the content canvas is registered with the
-  window's ``glide_shell.workspaces.ScrollRouter``.
+  window's ``glide_shell.workspaces.ScrollRouter`` (again after every rebuild
+  of the view), and the view's own ``bind_all`` wheel fallback is retired so a
+  wheel turn is handled exactly once and no global binding outlives the window.
 
 SPDX-License-Identifier: MPL-2.0
 """
@@ -56,6 +58,8 @@ LANGUAGES = ("de", "en")
 # Chess & Chains has no premium feature. Free functions are never listed here.
 PREMIUM_FEATURES: frozenset[str] = frozenset()
 DROPDOWN_ABOVE = 3
+DEFAULT_SEARCH_CHARS = 28  # SettingsView default; the host only narrows it
+MIN_SEARCH_CHARS = 8
 
 # Settings shown in the window, in category order. Keys are storage.settings.Settings fields.
 APPEARANCE_KEYS = ("theme_id", "accent_choice", "background_choice", "radius_choice")
@@ -235,10 +239,59 @@ class SettingsWindow:
             renderers=self._renderers(), on_save=self._save, on_close=self.close,
         )
         self.view.pack(fill="both", expand=True)
-        ScrollRouter.for_widget(self.view).register(self.view.canvas)
+        self._adopt_scroll_router()
+        self.view.bind("<Configure>", self._fit_header, add="+")
         self.dialog.protocol("WM_DELETE_WINDOW", self.close)
         self.dialog.bind("<Escape>", lambda _e: self.close(), add="+")
         self.dialog.bind("<Destroy>", self._on_destroy, add="+")
+
+    # -- scrolling ---------------------------------------------------------
+    def _adopt_scroll_router(self) -> None:
+        """Make the window's ScrollRouter the only wheel handler of the view (S01).
+
+        ``SettingsView`` (Bento 0.8.0, managed framework file, not edited here)
+        binds the wheel app-wide on pointer entry and rebuilds its canvas on every
+        theme or language change. The host therefore registers the current canvas
+        with the one router of this toplevel and removes the view's own fallback.
+        """
+        view = self.view
+        if not view.winfo_exists():
+            return
+        ScrollRouter.for_widget(view).register(view.canvas)
+        for widget in (view.canvas, view.content):
+            for sequence in ("<Enter>", "<Leave>"):
+                widget.unbind(sequence)
+        for sequence in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
+            if view.bind_all(sequence):
+                view.unbind_all(sequence)
+
+    # -- responsive header ---------------------------------------------------
+    def _fit_header(self, _event: tk.Event | None = None) -> None:
+        """Keep title, search hint and search field side by side on narrow windows (S03).
+
+        The view packs title (left) and search field plus hint (right) with a fixed
+        28-character field, so below roughly 600 px they overlap. The documented
+        host hook is the field's width option: it shrinks with the window and
+        never drops below ``MIN_SEARCH_CHARS``. The generic layout issue is reported
+        upstream (docs/reports 2026-12-12 integration report), not patched in the
+        managed framework file.
+        """
+        view = self.view
+        if not view.winfo_exists():
+            return
+        width = view.winfo_width()
+        if width <= 1:
+            return
+        from tkinter import font as tkfont
+
+        entry, hint, title = view.search_entry, view._search_placeholder, view.title_label
+        tokens = self.context.tokens
+        char_px = max(1, tkfont.Font(root=view, font=entry.cget("font")).measure("0"))
+        fixed = (title.winfo_reqwidth() + hint.winfo_reqwidth() + 2 * tokens.grid_margin
+                 + 2 * tokens.gap_compact + 16)
+        chars = max(MIN_SEARCH_CHARS, min(DEFAULT_SEARCH_CHARS, (width - fixed) // char_px))
+        if int(entry.cget("width")) != chars:
+            entry.configure(width=chars)
 
     # -- renderers ---------------------------------------------------------
     def _renderers(self) -> dict[str, Callable]:
@@ -269,12 +322,16 @@ class SettingsWindow:
             return
         if "locale" in changes:
             self.view.set_language(self.app.t.locale)
+            self._adopt_scroll_router()
+            self._fit_header()
         if changes:
             self.dialog.configure(bg=self.app.theme.window)
             from .glide_views import bento_context
 
             self.context = bento_context(self.app, self.dialog)
             self.view.update_theme(self.context)
+            self._adopt_scroll_router()
+            self._fit_header()
 
     def open(self, category: str | None = None) -> None:
         if category:

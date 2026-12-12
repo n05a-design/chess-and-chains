@@ -147,6 +147,93 @@ class SettingsWindowTkTest(unittest.TestCase):
         self.assertIn(str(window.view.canvas), router.areas())
         self.assertIsNone(getattr(window.dialog, "_glide_scroll_router", None))
 
+    def _wheel_bindings(self, window) -> list[str]:
+        return [seq for seq in ("<MouseWheel>", "<Button-4>", "<Button-5>") if window.view.bind_all(seq)]
+
+    def test_s01_exactly_one_wheel_handler_and_no_global_binding(self):
+        from unittest.mock import patch
+
+        window = self.app.open_settings("appearance")
+        self.pump()
+        canvas = window.view.canvas
+        # The view's own pointer-entry fallback is retired: entering never binds app-wide.
+        canvas.event_generate("<Enter>")
+        window.view.content.event_generate("<Enter>")
+        self.pump()
+        self.assertEqual(self._wheel_bindings(window), [])
+        router = window.dialog._shell_scroll_router
+        self.assertEqual(router.areas(), [str(canvas)])
+        # One wheel turn is routed once (no second handler scrolls the same canvas again).
+        with patch.object(canvas, "yview_scroll") as scroll:
+            self.assertEqual(router.route(window.view.content, 1), "break")
+        self.assertEqual(scroll.call_count, 1)
+
+    def test_s01_router_follows_rebuilds_and_dies_with_the_window(self):
+        window = self.app.open_settings("appearance")
+        self.pump()
+        old_canvas = window.view.canvas
+        window.draft.set("theme_id", "dark" if window.draft.value("theme_id") != "dark" else "light")
+        ok, problems = window.view.save()
+        self.assertTrue(ok, problems)
+        self.pump()
+        self.assertIsNot(window.view.canvas, old_canvas, "theme change rebuilds the view")
+        router = window.dialog._shell_scroll_router
+        self.assertEqual(router.areas(), [str(window.view.canvas)])
+        self.assertEqual(self._wheel_bindings(window), [])
+        toplevel = window.dialog
+        window.close()
+        self.pump()
+        self.assertTrue(router.closed)
+        self.assertIsNone(getattr(toplevel, "_shell_scroll_router", None))
+        self.assertEqual([seq for seq in ("<MouseWheel>", "<Button-4>", "<Button-5>") if self.root.bind_all(seq)], [])
+
+    def test_s02_choice_controls_show_readable_labels_not_raw_ids(self):
+        from chess_and_chains.ui.dropdown import GlideDropdown
+
+        for locale in ("de", "en"):
+            self.app.t = type(self.app.t)(locale)
+            window = self.app.open_settings()
+            self.pump()
+            for key in sw.SETTING_KEYS:
+                setting = window.registry.get(key)
+                if setting.kind != "choice":
+                    continue
+                names = setting.choice_labels[locale]
+                self.assertEqual(set(names), set(setting.choices), (key, locale))
+                for choice, label in names.items():
+                    self.assertNotEqual(label, choice, (key, locale))
+                    self.assertNotIn("_", label, (key, locale))
+                control = window.view.controls.get(key)
+                if isinstance(control, GlideDropdown):
+                    self.assertEqual([c for c, _ in control._choices], list(setting.choices), key)
+                    self.assertEqual([lbl for _, lbl in control._choices], [names[c] for c in setting.choices], key)
+                    self.assertEqual(control._current_label(), names[window.draft.value(key)], (key, locale))
+            window.close()
+            self.pump()
+
+    def test_s02_dropdown_writes_the_internal_id_and_persists_it(self):
+        window = self.app.open_settings("appearance")
+        self.pump()
+        control = window.view.controls["radius_choice"]
+        target = [c for c in window.registry.get("radius_choice").choices if c != window.draft.value("radius_choice")][0]
+        control._select_index([c for c, _ in control._choices].index(target))
+        self.assertEqual(window.draft.value("radius_choice"), target)
+        ok, problems = window.view.save()
+        self.assertTrue(ok, problems)
+        self.assertEqual(self.app.settings.radius_choice, target)
+
+    def test_s03_header_never_overlaps_between_560_and_980_px(self):
+        window = self.app.open_settings("appearance")
+        for width in (560, 600, 640, 760, 980):
+            window.dialog.geometry(f"{width}x680")
+            self.pump()
+            view = window.view
+            view.update_idletasks()
+            title, hint, entry = view.title_label, view._search_placeholder, view.search_entry
+            self.assertLessEqual(title.winfo_x() + title.winfo_width(), hint.winfo_x(), width)
+            self.assertLessEqual(hint.winfo_x() + hint.winfo_width(), entry.winfo_x(), width)
+            self.assertLessEqual(entry.winfo_x() + entry.winfo_width(), view.winfo_width(), width)
+
     def test_long_choice_lists_use_labelled_dropdown(self):
         from chess_and_chains.ui.dropdown import GlideDropdown
 

@@ -180,6 +180,25 @@ class GlideShellIntegrationTests(unittest.TestCase):
             finally:
                 app.close()
 
+    def test_launch_ignores_machine_local_offline_resources(self):
+        """P1 isolation: a staged bundle or resource variables never reach a test app."""
+        from chess_and_chains.ui import app as app_module
+
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {
+            "CHESS_AND_CHAINS_OFFLINE_BUNDLE_DIR": tmp,
+            "CHESS_AND_CHAINS_ENGINE": sys.executable,
+        }):
+            lookup = app_module.discover_bundle()
+            self.assertIsNone(lookup.bundle)
+            self.assertIsNone(lookup.error)
+            app = launch(mainloop=False, data_layout=DataLayout(Path(tmp) / "data"))
+            try:
+                app.root.update()
+                self.assertIsNone(app._provisioning_queue)
+                self.assertEqual(app.offline_problems, ())
+            finally:
+                app.close()
+
     def test_home_cards_keep_titles_daily_puzzle_and_device_status(self):
         from chess_and_chains.application.daily_puzzle import daily_puzzle, local_day
         from datetime import datetime
