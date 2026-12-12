@@ -3340,6 +3340,9 @@ class OfflineBundleUiTests(AppTestCase):
                 release.set()
                 self.pump_until(lambda: home.catalogue_state is CatalogueState.READY, timeout=30)
                 self.assertIs(home.engine_state, EngineState.READY)
+                with patch.object(home, "_refresh_daily", wraps=home._refresh_daily) as refresh_daily:
+                    home.refresh_resources()
+                    refresh_daily.assert_not_called()
                 self.assertEqual(app.pack.manifest.pack_id, "lichess-core-20k")
                 config = app._configured_engine(app.settings)
                 self.assertFalse(config.is_mock)

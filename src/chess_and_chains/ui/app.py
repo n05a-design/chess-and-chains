@@ -4691,7 +4691,10 @@ class ChessApp:
                 and self.settings.engine_path == initial_settings.engine_path
                 and self.settings.development_mock == initial_settings.development_mock
             )
-            if result.select_engine and result.engine_profile_id is not None and engine_choice_unchanged:
+            if result.select_engine and result.engine_profile_id is not None and engine_choice_unchanged and (
+                self.settings.engine_profile_id != result.engine_profile_id
+                or self.settings.engine_path is not None or self.settings.development_mock
+            ):
                 changes.update(engine_profile_id=result.engine_profile_id, engine_path=None, development_mock=False)
             if changes:
                 self._store_settings(**changes)

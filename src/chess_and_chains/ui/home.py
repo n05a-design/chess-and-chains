@@ -190,6 +190,7 @@ class ChessHome(ScrollPane):
         self.calendar = None
         self.engine_state = EngineState.MISSING
         self.catalogue_state = CatalogueState.MISSING
+        self._daily_pack = None
         self._button_font = tkfont.Font(root=self, font=self._button_font_spec())
         self._build()
 
@@ -753,13 +754,14 @@ class ChessHome(ScrollPane):
         separator = " " if self.app.t.locale == "de" else ","
         return f"{count:,}".replace(",", separator)
 
-    def _refresh_status(self, engine_state, engine_name):
+    def _refresh_status(self, engine_state, engine_name, *, refresh_daily):
         app = self.app
         self.engine_state = engine_state
         pack = getattr(app, "pack", None)
         loading = bool(getattr(app, "_pack_loading", False))
         count = pack.manifest.count if isinstance(pack, IndexedPuzzlePack) else len(pack.puzzles) if pack else 0
         demo = pack is not None and pack.manifest.pack_id == DEMO_PACK_ID
+        previous_catalogue = self.catalogue_state
         self.catalogue_state = catalogue = classify_catalogue(
             loading=loading, provisioning=self._provisioning(), count=count, demo=demo,
         )
@@ -792,7 +794,9 @@ class ChessHome(ScrollPane):
                 self.offline_feedback.pack(fill="x", before=self.resources_action)
         else:
             self.offline_feedback.pack_forget()
-        self._refresh_daily(pack, catalogue is CatalogueState.CHECKING, count)
+        if refresh_daily or previous_catalogue is not catalogue or self._daily_pack is not pack:
+            self._refresh_daily(pack, catalogue is CatalogueState.CHECKING, count)
+            self._daily_pack = pack
 
     # ----- 4 · find again -----------------------------------------------------------
     def _build_library_card(self, context):
@@ -1072,13 +1076,13 @@ class ChessHome(ScrollPane):
             or self.app._saved_session is not None
         )
 
-    def refresh_resources(self, *, active=None):
+    def refresh_resources(self, *, active=None, refresh_daily=False):
         app = self.app
         if active is None:
             active = self._has_active_game(app.controller.view())
         engine_state, engine_name = self._engine_status()
         engine_ready = engine_state in {EngineState.READY, EngineState.UNVERIFIED}
-        self._refresh_status(engine_state, engine_name)
+        self._refresh_status(engine_state, engine_name, refresh_daily=refresh_daily)
         action_key = (
             "home.hero.continue" if active else
             "home.hero.start_bot" if engine_ready else
@@ -1099,7 +1103,7 @@ class ChessHome(ScrollPane):
         app = self.app
         game_view = app.controller.view()
         active = self._has_active_game(game_view)
-        self.refresh_resources(active=active)
+        self.refresh_resources(active=active, refresh_daily=True)
         self.hero_status.configure(
             text=app.t("home.hero.current_position" if active else "home.hero.starting_position"),
         )
