@@ -17,6 +17,8 @@ Combines the **Connected System** brand identity with the portable **Glide Shell
 
 ## Rules
 
+- Preserve pixel-equivalent PNG size bands when replacing generated figures. Run the atlas generator against the authorized exports and check RGBA and package hashes through the [rendering contract](../../../docs/development/PIECE_RENDERING.md).
+
 - Apply P1–P6, B15 (button protection across 860×700 and 1280×800), B11 (hierarchy over metadata), B01/B16 (immediate feedback), B03 (interruptible ≤ 150 ms transitions via `motion.Transitions`), and WCAG 2.2 AA contrast (`>= 4.5:1` body text) in both Light and Dark themes.
 - Preserve **Connected System** assets (Manufacturing Consent wordmark, the three registered piece sets, Puzzle Atlas, 3D marble board). Never import Glide's application branding outside the approved software catalog, mascots, or Glide purple (`#9E4AC8`).
 - Manufacturing Consent is a display face only: the wordmark and the large dashboard headline (“Dein nächster Zug.” / “Your next move.”, owner decision E1 in `docs/decisions/ADR-008_DASHBOARD_OWNER_DECISIONS.md`). Never use it for body text, tables, inputs or ordinary controls; render it from local assets without runtime downloads. The daily-puzzle card shows no catalogue rating (E2).

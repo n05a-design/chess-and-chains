@@ -1,5 +1,9 @@
 # Changelog
 
+## Unveröffentlicht – Performance E4 (2026-12-12)
+
+- Tk 8.6 dekodiert bei Bedarf ein einziges PNG-Größenband pro Figurensatz. Brett, Materialleisten und Vorschau können den begrenzten Interpreter-Cache gemeinsam nutzen. Alle 756 PNG-Kacheln entsprechen den bisherigen Pixeln. Tk 9 rendert Figuren weiter bevorzugt als SVG. [Mess- und Prüfbericht](docs/reports/2026-12-12_V05-E4-rendering-performance.md)
+
 ## Unveröffentlicht – Performance E3 (2026-12-12)
 
 - Der Erststart hält die Navigation während der Offline-Validierung bedienbar. Die Zugprüfung erzeugt weniger Kandidaten und gibt Tk zwischen Prüfabschnitten Zeit.

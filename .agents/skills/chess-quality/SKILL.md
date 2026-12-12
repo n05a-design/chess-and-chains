@@ -9,6 +9,8 @@ Every code or documentation change must be verified with actual command executio
 
 ## Required Checks
 
+- For figure assets, check all 63 PNG band files with `build_piece_fallback.py --check`, run `PieceAtlasUiTests` and compare at least three process runs with both genuine Tk 8.6 and Tk 9. Qualify the package data manifest and distinguish forced PNG on Tk 9 from an actual Tk 8.6 run. See the [rendering contract](../../../docs/development/PIECE_RENDERING.md).
+
 1. Glide Shell Self-Test (expected: `16/16 checks passed`):
    - `cd src && python3 -m glide_shell.selftest`
    - `cd src && python3 -O -m glide_shell.selftest`
