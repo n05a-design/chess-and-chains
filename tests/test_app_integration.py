@@ -3374,6 +3374,27 @@ class OfflineBundleUiTests(AppTestCase):
                 release.set()
                 app.close()  # release the profile lock before Windows removes the folder
 
+    def test_restored_selection_opens_bundled_pack_on_first_launch(self):
+        from chess_and_chains.resources.bundled import ENV_OFFLINE_BUNDLE_DIR, discover_bundle
+        from chess_and_chains.storage.settings import Settings, save_settings
+        from tests.test_offline_bundle import build_bundle
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            lookup = discover_bundle(environ={
+                ENV_OFFLINE_BUNDLE_DIR: str(build_bundle(root / "install" / "offline")),
+            })
+            layout = DataLayout(root / "restored-profile")
+            save_settings(layout.settings, Settings(last_pack_id="lichess-core-20k"))
+            app = self.make_app(data_layout=layout, offline_bundle=lookup)
+            try:
+                self.assertEqual(app.pack.manifest.pack_id, "demo")
+                self.pump_until(lambda: app.pack.manifest.pack_id == "lichess-core-20k", timeout=12)
+                self.assertEqual(app.settings.last_pack_id, "lichess-core-20k")
+                self.assertEqual(app.offline_problems, ())
+            finally:
+                app.close()
+
     def test_first_start_keeps_choices_made_while_provisioning_runs(self):
         from chess_and_chains.resources.bundled import BundleLookup, load_bundle
         from tests.test_offline_bundle import build_bundle
