@@ -11,6 +11,7 @@ from ..application.navigation import WorkspaceArea
 from ..chess import ChessGame
 from ..storage import StorageError
 from .endgame_dialog import EndgameLabDialog
+from .glide_views import WORKSPACE_MARGIN
 from .opening_dialog import OpeningLabDialog
 from .theme import StyledButton
 
@@ -109,7 +110,7 @@ class EndgameWorkspace(ttk.Frame):
 
 class PositionWorkspace(ttk.Frame):
     def __init__(self, parent, app):
-        super().__init__(parent, padding=24, style="Glide.TFrame")
+        super().__init__(parent, padding=WORKSPACE_MARGIN, style="Glide.TFrame")
         self.app = app
         self.columnconfigure(0, weight=1)
         self.rowconfigure(2, weight=1)

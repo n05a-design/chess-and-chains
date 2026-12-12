@@ -16,6 +16,7 @@ from glide_bento.tokens import BentoTokens  # noqa: E402
 from chess_and_chains.storage import DataLayout  # noqa: E402
 from chess_and_chains.ui.app import PANEL_GAP, ChessApp  # noqa: E402
 from chess_and_chains.ui.glide_views import WORKSPACE_MARGIN, software_view  # noqa: E402
+from chess_and_chains.ui.studio_actions import StudioActionRows  # noqa: E402
 from tk_support import create_root  # noqa: E402
 
 
@@ -144,6 +145,38 @@ class SpacingDesignComplianceTests(unittest.TestCase):
             for band in plan.bands:
                 self.assertEqual(sum(lane.span for lane in band.lanes if lane.cards),
                                  plan.column_count, (geometry, plan.placements()))
+
+    def test_studio_actions_remain_visible_at_supported_widths(self):
+        def actions(widget):
+            if isinstance(widget, StudioActionRows):
+                yield from widget.buttons
+            for child in widget.winfo_children():
+                yield from actions(child)
+
+        for locale, font_size in (("de", "standard"), ("en", "large"), ("de", "large")):
+            self.app.apply_appearance(locale=locale, font_scale_choice=font_size, persist=False)
+            for geometry in ("860x700", "1280x800", "860x700"):
+                self.root.geometry(geometry)
+                for workspace, count in (("openings", 12), ("endgames", 5)):
+                    with self.subTest(workspace=workspace, geometry=geometry, locale=locale, font_size=font_size):
+                        view = self.app._desktop.show(workspace)
+                        self._settle()
+                        buttons = tuple(actions(view))
+                        self.assertEqual(len(buttons), count)
+                        for button in buttons:
+                            label = button.cget("text")
+                            self.assertTrue(button.winfo_ismapped(), label)
+                            self.assertGreaterEqual(button.winfo_width(), button.winfo_reqwidth(), label)
+                            self.assertGreaterEqual(button.winfo_height(), button.winfo_reqheight(), label)
+                            right = button.winfo_rootx() + button.winfo_width()
+                            bottom = button.winfo_rooty() + button.winfo_height()
+                            self.assertLessEqual(right, view.winfo_rootx() + view.winfo_width(), label)
+                            self.assertLessEqual(bottom, view.winfo_rooty() + view.winfo_height(), label)
+
+    def test_position_list_starts_on_workspace_content_edge(self):
+        view = self.app._desktop.show("positions")
+        self._settle()
+        self.assertEqual(view.tree.winfo_rootx() - view.winfo_rootx(), WORKSPACE_MARGIN)
 
     def test_d32_total_top_chrome_above_content_stays_within_fifteen_percent(self):
         app = self.app
