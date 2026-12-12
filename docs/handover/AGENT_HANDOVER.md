@@ -9,7 +9,13 @@ the next bounded work, not new product approvals. Set up a workstation only as
 described in the [development setup guide](../development/DEVELOPMENT_SETUP.md)
 and start every session with `python3 scripts/dev_environment.py check`.
 
-## Aktueller Stand (2026-12-12)
+## Produktqualifikation V.0.5.0 (2026-12-12)
+
+- Ausgangs-Main `e5a3b72289e2e70afe9ab632288ee32a4120323e`. Windows-Bauquelle `40d44c28af08f4dbf2c4a22385b9cce92804dc34` mit PQ01 (Katalogauswahl nach Profilrestore), PQ02 (Brettvorschau nach Cache-Verdrängung) und PQ03 (Navigations- und Kartenabstände). [PR #92](https://github.com/n05a-design/chess-and-chains/pull/92) ist integriert. [Post-Merge-CI 34/34](https://github.com/n05a-design/chess-and-chains/actions/runs/48981186923).
+- Interner Windows-x64-Offline-Kandidat V.0.4.1. Artefakt, SHA-256, technische Befunde und offene Gates stehen im [Qualifikationsbericht](../reports/2026-12-12_V05-product-qualification.md). Private Ablage `.integration-handover/V0.5.0-Product-Qualification-2026-12-12/` im kanonischen OneDrive-Projektordner.
+- Nächste Schritte: aktuellen arm64-DMG auf Apple Silicon privat bauen und installieren, physisch getrennten Offlinelauf durchführen und den [persönlichen Abnahmeplan](HUMAN_ACCEPTANCE_PLAN.md) je Plattform ausfüllen. Lizenz-, Signatur- und Distributionsentscheidungen bleiben beim Owner.
+
+## Frühere technische Nachweise vom 12.12.2026
 
 - Performance E3 ist über [PR #91](https://github.com/n05a-design/chess-and-chains/pull/91) auf `main` `e3363548865ff721cbbf8609ab48aa57d80d81f7` integriert. Qualifizierter PR-Head `0a64f5a226630fe6fb34dc0e1f4ffb3a3d6facf2`, [PR-CI](https://github.com/n05a-design/chess-and-chains/actions/runs/48970207135) und [Post-Merge-CI 34/34](https://github.com/n05a-design/chess-and-chains/actions/runs/48970361824). Der [E3-Bericht](../reports/2026-12-12_V05-E3-startup-resource-performance.md) dokumentiert Messung und D110. Alle 24 Einträge des lokalen SHA-256-Manifests in `.integration-handover/V0.5.0-E3-Startup-Performance-2026-12-12/` wurden bei E4 nachgeprüft.
 - Performance E4 lädt PNG-Figuren nach Größenband und hält die dekodierten Bänder im jeweiligen Tk-Interpreter. Messwerte, Paketierung und ausstehende native Produktabnahmen stehen im [E4-Bericht](../reports/2026-12-12_V05-E4-rendering-performance.md). Der [Rendering-Vertrag](../development/PIECE_RENDERING.md) enthält den Generator und den Cachevertrag. Quellstand und Nachweise liegen im zugehörigen E4-PR und der OneDrive-Übergabe `.integration-handover/V0.5.0-E4-Rendering-Performance-2026-12-12/`.

@@ -1061,6 +1061,7 @@ class ChessApp:
             compact_below=SIDEBAR_AUTO_NARROW_WIDTH,
             toggle_in_actionbar=False,
         )
+        self._desktop.sidebar.configure(pady=PANEL_GAP)
         self._desktop.grid(row=1, column=0, sticky="nsew", pady=(PANEL_GAP, PANEL_GAP))
         self._desktop.status.pack_forget()
         self._body = body = tk.Frame(self._desktop.area, background=theme.window, padx=PANEL_GAP, pady=0)
@@ -4701,7 +4702,12 @@ class ChessApp:
                 self._provider_stale = True
             if result.problems:
                 self._report_offline_problems(result.problems)
-            if (open_pack and result.select_pack and result.pack_id is not None and library is not None
+            # A restored profile can already prefer the bundled pack while its
+            # catalogue is still being provisioned. Replace the temporary demo in
+            # that case as well, preserving selections made during provisioning.
+            if (open_pack and result.pack_id is not None and library is not None
+                    and (result.select_pack or result.pack_id == initial_settings.last_pack_id)
+                    and self.pack.manifest.pack_id != result.pack_id
                     and self.settings.last_pack_id == initial_settings.last_pack_id):
                 open_cancel = threading.Event()
                 self._start_pack_task(

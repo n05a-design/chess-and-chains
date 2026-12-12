@@ -9,52 +9,36 @@ V.0.4.1 is a development-version and documentation alignment over V.0.4.0;
 the acceptance scenarios are unchanged. Passing CI does not count as owner
 product acceptance.
 
-## Safe start
+## Safe start · internal V.0.5.0 milestone candidate
 
-Use a clean checkout outside OneDrive set up with the
-[development setup guide](../development/DEVELOPMENT_SETUP.md) (owner
-request 2026-12-05: `~/Developer/chess-and-chains-abnahme` with its own venv)
-and an empty disposable profile. Do not
-point the app at a personal profile or place profile data in the repository.
-On macOS, from the repository root:
+Use the Windows x64 internal installer for V.0.4.1 from the private OneDrive
+handover `.integration-handover/V0.5.0-Product-Qualification-2026-12-12/`.
+The installer was built from `40d44c28af08f4dbf2c4a22385b9cce92804dc34`.
+Verify `ChessAndChains-0.4.1-windows-x64-offline.exe` against the SHA-256
+in the build receipt and `SHA256SUMS.txt` in the private handover. The current macOS arm64
+candidate is pending. See the [technical qualification](../reports/2026-12-12_V05-product-qualification.md)
+for build receipts, observed platform limits and the older macOS evidence.
 
-```bash
-ACCEPTANCE_DATA_DIR="$(mktemp -d -t chess-chains-acceptance)"
-CHESS_AND_CHAINS_DATA_DIR="$ACCEPTANCE_DATA_DIR" \
-  PYTHONPATH=src python3 -B start_chess_and_chains.py
+Install per user on a test workstation without an existing Chess & Chains
+installation, leaving “Launch” unchecked. In PowerShell, use your actual
+test installation directory and retain the generated profile path through
+all restart scenarios. Launch from this PowerShell session every time:
+
+```powershell
+$env:CHESS_AND_CHAINS_DATA_DIR = (New-Item -ItemType Directory "$env:TEMP\cc-owner-$([guid]::NewGuid())").FullName
+$app = Join-Path $env:LOCALAPPDATA 'Programs\Chess & Chains\ChessAndChains.exe'
+& $app --version
+& $app --headless-check
+& $app --offline-check
+& $app
 ```
 
-Keep the printed `ACCEPTANCE_DATA_DIR` for later save/reopen checks and remove
-that specific temporary directory only after reviewing any desired evidence.
-Before starting the interactive app, verify the source commit with
-`git rev-parse HEAD`. Do not launch a bundle as though it were a release
-installer: the current macOS builder creates a development bundle.
-
-The current isolated R02 worktree has no `build/offline-resources/` assets and
-no Chess & Chains desktop window was available during this order. The
-resources were not copied, extracted or registered here. Once the owner has
-the authorized local resource directory, verify it without downloads:
-
-```bash
-CHESS_AND_CHAINS_BUILD_RESOURCES_DIR="<local-resource-directory>" \
-  python3 scripts/verify_offline_resources.py
-```
-
-Since package 3.4 no manual engine registration or pack import is needed.
-Stage the platform bundle once from the verified resources; it lands in the
-git-ignored `build/offline-bundle/macos-universal/`:
-
-```bash
-CHESS_AND_CHAINS_BUILD_RESOURCES_DIR="<local-resource-directory>" \
-  python3 scripts/stage_offline_bundle.py
-```
-
-The next source start with an empty acceptance profile registers Stockfish 19
-with the separate NNUE as `EvalFile`, checks both SHA-256 values, installs the
-20,000-puzzle catalogue into the acceptance profile and selects both. Scenario
-1 therefore also checks that a fresh profile is immediately ready. Do not add
-these resources to Git or use a personal profile. If the app reports an
-offline-resource problem, stop and record message and commit.
+For a source-only fallback, use the [development setup](../development/DEVELOPMENT_SETUP.md)
+and an empty profile outside the checkout. Stage the verified resources for
+the native platform with `python3 scripts/stage_offline_bundle.py`. Record the
+source SHA and test mode. On first start, observe the resource status until
+Stockfish 19 and `lichess-core-20k` (20,000 puzzles) show ready. Record the
+visible message and build SHA if provisioning fails.
 
 ## Resumable owner walkthrough
 
@@ -118,19 +102,18 @@ or an AX tree dump does not replace this listening test.
 
 ## Acceptance boundary and follow-up
 
-The E12 final integration report records 16 PASS and 6 NOT TESTED for local
-automated scenarios, including open gaps for complete repertoire CRUD,
-complete Endgame-to-Play, combined restart/recovery, native visual review and
-runtime network tracing. These remain separate from this owner's acceptance.
-The detailed prior evidence is in
-[`2026-12-02_E12-final-studio-integration.md`](../reports/2026-12-02_E12-final-studio-integration.md).
+The table records personal acceptance on one device. The [technical qualification
+report](../reports/2026-12-12_V05-product-qualification.md) records Windows tests,
+instrumented Tk and the installer separately. Use the existing walkthrough on
+macOS when a current arm64 package is available.
 
-Windows and Linux native execution, native dialogs, full installer
-install/upgrade/uninstall, packaged offline first start, package signing,
-notarization and the concrete GPL/NNUE distribution review are NOT TESTED or
-OPEN. Record each device/session separately. Do not infer platform or product
-acceptance from GUI unit tests, a Stockfish UCI smoke, puzzle revalidation,
-successful CI, or a development `.app` build.
+For scenario 18, also record the physical number pad, wheel and trackpad,
+focus return when closing dialogs, and scaling at 125/150/200 % on Windows
+or native display scaling on macOS. Test Narrator or NVDA on Windows, or
+VoiceOver on macOS. The Tk canvas board uses a separate textual board with
+named squares and explicit actions. Actual reader announcements, focus and
+physical gestures need their own observations. Change network connectivity
+for scenario 17 only in an authorized isolated environment.
 
 ## Session record
 
@@ -138,6 +121,7 @@ successful CI, or a development `.app` build.
 Date/time:
 Owner:
 Commit:
+Installer / SHA-256:
 OS / device / architecture:
 Python / Tk:
 Language / theme / window size:
