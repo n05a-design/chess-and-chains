@@ -3,6 +3,7 @@
 ## Unveröffentlicht – Produktqualifikation V.0.4.1 für V.0.5.0 (2026-12-12)
 
 - Nach Wiederherstellung eines Profils in ein frisches Verzeichnis lädt Puzzle Lab den zuvor gewählten Offline-Katalog direkt nach dessen automatischer Bereitstellung.
+- Die Figuren in den Brettvorschauen bleiben bei Arbeitsbereichswechseln sichtbar, auch wenn der Renderer ältere Einträge aus dem Cache verdrängt.
 - Interner Windows-x64-Offline-Kandidat V.0.4.1 mit Stockfish 19, NNUE und 20.000 Rätseln. Der [Qualifikationsbericht](docs/reports/2026-12-12_V05-product-qualification.md) verknüpft Installer, Quellstand und technische Abnahme.
 
 ## Unveröffentlicht – Performance E4 (2026-12-12, integriert in PR #92)
