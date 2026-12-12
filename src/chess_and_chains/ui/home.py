@@ -48,6 +48,7 @@ from ..engines.bot import EngineConfigError
 from ..puzzles.catalog import IndexedPuzzlePack
 from ..puzzles.pack import DEMO_PACK_ID
 from ..puzzles.training import ChainKind
+from ..resources.provisioning import BUNDLED_ORIGIN
 from ..storage import StorageError
 from . import branding
 from .glide_views import WORKSPACE_MARGIN, BoardPreview, ScrollPane, bento_context
@@ -189,6 +190,7 @@ class ChessHome(ScrollPane):
         self.calendar = None
         self.engine_state = EngineState.MISSING
         self.catalogue_state = CatalogueState.MISSING
+        self._daily_pack = None
         self._button_font = tkfont.Font(root=self, font=self._button_font_spec())
         self._build()
 
@@ -270,7 +272,6 @@ class ChessHome(ScrollPane):
             self.track_actions(card)
         self._apply_theme(context, context.theme)
         self._update_text()
-        self.refresh()
 
     def _label(self, master, key, color_role, size, emphasis="normal", bg_role="card_bg"):
         label = tk.Label(
@@ -693,7 +694,9 @@ class ChessHome(ScrollPane):
             detail.bind("<Configure>", self._fit_wrap, add="+")
             detail.pack(fill="x")
             self.device_rows[key] = (dot, detail, status, "idle")
-        self._button(body, "home.device.open", self.app._open_resources_dialog).pack(anchor="w", pady=(2, 0))
+        self.offline_feedback = self._plain(body, "text_muted", 9)
+        self.resources_action = self._button(body, "home.device.open", self.app._open_resources_dialog)
+        self.resources_action.pack(anchor="w", pady=(2, 0))
 
     def _set_device_row(self, key, state, detail, status):
         dot, detail_label, status_label, _old = self.device_rows[key]
@@ -738,7 +741,12 @@ class ChessHome(ScrollPane):
                 except (KeyError, AttributeError):
                     availability = None
             return classify_engine(configured=False, provisioning=provisioning, availability=availability), None
-        verified = config.registry_reference is not None and config.verified_version is not None
+        if config.source == BUNDLED_ORIGIN:
+            if provisioning:
+                return EngineState.CHECKING, config.display_name
+            if app._offline_engine_failed:
+                return EngineState.FAILED, config.display_name
+        verified = config.registry_reference is not None  # The UCI version field is optional.
         state = classify_engine(configured=True, is_mock=config.is_mock, verified=verified, provisioning=provisioning)
         return state, None if config.is_mock else config.display_name
 
@@ -746,13 +754,14 @@ class ChessHome(ScrollPane):
         separator = " " if self.app.t.locale == "de" else ","
         return f"{count:,}".replace(",", separator)
 
-    def _refresh_status(self, engine_state, engine_name):
+    def _refresh_status(self, engine_state, engine_name, *, refresh_daily):
         app = self.app
         self.engine_state = engine_state
         pack = getattr(app, "pack", None)
         loading = bool(getattr(app, "_pack_loading", False))
-        count = len(pack.puzzles) if pack is not None else 0
+        count = pack.manifest.count if isinstance(pack, IndexedPuzzlePack) else len(pack.puzzles) if pack else 0
         demo = pack is not None and pack.manifest.pack_id == DEMO_PACK_ID
+        previous_catalogue = self.catalogue_state
         self.catalogue_state = catalogue = classify_catalogue(
             loading=loading, provisioning=self._provisioning(), count=count, demo=demo,
         )
@@ -779,7 +788,15 @@ class ChessHome(ScrollPane):
                   else app.t("home.device.catalogue_none"))
         self._set_device_row("catalogue", catalogue_row[0], detail, app.t(catalogue_row[1]))
         self._set_device_row("network", "idle", app.t("home.device.network_detail"), app.t("home.device.not_needed"))
-        self._refresh_daily(pack, loading, count)
+        if app.offline_problems:
+            self.offline_feedback.configure(text=app.t("offline.problem", detail="; ".join(app.offline_problems)))
+            if not self.offline_feedback.winfo_manager():
+                self.offline_feedback.pack(fill="x", before=self.resources_action)
+        else:
+            self.offline_feedback.pack_forget()
+        if refresh_daily or previous_catalogue is not catalogue or self._daily_pack is not pack:
+            self._refresh_daily(pack, catalogue is CatalogueState.CHECKING, count)
+            self._daily_pack = pack
 
     # ----- 4 · find again -----------------------------------------------------------
     def _build_library_card(self, context):
@@ -1053,16 +1070,19 @@ class ChessHome(ScrollPane):
             status.configure(bg=card_bg, fg=context.resolve_color("text_primary"))
             self._paint_dot(dot, state)
 
-    def refresh(self):
-        app = self.app
-        game_view = app.controller.view()
-        active = (
+    def _has_active_game(self, game_view):
+        return (
             game_view.can_undo or game_view.can_redo or game_view.clock is not None
-            or app._saved_session is not None
+            or self.app._saved_session is not None
         )
+
+    def refresh_resources(self, *, active=None, refresh_daily=False):
+        app = self.app
+        if active is None:
+            active = self._has_active_game(app.controller.view())
         engine_state, engine_name = self._engine_status()
         engine_ready = engine_state in {EngineState.READY, EngineState.UNVERIFIED}
-        self._refresh_status(engine_state, engine_name)
+        self._refresh_status(engine_state, engine_name, refresh_daily=refresh_daily)
         action_key = (
             "home.hero.continue" if active else
             "home.hero.start_bot" if engine_ready else
@@ -1078,6 +1098,12 @@ class ChessHome(ScrollPane):
         )
         self._hero_intro_key = intro_key
         self.intro.configure(text=app.t(intro_key))
+
+    def refresh(self):
+        app = self.app
+        game_view = app.controller.view()
+        active = self._has_active_game(game_view)
+        self.refresh_resources(active=active, refresh_daily=True)
         self.hero_status.configure(
             text=app.t("home.hero.current_position" if active else "home.hero.starting_position"),
         )

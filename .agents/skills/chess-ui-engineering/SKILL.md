@@ -18,6 +18,7 @@ Chess & Chains uses **Glide Shell 0.17.0 and Glide Bento 0.8.0** (`src/glide_she
 - Always launch through `glide_shell.app_host.AppHost` (`create_app_host` / `launch`) with a single `tk.Tk` root.
 - Manage all UI timers through `window_lifetime.AfterScope` (`self.scope.after(...)`), never raw unowned `root.after` loops that survive destruction.
 - Use the application-owned Glide TaskQueue for study opening. Workers own short-lived read-only SQLite snapshots. Window or workspace cancellation stops per-request work, and the D110 barrier waits before releasing the profile. Check the revision again before persisting a node selection. Keep the requested node in the request, use AfterScope for tree batches, and keep edits disabled until the current tree is ready.
+- Update only the resource status, daily puzzle and engine actions from provisioning callbacks. Keep the error detail visible on Home, and use the D110 barrier for pack and provisioning jobs. See the [startup performance report](../../../docs/reports/2026-12-12_V05-E3-startup-resource-performance.md).
 - Run all modal dialogs through `glide_shell.modal_session` (`create_dialog`, `run_modal`, `wait_modal`, `remember_focus`, `return_focus`).
 - Keep `GameController` as the single authoritative source of truth for chess move undo/redo; never maintain a second conflicting move undo stack.
 - Keep `chess_and_chains.chess`, `game`, `engines`, and `puzzles` completely free of `tkinter` and `glide_shell` imports.

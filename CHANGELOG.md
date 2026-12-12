@@ -1,5 +1,10 @@
 # Changelog
 
+## Unveröffentlicht – Performance E3 (2026-12-12)
+
+- Der Erststart hält die Navigation während der Offline-Validierung bedienbar. Die Zugprüfung erzeugt weniger Kandidaten und gibt Tk zwischen Prüfabschnitten Zeit.
+- Die Startseite zeigt laufende Ressourcenprüfungen, nutzbare Ressourcen und Bereitstellungsfehler. Bei Ressourcenwechsel lädt die Startseite gezielt die betroffenen Anzeigen und Aktionen. [Mess- und Prüfbericht](docs/reports/2026-12-12_V05-E3-startup-resource-performance.md)
+
 ## Unveröffentlicht – Performance E2 (2026-12-12)
 
 - Studienpartien werden in Glide TaskQueue geladen und validiert. Der Editor zeigt den Ladezustand mit Abbruch und baut den Variantenbaum in kurzen Tk-Schritten auf. Ein Wechsel der Auswahl verwirft den bisherigen Auftrag.

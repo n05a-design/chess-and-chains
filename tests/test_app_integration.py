@@ -249,19 +249,30 @@ class NativeShutdownTests(AppTestCase):
         self.assertEqual(errors, [])
 
     def test_finished_pack_load_repaints_visible_start_page(self):
-        """Native Windows finding: Start page stayed on 'Demo only' after the 20k catalogue loaded."""
+        """A pack swap updates visible resource status without rebuilding the entire Start page."""
+        from chess_and_chains.application.home_dashboard import CatalogueState
+
         with tempfile.TemporaryDirectory() as folder:
             app = self.make_app(data_layout=DataLayout(Path(folder)))
             app.show_home()
             home = app._desktop.view("home")
-            calls = []
-            original = home.refresh
-            home.refresh = lambda: (calls.append(1), original())[1]
-            app._finish_pack_task(app.pack)
-            self.assertEqual(len(calls), 1)
-            app.show_board()
-            app._finish_pack_task(app.pack)
-            self.assertEqual(len(calls), 1, "hidden Start page must not be refreshed")
+            demo = app.pack
+            catalogue = replace(demo, manifest=replace(demo.manifest, pack_id="test-catalogue", demo=False))
+            self.assertIs(home.catalogue_state, CatalogueState.DEMO)
+            with (patch.object(home, "refresh_resources", wraps=home.refresh_resources) as refresh_resources,
+                  patch.object(home, "refresh", wraps=home.refresh) as full_refresh):
+                app._finish_pack_task(catalogue)
+                refresh_resources.assert_called_once_with()
+                full_refresh.assert_not_called()
+                self.assertIs(home.catalogue_state, CatalogueState.READY)
+                self.assertEqual(home.device_rows["catalogue"][2].cget("text"), app.t("home.device.ready"))
+
+                app.show_board()
+                app._finish_pack_task(demo)
+                refresh_resources.assert_called_once_with()
+                self.assertIs(home.catalogue_state, CatalogueState.READY, "hidden Start page must not be refreshed")
+            app.show_home()
+            self.assertIs(home.catalogue_state, CatalogueState.DEMO)
             app.close()
             self.wait_for_shutdown(app)
 
@@ -3296,22 +3307,62 @@ class OfflineBundleUiTests(AppTestCase):
     """Package 3.4: a fresh profile gets Stockfish and the full catalogue without user action."""
 
     def test_fresh_profile_provisions_bundled_engine_and_catalogue(self):
+        from chess_and_chains.application.home_dashboard import CatalogueState, EngineState
+        from chess_and_chains.chess.study_pgn import parse_study_pgn
         from chess_and_chains.resources.bundled import discover_bundle, ENV_OFFLINE_BUNDLE_DIR
+        from chess_and_chains.resources.provisioning import provision_puzzle_pack
         from tests.test_offline_bundle import build_bundle
 
-        with tempfile.TemporaryDirectory() as folder:
+        entered = threading.Event()
+        release = threading.Event()
+
+        def held_pack(*args, **kwargs):
+            entered.set()
+            if not release.wait(10):
+                raise AssertionError("Provisioning gate was not released")
+            return provision_puzzle_pack(*args, **kwargs)
+
+        with tempfile.TemporaryDirectory() as folder, patch(
+            "chess_and_chains.resources.provisioning.provision_puzzle_pack", held_pack,
+        ):
             bundle_root = build_bundle(Path(folder) / "install" / "offline")
             lookup = discover_bundle(environ={ENV_OFFLINE_BUNDLE_DIR: str(bundle_root)})
             layout = DataLayout(Path(folder) / "profile")
-            app = self.make_app(data_layout=layout, offline_bundle=lookup)
-            self.pump_until(lambda: app.pack.manifest.pack_id == "lichess-core-20k"
-                            and app.settings.engine_profile_id is not None, timeout=30)
-            config = app._configured_engine(app.settings)
-            self.assertFalse(config.is_mock)
-            self.assertEqual(config.source, "bundled-offline")
-            self.assertEqual(app.settings.last_pack_id, "lichess-core-20k")
-            self.assertEqual(app.offline_problems, ())
-            app.close()  # release the profile lock before Windows removes the folder
+            app = self.make_app(data_layout=layout, offline_bundle=lookup, home_on_start=True)
+            try:
+                self.pump_until(entered.is_set)
+                home = app._desktop.view("home")
+                self.assertIs(home.engine_state, EngineState.CHECKING)
+                self.assertIs(home.catalogue_state, CatalogueState.CHECKING)
+                self.assertIsNone(app.settings.engine_profile_id)
+                app.open_home_local_game()
+                self.assertEqual(app._desktop.current, "board")
+
+                games = parse_study_pgn("1. e4 e5 *").games
+                study, (game_id,) = app.db.studies.create_from_import("While provisioning", games)
+                workspace = app.open_study_workspace()
+                workspace.open_study(study.study_id, game_id=game_id)
+                editor = workspace.editor
+                self.pump_until(lambda: editor.game is not None and editor._load_request is None)
+                self.assertEqual(editor.game.game_id, game_id)
+                self.assertEqual(app._desktop.current, "studies")
+                app.show_home()
+
+                release.set()
+                self.pump_until(lambda: home.catalogue_state is CatalogueState.READY, timeout=30)
+                self.assertIs(home.engine_state, EngineState.READY)
+                with patch.object(home, "_refresh_daily", wraps=home._refresh_daily) as refresh_daily:
+                    home.refresh_resources()
+                    refresh_daily.assert_not_called()
+                self.assertEqual(app.pack.manifest.pack_id, "lichess-core-20k")
+                config = app._configured_engine(app.settings)
+                self.assertFalse(config.is_mock)
+                self.assertEqual(config.source, "bundled-offline")
+                self.assertEqual(app.settings.last_pack_id, "lichess-core-20k")
+                self.assertEqual(app.offline_problems, ())
+            finally:
+                release.set()
+                app.close()  # release the profile lock before Windows removes the folder
 
     def test_first_start_keeps_choices_made_while_provisioning_runs(self):
         from chess_and_chains.resources.bundled import BundleLookup, load_bundle
@@ -3345,8 +3396,11 @@ class OfflineBundleUiTests(AppTestCase):
 
         with tempfile.TemporaryDirectory() as folder, \
                 patch("chess_and_chains.ui.app.is_product_package", return_value=True):
-            app = self.make_app(data_layout=DataLayout(Path(folder)), offline_bundle=BundleLookup(None, ()))
+            app = self.make_app(data_layout=DataLayout(Path(folder)), offline_bundle=BundleLookup(None, ()),
+                                home_on_start=True)
             self.assertTrue(app.offline_problems)
+            home = app._desktop.view("home")
+            self.assertIn(app.t("offline.bundle_missing"), home.offline_feedback.cget("text"))
             self.assertIsNone(app.settings.engine_profile_id)
             self.assertFalse(app.settings.development_mock)
             app.close()
