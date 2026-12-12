@@ -18,25 +18,25 @@ Der Editor zeigt den lokalisierten Ladezustand mit Abbruch unter der Partienausw
 
 `scripts/perf_phases.py --groups study_ui --runs 3 --out <JSON>` misst denselben gemappten Editor per `open_study()` auf der Basis und auf dem E2-Stand. Apple M2, 8 GB, macOS 27.2.1, CPython 3.14.5, Aqua Tk 9.0.3. Beide Läufe nutzen die deterministischen Studien aus `benchmark_study_restore.make_study` mit 421 und 9.323 Knoten. Jeder Lauf startet einen frischen Interpreter und temporäre SQLite-Profile. Kalt bedeutet geleerter Notations-LRU, warm bedeutet ein erneutes Öffnen im gleichen Prozess. Der Cache des Betriebssystems wird nicht geleert. Angegeben wird der Median aus drei Läufen je Fall.
 
-Quellstand der E2-Messung `a0c1e3ded29604c0b1f4f4bea7849bc3087f442e`. Rohdaten enthalten alle Einzelmessungen und den Basisstand.
+Quellstand der E2-Messung `fae13826b5537bdc8fd5b5ff1d01f16d50392546`. Rohdaten enthalten alle Einzelmessungen und den Basisstand.
 
 Alle Zeitwerte in ms, jeweils Basis → E2.
 
 | Studie | Erster Idle | Gültiges Brett | Vollständiger Baum | Eventloop p50 | p95 | Max. | Spitzen-RSS (MiB) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 421 kalt | 99,8 → 2,5 | 95,7 → 105,8 | 99,6 → 147,7 | 89,6 → 39,1 | 89,6 → 45,6 | 89,6 → 45,6 | 311,5 → 320,6 |
-| 421 warm | 7,4 → 2,2 | 6,3 → 39,7 | 7,4 → 54,0 | 4,3 → 23,1 | 4,3 → 28,1 | 4,3 → 28,1 | 311,5 → 321,7 |
-| 9.323 kalt | 1999,3 → 2,6 | 1996,8 → 2015,9 | 1999,2 → 2336,6 | 1989,1 → 33,5 | 1989,1 → 65,0 | 1989,1 → 71,4 | 311,5 → 322,0 |
-| 9.323 warm | 83,9 → 1,9 | 82,6 → 79,7 | 83,8 → 391,7 | 73,8 → 23,2 | 73,8 → 30,3 | 73,8 → 30,3 | 319,9 → 325,8 |
+| 421 kalt | 99,8 → 2,7 | 95,7 → 105,1 | 99,6 → 149,0 | 89,6 → 39,5 | 89,6 → 44,8 | 89,6 → 44,8 | 311,5 → 320,2 |
+| 421 warm | 7,4 → 2,4 | 6,3 → 40,3 | 7,4 → 55,2 | 4,3 → 23,6 | 4,3 → 28,7 | 4,3 → 28,7 | 311,5 → 321,0 |
+| 9.323 kalt | 1.999,3 → 2,3 | 1.996,8 → 2.048,2 | 1.999,2 → 2.353,6 | 1.989,1 → 28,7 | 1.989,1 → 52,2 | 1.989,1 → 63,0 | 311,5 → 321,0 |
+| 9.323 warm | 83,9 → 1,9 | 82,6 → 57,7 | 83,8 → 392,9 | 73,8 → 23,1 | 73,8 → 29,4 | 73,8 → 29,4 | 319,9 → 326,6 |
 
 | Studie | SQLite-Lesen | Deserialisierung | Validierung und Notation | Darin Zugprüfung und Anwendung |
 | --- | ---: | ---: | ---: | ---: |
-| 421 kalt | 0,7 → 0,7 | 1,9 → 1,8 | 83,7 → 90,6 | 44,4 → 47,8 |
-| 421 warm | 0,7 → 0,7 | 1,7 → 1,7 | 0,0 → 0,0 | 0,0 → 0,0 |
-| 9.323 kalt | 8,2 → 9,5 | 35,4 → 34,1 | 1913,7 → 1951,7 | 960,1 → 979,3 |
-| 9.323 warm | 8,2 → 9,2 | 34,3 → 34,5 | 0,0 → 0,0 | 0,0 → 0,0 |
+| 421 kalt | 0,7 → 0,6 | 1,9 → 1,8 | 83,7 → 89,7 | 44,4 → 47,3 |
+| 421 warm | 0,7 → 0,6 | 1,7 → 1,7 | 0,0 → 0,0 | 0,0 → 0,0 |
+| 9.323 kalt | 8,2 → 8,2 | 35,4 → 33,9 | 1.913,7 → 1.986,7 | 960,1 → 999,1 |
+| 9.323 warm | 8,2 → 8,4 | 34,3 → 34,7 | 0,0 → 0,0 | 0,0 → 0,0 |
 
-Beim kalten großen Öffnen fiel die erste Tk-Reaktion von 1.999,3 auf 2,6 ms. Der langsamste einzelne Timer lag nach E2 über alle Messläufe bei 99,2 ms. Der kalte p95 von 65,0 ms blieb über dem Entwicklungsziel von 50 ms. In dieser Phase laufen Python-Zugvalidierung und die native Aqua-Ereignisschleife gleichzeitig. Die Messung trennt ihre jeweiligen Beiträge zur Timerverzögerung nicht. Der vollständige Baum braucht unter Aqua durch die zeitlich verteilten Tk-Callbacks länger, insbesondere beim warmen Öffnen.
+Beim kalten großen Öffnen fiel die erste Tk-Reaktion von 1.999,3 auf 2,3 ms. Der langsamste einzelne Timer lag nach E2 über alle Messläufe bei 94,1 ms und damit unter dem 100-ms-Ziel. Der kalte p95 von 52,2 ms blieb über dem Entwicklungsziel von 50 ms. In dieser Phase laufen Python-Zugvalidierung und die native Aqua-Ereignisschleife gleichzeitig. Die Messung trennt ihre jeweiligen Beiträge zur Timerverzögerung nicht. Der vollständige Baum braucht unter Aqua durch die zeitlich verteilten Tk-Callbacks länger, insbesondere beim warmen Öffnen.
 
 Der Phasenwert SQLite misst die separate lokale Zeilenabfrage, Deserialisierung umfasst Node- und StudyGame-Konstruktion. Die separat instrumentierten `ChessGame.play()`-Aufrufe umfassen Zugprüfung und Anwendung und sind im Gesamtwert Validierung/Notation enthalten. Die Messung des Tk-Timers beginnt mit dem Öffnen und verwendet 10-ms-Sollintervalle. Ein synchroner Öffnungspfad kann den Timer bis zum Abschluss blockieren, deshalb enthält die Basis teils nur eine Messung pro Lauf. Der erste Idle ist der beobachtete Tk-Reaktionszeitpunkt, keine Messung des Bildschirm-Compositors. Spitzen-RSS ist der Prozesshöchstwert und umfasst Fixture, App und Editor.
 
@@ -44,7 +44,8 @@ Der Phasenwert SQLite misst die separate lokale Zeilenabfrage, Deserialisierung 
 
 - Main wurde am Beginn mit 34/34 erfolgreichen Jobs einschließlich Checks gate verifiziert. PR #88 und #89 waren bereits integriert.
 - Lokale gezielte Prüfung auf Aqua Tk 9.0.3 mit `python -m unittest -v tests.test_async_studies …` und sechs vorhandenen Studienregressionen in `tests.test_app_integration`: 14 Tests, Exit 0. Die neuen Tests decken unter anderem die 9.323-Knoten-Fixture, erstes Brett vor Baumabschluss, Revisionsänderung und Löschung, SQLite- und Zugfehler, schnelle Wechsel, Abbruch, Profilbarriere, Neustart und gespeicherte Markierungen ab. Die vorhandenen Tests prüfen unter anderem Analyse und Connected Learning.
-- `scripts/ci_tests.py`: Inventar 1.075 Tests, `headless` 726 Tests und `pytest` 11 Tests jeweils Exit 0. Native GUI-Gruppe `shell`: 112 Tests, OK. Die vollständige Plattformmatrix folgt im PR. Das neue Modul gehört einmal zur Gruppe `workflows`.
+- `scripts/ci_tests.py`: Inventar 1.075 Tests, `headless` 726 Tests und `pytest` 11 Tests jeweils Exit 0. Native GUI-Gruppe `shell`: 112 Tests, OK. Native Gruppen `workflows` und `integration` ebenfalls erfolgreich (105 und 121 Tests am ersten E2-Stand). Alle 34 Plattformjobs und der exakte Freigabe-Head sind am [PR #90](https://github.com/n05a-design/chess-and-chains/pull/90) zu prüfen. Das neue Modul gehört einmal zur Gruppe `workflows`.
+- Die erste [PR-Matrix](https://github.com/n05a-design/chess-and-chains/actions/runs/48962118443) zeigte auf X11 einen konkurrierenden automatischen Öffnungsauftrag im Test und Tk-Finalisierung außerhalb des Tk-Threads. Der Folgestand plant Render- und Queue-Folgeschritte ohne selbstreferenzielle Closures. Der Test erzeugt einen leeren Workspace und beobachtet die erste Brettdarstellung direkt. Acht E2-Tests bestanden lokal erneut nach dieser Korrektur.
 - Lokale Ruff-, mypy-, Policy-, Dokumentlink-, Starter-, Compile- und Provenienzprüfungen erfolgreich. Glide Shell regulär und mit `-O`, Glide Bento, CLI-Version und Headless-Check erfolgreich.
 - Native macOS-Prüfungen mit synthetischen Profilen: 860 × 700 Hell/EN und 1280 × 800 Dunkel/DE, Ladeanzeige und Abbruch, Arbeitsplatzwechsel, SettingsView, Wiederaufnahme und Studien-Shutdown. Native Fensterbilder und die separate D110-Probe mit echten Ressourcen sind im Übergabepaket dokumentiert. Die Automatik erfüllt keine persönliche Bedienabnahme.
 - Risiko: Beim kalten Öffnen großer Studien bleibt das Brett bis zur vollständigen Validierung im Ladezustand. Die Navigation ist in dieser Phase bedienbar. Scope dieses Pakets ist der Studien-Öffnungspfad.
