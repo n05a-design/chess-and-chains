@@ -10,9 +10,10 @@ from bisect import bisect_right
 from dataclasses import dataclass
 from importlib.resources import as_file, files
 
-from glide_shell.resources import BoundedCache
 from typing import Protocol
 from weakref import WeakValueDictionary
+
+from glide_shell.resources import BoundedCache
 
 from ..chess import Color, Piece
 from .piece_contract import (
@@ -27,6 +28,8 @@ PIECE_SVG_SIZE = 64
 PIECE_FALLBACK_SIZES = (4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 48, 56, 64, 72, 80, 96, 112, 128, 160, 192, 256)
 _PIECE_COLUMNS = len(PIECE_FILE_NAMES) // 2
 _PIECE_CACHE_LIMIT = 48
+_ATLAS_CACHE_BYTES = 4 * 1024 * 1024
+_ATLAS_CACHE_BANDS = 8
 
 
 @dataclass(frozen=True, slots=True)
@@ -99,8 +102,31 @@ def piece_atlas_box(name: str, band: int) -> tuple[int, int, int, int]:
     size = PIECE_FALLBACK_SIZES[band]
     row, column = divmod(PIECE_FILE_NAMES.index(name), _PIECE_COLUMNS)
     left = column * size
-    top = 2 * sum(PIECE_FALLBACK_SIZES[:band]) + row * size
+    top = row * size
     return left, top, left + size, top + size
+
+
+def piece_atlas_filename(size: int) -> str:
+    """Return the packaged atlas filename for a size in pixels."""
+    return f"fallback-{size:03d}.png"
+
+
+class _FallbackImages:
+    """Decoded bands owned by one root, with weak sharing of renderer-owned tiles."""
+
+    def __init__(self, root: tk.Tk) -> None:
+        self.atlases = BoundedCache(
+            "chess-piece-atlases", _ATLAS_CACHE_BANDS, max_cost=_ATLAS_CACHE_BYTES,
+            cost=lambda image: 4 * image.width() * image.height(),
+        )
+        self.tiles: WeakValueDictionary[tuple[str, str, str, int], tk.PhotoImage] = WeakValueDictionary()
+
+        def release(event: tk.Event) -> None:
+            if event.widget is root:
+                self.tiles.clear()
+                self.atlases.clear()
+
+        root.bind("<Destroy>", release, add="+")
 
 
 class PieceRenderer(Protocol):
@@ -127,13 +153,12 @@ class OwnerSvgPieces:
         self.asset_version: str = info.asset_version
         self.top_view: bool = (info.perspective == "top")
         self._assets = files(__package__).joinpath("piece_assets").joinpath(info.subpath)
-        self._svg_sources = {name: self._assets.joinpath(name).read_bytes() for name in PIECE_FILE_NAMES}
-        self._native_svg = True
-        self._atlas: tk.PhotoImage | None = None
+        self._svg_sources: dict[str, bytes] = {}
+        self._native_svg = tk.TkVersion >= 9
         self._images = BoundedCache("chess-piece-images", _PIECE_CACHE_LIMIT)
 
     def set_piece_set(self, piece_set: str) -> None:
-        """Switch active piece set and clear cached images cleanly."""
+        """Switch the active assets, retaining bounded entries for a later switch back."""
         info = get_piece_set(piece_set)
         if info.set_id == self.piece_set:
             return
@@ -141,13 +166,11 @@ class OwnerSvgPieces:
         self.asset_version = info.asset_version
         self.top_view = (info.perspective == "top")
         self._assets = files(__package__).joinpath("piece_assets").joinpath(info.subpath)
-        self._svg_sources = {name: self._assets.joinpath(name).read_bytes() for name in PIECE_FILE_NAMES}
-        self.clear_cache()
+        self._svg_sources.clear()
 
     def clear_cache(self) -> None:
-        """Invalidate all cached PhotoImages and offline atlas."""
+        """Release this renderer’s references to piece images on the Tk thread."""
         self._images.clear()
-        self._atlas = None
 
     def draw(self, canvas, center_x: float, center_y: float, square_size: float,
              piece: Piece, *, lifted: bool = False) -> None:
@@ -161,41 +184,55 @@ class OwnerSvgPieces:
         return self._load_image(master, name, size)
 
     def _load_image(self, canvas: tk.Misc, name: str, size: int) -> tk.PhotoImage:
-        key = (self.piece_set, self.asset_version, name, size)
+        key = (canvas.tk, self.piece_set, self.asset_version, name)
         if self._native_svg:
-            cached = self._images.get(key)
+            svg_key = (*key, "svg", size)
+            cached = self._images.get(svg_key)
             if cached is not None:
                 return cached
+            source = self._svg_sources.get(name)
+            if source is None:
+                source = self._svg_sources[name] = self._assets.joinpath(name).read_bytes()
             try:
-                image = tk.PhotoImage(master=canvas, data=self._svg_sources[name],
+                image = tk.PhotoImage(master=canvas, data=source,
                                       format=("svg", "-scale", size / PIECE_SVG_SIZE))
             except tk.TclError:
                 self._native_svg = False
             else:
-                return self._images.put(key, image)
+                return self._images.put(svg_key, image)
 
         band = max(0, bisect_right(PIECE_FALLBACK_SIZES, size) - 1)
         tile_size = PIECE_FALLBACK_SIZES[band]
-        fallback_key = (self.piece_set, self.asset_version, name, tile_size)
+        fallback_key = (*key, "png", tile_size)
         return self._images.get_or_create(fallback_key, lambda: self._copy_png_piece(canvas, name, band))
 
     def _copy_png_piece(self, canvas: tk.Misc, name: str, band: int) -> tk.PhotoImage:
-        if self._atlas is None:
-            root = canvas._root()
-            atlases = getattr(root, "_chess_piece_atlases", None)
-            if atlases is None:
-                atlases = root._chess_piece_atlases = WeakValueDictionary()
-            key = (self.piece_set, self.asset_version)
-            atlas = atlases.get(key)
-            if atlas is None:
-                with as_file(self._assets.joinpath("fallback.png")) as path:
-                    atlas = tk.PhotoImage(master=root, file=str(path), format="png")
-                atlases[key] = atlas
-            self._atlas = atlas
+        root = canvas._root()
+        shared = getattr(root, "_chess_piece_fallback", None)
+        if shared is None:
+            shared = root._chess_piece_fallback = _FallbackImages(root)
         size = PIECE_FALLBACK_SIZES[band]
-        image = tk.PhotoImage(master=canvas, width=size, height=size)
-        canvas.tk.call(image, "copy", self._atlas, "-from", *piece_atlas_box(name, band))
+        atlas_key = (self.piece_set, self.asset_version, size)
+        tile_key = (self.piece_set, self.asset_version, name, size)
+        image = shared.tiles.get(tile_key)
+        if image is None:
+            atlas = shared.atlases.get_or_create(atlas_key, lambda: self._load_atlas(root, size))
+            image = tk.PhotoImage(master=root, width=size, height=size)
+            root.tk.call(image, "copy", atlas, "-from", *piece_atlas_box(name, band))
+            shared.tiles[tile_key] = image
         return image
+
+    def _load_atlas(self, root: tk.Tk, size: int) -> tk.PhotoImage:
+        filename = piece_atlas_filename(size)
+        try:
+            with as_file(self._assets.joinpath(filename)) as path:
+                atlas = tk.PhotoImage(master=root, file=str(path), format="png")
+            dimensions = (atlas.width(), atlas.height())
+            if dimensions != (_PIECE_COLUMNS * size, 2 * size):
+                raise tk.TclError(f"unexpected dimensions {dimensions}")
+        except (OSError, tk.TclError) as error:
+            raise tk.TclError(f"Cannot load piece atlas {self.piece_set}/{filename}: {error}") from error
+        return atlas
 
 
 class GeometricTestPieces:

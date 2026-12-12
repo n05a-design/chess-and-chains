@@ -4,7 +4,9 @@ SPDX-License-Identifier: MPL-2.0
 """
 from __future__ import annotations
 
+import hashlib
 import json
+import struct
 from pathlib import Path
 
 import pytest
@@ -16,8 +18,11 @@ from chess_and_chains.storage.settings import Settings, load_settings, save_sett
 from chess_and_chains.ui.piece_contract import validate_svg_piece_set
 from chess_and_chains.ui.pieces import (
     OwnerSvgPieces,
+    PIECE_FALLBACK_SIZES,
+    PIECE_FILE_NAMES,
     get_piece_set,
     list_piece_sets,
+    piece_atlas_filename,
 )
 
 
@@ -69,13 +74,32 @@ class TestAssetContract:
             report = validate_svg_piece_set(target_dir)
             assert report.ok, f"Contract validation failed for {subdir}: {report.problems}"
 
-    def test_fallback_png_atlases_exist(self) -> None:
-        root_dir = Path(__file__).resolve().parents[1] / "src" / "chess_and_chains" / "ui" / "piece_assets"
-
-        for subdir in ["", "original", "top", "classic"]:
-            target_file = (root_dir / subdir / "fallback.png") if subdir else (root_dir / "fallback.png")
-            assert target_file.exists(), f"Missing fallback.png in {subdir}"
-            assert target_file.stat().st_size > 50000
+    def test_fallback_atlas_inventory_and_hashes(self) -> None:
+        root_dir = Path(__file__).resolve().parents[1] / "src/chess_and_chains/ui/piece_assets"
+        manifest = json.loads((root_dir / "fallback-manifest.json").read_bytes())
+        assert tuple(manifest["piece_order"]) == PIECE_FILE_NAMES
+        assert set(manifest["sets"]) == {info.set_id for info in list_piece_sets()}
+        for info in list_piece_sets():
+            folder = root_dir / info.subpath
+            record = manifest["sets"][info.set_id]
+            assert record["asset_version"] == info.asset_version
+            assert record["provenance"] == info.provenance_path
+            assert set(record["svg_sha256"]) == set(PIECE_FILE_NAMES)
+            for name, digest in record["svg_sha256"].items():
+                assert hashlib.sha256((folder / name).read_bytes()).hexdigest() == digest
+            names = {piece_atlas_filename(size) for size in PIECE_FALLBACK_SIZES}
+            assert names == set(record["bands"]) == {path.name for path in folder.glob("*.png")}
+            for size in PIECE_FALLBACK_SIZES:
+                name = piece_atlas_filename(size)
+                data = (folder / name).read_bytes()
+                metadata = record["bands"][name]
+                assert metadata["size"] == size
+                assert len(data) == metadata["bytes"]
+                assert hashlib.sha256(data).hexdigest() == metadata["sha256"]
+                assert data[:16] == b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
+                width, height, depth, color_type = struct.unpack(">IIBB", data[16:26])
+                assert (width, height) == (6 * size, 2 * size) == tuple(metadata["dimensions"])
+                assert (depth, color_type) == (8, 6)  # RGBA
 
     def test_provenance_files_exist(self) -> None:
         root_dir = Path(__file__).resolve().parents[1] / "src" / "chess_and_chains" / "ui" / "piece_assets"

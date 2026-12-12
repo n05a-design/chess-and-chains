@@ -592,3 +592,104 @@ class P14CBoardControlTests(unittest.TestCase):
                     seen.append(widget)
                     widget = widget.tk_focusNext()
                 self.assertEqual(seen, expected)
+
+
+class PieceAtlasUiTests(unittest.TestCase):
+    def test_png_loads_only_requested_bands_and_shares_tiles_per_root(self):
+        from chess_and_chains.ui.pieces import OwnerSvgPieces
+
+        root = create_root(self)
+        renderer, other = OwnerSvgPieces(), OwnerSvgPieces()
+        renderer._native_svg = other._native_svg = False
+        with patch.object(renderer, "_load_atlas", wraps=renderer._load_atlas) as load:
+            normal = renderer._load_image(root, "wK.svg", 78)
+            self.assertEqual(normal.width(), 72)
+            self.assertIs(renderer._load_image(root, "wK.svg", 76), normal)
+            self.assertIs(other._load_image(root, "wK.svg", 78), normal)
+            self.assertIsNot(renderer._load_image(root, "bK.svg", 78), normal)
+            load.assert_called_once_with(root, 72)
+            renderer.set_piece_set("top")
+            self.assertIsNot(renderer._load_image(root, "wK.svg", 78), normal)
+            renderer.set_piece_set("original")
+            self.assertIs(renderer._load_image(root, "wK.svg", 78), normal)
+            self.assertEqual(renderer._load_image(root, "wK.svg", 28).width(), 28)
+            self.assertEqual([call.args[1] for call in load.call_args_list], [72, 72, 28])
+
+        second_root = create_root(self)
+        independent = renderer._load_image(second_root, "wK.svg", 78)
+        self.assertIsNot(normal, independent)
+        self.assertIs(independent.tk, second_root.tk)
+        renderer.clear_cache()
+        other.clear_cache()
+
+    def test_png_atlas_stays_bounded_and_is_released_on_root_destroy(self):
+        from chess_and_chains.ui.pieces import OwnerSvgPieces, PIECE_FALLBACK_SIZES, list_piece_sets
+
+        root = create_root(self)
+        renderer = OwnerSvgPieces()
+        renderer._native_svg = False
+        for info in list_piece_sets():
+            renderer.set_piece_set(info.set_id)
+            for size in PIECE_FALLBACK_SIZES:
+                renderer._load_image(root, "wP.svg", size)
+        shared = root._chess_piece_fallback
+        stats = shared.atlases.stats()
+        self.assertLessEqual(stats["cost"], 4 * 1024 * 1024)
+        self.assertLessEqual(stats["entries"], 8)
+        self.assertGreater(stats["evictions"], 0)
+        self.assertEqual(len(renderer._images), 48)
+        renderer.clear_cache()
+        self.assertEqual(len(shared.tiles), 0)
+        root.destroy()
+        self.assertEqual(len(shared.atlases), 0)
+
+    def test_png_error_identifies_missing_corrupt_and_wrong_size_assets(self):
+        from chess_and_chains.ui.pieces import OwnerSvgPieces
+
+        root = create_root(self)
+        renderer = OwnerSvgPieces()
+        renderer._native_svg = False
+        with tempfile.TemporaryDirectory() as directory:
+            renderer._assets = Path(directory)
+            path = renderer._assets / "fallback-056.png"
+            for problem in ("missing", "corrupt", "wrong size"):
+                with self.subTest(problem=problem):
+                    if problem == "corrupt":
+                        path.write_bytes(b"bad image")
+                    if problem == "wrong size":
+                        image = tk.PhotoImage(master=root, width=4, height=4)
+                        image.write(str(path), format="png")
+                    with self.assertRaisesRegex(tk.TclError, r"original/fallback-056\.png"):
+                        renderer._load_image(root, "wK.svg", 56)
+                    self.assertEqual(len(root._chess_piece_fallback.atlases), 0)
+            path.write_bytes((ROOT / "src/chess_and_chains/ui/piece_assets/original" / path.name).read_bytes())
+            self.assertEqual(renderer._load_image(root, "wK.svg", 56).width(), 56)
+            renderer.clear_cache()
+
+    def test_svg_is_preferred_when_available_and_png_recovers_from_svg_error(self):
+        from chess_and_chains.ui.pieces import OwnerSvgPieces
+
+        root = create_root(self)
+        renderer = OwnerSvgPieces()
+        with patch.object(renderer, "_load_atlas", wraps=renderer._load_atlas) as load:
+            image = renderer._load_image(root, "wK.svg", 59)
+            if tk.TkVersion >= 9:
+                self.assertEqual(image.width(), 59)
+                load.assert_not_called()
+            else:
+                self.assertEqual(image.width(), 56)
+                load.assert_called_once_with(root, 56)
+        renderer.clear_cache()
+        # A Tk build which rejects SVG must still follow the PNG path.
+        renderer._native_svg = True
+        photo_image = tk.PhotoImage
+
+        def reject_svg(*args, **kwargs):
+            if isinstance(kwargs.get("format"), tuple):
+                raise tk.TclError("unknown image format svg")
+            return photo_image(*args, **kwargs)
+
+        with patch("chess_and_chains.ui.pieces.tk.PhotoImage", side_effect=reject_svg):
+            self.assertEqual(renderer._load_image(root, "bQ.svg", 67).width(), 64)
+        self.assertFalse(renderer._native_svg)
+        renderer.clear_cache()
