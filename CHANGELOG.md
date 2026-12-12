@@ -7,8 +7,7 @@
 - CI: Soll-Testumfang wird vor dem Lauf ermittelt und mit der Zahl gestarteter
   Tests verglichen; nie gestartete Tests ergeben Exitcode 1 (Skips unverändert über
   die Allowlist).
-- Einstellungsfenster (S01): kein pauschales `unbind_all()` mehr; nur das eigene
-  app-weite Mausrad-Binding der View wird entfernt, fremde Bindings bleiben.
+- Einstellungsfenster (S01): kein pauschales `unbind_all()` mehr, fremde Bindings bleiben.
 - Einstellungsfenster (S01, Nachschärfung): Die Erkennung per Regulärausdruck `\d+_wheel`
   belegte keine eindeutige Eigentümerschaft. Die View registriert und entfernt jetzt
   kein globales Mausrad-Binding mehr (No-op-Hooks, nur der ScrollRouter behandelt das
