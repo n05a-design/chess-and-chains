@@ -108,7 +108,7 @@ def generate(*, check: bool, legacy_dir: Path | None) -> None:
     else:
         for path, data in outputs.items():
             path.write_bytes(data)
-        manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n")
     print(f"Generator {GENERATOR_VERSION}: {json.dumps(toolchain)}")
 
 

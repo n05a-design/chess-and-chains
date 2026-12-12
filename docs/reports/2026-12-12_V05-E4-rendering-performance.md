@@ -49,8 +49,10 @@ Drei Starts je Revision und Runtime mit frischem Profil und demselben geprüften
 
 - Vier Gesamt-PNGs mit 2.582.459 Bytes wurden durch 63 Band-PNGs mit 1.956.097 Bytes ersetzt. Das Manifest umfasst 25.495 Bytes. Im gepackten Wheel sinkt der Gesamtumfang um rund 0,52 MB. Source-Checkout, Wheel-Muster und die rekursive PyInstaller-Datenerfassung führen alle Bänder mit.
 - Privater macOS-arm64-Offline-Build mit PyInstaller 6.22.3 am sauberen Quellstand `8589ead` erfolgreich (Exit 0). Der Datentest prüft sämtliche Paketressourcen im eingefrorenen Bundle. Die eingefrorene App bestätigt Engine, NNUE und 20.000 Rätsel. Die DMG-Prüfsumme ist gültig. Entwicklungs-App und Wheel werden getrennt inventarisiert.
-- Windows x64 Offline-Eingaben wurden lokal aus den gepinnten Quellen verifiziert und gestagt. Die unveränderte Inno-Regel übernimmt den geprüften PyInstaller-Ordner rekursiv. Ein neuer tatsächlicher Windows-Installer und seine Installation brauchen die Windows-Umgebung. Der native Windows-GUI-Test der CI ist ein eigener Nachweis.
+- Windows x64 Offline-Eingaben wurden lokal aus den gepinnten Quellen verifiziert und gestagt. Die unveränderte Inno-Regel übernimmt den geprüften PyInstaller-Ordner rekursiv. Der native Inno-Entwicklungsinstaller aus der CI erfasst die Paketdaten. Der Offline-Installer mit realem Bundle und seine Installation brauchen eine private Windows-Umgebung. Die Windows-GUI-Tests der CI sind ein eigener Nachweis.
 - Die vier gezielten `PieceAtlasUiTests` und die 11 Tests in `test_piece_sets.py` bestanden lokal (Exit 0). Sie decken Größenwahl, Interpreter-Isolation, Freigabe, fehlerhafte Ressourcen, native SVG-Präferenz und das Manifest ab. Die ergänzenden Testlogs und Ergebnisse der vollständigen Pflichtmatrix liegen in der OneDrive-Übergabe und im zugehörigen Draft-PR.
+
+Der erste vollständige Matrixlauf der überarbeiteten Runtime fand unter beiden Windows-Python-Versionen eine abweichende SHA-256 des Figurenmanifests. Die Ursachenprüfung bestätigte CRLF-Konvertierung beim Git-Checkout. `.gitattributes` pinnt das Manifest auf LF und der Generator schreibt LF ausdrücklich. Ein lokaler Git-Checkout mit `core.autocrlf=true` prüft die Bytegleichheit vor dem erneuten Matrixlauf.
 
 ## Native Sicht- und Lifecycle-Proben
 
