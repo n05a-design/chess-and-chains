@@ -9,6 +9,14 @@ the next bounded work, not new product approvals. Set up a workstation only as
 described in the [development setup guide](../development/DEVELOPMENT_SETUP.md)
 and start every session with `python3 scripts/dev_environment.py check`.
 
+## Aktueller Stand (2026-12-12, Final Integration Gate PR #87)
+
+Dieser Block geht den älteren Abschnitten unten vor.
+
+- PR #87 (`claude/project-thread-demgma`) ist **kein Draft mehr**, konfliktfrei auf `main` `774c76eb` (Main-CI `48851412339` SUCCESS); PR #85 und #86 sind integriert; Framework unverändert Shell 0.17.0 / Bento 0.8.0 / V1.131.0, Checkpoint `240d2b60`.
+- Erledigt in diesem Gate: CI-F01 (Budgetüberschreitung = Exit 1, Watchdog vor Fixtures), Testisolation gegen lokale Offline-Bundles, SettingsView S01 (Router nach Rebuild) und S03 (Kopfzeile), native Windows-Qualifikation und D110-Probe 3/3. Bericht: [Final Integration Gate](../reports/2026-12-12_V05-final-integration-gate.md).
+- Offen: Owner-Abnahme, High-DPI, Screenreader, macOS nativ, Merge-Freigabe (nur durch den Owner); `AppearanceDialog` bleibt bis zur Paritätsprüfung (Live-Vorschau, Figurenvorschau, 3D-Abhängigkeit).
+
 ## Aktueller Stand (2026-12-11, Glide-Checkpoint 240d2b60 und Navigation)
 
 Dieser Block geht den älteren Abschnitten unten vor.

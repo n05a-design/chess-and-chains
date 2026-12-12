@@ -1,5 +1,17 @@
 # Changelog
 
+## Unveröffentlicht – Final Integration Gate PR #87 (2026-12-12)
+
+- CI-F01: Eine Überschreitung des GUI-Gruppenbudgets (auch im letzten Test oder
+  Cleanup) führt jetzt zu Exitcode 1; der Stillstands-Watchdog gilt ab der ersten
+  Fixture und wird zuverlässig beendet. Regressionstests prüfen den echten Exitcode.
+- Testisolation: GUI-Tests blenden lokale Offline-Bundles und Ressourcen-Variablen
+  aus (`tests/tk_support.py`), damit ein gestagtes Bundle kein asynchrones
+  Provisioning mehr in jede Test-App startet.
+- Einstellungsfenster: ScrollRouter wird nach jedem Neuaufbau der `SettingsView`
+  neu registriert, die globale Mausradbindung der View entfällt (S01); die
+  Suchfeldbreite folgt der Fensterbreite (S03).
+
 ## Unveröffentlicht – Glide-Checkpoint 240d2b60, Navigation und Einstellungen (2026-12-11)
 
 - Glide Shell 0.17.0 / Bento 0.8.0 / Glide-System V1.131.0 aus dem kanonischen
