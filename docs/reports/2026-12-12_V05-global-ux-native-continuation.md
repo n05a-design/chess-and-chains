@@ -19,7 +19,9 @@ Aktionen wurden nach Oberfläche stichprobenartig kombiniert. 480 × 440 und
 560 × 800 wurden auf Home verwendet. Bei den übrigen Hauptansichten
 erzwingt der reguläre Fenstermodus mindestens 860 × 700. Weitere Proben
 nutzen 1280 × 800, 1600 × 1000 und natives Zoom bei 1710 × 1042.
-Die Screenshot-Matrix liegt privat mit Umgebung und Skripten vor.
+Die Screenshot-Matrix liegt privat mit Umgebung und Skripten vor. Für
+Bibliothek und SettingsView waren die Geometriedaten verfügbar. Die separate
+Fensteraufnahme dieser Dialoge scheiterte auf diesem System.
 
 | Arbeitsbereich | Native Beobachtung und Prüfgrenze |
 | --- | --- |
@@ -35,7 +37,7 @@ Die Screenshot-Matrix liegt privat mit Umgebung und Skripten vor.
 | Endgame Studio | PQ04.2 und PQ04.3. |
 | Position Studio | PQ04.4. Liste, Leermeldung und Aktionsgruppe geprüft. |
 | SettingsView | Gemeinsames Fenster und Appearance-Kategorie nativ geöffnet. Regressionen prüfen neben Live-Vorschau auch Speichern, Verwerfen, Scrollrouting und Fokusrückgabe. |
-| Weitere Dialoge | Engine-Konfiguration, native PGN/FEN-Dialoge sowie Fehler- und Bestätigungsdialoge wurden in dieser Sichtprobe nicht vollständig durchlaufen. „Partie speichern“ archiviert direkt und hat keinen eigenen Dialog. |
+| Weitere Dialoge | Die Fenster für Engine-Konfiguration, FEN und Daten-Einstellungen wurden geöffnet und vermessen. Der native Dateiauswahldialog für PGN/FEN sowie Fehler- und Bestätigungsdialoge wurden in dieser Sichtprobe nicht vollständig durchlaufen. „Partie speichern“ archiviert direkt und hat keinen eigenen Dialog. |
 
 | ID | Arbeitsbereich, Ist und Ursache | Soll und Korrektur im Chess-Host | Nachweis | Status |
 | --- | --- | --- | --- | --- |
@@ -50,7 +52,7 @@ Die Screenshot-Matrix liegt privat mit Umgebung und Skripten vor.
 
 | Ziel | Paket und Quellstand | SHA-256 |
 | --- | --- | --- |
-| macOS arm64 | `ChessAndChains-0.4.1-macos-arm64-offline.dmg`, 189.673.306 Bytes, sauberer Buildquellstand `a7eba4d67cff69b2ad2d299320fe0b54b5be85db`, Python 3.14.5 / Tk 9.0.3 / PyInstaller 6.22.3, `hdiutil`, ad-hoc. | `a2937d48906f3c04fe58155a1e0d68cc0260096555eaea7e6e5bb246fd21269a` |
+| macOS arm64 | `ChessAndChains-0.4.1-macos-arm64-offline.dmg`, 189.701.222 Bytes, sauberer Buildquellstand `5e17d2cd2119c9b9f86d45d93e8ae32af2112cbd`, Python 3.14.5 / Tk 9.0.3 / PyInstaller 6.22.3, `hdiutil`, ad-hoc. | `5825b5ab1d94f7007bcecc7f1911c1d0ebf7c173cec23bd042f62614b3e6efb0` |
 | Windows x64 | `ChessAndChains-0.4.1-windows-x64-offline.exe`, 172.607.987 Bytes. Receipt und lokal erneut gelesener Hash stimmen für `40d44c28af08f4dbf2c4a22385b9cce92804dc34` überein. Vorheriger Kandidat für PQ01–PQ03. Das historische Installationsinventar und die Protokolle blieben in der privaten Ablage. | `a2715ed7a720d863835c4d66129ee318c4c6808a93b1a0eb4992ba52821a611e` |
 
 - Build auf einem sauberen Quellstand per `packaging/build_native.py AUSGABE --offline-bundle BUNDLE --require-offline`. Sechs gepinnte, lokal kopierte Eingaben bestanden die Manifestprüfung. Der Builder prüfte 167 Paketdateien, einschließlich Figuren-SVGs, 63 PNG-Größenbändern und Figurenmanifest. DMG-Integrität und Signatur der aus dem DMG kopierten App wurden separat geprüft.
@@ -58,7 +60,7 @@ Die Screenshot-Matrix liegt privat mit Umgebung und Skripten vor.
 - `--version`, `--headless-check` und `--offline-check` wurden aus der installierten App ausgeführt. Versionsausgabe V.0.4.1. Der Offline-Check bestätigte einen aus dem App-Bundle geladenen Katalog und Stockfish-Bereitschaft.
 - Installierter Erststart, Start mit restauriertem Profil und Wiederanlauf bestanden. Die App provisionierte den Katalog und registrierte die Engine. Während der Laufzeit verweigerte das Profil einen exklusiven Restore-Zugriff. Nach kooperativem SIGTERM (dreimal Exit 0) war die Sperre frei. SQLite `integrity_check` und `foreign_key_check` bestanden. Alle 20 SQLite-Tabellen stimmten nach Restore und zwei installierten Starts mit dem Sicherungsprofil überein. Das Erststart- und Restore-Fenster sind belegt. Für den Wiederanlauf schlug die separate Fensteraufnahme fehl.
 - Die reproduzierte native Quellprobe mit echtem Bundle speicherte Partie, Analysebericht, Rätsel `Jn9x1`, Studie, Repertoire, persönlichen Trainingsversuch und Einstellungen. Sie prüfte eine legale Botantwort, Mehrvariantenanalyse, Analyseabbruch und eine Wiederherstellung in ein unabhängiges Profil. SQLite-Integrität und Fremdschlüssel bestanden. Der installierte Kandidat und die Quellprobe sind in den Nachweisen separat gekennzeichnet.
-- Die automatisierte Regression für PQ01 prüft die tatsächliche Katalogauswahl nach der Provisionierung. Die Regression für PQ02 erzwingt Cache-Verdrängung und prüft die referenzierten Tk-Bilder. Physische Bedienung, persönliche Abnahme und netzgetrennter Test bleiben offen.
+- Die automatisierte Regression für PQ01 prüft die tatsächliche Katalogauswahl nach der Provisionierung. Die Regression für PQ02 erzwingt Cache-Verdrängung. Nach Home → Training → Study → Analysis → Home blieben in einer zusätzlichen Quellprobe alle 12 sichtbaren Tk-Figurenbilder referenziert. Physische Bedienung, persönliche Abnahme und netzgetrennter Test bleiben offen.
 
 ## Prüfung und Fortsetzung
 

@@ -2537,7 +2537,9 @@ class NativeOpeningLabTests(AppTestCase):
 
         dialog.related_source_box.current(0)
         with patch.object(app, "open_study_workspace") as open_study:
-            dialog._open_selected_source()
+            dialog.related_source_box.event_generate("<<ComboboxSelected>>")
+            open_study.assert_not_called()
+            dialog.open_source_button.invoke()
         open_study.assert_called_once()
         self.assertEqual(open_study.call_args.args[0], study.study_id)
         self.assertEqual(open_study.call_args.kwargs["game_id"], game_ids[0])
