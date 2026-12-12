@@ -38,3 +38,14 @@ class StudioActionRows(ttk.Frame):
             button.grid(row=row, column=column, sticky="w",
                         padx=(0, gap if column < columns - 1 else 0),
                         pady=(gap if row else 0, 0))
+
+
+def fit_studio_label(label, container):
+    """Wrap studio descriptions at the visible pane edge."""
+    def fit(event):
+        width = max(1, event.width)
+        if label.winfo_pixels(str(label.cget("wraplength"))) != width:
+            label.configure(wraplength=width)
+
+    label.configure(justify="left")
+    container.bind("<Configure>", fit, add="+")

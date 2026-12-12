@@ -25,7 +25,7 @@ from ..storage import StorageError
 from ..storage.exchange import write_atomic_export
 from .board import BoardCanvas
 from .pieces import OwnerSvgPieces
-from .studio_actions import StudioActionRows
+from .studio_actions import StudioActionRows, fit_studio_label
 from .theme import StyledButton
 from .tk_compat import combobox_index
 
@@ -112,7 +112,7 @@ class OpeningLabDialog:
         )
         self.board.configure(width=360, height=360)
         self.board.set_orientation(app.orientation)
-        self.board.grid(row=2, column=0, sticky="nsew", padx=(0, 8))
+        self.board.grid(row=2, column=0, sticky="new", padx=(0, 8))
 
         right = ttk.Frame(frame, style="Glide.TFrame")
         right.grid(row=2, column=1, sticky="nsew")
@@ -120,7 +120,8 @@ class OpeningLabDialog:
         right.rowconfigure(1, weight=1)
 
         self.header_label = ttk.Label(right, style="Glide.TLabel", wraplength=400)
-        self.header_label.grid(row=0, column=0, sticky="w", pady=(0, 4))
+        self.header_label.grid(row=0, column=0, sticky="ew", pady=(0, 4))
+        fit_studio_label(self.header_label, right)
 
         self.move_tree = ttk.Treeview(
             right, columns=("san", "played", "wdl", "share", "study", "rep"),
@@ -135,19 +136,22 @@ class OpeningLabDialog:
             ("rep", "opening.column_repertoire", 110),
         ):
             self.move_tree.heading(col, text=self.t(title_key))
-            self.move_tree.column(col, width=width, anchor="w")
+            self.move_tree.column(col, width=width, anchor="w", stretch=False)
         self.move_tree.grid(row=1, column=0, sticky="nsew")
+        tree_scroll = ttk.Scrollbar(right, orient="horizontal", command=self.move_tree.xview)
+        tree_scroll.grid(row=2, column=0, sticky="ew")
+        self.move_tree.configure(xscrollcommand=tree_scroll.set)
         self.move_tree.bind("<Double-1>", lambda _: self._follow_selected_move())
         self.move_tree.bind("<<TreeviewSelect>>", lambda _: self._show_move_sources())
 
-        repertoire_actions = StudioActionRows(right, self.t, (
+        repertoire_actions = StudioActionRows(frame, self.t, (
             ("opening.rep_add_main", lambda: self._add_selected_to_rep(RepertoireRole.OWN_MAIN)),
             ("opening.rep_add_alt", lambda: self._add_selected_to_rep(RepertoireRole.OWN_ALT)),
             ("opening.rep_add_opp", lambda: self._add_selected_to_rep(RepertoireRole.OPPONENT_EXPECTED)),
             ("opening.rep_remove_edge", self._remove_selected_edge),
             ("opening.open_source", self._open_selected_source),
         ))
-        repertoire_actions.grid(row=2, column=0, sticky="ew", pady=(8, 0))
+        repertoire_actions.grid(row=3, column=0, columnspan=2, sticky="ew", pady=(8, 0))
         self.open_source_button = repertoire_actions.buttons[-1]
         self.open_source_button.state(("disabled",))
 
@@ -166,7 +170,8 @@ class OpeningLabDialog:
         self.related_source_box.bind("<<ComboboxSelected>>", lambda _: self._open_selected_source())
 
         self.status = ttk.Label(frame, style="Glide.TLabel", wraplength=720)
-        self.status.grid(row=3, column=0, columnspan=2, sticky="w", pady=(4, 0))
+        self.status.grid(row=4, column=0, columnspan=2, sticky="ew", pady=(4, 0))
+        fit_studio_label(self.status, frame)
 
         self._load_repertoires(repertoire_id=repertoire_id)
         if repertoire_id is not None:

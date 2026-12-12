@@ -163,15 +163,22 @@ class SpacingDesignComplianceTests(unittest.TestCase):
                         self._settle()
                         buttons = tuple(actions(view))
                         self.assertEqual(len(buttons), count)
+                        table = view.lab.move_tree if workspace == "openings" else view.lab.tree
+                        self.assertTrue(table.winfo_ismapped())
+                        self.assertGreater(table.winfo_height(), table.winfo_reqheight() / 2)
                         for button in buttons:
                             label = button.cget("text")
                             self.assertTrue(button.winfo_ismapped(), label)
                             self.assertGreaterEqual(button.winfo_width(), button.winfo_reqwidth(), label)
                             self.assertGreaterEqual(button.winfo_height(), button.winfo_reqheight(), label)
+                            button.event_generate("<FocusIn>")
+                            self.root.update_idletasks()
+                            viewport = view.host.canvas
+                            self.assertGreaterEqual(button.winfo_rooty(), viewport.winfo_rooty(), label)
                             right = button.winfo_rootx() + button.winfo_width()
                             bottom = button.winfo_rooty() + button.winfo_height()
                             self.assertLessEqual(right, view.winfo_rootx() + view.winfo_width(), label)
-                            self.assertLessEqual(bottom, view.winfo_rooty() + view.winfo_height(), label)
+                            self.assertLessEqual(bottom, viewport.winfo_rooty() + viewport.winfo_height() + 1, label)
 
     def test_position_list_starts_on_workspace_content_edge(self):
         view = self.app._desktop.show("positions")
