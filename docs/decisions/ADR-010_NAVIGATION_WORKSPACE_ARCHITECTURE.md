@@ -46,7 +46,7 @@ gemeinsame `SettingsView` mit „Über diese App“, „Weitere Projekte“ und
    Änderungen an verwalteten Frameworkdateien. `SettingsView` mit Über, Weitere
    Projekte und Lizenz über die Frameworkverträge; alle Schachfunktionen
    bleiben kostenlos, keine Premium-Sperren.
-9. Endqualifikation und Merge erst auf stabilisiertem `main` nach PR #86 (CI).
+9. Endqualifikation und Merge erst auf stabilisiertem `main` nach PR #86 (CI; erfüllt: PR #86 integriert, PR #87 auf `main` 774c76eb).
    Keine konkurrierenden Änderungen an der CI-Architektur, keine automatische
    Merge-Freigabe, keine Änderungen an Glide oder STEPS in diesem Auftrag.
 
@@ -66,9 +66,10 @@ gemeinsame `SettingsView` mit „Über diese App“, „Weitere Projekte“ und
 | Stufe | Stand |
 | --- | --- |
 | Entscheidung | DECIDED (11.12.2026) |
-| Umsetzung | Draft-PR (Branch `claude/project-thread-demgma`) |
+| Umsetzung | PR #87 (gemergt, Main `90b8a464`) und PR #88 (Nachführung der drei nach dem Merge fehlenden Commits, Draft, Merge nur durch den Owner) |
 | Automatisierte Prüfung | Linux/Tk 8.6, künstliche Daten: `tests/test_navigation_architecture.py`, `tests/test_settings_window.py`, volle Suite |
-| Native Prüfung Windows/macOS | OFFEN |
+| Native Prüfung Windows | AUSGEFÜHRT auf TVT0325 (Python 3.14.7, Tk 9.0.4, 100 % Skalierung), Fensteraufnahmen per `PrintWindow`; kein High-DPI, kein Screenreader, keine physische Tastatur; Details im [Integrationsbericht](../reports/2026-12-12_V05-final-integration-gate.md) |
+| Native Prüfung macOS | OFFEN (kein Mac verfügbar) |
 | Owner-Abnahme | OFFEN |
 
 ## Folgen

@@ -127,6 +127,167 @@ class CiSkipPolicyTests(unittest.TestCase):
         self.assertEqual(unexpected_cross, [(win_id, "Directory symlinks unavailable: WinError 1314")])
 
 
+class ExpectedScopeTests(unittest.TestCase):
+    """Soll/Ist: a run that started fewer tests than were collected never succeeds."""
+
+    @staticmethod
+    def _suite(*classes: type[unittest.TestCase]) -> unittest.TestSuite:
+        loader = unittest.defaultTestLoader
+        return unittest.TestSuite(loader.loadTestsFromTestCase(case) for case in classes)
+
+    @staticmethod
+    def _run(suite: unittest.TestSuite, *, stop_after: int | None = None) -> unittest.TestResult:
+        class Result(unittest.TextTestResult):
+            def stopTest(self, test):
+                super().stopTest(test)
+                if stop_after is not None and self.testsRun >= stop_after:
+                    self.stop()  # an early, silent stop: no assertion fails
+
+        with redirect_stderr(io.StringIO()):
+            return unittest.TextTestRunner(stream=io.StringIO(), resultclass=Result).run(suite)
+
+    def test_complete_run_with_expected_count_succeeds(self) -> None:
+        _, _, slow = _make_cases()
+        suite = self._suite(slow)
+        result = self._run(suite)
+        self.assertEqual(ci_tests.missing_test_count(result, suite.countTestCases()), 0)
+        self.assertEqual(ci_tests.evaluate_test_result(result, expected_tests=suite.countTestCases())[0], 0)
+
+    def test_run_that_stopped_early_fails_without_any_assertion_failure(self) -> None:
+        _, _, slow = _make_cases()
+        suite = self._suite(slow)
+        result = self._run(suite, stop_after=1)
+        self.assertTrue(result.wasSuccessful())
+        self.assertEqual(ci_tests.missing_test_count(result, suite.countTestCases()), 1)
+        self.assertEqual(ci_tests.evaluate_test_result(result, expected_tests=suite.countTestCases())[0], 1)
+
+    def test_fewer_started_tests_than_expected_fail_even_if_flag_is_not_set(self) -> None:
+        result = unittest.TestResult()
+        result.testsRun = 3
+        self.assertEqual(ci_tests.evaluate_test_result(result, expected_tests=5)[0], 1)
+        self.assertEqual(ci_tests.evaluate_test_result(result, expected_tests=3)[0], 0)
+        self.assertEqual(ci_tests.evaluate_test_result(result)[0], 0)  # no scope given: legacy behaviour
+
+    def test_skips_inside_a_test_count_as_run_not_as_missing(self) -> None:
+        class Skipping(unittest.TestCase):
+            def test_runtime_skip(self) -> None:
+                self.skipTest("Tk display unavailable: no display")
+
+            @unittest.skip("decorated")
+            def test_decorated_skip(self) -> None:
+                pass
+
+            def test_plain(self) -> None:
+                pass
+
+        suite = self._suite(Skipping)
+        result = self._run(suite)
+        self.assertEqual(result.testsRun, 3)
+        self.assertEqual(len(result.skipped), 2)
+        self.assertEqual(ci_tests.missing_test_count(result, suite.countTestCases()), 0)
+        # Skips stay governed by the allowlist, independent of the scope check.
+        exit_code, unexpected = ci_tests.evaluate_test_result(result, expected_tests=3)
+        self.assertEqual(len(unexpected), 2)
+        self.assertEqual(exit_code, 1)
+
+    def test_allowlisted_skip_does_not_make_a_complete_run_fail(self) -> None:
+        result = unittest.TestResult()
+        result.testsRun = 2
+        stub = CiSkipPolicyTests()._make_stub_test(AQUA_TEST_ID)
+        result.skipped.append((stub, AQUA_SKIP_REASON))
+        self.assertEqual(ci_tests.evaluate_test_result(result, platform="linux", expected_tests=2)[0], 0)
+
+    def test_main_reports_incomplete_scope_and_exit_code_one(self) -> None:
+        # A module whose suite stops itself after the first test: no failure, only a gap.
+        import tempfile
+        import textwrap
+
+        body = textwrap.dedent(
+            """
+            import unittest
+            class T(unittest.TestCase):
+                def test_a(self): pass
+                def test_b(self): pass
+            """
+        )
+        with tempfile.TemporaryDirectory() as folder:
+            Path(folder, "probe_scope.py").write_text(body, encoding="utf-8")
+            driver = (
+                "import sys, unittest\n"
+                "sys.path.insert(0, sys.argv[1]); sys.path.insert(0, sys.argv[2])\n"
+                "import ci_tests\n"
+                "suite = unittest.defaultTestLoader.loadTestsFromName('probe_scope')\n"
+                "expected = suite.countTestCases()\n"
+                "class R(unittest.TextTestResult):\n"
+                "    def stopTest(self, t):\n"
+                "        super().stopTest(t); self.stop()\n"
+                "result = unittest.TextTestRunner(resultclass=R).run(suite)\n"
+                "code, _ = ci_tests.evaluate_test_result(result, expected_tests=expected)\n"
+                "raise SystemExit(code)\n"
+            )
+            proc = subprocess.run(
+                [sys.executable, "-c", driver, str(ROOT / "scripts"), folder],
+                capture_output=True,
+                text=True,
+                timeout=60,
+            )
+        self.assertEqual(proc.returncode, 1, proc.stderr)
+
+
+class TkSupportIsolationTests(unittest.TestCase):
+    """tests/tk_support.py hides machine-local resources, with an explicit opt-out."""
+
+    PROBE = (
+        "import json, os, sys\n"
+        "sys.path.insert(0, sys.argv[1])\n"
+        "from chess_and_chains.ui import app as app_module\n"
+        "original = app_module.discover_bundle\n"
+        "from tests import tk_support\n"
+        "from tests import tk_support as again  # second import stays a no-op\n"
+        "if not tk_support.USE_LOCAL_RESOURCES:\n"
+        "    tk_support.isolate_local_resources()  # idempotent\n"
+        "print(json.dumps({\n"
+        "  'env': {k: os.environ.get(k) for k in tk_support.LOCAL_RESOURCE_ENV},\n"
+        "  'replaced': app_module.discover_bundle is not original,\n"
+        "  'isolated': bool(getattr(app_module.discover_bundle, '_isolated_for_tests', False)),\n"
+        "  'other': os.environ.get('CHESS_AND_CHAINS_UNRELATED_PROBE'),\n"
+        "}))\n"
+    )
+
+    def _probe(self, extra_env: dict[str, str]) -> dict:
+        import json
+
+        names = (
+            "CHESS_AND_CHAINS_OFFLINE_BUNDLE_DIR",
+            "CHESS_AND_CHAINS_RESOURCES_DIR",
+            "CHESS_AND_CHAINS_ENGINE_PATH",
+            "CHESS_AND_CHAINS_ENGINE",
+            "CHESS_AND_CHAINS_PUZZLE_PACK_DIR",
+        )
+        env = {k: v for k, v in os.environ.items() if k != "CHESS_AND_CHAINS_TEST_USE_LOCAL_RESOURCES"}
+        env.update({name: "machine-local" for name in names})
+        env["CHESS_AND_CHAINS_UNRELATED_PROBE"] = "keep"
+        env["PYTHONPATH"] = os.pathsep.join([str(ROOT / "src"), env.get("PYTHONPATH", "")])
+        env.update(extra_env)
+        proc = subprocess.run(
+            [sys.executable, "-c", self.PROBE, str(ROOT)],
+            capture_output=True, text=True, env=env, timeout=60, cwd=ROOT,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        return json.loads(proc.stdout.strip().splitlines()[-1])
+
+    def test_default_hides_local_resources_and_leaves_unrelated_environment_alone(self) -> None:
+        info = self._probe({})
+        self.assertTrue(all(value is None for value in info["env"].values()), info)
+        self.assertTrue(info["replaced"] and info["isolated"], info)
+        self.assertEqual(info["other"], "keep")
+
+    def test_opt_out_keeps_native_resource_checks_possible(self) -> None:
+        info = self._probe({"CHESS_AND_CHAINS_TEST_USE_LOCAL_RESOURCES": "1"})
+        self.assertTrue(all(value == "machine-local" for value in info["env"].values()), info)
+        self.assertFalse(info["replaced"] or info["isolated"], info)
+
+
 SCRIPT = ROOT / "scripts" / "ci_tests.py"
 WORKFLOW = (ROOT / ".github" / "workflows" / "checks.yml").read_text(encoding="utf-8")
 
@@ -263,6 +424,123 @@ class GuiRunnerBehaviourTests(unittest.TestCase):
         self.assertTrue(result.shouldStop)
         self.assertIn("GROUP BUDGET EXCEEDED", err)
         self.assertIn("group budget of", err)
+        # CI-F01: even though every executed test passed, the incomplete run must fail.
+        self.assertTrue(result.wasSuccessful())
+        self.assertEqual(ci_tests.evaluate_test_result(result, platform="linux")[0], 1)
+
+    def _run_with_fake_clock(self, case: type[unittest.TestCase], clock: list[float]):
+        class Clocked(ci_tests.GuiTimingResult):
+            group_label = "unit"
+            arm_watchdog = True
+            budget_seconds = 50
+
+            def __init__(self, *a, **k):
+                super().__init__(*a, **k)
+                self.budget_seconds = 50
+
+            def elapsed(self) -> float:
+                return clock[0]
+
+        original = ci_tests.faulthandler.dump_traceback_later
+        ci_tests.faulthandler.dump_traceback_later = lambda *a, **k: None  # type: ignore[assignment]
+        err = io.StringIO()
+        try:
+            with redirect_stderr(err), redirect_stdout(io.StringIO()):
+                runner = unittest.TextTestRunner(stream=io.StringIO(), verbosity=2, resultclass=Clocked)
+                result = runner.run(unittest.defaultTestLoader.loadTestsFromTestCase(case))
+        finally:
+            ci_tests.faulthandler.dump_traceback_later = original  # type: ignore[assignment]
+            ci_tests.faulthandler.cancel_dump_traceback_later()
+        return result, err.getvalue()
+
+    def test_budget_overrun_in_the_last_test_fails_the_run(self) -> None:
+        clock = [0.0]
+
+        class Last(unittest.TestCase):
+            def test_only(self) -> None:
+                clock[0] = 100.0  # budget is only spent while this last test runs
+
+        result, err = self._run_with_fake_clock(Last, clock)
+        self.assertTrue(result.wasSuccessful())
+        self.assertTrue(result.budget_exceeded)
+        self.assertIn("GROUP BUDGET EXCEEDED", err)
+        self.assertEqual(ci_tests.evaluate_test_result(result, platform="linux")[0], 1)
+
+    def test_budget_overrun_in_the_last_cleanup_fails_the_run(self) -> None:
+        clock = [0.0]
+
+        class LastCleanup(unittest.TestCase):
+            @classmethod
+            def tearDownClass(cls) -> None:
+                clock[0] = 100.0  # spent only in the final class cleanup
+
+            def test_only(self) -> None:
+                pass
+
+        result, err = self._run_with_fake_clock(LastCleanup, clock)
+        self.assertTrue(result.budget_exceeded)
+        self.assertEqual(ci_tests.evaluate_test_result(result, platform="linux")[0], 1)
+
+    def _run_main(self, body: str, env: dict[str, str], *, after: str = "", timeout: int = 60):
+        """Run the real ``main()`` in a child process and return its process result."""
+        code = (
+            "import importlib.util, sys, time, unittest\n"
+            f"spec = importlib.util.spec_from_file_location('ci_tests', r'{SCRIPT}')\n"
+            "m = importlib.util.module_from_spec(spec); sys.modules['ci_tests'] = m; spec.loader.exec_module(m)\n"
+            f"{body}\n"
+            "suite = unittest.defaultTestLoader.loadTestsFromTestCase(T)\n"
+            "unittest.defaultTestLoader.loadTestsFromNames = lambda names: suite\n"
+            # Import everything the run needs lazily BEFORE faking the platform: on
+            # Linux/macOS a later stdlib import (shutil, tkinter) would load Windows-only modules.
+            "import argparse, shutil, tkinter, faulthandler\n"
+            f"sys.path.insert(0, r'{ROOT}'); sys.path.insert(0, r'{ROOT / 'src'}')\n"
+            "import tests.tk_support\n"
+            "sys.platform = 'win32'  # watchdog and budget are armed on native platforms\n"
+            "sys.argv = ['ci_tests.py', 'gui', '--group', 'shell']\n"
+            "code = m.main()\n"
+            f"{after}\n"
+            "raise SystemExit(code)\n"
+        )
+        return subprocess.run(
+            [sys.executable, "-c", code],
+            capture_output=True,
+            text=True,
+            env={**os.environ, **env},
+            timeout=timeout,
+        )
+
+    def test_main_exits_with_code_1_when_the_group_budget_is_exceeded(self) -> None:
+        body = (
+            "class T(unittest.TestCase):\n"
+            "    def test_a_slow(self): time.sleep(1.5)\n"
+            "    def test_b_never_runs(self): pass\n"
+        )
+        proc = self._run_main(body, {"CHESS_CI_GUI_BUDGET_SECONDS": "1", "CHESS_CI_GUI_STALL_SECONDS": "30"})
+        self.assertEqual(proc.returncode, 1, proc.stderr)
+        self.assertIn("GROUP BUDGET EXCEEDED", proc.stderr)
+        self.assertIn("group budget of 1s exceeded", proc.stderr)
+
+    def test_main_exits_with_code_0_inside_the_budget_and_cancels_the_watchdog(self) -> None:
+        body = "class T(unittest.TestCase):\n    def test_ok(self): pass\n"
+        proc = self._run_main(
+            body,
+            {"CHESS_CI_GUI_BUDGET_SECONDS": "30", "CHESS_CI_GUI_STALL_SECONDS": "2"},
+            after="time.sleep(3.5)  # outlives the stall limit: a leftover watchdog would abort here",
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertNotIn("Timeout", proc.stderr)
+
+    def test_watchdog_is_armed_before_the_first_class_fixture(self) -> None:
+        body = (
+            "class T(unittest.TestCase):\n"
+            "    @classmethod\n"
+            "    def setUpClass(cls): time.sleep(60)\n"
+            "    def test_never_reached(self): pass\n"
+        )
+        proc = self._run_main(body, {"CHESS_CI_GUI_STALL_SECONDS": "2", "CHESS_CI_GUI_BUDGET_SECONDS": "300"}, timeout=45)
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("Timeout (0:00:02)", proc.stderr)
+        self.assertIn("setUpClass", proc.stderr)
 
     def test_blocked_test_is_aborted_by_the_stall_watchdog_with_diagnostics(self) -> None:
         code = (

@@ -1,5 +1,31 @@
 # Changelog
 
+## Unveröffentlicht – Post-Merge-Integration PR #88 (2026-12-12)
+
+- Nachträgliche Übernahme der drei nach dem Merge von PR #87 offenen Korrekturen
+  (CI-F01, Testisolation/S01/S03, Dokumentation) per regulärem Merge von `main`.
+- CI: Soll-Testumfang wird vor dem Lauf ermittelt und mit der Zahl gestarteter
+  Tests verglichen; nie gestartete Tests ergeben Exitcode 1 (Skips unverändert über
+  die Allowlist).
+- Einstellungsfenster (S01): kein pauschales `unbind_all()` mehr, fremde Bindings bleiben.
+- Einstellungsfenster (S01, Nachschärfung): Die Erkennung per Regulärausdruck `\d+_wheel`
+  belegte keine eindeutige Eigentümerschaft. Die View registriert und entfernt jetzt
+  kein globales Mausrad-Binding mehr (No-op-Hooks, nur der ScrollRouter behandelt das
+  Rad); fremde Bindings, auch mit dem Methodennamen `_wheel`, bleiben unberührt.
+  Zusätzliche Regressionstests (`test_p0_*`).
+
+## Final Integration Gate PR #87 (2026-12-12, gemergt; Korrekturen erst über PR #88 in `main`)
+
+- CI-F01: Eine Überschreitung des GUI-Gruppenbudgets (auch im letzten Test oder
+  Cleanup) führt jetzt zu Exitcode 1; der Stillstands-Watchdog gilt ab der ersten
+  Fixture und wird zuverlässig beendet. Regressionstests prüfen den echten Exitcode.
+- Testisolation: GUI-Tests blenden lokale Offline-Bundles und Ressourcen-Variablen
+  aus (`tests/tk_support.py`), damit ein gestagtes Bundle kein asynchrones
+  Provisioning mehr in jede Test-App startet.
+- Einstellungsfenster: ScrollRouter wird nach jedem Neuaufbau der `SettingsView`
+  neu registriert, die globale Mausradbindung der View entfällt (S01); die
+  Suchfeldbreite folgt der Fensterbreite (S03).
+
 ## Unveröffentlicht – Glide-Checkpoint 240d2b60, Navigation und Einstellungen (2026-12-11)
 
 - Glide Shell 0.17.0 / Bento 0.8.0 / Glide-System V1.131.0 aus dem kanonischen

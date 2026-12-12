@@ -38,7 +38,7 @@ und [aktuelles Konsolidierungsaudit](../reports/2026-12-04_W00-W12-consolidation
 ## W03-Nachlauf · D110
 
 Stand 11.12.2026: Glide-Main `3c43321b` liefert Shell 0.17.0, Bento 0.8.0 und System
-V1.131.0 (Checkpoint 240d2b60, Übernahme im Draft-PR nach ADR-010). Die kontrollierte
+V1.131.0 (Checkpoint 240d2b60, Übernahme in PR #87 nach ADR-010, gemergt (Main `90b8a464`); nach dem Merge fehlende Korrekturen in PR #88; Endqualifikation siehe [Integrationsbericht 12.12.2026](../reports/2026-12-12_V05-final-integration-gate.md)). Die kontrollierte
 Chess-Übernahme und die Host-Änderung liegen im D110-Integrationsbranch. Das
 [Integrationsmanifest](../../GLIDE_INTEGRATION_MANIFEST.json) bindet Commit und
 Checkpoint. Produktabnahme und Merge-Freigabe folgen dem

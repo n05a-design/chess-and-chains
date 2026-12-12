@@ -34,7 +34,9 @@ Aufteilung nach Klassen der nächste Schritt.
 | Fortschreitende Suite | Testgrenzen (Start/Stop inklusive Cleanup) | Zähler wird bei jeder Grenze neu gestartet |
 | Langsamer Einzeltest | ab 15 s Meldung `slow test` | nur Diagnose |
 | Blockierter Test, Setup, Cleanup oder Klassenfixture | 120 s ohne Testgrenze (`GUI_STALL_SECONDS`, `CHESS_CI_GUI_STALL_SECONDS`) | `faulthandler` schreibt alle Thread-Stacks und beendet den Prozess |
-| Überschrittenes Gruppenbudget | 600 s Gesamtzeit (`GUI_GROUP_BUDGET_SECONDS`), geprüft an Testgrenzen | Lauf stoppt sauber, Statistik wird vollständig ausgegeben, Exit 1 |
+| Überschrittenes Gruppenbudget | 600 s Gesamtzeit (`GUI_GROUP_BUDGET_SECONDS`), geprüft vor und nach jedem Test sowie am Laufende (letzter Test und letztes Cleanup) | Lauf stoppt sauber, Statistik wird vollständig ausgegeben, `evaluate_test_result` liefert Exit 1 (CI-F01: ein unvollständiger Lauf gilt nie als Erfolg, auch wenn alle ausgeführten Tests bestanden) |
+
+Der Stillstands-Watchdog wird in `startTestRun` scharf geschaltet, also vor `setUpModule`/`setUpClass` der ersten Fixture, und in `stopTestRun` sowie per `finally` in `main()` zuverlässig abgebrochen. Regressionstests mit echter Exitcode-Prüfung (Kindprozess, `main()`): `tests/test_ci_tests.py::GuiRunnerBehaviourTests`.
 | Externer Schritt-Timeout | 12 min im Workflow | letzte Instanz, darf nie vor den internen Grenzen greifen |
 
 Der Linux-Lauf bleibt ohne Watchdog (Schritt-Timeout 20 min, Coverage 35 min), damit
@@ -50,3 +52,13 @@ sofort geflusht nach stderr. Die Skip-Allowlist ist unverändert.
 `packages.microsoft.com` auf dem Wegwerf-Runner beiseitegelegt (protokolliert), danach
 `apt-get update` und Installation aus dem signierten Ubuntu-Archiv. Keine
 Signaturabschaltung, kein `|| true`.
+
+## Soll-/Ist-Testumfang (PR #88)
+
+`scripts/ci_tests.py` ermittelt den Soll-Umfang vor dem Lauf (`countTestCases()` der
+geladenen Module bzw. Gruppe) und vergleicht ihn mit `result.testsRun`. Wurden weniger
+Tests gestartet, endet der Lauf mit Exitcode 1 und der Meldung „Incomplete run“, auch ohne
+Assertion-Fehler. Tests, die sich selbst überspringen (`skipTest`, `@skip`), zählen als
+gelaufen; ihre Zulässigkeit regelt unverändert die Skip-Allowlist. Klassen- und
+Modul-Fixture-Skips erhöhen `testsRun` nicht, werden aber über die Allowlist als
+unerwartete Skips gemeldet.

@@ -7,6 +7,42 @@ from chess_and_chains.ui.theme import flush_legacy_ttk_events
 
 REQUIRE_DISPLAY = os.environ.get("CHESS_AND_CHAINS_REQUIRE_DISPLAY") == "1"
 
+# Machine-local resource sources that must never leak into a test: a staged
+# ``build/offline-bundle`` (real Stockfish and puzzle pack) or these variables
+# would start asynchronous offline provisioning in every ``launch()`` and turn
+# "engine missing" into "checking", with the worker still holding the profile lock
+# (WinError 32) when the temporary profile is removed. Tests that exercise the
+# provisioning pass their own bundle and patch ``discover_bundle`` explicitly.
+LOCAL_RESOURCE_ENV = (
+    "CHESS_AND_CHAINS_OFFLINE_BUNDLE_DIR",
+    "CHESS_AND_CHAINS_RESOURCES_DIR",
+    "CHESS_AND_CHAINS_ENGINE_PATH",
+    "CHESS_AND_CHAINS_ENGINE",
+    "CHESS_AND_CHAINS_PUZZLE_PACK_DIR",
+)
+USE_LOCAL_RESOURCES = os.environ.get("CHESS_AND_CHAINS_TEST_USE_LOCAL_RESOURCES") == "1"
+
+
+def isolate_local_resources() -> None:
+    """Hide this machine's engines, bundles and packs from the test process (idempotent)."""
+    for name in LOCAL_RESOURCE_ENV:
+        os.environ.pop(name, None)
+    from chess_and_chains.resources.bundled import BundleLookup
+    from chess_and_chains.ui import app as app_module
+
+    if getattr(app_module.discover_bundle, "_isolated_for_tests", False):
+        return
+
+    def no_bundle(**_kwargs):
+        return BundleLookup(None, ())
+
+    no_bundle._isolated_for_tests = True  # type: ignore[attr-defined]
+    app_module.discover_bundle = no_bundle
+
+
+if not USE_LOCAL_RESOURCES:
+    isolate_local_resources()
+
 
 TK_RUNTIME: tuple[str, str, str] | None = None
 
