@@ -5,6 +5,8 @@
 - **Status:** IMPLEMENTED · TESTED unter Linux/Tk 8.6 mit teilweise synthetischen Ressourcen · macOS/Windows NOT TESTED
 - **Bezug:** ergänzt den Bericht [Paket E – Performance-Baseline (macOS, echte Ressourcen)](2026-12-07_E-performance-baseline-und-optimierung.md) und `scripts/perf_baseline.py`. Keine dort bereits umgesetzte Optimierung wurde wiederholt.
 
+Fortsetzung und native Vorher-/Nachher-Messung am tatsächlichen Tk-Öffnungspfad: [Performance E2](2026-12-12_V05-E2-asynchronous-study-loading.md).
+
 ## 1. Messumgebung und Kennzeichnung
 
 | Punkt | Wert |
