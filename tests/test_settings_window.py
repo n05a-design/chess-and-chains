@@ -168,6 +168,43 @@ class SettingsWindowTkTest(unittest.TestCase):
             self.assertEqual(router.route(window.view.content, 1), "break")
         self.assertEqual(scroll.call_count, 1)
 
+    def test_s01_foreign_app_wide_wheel_binding_survives_settings_lifecycle(self):
+        """An independent app-wide wheel binding is never removed by the settings host."""
+        calls: list[str] = []
+        sequences = ("<MouseWheel>", "<Button-4>", "<Button-5>")
+        for sequence in sequences:
+            self.root.bind_all(sequence, lambda _e, s=sequence: calls.append(s))
+        self.addCleanup(lambda: [self.root.unbind_all(s) for s in sequences])
+        foreign = {sequence: self.root.bind_all(sequence) for sequence in sequences}
+        self.assertTrue(all(foreign.values()))
+        for _ in range(2):  # open and close twice
+            window = self.app.open_settings("appearance")
+            self.pump()
+            for widget in (window.view.canvas, window.view.content):
+                widget.event_generate("<Enter>")
+            # Rebuild through a theme change re-adopts the router.
+            window.draft.set("theme_id", "dark" if window.draft.value("theme_id") != "dark" else "light")
+            ok, problems = window.view.save()
+            self.assertTrue(ok, problems)
+            self.pump()
+            window.view.canvas.event_generate("<Enter>")
+            self.pump()
+            for sequence in sequences:
+                self.assertEqual(self.root.bind_all(sequence), foreign[sequence], sequence)
+            window.close()
+            self.pump()
+            for sequence in sequences:
+                self.assertEqual(self.root.bind_all(sequence), foreign[sequence], sequence)
+
+    def test_s01_view_owned_app_wide_binding_is_still_retired(self):
+        window = self.app.open_settings("appearance")
+        self.pump()
+        for sequence in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
+            window.view.bind_all(sequence, window.view._wheel)  # leftover framework fallback
+        self.assertTrue(window.view.bind_all("<MouseWheel>"))
+        window._adopt_scroll_router()
+        self.assertEqual(self._wheel_bindings(window), [])
+
     def test_s01_router_follows_rebuilds_and_dies_with_the_window(self):
         window = self.app.open_settings("appearance")
         self.pump()

@@ -29,6 +29,7 @@ SPDX-License-Identifier: MPL-2.0
 
 from __future__ import annotations
 
+import re
 import tkinter as tk
 from typing import TYPE_CHECKING, Any, Callable
 
@@ -261,9 +262,30 @@ class SettingsWindow:
         for widget in (view.canvas, view.content):
             for sequence in ("<Enter>", "<Leave>"):
                 widget.unbind(sequence)
+        # The framework view calls ``unbind_all`` on every rebuild and on destroy and
+        # binds app-wide on pointer entry. Those calls are application-wide and would
+        # also remove wheel bindings of other windows or components. The host
+        # replaces the two instance hooks (no framework file is edited): the router is
+        # the only wheel handler, and the view only ever retires its own binding.
+        view._wheel_on = lambda _event=None: None  # type: ignore[method-assign]
+        view._wheel_off = lambda _event=None: self._retire_view_wheel()  # type: ignore[method-assign]
+        self._retire_view_wheel()
+
+    def _retire_view_wheel(self) -> None:
+        """Remove the app-wide wheel binding of this view only, never a foreign one.
+
+        A Tk script belongs to the view when it calls the view's bound ``_wheel``
+        method (Tkinter names the command ``<id>_wheel``); scripts registered by
+        other code carry other names and are left in place.
+        """
+        view = self.view
         for sequence in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
-            if view.bind_all(sequence):
-                view.unbind_all(sequence)
+            try:
+                script = view.bind_all(sequence)
+                if script and re.search(r"(?<![\w])\d+_wheel(?![\w])", script):
+                    view.unbind_all(sequence)
+            except tk.TclError:
+                continue
 
     # -- responsive header ---------------------------------------------------
     def _fit_header(self, _event: tk.Event | None = None) -> None:

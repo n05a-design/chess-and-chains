@@ -344,14 +344,33 @@ def find_unexpected_skips(
     return unexpected
 
 
+def missing_test_count(result: unittest.TestResult, expected_tests: int | None) -> int:
+    """Return how many of the expected tests were never started (0 when complete).
+
+    ``expected_tests`` is ``suite.countTestCases()`` taken before the run. Every
+    started test increments ``testsRun``, including tests that skip themselves
+    (``skipTest``/``@skip``) and tests that error or fail, so legitimate skips never
+    count as missing. Only tests that were never started do: a stopped run, a run
+    that ended early, or a fixture that dropped a whole class. Class and module
+    fixture skips do not increment ``testsRun`` either; they are reported through
+    the skip allowlist as unexpected skips.
+    """
+    if expected_tests is None:
+        return 0
+    return max(0, expected_tests - result.testsRun)
+
+
 def evaluate_test_result(
     result: unittest.TestResult,
     platform: str | None = None,
+    expected_tests: int | None = None,
 ) -> tuple[int, list[tuple[str, str]]]:
     """Evaluate unittest results together with the platform skip allowlist."""
     unexpected = find_unexpected_skips(result.skipped, platform=platform)
-    # An incomplete run (group budget exceeded, run stopped early) never counts as success.
+    # An incomplete run (group budget exceeded, run stopped early, tests never
+    # started) never counts as success, even when no assertion failed.
     incomplete = bool(getattr(result, "budget_exceeded", False) or getattr(result, "shouldStop", False))
+    incomplete = incomplete or missing_test_count(result, expected_tests) > 0
     exit_code = 0 if result.wasSuccessful() and not unexpected and not incomplete else 1
     return exit_code, unexpected
 
@@ -374,6 +393,7 @@ def main() -> int:
     tests = unittest.defaultTestLoader.loadTestsFromNames(
         [f"tests.{module}" for module in modules]
     )
+    expected_tests = tests.countTestCases()  # target scope, fixed before any test runs
     if suite == "gui":
         result_class = type(
             "ConfiguredGuiTimingResult",
@@ -386,7 +406,14 @@ def main() -> int:
             faulthandler.cancel_dump_traceback_later()
     else:
         result = unittest.TextTestRunner(verbosity=2).run(tests)
-    exit_code, unexpected = evaluate_test_result(result)
+    exit_code, unexpected = evaluate_test_result(result, expected_tests=expected_tests)
+    missing = missing_test_count(result, expected_tests)
+    if missing:
+        print(
+            f"Incomplete run: {result.testsRun} of {expected_tests} expected tests ran "
+            f"({missing} never started)",
+            file=sys.stderr,
+        )
     for test_id, reason in unexpected:
         print(f"Unexpected CI skip: {test_id}: {reason}", file=sys.stderr)
     return exit_code
