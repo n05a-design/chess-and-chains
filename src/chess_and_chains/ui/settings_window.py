@@ -18,8 +18,9 @@ existing Chess & Chains preferences through the framework contracts
   production verifier exists. Every chess function stays free.
 * one scroll router per window: the content canvas is registered with the
   window's ``glide_shell.workspaces.ScrollRouter`` (again after every rebuild
-  of the view), and the view's own ``bind_all`` wheel fallback is retired so a
-  wheel turn is handled exactly once and no global binding outlives the window.
+  of the view), and the view's own ``bind_all`` wheel fallback is never registered (its hooks are
+  no-ops), so a wheel turn is handled exactly once, no global binding is created
+  and no foreign global binding is ever removed.
 
 SPDX-License-Identifier: MPL-2.0
 """
@@ -29,7 +30,6 @@ SPDX-License-Identifier: MPL-2.0
 
 from __future__ import annotations
 
-import re
 import tkinter as tk
 from typing import TYPE_CHECKING, Any, Callable
 
@@ -262,30 +262,19 @@ class SettingsWindow:
         for widget in (view.canvas, view.content):
             for sequence in ("<Enter>", "<Leave>"):
                 widget.unbind(sequence)
-        # The framework view calls ``unbind_all`` on every rebuild and on destroy and
-        # binds app-wide on pointer entry. Those calls are application-wide and would
-        # also remove wheel bindings of other windows or components. The host
-        # replaces the two instance hooks (no framework file is edited): the router is
-        # the only wheel handler, and the view only ever retires its own binding.
-        view._wheel_on = lambda _event=None: None  # type: ignore[method-assign]
-        view._wheel_off = lambda _event=None: self._retire_view_wheel()  # type: ignore[method-assign]
-        self._retire_view_wheel()
+        # The framework view binds app-wide on pointer entry (``_wheel_on``) and calls
+        # ``unbind_all`` on every rebuild, pointer exit and destroy (``_wheel_off``).
+        # Both are application-wide: ownership of a global binding cannot be told
+        # apart reliably, so the view never registers one and never removes one. The
+        # host replaces the two instance hooks (no framework file is edited); the
+        # ScrollRouter of this toplevel is the only wheel handler.
+        view._wheel_on = self._no_global_wheel  # type: ignore[method-assign]
+        view._wheel_off = self._no_global_wheel  # type: ignore[method-assign]
 
-    def _retire_view_wheel(self) -> None:
-        """Remove the app-wide wheel binding of this view only, never a foreign one.
-
-        A Tk script belongs to the view when it calls the view's bound ``_wheel``
-        method (Tkinter names the command ``<id>_wheel``); scripts registered by
-        other code carry other names and are left in place.
-        """
-        view = self.view
-        for sequence in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
-            try:
-                script = view.bind_all(sequence)
-                if script and re.search(r"(?<![\w])\d+_wheel(?![\w])", script):
-                    view.unbind_all(sequence)
-            except tk.TclError:
-                continue
+    @staticmethod
+    def _no_global_wheel(_event: tk.Event | None = None) -> None:
+        """Neither bind nor unbind an app-wide wheel binding (S01)."""
+        return None
 
     # -- responsive header ---------------------------------------------------
     def _fit_header(self, _event: tk.Event | None = None) -> None:
