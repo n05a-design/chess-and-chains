@@ -11,23 +11,21 @@ product acceptance.
 
 ## Safe start · internal V.0.5.0 milestone candidate
 
-Use the Windows x64 V.0.4.1 offline installer from the private OneDrive
-handover `.integration-handover/V0.5.0-Product-Qualification-2026-12-12/`,
-subfolder `PQ06-PQ07-Localization-and-Cross-Platform-Acceptance`. Build source
-`94fce37a4ea0cd1670edc6ca75bc1191f2c4da53`. Verify
-`ChessAndChains-0.4.1-windows-x64-offline.exe` with SHA-256 `90d42cf75f4038c6fe2677365a2218c6d13f5e9b70bdacd682b754b3ded3773a` using its receipt and the
-private SHA-256 list. The private Apple Silicon candidate uses the same
-source commit and is stored in the adjacent
-`Final-Consolidation-and-MacOS-Acceptance/paket/` folder as
-`ChessAndChains-0.4.1-macos-arm64-offline.dmg`. SHA-256
-`de4d9560a2527c57eaffec18a54aaff6a2e026e4c6dc48cdd2415fa3b813c3e7`.
-The separate macOS correction candidate with the opening-board fix is in
-`paket/Opening-Fix/`, source `b7c008ecfbf6ffa32758953bb20659817afed89a`,
-SHA-256 `4aeb8851f877f0e40f4a4e05d6358e4721c4da1a4105ffb38210153a94f793e6`.
-Record the exact candidate before the walkthrough. A matching Windows
-candidate for the fix is pending.
-The [technical status and remaining checks](../reports/2026-12-13_V05-consolidation-macos-closeout.md) document
-the automated evidence. The 22 scenarios below remain the owner walkthrough.
+The current V.0.4.1 packages both include the Opening Studio board fix.
+Paths below are relative to the canonical Chess & Chains OneDrive project
+folder, under `.integration-handover/V0.5.0-Product-Qualification-2026-12-12/`.
+Verify the SHA-256 against the receipt and record the package in each session.
+
+| Platform | Private package path | Build commit | SHA-256 |
+|---|---|---|---|
+| Windows x64 | `PQ08-Final-Technical-Acceptance/paket/ChessAndChains-0.4.1-windows-x64-offline.exe` | `daaf84d643e94dea79342dc80ae549d019713cfc` | `b05bc88a1f9156f1d8cbc475db41875de8064153b708d89005dca6fa775e4f5e` |
+| macOS arm64 | `Final-Consolidation-and-MacOS-Acceptance/paket/Opening-Fix/ChessAndChains-0.4.1-macos-arm64-offline.dmg` | `b7c008ecfbf6ffa32758953bb20659817afed89a` | `4aeb8851f877f0e40f4a4e05d6358e4721c4da1a4105ffb38210153a94f793e6` |
+
+The previous Windows installer and original macOS DMG from `94fce37a`
+are historical candidates. The [PQ08 report](../reports/2026-12-13_V05-final-technical-acceptance.md)
+records the clipped German “Gespielt” label in Opening Studio, the remaining
+installed macOS checks and the procedure for the system-isolated offline
+run. Use a separate result sheet for the 22 scenarios on each platform.
 
 Install per user on a test workstation without an existing Chess & Chains
 installation, leaving “Launch” unchecked. In PowerShell, use your actual
