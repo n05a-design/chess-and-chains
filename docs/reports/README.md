@@ -6,6 +6,7 @@
 
 Neue Berichte bitte in der passenden Gruppe ergänzen. `scripts/verify_document_links.py` prüft die Verweise.
 
+- 2026-12-13 · [V.0.5.0 – PQ11: Layout und mitgelieferte Engine](2026-12-13_V05-layout-engine-reliability.md)
 - 2026-12-13 · [V.0.5.0 – PQ09: Technischer macOS-Abschluss](2026-12-13_V05-macos-technical-closeout.md)
 - 2026-12-13 · [V.0.5.0 – PQ08: Technische Abschlussqualifikation und Plattformparität](2026-12-13_V05-final-technical-acceptance.md)
 - 2026-12-13 · [V.0.5.0 – Konsolidierungsnachtrag und macOS-Offline-Kandidat](2026-12-13_V05-consolidation-macos-closeout.md)

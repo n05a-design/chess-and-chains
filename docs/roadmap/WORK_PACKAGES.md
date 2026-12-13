@@ -66,6 +66,9 @@ Stand 12.12.2026: **INTEGRATED** in PR #89 (`f5aa4701`), [Post-Merge-CI erfolgre
 - **PQ06/PQ07** Live-Lokalisierung und gemeinsame Bauquelle, Windows-Installations- und Offline-Nachweis. [PQ06/PQ07](../reports/2026-12-13_V05-localization-cross-platform-acceptance.md).
 - **PQ08** Korrigierter Windows-Offline-Installer aus `daaf84d` installiert und geprüft. Produktbasis entspricht dem lokal hashverifizierten macOS-DMG aus `b7c008e`. [Technische Plattformmatrix](../reports/2026-12-13_V05-final-technical-acceptance.md).
 - **PQ09** Die drei installierten Mac-Fachproben bestanden. Der schmale Brett-Canvas wurde reproduziert und korrigiert. [PQ09-Nachtrag](../reports/2026-12-13_V05-macos-technical-closeout.md).
+- **PQ11** Owner-Befunde haben Vorrang. [Layout und Bundle-Engine](../reports/2026-12-13_V05-layout-engine-reliability.md)
+  führen die technischen Nachweise und die offenen Grenzen. Windows-Paketparität
+  folgt mit der nativen Windows-Toolchain auf dem PQ11-Produktstand.
 - **Offen** Windows-Offline-Kandidat zum Canvas-Fix, systemseitig getrennter Offlinelauf, persönliche Abnahme und Distribution. Backlog P2: beschnittene DE-Spalte „Gespielt“ in der Eröffnungswerkstatt.
 
 ## W03-Nachlauf · D110
