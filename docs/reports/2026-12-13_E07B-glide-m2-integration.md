@@ -51,6 +51,12 @@ E07B-Worktree blieb während der Rückkehr auf M2.
 
 ## Qualifikation und Liefergrenzen
 
+Der erste E07B-Pflichtlauf meldete unter macOS/Python 3.11 beim Wechsel
+zwischen Studienwerkstatt und Settings einen Tcl-Typfehler. Der Chess-Host
+liest die Umbruchbreite der beiden ttk-Labels jetzt mit Tks eigener
+Pixelumrechnung. Die bestehende native Studienregression prüft zusätzlich
+einen Tk-Abstandswert in Millimetern und protokolliert Callback-Tracebacks.
+
 Nativen Windows-Quellstart, gezielte Tests, CI und Rückkehrprotokolle führt
 der private E07B-Nachtrag. GitHub-Matrix und lokale Bedienproben werden
 getrennt geführt. Ein installiertes Paketpaar für E07B steht aus. Der
