@@ -35,3 +35,11 @@ Chess & Chains uses **Glide Shell 0.17.0 and Glide Bento 0.8.0** (`src/glide_she
 - Remove `DashboardDialog` (`ui/dashboard_dialog.py`) only after a documented parity matrix proves every function, entry point, shortcut and empty/error state is available on Home or in a workspace (owner decision E4, [ADR-008](../../../docs/decisions/ADR-008_DASHBOARD_OWNER_DECISIONS.md)). Visual similarity alone is no reason to remove it.
 
 The [Glide development contract](../../../GLIDE_DEVELOPMENT_CONTRACT.md) governs shared components and the 22-point closeout.
+
+## App-owned dialog placement
+
+Use the host's [place_dialog](../../../src/chess_and_chains/ui/dialogs.py)
+with the existing Shell geometry API. Place a new dialog before mapping
+it to preserve the owning window's context. Keep OS file and message
+dialogs on their native parent path. Monitor work areas remain a Shell
+responsibility.

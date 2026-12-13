@@ -6,6 +6,7 @@
 
 Neue Berichte bitte in der passenden Gruppe ergänzen. `scripts/verify_document_links.py` prüft die Verweise.
 
+- 2026-12-13 · [V.0.5.0 – PQ13: M2-Readiness und Chess-Dialogplatzierung](2026-12-13_V05-m2-readiness-host-compliance.md)
 - 2026-12-13 · [V.0.5.0 – PQ12: Marke und privater Produktkandidat](2026-12-13_V05-brand-consistency-product-candidate.md)
 - 2026-12-13 · [V.0.5.0 – PQ11: Layout und mitgelieferte Engine](2026-12-13_V05-layout-engine-reliability.md)
 - 2026-12-13 · [V.0.5.0 – PQ09: Technischer macOS-Abschluss](2026-12-13_V05-macos-technical-closeout.md)

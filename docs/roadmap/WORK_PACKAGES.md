@@ -2,6 +2,10 @@
 
 Den verifizierten Main-Stand führt die [Agentenübergabe](../handover/AGENT_HANDOVER.md). Diese Matrix führt die Arbeitspakete und ihre offenen Abnahmen.
 
+Der [PQ13-Nachweis](../reports/2026-12-13_V05-m2-readiness-host-compliance.md) führt die Chess-Dialogplatzierung, die
+isolierten M2-Kompatibilitätsbefunde zu S01/S03 und den vorbereiteten
+F03/W05-Folgeauftrag. E07B wartet auf die ausdrückliche Pin-Freigabe.
+
 **Historische Baseline (F0, 2026-11-19):** alle W00–W12 NOT_STARTED (in `project-manifest.json` als `foundation_baseline` erhalten).
 
 **Historischer Konsolidierungsstand V.0.4.1 vom 04.12.2026, fortgeschrieben am 06.12.2026;
