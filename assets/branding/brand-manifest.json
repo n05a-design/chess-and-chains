@@ -324,6 +324,16 @@
       "pixel_sha256": "26e78263cc7106c94c37b3d4c4fe2e64d264fda2e9c4b4c20d05db50c41223c6"
     },
     {
+      "path": "src/chess_and_chains/ui/brand_assets/app-icon-96.png",
+      "kind": "png",
+      "master": "Logo_Chess-&-Chains-03.svg",
+      "size": [
+        96,
+        96
+      ],
+      "pixel_sha256": "648b1820f2d701b39bafedd086b4df7f5225034a4361fbc88c58e8c3913ff120"
+    },
+    {
       "path": "src/chess_and_chains/ui/brand_assets/app-icon-macos.png",
       "kind": "png",
       "master": "Logo_Chess-&-Chains-03.svg",

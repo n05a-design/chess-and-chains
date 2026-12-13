@@ -36,6 +36,16 @@ class SpacingDesignComplianceTests(unittest.TestCase):
             self.root.update_idletasks()
             self.root.update()
 
+    def test_endgame_heading_fits_large_german_font(self):
+        from tkinter import font as tkfont, ttk
+
+        self.app.apply_appearance(locale="de", font_scale_choice="large", persist=False)
+        self.app._desktop.show("endgames")
+        tree = self.app._desktop.view("endgames").lab.tree
+        heading_font = ttk.Style(tree).lookup("Treeview.Heading", "font") or "TkHeadingFont"
+        width = tkfont.Font(root=tree, font=heading_font).measure(tree.heading("cat", "text"))
+        self.assertGreaterEqual(tree.column("cat", "width"), width + 2 * WORKSPACE_MARGIN)
+
     def test_d112_header_card_uses_canonical_single_padding_across_modes(self):
         app = self.app
         tokens = BentoTokens()

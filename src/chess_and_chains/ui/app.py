@@ -2132,17 +2132,16 @@ class ChessApp:
     def show_about_dialog(self, *, modal: bool = True) -> tk.Toplevel:
         from . import glide_views
 
-        def _clear_ref():
-            self.about_dialog = None
-
-        dialog = glide_views.software_view(self, modal=modal, system=True, on_close=_clear_ref)
+        dialog = glide_views.software_view(self, modal=False, system=True)
         self.about_dialog = dialog
 
         def _cleanup(event: tk.Event) -> None:
-            if event.widget is dialog or str(event.widget) == str(dialog):
+            if event.widget is dialog and self.about_dialog is dialog:
                 self.about_dialog = None
 
         dialog.bind("<Destroy>", _cleanup, add="+")
+        if modal:
+            modal_session.wait_modal(self.root, dialog, parent=self.root)
         return dialog
 
     def _label(self, master, *, text=None, var=None, role="body", bold=False, muted=False) -> tk.Label:

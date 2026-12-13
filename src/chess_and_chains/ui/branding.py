@@ -8,9 +8,9 @@ Three owner masters (``design/01_Logo/svg``), three roles:
     become transparent cut-outs and their hairline strokes are dropped, so the
     overpass of the two links stays legible without an outline or a tile.
 ``internal_brand`` – Logo 02, ``brand_assets/brand-emblem.svg``
-    Full-colour emblem for the About dialog. Never tinted.
+    Full-colour internal emblem. Never tinted.
 ``app_icon`` – Logo 03, ``brand_assets/app-icon.svg``
-    Window, taskbar and Dock icon. Never tinted.
+    About, product identity, window, taskbar and Dock icon. Never tinted.
 
 All derived rasters come from ``scripts/build_brand_assets.py``. The in-app
 signet is rasterised at its exact pixel height by the standard-library
@@ -80,7 +80,7 @@ def brand_image(master: tk.Misc, name: str, *, scale: float = 1) -> tk.PhotoImag
 
 
 def emblem_image(master: tk.Misc, height: int = 96) -> tk.PhotoImage:
-    """Logo 02 (full colour, never tinted) at ``height`` px for the About dialog."""
+    """Logo 02 (full colour, never tinted) at ``height`` px for internal branding."""
     target = max(16, int(height))
     if has_svg_support(master):
         try:
@@ -91,6 +91,16 @@ def emblem_image(master: tk.Misc, height: int = 96) -> tk.PhotoImage:
             pass
     name = "brand-emblem-192.png" if target > 120 else "brand-emblem.png"
     return _png_photo(master, asset_bytes(name))
+
+
+def about_icon_image(master: tk.Misc) -> tk.PhotoImage:
+    """Load the entire Logo 03 artboard at 96 px without the Dock inset."""
+    try:
+        return tk.PhotoImage(
+            master=master, data=asset_bytes("app-icon.svg"), format=("svg", "-scaletoheight", 96),
+        )
+    except tk.TclError:
+        return _png_photo(master, asset_bytes("app-icon-96.png"))
 
 
 def _ico_path() -> Path | None:

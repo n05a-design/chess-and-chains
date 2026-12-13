@@ -2,7 +2,7 @@
 
 Diese Datei ist die einzige führende Übersicht aller Logo-Master, Logo-Fundorte und des Logo-Wechsels. Aufbau nach dem Grafik-Master von [Glide](https://github.com/n05a-design/glide-to-do/blob/main/20_Grafik_Master/README.md) und `design/brand/README.md` von [STEPS](https://github.com/n05a-design/steps/blob/main/design/brand/README.md). Deren Markenzeichen und Anwendungslogik sind nicht übernommen.
 
-Stand: 09.12.2026 · Master **V.03** (Affinity-Artboards V.03-01, V.03-02 und V.03-03).
+Stand: 13.12.2026 · Master **V.03** (Affinity-Artboards V.03-01, V.03-02 und V.03-03).
 
 ## Die drei Master
 
@@ -40,11 +40,12 @@ Die Farben stehen als statische Logo-Farben in [`brand-tokens.json`](../../docs/
 
 ## Logo 02 – vollfarbiges Markenemblem
 
-- Info-Dialog (`ChessApp.show_about_dialog`): `branding.emblem_image(dialog, 88)`. Tk 9 liest `brand_assets/brand-emblem.svg`, Tk 8.6 nutzt `brand-emblem.png` (96 px) oder `brand-emblem-192.png`.
-- Nie eingefärbt. Die vollfarbigen Kettenglieder stehen auf der dunkelgrauen Kachel. Der Chess-&-Chains-Host lädt den eigenen Emblemexport im Info-Dialog. Für die Geschwisterkarten gilt der gemeinsame Katalog.
+- Nie eingefärbt. Die vollfarbigen Kettenglieder stehen auf der dunkelgrauen Kachel. Das Emblem bleibt als interne Variante und optionale Presskit-Ressource erhalten.
 - Eine Start-, Willkommens- oder Onboarding-Ansicht gibt es nicht. Sie wurde für das Logo nicht neu gebaut.
 
-## Logo 03 – App-Symbol
+## Logo 03 – App-Symbol und Produktidentität
+
+Owner-Entscheidung vom 13.12.2026: Logo 03 gilt für About, Produktinformationen, Softwarekataloge, Produktfamilien-Karten und alle aktiven Marketing-Darstellungen. Die frühere About-Zuordnung zu Logo 02 ist damit abgelöst. Die Kopfleiste und die Theme-Vorschau verwenden weiterhin Logo 01.
 
 - Laufzeit: `branding.apply_window_icon(root)` setzt `iconphoto(True, …)` mit 256/128/64/48/32/16 px. Dialoge erben es. Windows erhält zusätzlich `iconbitmap(default=app-icon.ico)` für Taskleiste und Alt-Tab. macOS erhält `app-icon-macos.png` im Apple-Raster für das Dock.
 - Vollständige Zeichenfläche einschließlich gelbem Außenrahmen und transparenter Ecken. Nie eingefärbt, kein zusätzlicher Rahmen oder Hintergrund.
@@ -59,8 +60,8 @@ Legende: **aktiv** = im Code oder in der Dokumentation tatsächlich verwendet ·
 | Hauptfenster-Kopfzeile | orthogonales Connected-System-Signet | 01 | Laufzeit-Raster, Themenfarbe | `app.py` `sync_header_logo` → `branding.draw_signet_canvas` | alle | aktiv | `test_31_…`, `test_logo_roles_…` |
 | Spiel-, Zug-, Rätselansicht, Puzzle Lab, Rätselatlas, Partiebibliothek, Partiewiedergabe | gemeinsame Kopfzeile, kein eigenes Signet | 01 über die gemeinsame Kopfzeile | – | `app.py` | alle | aktiv (keine zusätzlichen Kopien) | Sichtprüfung Screenshots |
 | Themenfarben-Vorschau im Einstellungsdialog | Farbkreis | 01 | Laufzeit-Raster, 22 px | `appearance_dialog.py` `_draw_swatch` | alle | aktiv | `test_logo_roles_…` (Wechsel bei offenem Dialog) |
-| Info-Dialog | Signet 48 px | 02 | `brand-emblem.svg` / `.png` | `app.py` `show_about_dialog` | alle | aktiv | `test_26_…`, `test_logo_roles_…` |
-| Start-/Willkommens-/Onboarding-Ansicht | – | 02 | – | – | – | nicht vorhanden | – |
+| Info-Dialog und Produktinformationen | 02 | 03 | `app-icon.svg` / `app-icon-96.png` | `glide_views.py` `software_view` | alle | aktiv | `test_26_…`, `test_logo_roles_…` |
+| Start-/Willkommens-/Onboarding-Ansicht | – | – | – | – | – | nicht vorhanden | – |
 | Fenster-, Dialog-, Fensterlisten-Symbol | dunkle Kachel 64 px | 03 | `app-icon-{16…128}.png`, `app-icon.png` | `branding.apply_window_icon` | alle | aktiv | `test_logo_roles_…` |
 | Taskleiste, Alt-Tab | dunkle Kachel | 03 | `brand_assets/app-icon.ico` | `branding.apply_window_icon` | Windows | Fenster/Alt-Tab aktiv; Taskleiste zeigt beim Quellstart das `python.exe`-Symbol (keine AppUserModelID) – OPEN | Smoke Windows 11 |
 | Dock, App-Umschalter (laufender Prozess) | Pillow-Inset aus `app-icon.png` | 03 | `app-icon-macos.png` (Apple-Raster) | `branding.macos_dock_icon` | macOS | aktiv, native Sichtprüfung OPEN | `test_macos_dock_icon_…` |
@@ -70,18 +71,19 @@ Legende: **aktiv** = im Code oder in der Dokumentation tatsächlich verwendet ·
 | Linux-Programmstarter, Menüs | – | 03 | `chess-and-chains.svg` + PNG-Größen, `.desktop` | `packaging/linux/` | Linux | vorbereitet | `test_packaging_references_…` |
 | Root-README Englisch / Deutsch | Text-Überschrift | 03 | `icons/chess-and-chains-512.png`, angezeigt mit 96 px | `README.md`, `README.de.md` | GitHub | aktiv | `test_readmes_use_logo03_…` |
 | GitHub-Social-Preview | Connected-System-Entwurf 1200 × 630 | 03 | `marketing/social/chess-and-chains-social-preview.png` | `scripts/build_marketing_images.py` | GitHub | Datei aktiv, Upload manuell OPEN | `test_social_preview_export` |
-| Release-Banner, Website-Hero, Kampagne | Connected-System-Studien | – | – | `marketing/source/connected-system-*.svg` | – | historische Studien, nicht aktiv | – |
-| Presskit | – | 02, 03 | `emblem/`, `icons/` | `marketing/presskit/` | – | vorbereitet | – |
-| Website-Favicon, Produktwebsite, Softwarekatalog | – | 03 | `assets/branding/favicon/` | – | Web | vorbereitet, keine Website | `test_icon_resources_complete` |
+| Release-Banner, Website-Hero, Social-Media-Produktkarten | Connected-System-Studien | 03 | – | `marketing/source/connected-system-*.svg` | – | historische Studien, nicht aktiv | – |
+| Presskit | – | 03 (02 optional) | `emblem/`, `icons/` | `marketing/presskit/` | – | vorbereitet | – |
+| Website-Favicon, Produktwebsite | – | 03 | `assets/branding/favicon/` | – | Web | vorbereitet, keine Website | `test_icon_resources_complete` |
+| Softwarekatalog und Produktfamilien-Karten | älterer Katalogexport | 03 | `icons/chess-and-chains.svg` und `-512.png` | Glide-Checkpoint und Schwesterprojekt-Integration offen | alle | vorbereitet | SHA-256 im Herkunftsmanifest |
 | Wortmarke `wordmark.svg` | Manufacturing Consent | unverändert | – | `brand_assets/wordmark.*` | – | kein Logo-Master, derzeit nicht in der UI | – |
 
 ## Abgeleitete Dateien
 
-Der Generator [`scripts/build_brand_assets.py`](../../scripts/build_brand_assets.py) erzeugt 41 Dateien. Das Herkunftsmanifest [`assets/branding/brand-manifest.json`](../../assets/branding/brand-manifest.json) nennt zu jeder Datei Master, SHA-256 (Kopien) oder plattformunabhängige Pixel-SHA-256 (Raster).
+Der Generator [`scripts/build_brand_assets.py`](../../scripts/build_brand_assets.py) erzeugt 42 Dateien. Das Herkunftsmanifest [`assets/branding/brand-manifest.json`](../../assets/branding/brand-manifest.json) nennt zu jeder Datei Master, SHA-256 (Kopien) oder plattformunabhängige Pixel-SHA-256 (Raster).
 
 | Ablage | Inhalt |
 | --- | --- |
-| `src/chess_and_chains/ui/brand_assets/` (Python-Paket, offline) | `signet.svg/.png` (01), `brand-emblem.svg/.png/-192.png` (02), `app-icon.svg/.png/-16/-32/-48/-64/-128.png`, `app-icon-macos.png`, `app-icon.ico` (03). `wordmark.*` ist nicht generiert. |
+| `src/chess_and_chains/ui/brand_assets/` (Python-Paket, offline) | `signet.svg/.png` (01), `brand-emblem.svg/.png/-192.png` (02), `app-icon.svg/.png/-16/-32/-48/-64/-96/-128.png`, `app-icon-macos.png`, `app-icon.ico` (03). `wordmark.*` ist nicht generiert. |
 | `assets/branding/icons/` | 03: SVG-Kopie, PNG 16, 24, 32, 48, 64, 96, 128, 192, 256, 512, 1024, ICO (16–256), ICNS (16–1024 inkl. Retina), `chess-and-chains-macos-1024.png` |
 | `assets/branding/favicon/` | 03: `favicon.svg`, `favicon.ico` (16/32/48), PNG 16, 32, 64, 192, 512 |
 | `assets/branding/emblem/` | 02: SVG-Kopie, PNG 512 |

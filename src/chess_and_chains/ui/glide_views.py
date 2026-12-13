@@ -20,7 +20,7 @@ from glide_bento.marketing import CatalogLogoProvider, ProductAboutView, default
 from glide_bento.showcase import bento_entries
 from glide_bento.specs import BentoCardSpec
 from glide_bento.tokens import BentoTokens
-from glide_shell import background, modal_session, software_catalog, window_lifetime
+from glide_shell import window_geometry, background, modal_session, software_catalog, window_lifetime
 from glide_shell.software_catalog import AppInfo
 from glide_shell.color_roles import ThemeProvider
 from glide_shell.controls import SIZES, ShellButton
@@ -1742,7 +1742,7 @@ def update_training_progress(bar, stats, translate):
 
 def software_view(app, *, modal=True, system=False, opener=None, on_close=None):
     from .. import __version__
-    from .branding import emblem_image
+    from .branding import about_icon_image
 
     link_opener = opener or open_new_tab
 
@@ -1756,13 +1756,23 @@ def software_view(app, *, modal=True, system=False, opener=None, on_close=None):
 
     def product_logo(product):
         if product.id == "chess-and-chains":
-            return emblem_image(dialog, 96)
+            return about_icon_image(dialog)
         return family_logos(product)
 
-    dialog.geometry("980x780")
-    dialog.minsize(560, 480)
-    close = context.make_button(dialog, t("button.cancel" if system else "button.close"), dialog.destroy, "neutral")
-    close.pack(side="bottom", anchor="e", padx=16, pady=(4, 12))
+    max_width, max_height = dialog.maxsize()
+    width, height = min(980, max_width), min(780, max_height)
+    dialog.minsize(min(560, width), min(480, height))
+    dialog.transient(app.root)
+    app.root.update_idletasks()
+    left, top = app.root.winfo_vrootx(), app.root.winfo_vrooty()
+    x = app.root.winfo_rootx() + (app.root.winfo_width() - width) // 2
+    y = app.root.winfo_rooty() + (app.root.winfo_height() - height) // 2
+    x = max(left, min(x, left + max_width - width))
+    y = max(top, min(y, top + max_height - height))
+    dialog.geometry(window_geometry.format_geometry(width, height, x, y))
+    margin = context.tokens.grid_margin
+    close = context.make_button(dialog, t("button.close"), dialog.destroy, "neutral")
+    close.pack(side="bottom", anchor="e", padx=margin, pady=(0, margin))
     pane = ScrollPane(dialog, app.theme.window)
     pane.pack(fill="both", expand=True)
     texts = default_texts(t.locale)
@@ -1784,13 +1794,15 @@ def software_view(app, *, modal=True, system=False, opener=None, on_close=None):
         app_info=app_info,
         language=t.locale,
         tagline=t("about.body"),
+        description=t("about.body"),
         credits=(t("about.credit_code"), t("about.credit_design")),
         extra_links=(
             (t("about.github"), "https://github.com/n05a-design"),
             (t("about.website"), "https://shaye.de/"),
             (t("about.instagram"), "https://www.instagram.com/off.shaye/"),
+            (t("about.license_notices"), "https://github.com/n05a-design/chess-and-chains/blob/main/THIRD_PARTY_NOTICES.md"),
         ),
-        license_text="MPL-2.0",
+        license_text=t("about.code_license"),
         on_link=link_opener,
         logo_provider=product_logo,
         hero_logo_size=96,
@@ -1807,7 +1819,7 @@ def software_view(app, *, modal=True, system=False, opener=None, on_close=None):
     pane.track_actions(about_view)
     dialog.about_view = about_view
     dialog.portfolio = about_view.family_view
-    dialog._about_emblem = about_view.hero_logo_image or emblem_image(dialog, 88)
+    dialog._about_emblem = about_view.hero_logo_image or about_icon_image(dialog)
 
     def finish(_event=None):
         if callable(on_close):

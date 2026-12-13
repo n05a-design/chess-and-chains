@@ -153,6 +153,7 @@ def build() -> dict[str, dict]:
     raster(rt + "app-icon.png", "app_icon", icons[256])
     for size in RUNTIME_ICON_SIZES:
         raster(rt + f"app-icon-{size}.png", "app_icon", icons[size])
+    raster(rt + "app-icon-96.png", "app_icon", icons[96])
     raster(rt + "app-icon-macos.png", "app_icon", mac[512])
     ico = {size: icons[size] for size in ICO_SIZES}
     outputs[rt + "app-icon.ico"] = {"kind": "ico", "master": "app_icon", "content": br.encode_ico(ico), "pixels": ico}
