@@ -1,6 +1,6 @@
 # Chess & Chains – Einstieg
 
-**V.0.4.1 · Stand 08.12.2026 · Unveröffentlichter Entwicklungsprototyp.**
+**V.0.4.1 · Unveröffentlichter Entwicklungsprototyp.**
 Das Repository `n05a-design/chess-and-chains` besteht seit dem 20.11.2026.
 Gearbeitet wird über Branches und Pull Requests gegen `main`.
 
@@ -10,7 +10,7 @@ Klon außerhalb von OneDrive/iCloud anlegen (`~/Developer/chess-and-chains`
 bzw. `C:\dev\chess-and-chains`), dann:
 
 ```bash
-python3 scripts/dev_environment.py setup   # .venv + editierbares Paket + pytest
+python3 scripts/dev_environment.py setup   # .venv + editierbares Paket + Entwicklungswerkzeuge
 python3 scripts/dev_environment.py check   # Diagnose, ändert nichts
 .venv/bin/python -m chess_and_chains       # Windows: .venv\Scripts\python
 ```
@@ -35,7 +35,6 @@ Prüfnachweise liegen unter [docs/reports](docs/reports/README.md).
 ## Arbeitsablauf
 
 1. Der [Glide-Entwicklungsvertrag](GLIDE_DEVELOPMENT_CONTRACT.md) gilt für neue Aufträge.
-   Den Masterprogramm-Stand des E07-B-Branches vor einer Abzweigung prüfen.
    Vor Änderungen `git fetch origin` ausführen und von aktuellem
    `origin/main` abzweigen. Lokale Branches und der OneDrive-Ordner
    gleichen sich **nicht** automatisch mit GitHub ab.

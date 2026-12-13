@@ -35,7 +35,7 @@ Die gezielten Windows/Tk-Tests prüfen vorhandene Widget-Identität, Studien-Wor
 | Gate | Status | Nachweis | Verantwortlicher | Restaufwand |
 | --- | --- | --- | --- | --- |
 | PQ01–PQ05 | INTEGRATED | PR #93 und #94 | Entwicklung | Aktuellen gemeinsamen Paketstand je Plattform prüfen |
-| PQ04.5 | IMPLEMENTED / TESTED | Lokale Regressionen, PR-Checks | Entwicklung | Owner-Review und Merge |
+| PQ04.5 | INTEGRATED | [PR #95](https://github.com/n05a-design/chess-and-chains/pull/95), [Post-Merge-CI](https://github.com/n05a-design/chess-and-chains/actions/runs/49049103510) | Entwicklung | Installierten Ablauf plattformweise verifizieren |
 | PQ06/PQ07 Windows | siehe Paket- und Ablaufprotokoll | Privater Installer, Receipt und Laufnachweis | Entwicklung | Persönliche Abnahme |
 | PQ06/PQ07 macOS | BLOCKED in dieser Sitzung | Historischer PQ05-DMG und Folgeauftrag | Entwicklung auf Apple Silicon | Aktueller privater Build und installierter Fachablauf |
 | Offline, Accessibility und persönliche Abnahme | OPEN | 22-Szenarien-Plan | Owner | Systemseitig getrennte Umgebung, physische Eingabe, DPI und Screenreader |

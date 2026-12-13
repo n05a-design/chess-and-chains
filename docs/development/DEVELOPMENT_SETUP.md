@@ -1,7 +1,6 @@
 # Entwicklungsumgebung einrichten (macOS und Windows)
 
-**Stand 05.12.2026 · `main` nach PR #54 · gilt für jedes Werkzeug und jeden
-Menschen.** Diese Datei ist die kanonische Anleitung für eine reproduzierbare,
+Diese Datei ist die kanonische Anleitung für eine reproduzierbare,
 agentenunabhängige Entwicklungsumgebung. Andere Dokumente verlinken hierher,
 statt Befehle zu kopieren. Plattformpriorität: macOS Apple Silicon, dann
 Windows x64. Linux dient nur als CI- und Container-Umgebung.
@@ -49,12 +48,12 @@ Windows x64. Linux dient nur als CI- und Container-Umgebung.
 | Optional für Builds | `codesign`, `hdiutil` (im System) | [Inno Setup 6](https://jrsoftware.org/isinfo.php) |
 
 Die CI prüft Python 3.11 und 3.14 auf Linux, macOS und Windows. Neuere
-Versionen (zum Beispiel 3.15) funktionieren meist, gelten aber als
-ungeprüft und sind im Nachweis so zu kennzeichnen. Für spätere
+Versionen (zum Beispiel 3.15) liegen außerhalb der geprüften Matrix.
+Prüfnachweise geben die tatsächlich verwendete Version an. Für spätere
 Universal-Builds auf macOS ist das universal2-Python von python.org nötig;
 Homebrew-Python baut nur für die eigene Architektur.
 
-Tk 9 rendert die Figuren direkt aus SVG, ältere Tk-Versionen nutzen den
+Tk 9 rendert die Figuren direkt aus SVG, ältere Tk-Versionen nutzen die
 [PNG-Größenbänder](PIECE_RENDERING.md). Beides ist unterstützt; `check` (Abschnitt 4) meldet die Version.
 Python 3.11/3.12 mit Tk 9 braucht für Combobox-Auswahlen den Helfer aus
 [Tk-9-Kompatibilität](TK9_COMPATIBILITY.md); dort steht auch die lokale Tk-9-Prüfung.
@@ -90,7 +89,7 @@ verwenden, ebenfalls außerhalb von Sync-Ordnern.
 ## 4. Umgebung anlegen
 
 Ein Befehl legt `.venv` an, installiert das Paket editierbar mit den
-Entwicklungswerkzeugen (`.[dev]`: pytest, coverage, ruff) und prüft danach die
+Entwicklungswerkzeugen (`.[dev]`: pytest, Coverage, Ruff und mypy) und prüft danach die
 Umgebung:
 
 ```bash
@@ -222,9 +221,10 @@ quellgebundene Quittung `*.receipt.json`.
 Ein **Produktkandidat mit Offline-Bundle** (`--offline-bundle … --require-offline`)
 braucht `scripts/stage_offline_bundle.py` und den Startmodus
 `--offline-check` aus Paket 3.4 ([PR #49](https://github.com/n05a-design/chess-and-chains/pull/49)).
-Beide sind am 05.12.2026 noch nicht in `main`. Bis dahin entstehen nur
-Entwicklungsbuilds ohne Engine und Rätselkatalog. Signierung, Notarisierung,
-Universal-Build und Veröffentlichung sind getrennte Owner-Gates. Details:
+Der integrierte Offline-Buildpfad verwendet die in Abschnitt 6 geprüften
+Eingaben. Ein Entwicklungsbuild ohne `--offline-bundle` enthält weder Engine
+noch vollständigen Rätselkatalog. Signierung, Notarisierung und Veröffentlichung
+bleiben separate Freigaben. Details:
 [Packaging](../../packaging/README.md#native-builds-paket-41).
 
 Der schnelle macOS-Entwicklungsweg mit dem lokalen python.org-Framework
