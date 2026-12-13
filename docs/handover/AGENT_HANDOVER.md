@@ -9,7 +9,13 @@ the next bounded work, not new product approvals. Set up a workstation only as
 described in the [development setup guide](../development/DEVELOPMENT_SETUP.md)
 and start every session with `python3 scripts/dev_environment.py check`.
 
-## Produktqualifikation V.0.5.0 (2026-12-12)
+## PQ06/PQ07 · Live-Sprache und Produktkandidaten (2026-12-13)
+
+- `c78c57c625e0b9a85037e05ec75de8c9eb1b3ceb` enthält den gemergten PR #94. [Post-Merge 34/34](https://github.com/n05a-design/chess-and-chains/actions/runs/49045717749).
+- PQ04.5 relabelt montierte Studios und Puzzle Lab ohne Wechsel der fachlichen Auswahl. Der korrigierte Produktcommit ist `94fce37a4ea0cd1670edc6ca75bc1191f2c4da53`. Windows-Kandidat, Prüfgrenzen, aktueller Apple-Silicon-Folgeauftrag und offene Owner-Gates stehen im [PQ06/PQ07-Bericht](../reports/2026-12-13_V05-localization-cross-platform-acceptance.md).
+- Private Nachweise `.integration-handover/V0.5.0-Product-Qualification-2026-12-12/PQ06-PQ07-Localization-and-Cross-Platform-Acceptance/`.
+
+## Produktqualifikation V.0.5.0 (2026-12-12, historisch)
 
 - Verifiziertes Ausgangs-Main `30a0c2f7cf63aba7bd90e7a9755e35ed0b05f2e9` nach [PR #93](https://github.com/n05a-design/chess-and-chains/pull/93). [Post-Merge-CI 34/34](https://github.com/n05a-design/chess-and-chains/actions/runs/49000746649). PQ01–PQ03 sind integriert.
 - PQ04 beseitigt abgeschnittene Studioaktionen, erhält den Zugriff auf Tabellen und richtet Position Studio am Arbeitsbereichsraster aus. PQ05 qualifiziert den privaten macOS-arm64-Kandidaten. Quellstände, native Messungen, abgegrenzte Tests und offene Fälle stehen im [Nachfolgebericht](../reports/2026-12-12_V05-global-ux-native-continuation.md).

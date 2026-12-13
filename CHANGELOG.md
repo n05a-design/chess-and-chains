@@ -1,6 +1,10 @@
 # Changelog
 
-## Unveröffentlicht – PQ04 und PQ05 (2026-12-12)
+## Unveröffentlicht – V.0.4.1 · PQ06/PQ07 (2026-12-13)
+
+- Sprachwechsel übersetzt die geöffneten Studios, Puzzle-Filter und den Zugatlas sofort. Repertoire, Endspiel, Studienknoten, Analysezug, Rätselauswahl und Lernfortschritt bleiben im Arbeitskontext. Speichern und Verwerfen laufen über die gemeinsame SettingsView.
+
+## Unveröffentlicht – PQ04 und PQ05 (2026-12-12, integriert in PR #94)
 
 - Opening und Endgame Studio brechen Aktionen bei schmalen Fenstern um. Fokus folgt in den sichtbaren Bereich. Beschreibungstexte nutzen die verfügbare Breite und Tabellen behalten horizontalen Zugriff auf ihre Spalten.
 - Position Studio verwendet den gemeinsamen Arbeitsbereichsabstand von 12 px.

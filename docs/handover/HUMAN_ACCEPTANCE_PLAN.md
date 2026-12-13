@@ -11,14 +11,14 @@ product acceptance.
 
 ## Safe start · internal V.0.5.0 milestone candidate
 
-Use the Windows x64 internal installer for V.0.4.1 from the private OneDrive
-handover `.integration-handover/V0.5.0-Product-Qualification-2026-12-12/`.
-The installer was built from `40d44c28af08f4dbf2c4a22385b9cce92804dc34`.
-Verify `ChessAndChains-0.4.1-windows-x64-offline.exe` against the SHA-256
-in the build receipt. This Windows build covers PQ01–PQ03. For PQ04 and PQ05,
-use the private arm64 DMG in the `PQ04-PQ05-UX-and-Native-Continuation`
-subfolder. Its receipt and the [continuation report](../reports/2026-12-12_V05-global-ux-native-continuation.md)
-identify the macOS source and the shared Windows qualification still due.
+Use the Windows x64 V.0.4.1 offline installer from the private OneDrive
+handover `.integration-handover/V0.5.0-Product-Qualification-2026-12-12/`,
+subfolder `PQ06-PQ07-Localization-and-Cross-Platform-Acceptance`. Build source
+`94fce37a4ea0cd1670edc6ca75bc1191f2c4da53`. Verify
+`ChessAndChains-0.4.1-windows-x64-offline.exe` with SHA-256 `90d42cf75f4038c6fe2677365a2218c6d13f5e9b70bdacd682b754b3ded3773a` using its receipt and the
+private SHA-256 list. The current Apple Silicon offline candidate from this
+source is pending. The prior macOS DMG covers PQ04/PQ05. See the [current
+qualification and Apple Silicon build instructions](../reports/2026-12-13_V05-localization-cross-platform-acceptance.md).
 
 Install per user on a test workstation without an existing Chess & Chains
 installation, leaving “Launch” unchecked. In PowerShell, use your actual
@@ -78,7 +78,7 @@ NOT TESTED.
 | 13 | Endgame Studio: select a position and play a complete endgame game through completion. E12-F07 is technically integrated (PR #72); owner acceptance remains open. |  | NOT TESTED |
 | 14 | Position Studio: create/edit/save a valid position; reopen, analyze or play it; confirm invalid FEN is rejected. |  | NOT TESTED |
 | 15 | Resume: complete study → analysis → validated personal exercise → progress → restart; resume the exact repertoire chain after restart. E12-F11/F12 are technically integrated (PR #72); owner acceptance remains open. |  | NOT TESTED |
-| 16 | Settings: change language/theme/piece set and verify persistence after restart. Default language is open (Q-010). |  | NOT TESTED |
+| 16 | Settings: preview DE/EN while a studio or Puzzle Lab is open, verify selections and active work, discard and repeat with Save. Change theme and piece set and verify persistence after restart. Default language is open (Q-010). |  | NOT TESTED |
 | 17 | Offline: with network disabled at OS/device level, start, play, analyze with local engine, use full catalog, save and reopen. Capture a runtime network trace separately. |  | NOT TESTED |
 | 18 | Native accessibility: keyboard-only navigation, focus visibility/order, dialogs, scaling, high contrast/theme, screen reader and relevant physical keys. |  | NOT TESTED |
 | 19 | Dashboard headline (E1, [ADR-008](../decisions/ADR-008_DASHBOARD_OWNER_DECISIONS.md)): Manufacturing Consent “Dein nächster Zug.” / “Your next move.” in Light and Dark, at 100/150/200 % and the smallest window, no clipping, screen reader reads the text. Visual execution is the owner's personal acceptance. |  | NOT TESTED |
