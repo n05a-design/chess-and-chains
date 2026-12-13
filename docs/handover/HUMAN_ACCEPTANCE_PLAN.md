@@ -11,6 +11,11 @@ product acceptance.
 
 ## Safe start · internal V.0.5.0 milestone candidate
 
+[PQ09 technical supplement](../reports/2026-12-13_V05-macos-technical-closeout.md) records the three installed
+Mac checks and the separate private Mac canvas-fix candidate with build SHA
+and checksum. Record which candidate is used. The existing Windows candidate
+represents the earlier shared PQ08 source.
+
 The current V.0.4.1 packages both include the Opening Studio board fix.
 Paths below are relative to the canonical Chess & Chains OneDrive project
 folder, under `.integration-handover/V0.5.0-Product-Qualification-2026-12-12/`.

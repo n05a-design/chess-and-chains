@@ -49,6 +49,8 @@ class OpeningWorkspace(ttk.Frame):
         self.host.configure(bg=roles["bg"])
         self.host.canvas.configure(bg=roles["bg"])
         self.host.content.configure(bg=roles["bg"])
+        if self.lab.board.winfo_exists():
+            self.lab.board.set_theme(self.app.theme)
 
     def relabel(self) -> None:
         self.title.configure(text=self.app.t("opening.title"))
@@ -113,6 +115,8 @@ class EndgameWorkspace(ttk.Frame):
         self.host.configure(bg=roles["bg"])
         self.host.canvas.configure(bg=roles["bg"])
         self.host.content.configure(bg=roles["bg"])
+        if self.lab.board.winfo_exists():
+            self.lab.board.set_theme(self.app.theme)
 
     def relabel(self) -> None:
         self.title.configure(text=self.app.t("endgame.title"))

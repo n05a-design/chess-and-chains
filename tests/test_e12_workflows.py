@@ -600,6 +600,23 @@ class E12WorkflowTests(unittest.TestCase):
         self.assertFalse(worker_threads[0].is_alive())
         self.assertTrue(app._closed)
 
+    def test_mounted_studio_boards_follow_preview_and_rollback(self):
+        root, app = self._open_app()
+        self.addCleanup(self._close_app, root, app)
+        root.geometry("860x700")
+        app.apply_theme("light", persist=True)
+        light = app.theme.acetate
+        boards = [app._desktop.show(area).lab.board for area in ("openings", "endgames")]
+
+        app.apply_theme("dark", persist=False)
+        self.assertNotEqual(app.theme.acetate, light)
+        for board in boards:
+            self.assertEqual(board.cget("background"), app.theme.acetate)
+
+        app.revert_appearance_preview()
+        for board in boards:
+            self.assertEqual(board.cget("background"), light)
+
     def test_theme_and_font_switch_settle_header_card_without_errors(self):
         root, app = self._open_app()
         try:
