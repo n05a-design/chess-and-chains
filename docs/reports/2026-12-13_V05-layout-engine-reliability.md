@@ -58,3 +58,44 @@ Laut dem vom Inhaber bereitgestellten PQ11-Auszug wurde ein neuer privater macOS
 | Abschluss | Technical Freeze, physisch getrennter Offlinelauf, persönliche Abnahme, DPI, Screenreader, Lizenz-/Corresponding-Source-Prüfung, Signierung, Notarisierung und öffentliche Erstfreigabe bleiben getrennt offen. |
 
 Weiterarbeit nach [Abnahmeplan](../handover/HUMAN_ACCEPTANCE_PLAN.md), [Statusmodell](../governance/STATUS_MODEL.md) und [Ablagevertrag](../decisions/ADR-009_GIT_ONEDRIVE_STORAGE.md). Keine neue Owner-Entscheidung, keine öffentliche Freigabe und kein Merge durch diese Rekonstruktion.
+
+## PQ11 – Nachqualifikation und Fehlerkorrektur
+
+Datum: 13.12.2026
+Umgebung: macOS, Apple Silicon, Python 3.14
+Ausgangscommit: 42160f3
+
+### Behobene Befunde
+
+- Native Tk-Layoutblockade in der deutschen Endspielwerkstatt
+  bei 1280 x 800 und grosser Schrift.
+- Diagnose mittels faulthandler und Configure-Ereignisprotokoll.
+- Nachgewiesene Layout-Oszillation zwischen 514 und 515 Pixeln.
+- Stabilisierung des responsiven Textumbruchs durch Hysterese
+  in studio_actions.py.
+- Positionseditor-Test an den vorgesehenen Leerzustand angepasst.
+  Der verbindliche Workspace-Abstand von 12 Pixeln bleibt erhalten.
+- Engine-Relocation-Test verwendet eine tatsaechlich verschobene,
+  binaeridentische Engine statt eines neu erzeugten Test-Bundles.
+- Keine Abschwaechung der Engine-Integritaetspruefungen.
+
+### Native lokale Qualifikation
+
+| Pruefung | Ergebnis | Laufzeit |
+| --- | --- | --- |
+| Deutscher Studio-Einzeltest | 1/1 PASS | 12.046 s |
+| Layout-Testgruppe, Lauf 1 | 11/11 PASS | 49.159 s |
+| Layout-Testgruppe, Lauf 2 | 11/11 PASS | 50.049 s |
+| Offline-Bundle-Testgruppe | 29/29 PASS | 0.759 s |
+| Foundation / Status | PASS | - |
+| Dokumentationsverlinkungen | PASS | - |
+| Security Policy | PASS | - |
+| Git Diff Check | PASS | - |
+
+Nachweis: vom Owner bereitgestellte native Terminalprotokolle.
+
+Die gezielten lokalen Regressionstests sind bestanden.
+Die vollständige plattformuebergreifende CI, Windows-Validierung,
+erneute Paketqualifikation und OneDrive-Nachweise bleiben offen.
+
+Technical Freeze: NOT APPROVED.

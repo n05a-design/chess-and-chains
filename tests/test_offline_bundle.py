@@ -237,9 +237,14 @@ class ProvisioningTests(unittest.TestCase):
         registry, first = self._provision()
         old_reference = registry.launch_configuration(first.engine_profile_id).session_reference()
         moved = Path(self._tmp.name) / "install-v2" / "offline"
-        build_bundle(moved)
-        import shutil
-        shutil.rmtree(self.bundle_root.parent)
+        original_hash = file_sha256(
+            load_bundle(self.bundle_root).engine.executable
+        )
+        self.bundle_root.parent.rename(moved.parent)
+        self.assertEqual(
+            file_sha256(load_bundle(moved).engine.executable),
+            original_hash,
+        )
         registry, second = self._provision(selected=first.engine_profile_id, root=moved)
         self.assertTrue(second.ok, second.problems)
         self.assertTrue(second.select_engine)
