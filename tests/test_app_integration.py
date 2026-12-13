@@ -3376,6 +3376,36 @@ class OfflineBundleUiTests(AppTestCase):
                 release.set()
                 app.close()  # release the profile lock before Windows removes the folder
 
+    def test_saved_bot_session_waits_for_identical_relocated_bundle(self):
+        from chess_and_chains.resources.bundled import BundleLookup, load_bundle
+        from tests.test_offline_bundle import build_bundle
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            original = build_bundle(root / "old" / "offline")
+            layout = DataLayout(root / "profile")
+            app = self.make_app(data_layout=layout, offline_bundle=BundleLookup(load_bundle(original), ()))
+            self.pump_until(lambda: app.settings.engine_profile_id is not None, timeout=15)
+            app.start_game("human-vs-bot-white")
+            old_reference = app.db.load_session()[0].engine_ref
+            app.close()
+            moved = root / "new"
+            original.parent.rename(moved)
+            reopened = self.make_app(data_layout=layout, offline_bundle=BundleLookup(load_bundle(moved / "offline"), ()))
+            try:
+                self.assertIsNone(reopened.controller.provider)
+                self.assertTrue(reopened._session_blocked)
+                self.pump_until(lambda: reopened.controller.provider is not None, timeout=15)
+                snapshot, _ = reopened.db.load_session()
+                self.assertEqual(snapshot.engine_ref, old_reference)
+                self.assertFalse(snapshot.engine_changes)
+                self.assertEqual(reopened.controller.setup.bot_color, Color.BLACK)
+                config = reopened.controller.provider.config
+                self.assertTrue(Path(config.command[0]).is_relative_to(moved.resolve()))
+                config.before_launch()
+            finally:
+                reopened.close()
+
     def test_restored_selection_opens_bundled_pack_on_first_launch(self):
         from chess_and_chains.resources.bundled import ENV_OFFLINE_BUNDLE_DIR, discover_bundle
         from chess_and_chains.storage.settings import Settings, save_settings

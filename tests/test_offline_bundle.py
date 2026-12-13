@@ -231,8 +231,11 @@ class ProvisioningTests(unittest.TestCase):
         self.assertTrue(result.ok, result.problems)
         self.assertFalse(result.select_engine)
 
-    def test_moved_or_upgraded_app_replaces_stale_bundled_registration(self):
-        _, first = self._provision()
+    def test_moved_app_preserves_previous_approval_for_saved_games(self):
+        from chess_and_chains.resources.provisioning import matches_bundled_relocation
+
+        registry, first = self._provision()
+        old_reference = registry.launch_configuration(first.engine_profile_id).session_reference()
         moved = Path(self._tmp.name) / "install-v2" / "offline"
         build_bundle(moved)
         import shutil
@@ -241,7 +244,10 @@ class ProvisioningTests(unittest.TestCase):
         self.assertTrue(second.ok, second.problems)
         self.assertTrue(second.select_engine)
         self.assertNotEqual(first.engine_profile_id, second.engine_profile_id)
-        self.assertEqual([p.engine_id for p in registry.profiles()], [second.engine_profile_id])
+        self.assertTrue(matches_bundled_relocation(registry, old_reference, second.engine_profile_id))
+        self.assertFalse(matches_bundled_relocation(registry, old_reference + "0", second.engine_profile_id))
+        with self.assertRaises(ValueError):
+            registry.verified_configuration(first.engine_profile_id)
 
     def test_tampered_engine_is_rejected_and_never_replaced_by_mock(self):
         engine = load_bundle(self.bundle_root).engine.executable

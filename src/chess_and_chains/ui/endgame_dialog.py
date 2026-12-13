@@ -24,6 +24,7 @@ from ..chess.position_identity import PositionPath
 from ..chess.studies import StudyGame
 from ..engines.analysis import AnalysisMode
 from .board import BoardCanvas
+from .glide_views import WORKSPACE_MARGIN
 from .pieces import OwnerSvgPieces
 from .studio_actions import StudioActionRows, fit_studio_label
 from .tk_compat import combobox_index, relabel_combobox
@@ -69,7 +70,7 @@ class EndgameLabDialog:
         container.columnconfigure(0, weight=1)
         container.rowconfigure(1, weight=1)
 
-        top = ttk.Frame(container, padding=(10, 10, 10, 4), style="Glide.TFrame")
+        top = ttk.Frame(container, padding=(WORKSPACE_MARGIN, WORKSPACE_MARGIN, WORKSPACE_MARGIN, 4), style="Glide.TFrame")
         top.grid(row=0, column=0, sticky="ew")
         self.category_label = ttk.Label(top, text=self.t("endgame.category"), style="Glide.TLabel")
         self.category_label.pack(side="left", padx=(0, 6))
@@ -94,7 +95,7 @@ class EndgameLabDialog:
         self.theme_box.bind("<<ComboboxSelected>>", lambda _: self._refresh())
         self._update_theme_options()
 
-        body = ttk.Frame(container, padding=10, style="Glide.TFrame")
+        body = ttk.Frame(container, padding=WORKSPACE_MARGIN, style="Glide.TFrame")
         body.grid(row=1, column=0, sticky="nsew")
         body.columnconfigure(0, weight=1, uniform="endgame-panes")
         body.columnconfigure(1, weight=1, uniform="endgame-panes")
@@ -104,7 +105,8 @@ class EndgameLabDialog:
             body, lambda _move: None, renderer=OwnerSvgPieces(piece_set=app.board.piece_set),
             artwork=app.board._artwork, translator=self.t, theme=app.theme,
         )
-        self.board.configure(width=350, height=350)
+        self.board.configure(width=1, height=280)
+        body.bind("<Configure>", self._size_board, add="+")
         self.board.set_orientation(app.orientation)
         self.board.grid(row=0, column=0, sticky="new", padx=(0, 8))
 
@@ -146,13 +148,19 @@ class EndgameLabDialog:
         actions.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(8, 0))
         self.train_button = actions.buttons[-1]
 
-        self.status = ttk.Label(container, padding=(10, 0, 10, 10), style="Glide.TLabel", wraplength=720)
+        self.status = ttk.Label(container, padding=(WORKSPACE_MARGIN, 0, WORKSPACE_MARGIN, WORKSPACE_MARGIN), style="Glide.TLabel", wraplength=720)
         self.status.grid(row=2, column=0, sticky="w")
 
         self._selecting = False
         self._refresh()
         if not embedded:
             modal_session.remember_focus(w, app.root)
+
+    def _size_board(self, event) -> None:
+        available = event.width - 3 * WORKSPACE_MARGIN
+        height = max(220, min(520, available // 2))
+        if int(self.board["height"]) != height:
+            self.board.configure(height=height)
 
     def relabel(self) -> None:
         self.t = self.app.t

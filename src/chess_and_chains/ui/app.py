@@ -87,7 +87,7 @@ from ..game.clock import ClockTimeline, TimeControl
 from ..game.session import EngineChange, GameSessionSnapshot, SessionLifecycle, SessionPhase
 from ..i18n import Translator
 from ..resources.bundled import BundleLookup, discover_bundle, is_product_package
-from ..resources.provisioning import ProvisioningResult, provision
+from ..resources.provisioning import BUNDLED_ORIGIN, ProvisioningResult, matches_bundled_relocation, provision
 from ..puzzles import (
     DEMO_PACK_ID, PackCancelled, PackError, PackLibrary, Puzzle, PuzzlePack, PuzzleSession, Verdict, load_demo_pack,
 )
@@ -456,6 +456,10 @@ class ChessApp:
         self._shutdown_poll_job = None
         self.offline_problems: tuple[str, ...] = ()
         self._offline_engine_failed = False
+        self._offline_lookup = offline_bundle
+        self._offline_pending = bool(offline_bundle and offline_bundle.bundle and self.layout is not None)
+        self._bundled_engine_id: str | None = None
+        self._session_waits_for_bundle = False
         self._pack_loading = False
         self.pack = puzzle_pack or load_demo_pack()
         self._puzzle_selection = self.pack.puzzles
@@ -1063,7 +1067,10 @@ class ChessApp:
             compact_below=SIDEBAR_AUTO_NARROW_WIDTH,
             toggle_in_actionbar=False,
         )
-        self._desktop.sidebar.configure(pady=PANEL_GAP)
+        sidebar = self._desktop.sidebar
+        sidebar.configure(pady=PANEL_GAP)
+        sidebar.pack_configure(padx=(PANEL_GAP, 0))
+        sidebar.bind("<Map>", lambda _event: sidebar.pack_configure(padx=(PANEL_GAP, 0)), add="+")
         self._desktop.grid(row=1, column=0, sticky="nsew", pady=(PANEL_GAP, PANEL_GAP))
         self._desktop.status.pack_forget()
         self._body = body = tk.Frame(self._desktop.area, background=theme.window, padx=PANEL_GAP, pady=0)
@@ -2725,13 +2732,29 @@ class ChessApp:
         existing = self.engine_registry.profile_for_command(path, arguments)
         return existing or self.engine_registry.register(path, arguments=arguments, display_name=display_name)
 
+    def _launch_engine(self, engine_id: str) -> EngineConfig:
+        profile = next((p for p in self.engine_registry.profiles() if p.engine_id == engine_id), None)
+        if profile is not None and profile.origin == BUNDLED_ORIGIN and self._offline_lookup is not None:
+            if self._offline_pending:
+                raise EngineConfigError(self.t("offline.preparing"))
+            if engine_id != self._bundled_engine_id:
+                raise EngineConfigError(self.t("offline.bundle_missing"))
+        config = self.engine_registry.launch_configuration(engine_id)
+        if config.is_mock and is_product_package():
+            raise EngineConfigError(self.t("offline.bundle_missing"))
+        return config
+
     def _configured_engine(self, settings: Settings) -> EngineConfig:
         if settings.engine_profile_id is not None:
             try:
-                return self.engine_registry.launch_configuration(settings.engine_profile_id)
+                return self._launch_engine(settings.engine_profile_id)
             except KeyError as error:
                 raise EngineConfigError("The selected engine registration is unavailable.") from error
         if settings.engine_path is None:
+            if self._offline_pending:
+                raise EngineConfigError(self.t("offline.preparing"))
+            if is_product_package():
+                raise EngineConfigError(self.t("offline.bundle_missing"))
             config, warning = resolve_engine_config(None)
             if warning or (config.is_mock and not settings.development_mock):
                 raise EngineConfigError(warning or self.t("engine.missing"))
@@ -2740,7 +2763,7 @@ class ChessApp:
         profile = self.engine_registry.profile_for_command(path)
         if profile is None:
             raise EngineConfigError("Register and test the selected engine before use.")
-        return self.engine_registry.launch_configuration(profile.engine_id)
+        return self._launch_engine(profile.engine_id)
 
     def _create_provider(self, preset: BotPreset, settings: Settings) -> MoveProvider:
         return UCIBot(self._configured_engine(settings), preset)
@@ -2880,11 +2903,14 @@ class ChessApp:
         if reference and reference.startswith("uci1:") and self._provider_factory == self._create_provider:
             _, engine_id, *_ = reference.split(":")
             try:
-                config = self.engine_registry.launch_configuration(engine_id)
+                config = self._launch_engine(engine_id)
                 if config.registry_reference == reference:
                     return UCIBot(config, preset)
             except (EngineConfigError, KeyError):
                 pass
+        if (reference and self._provider_factory == self._create_provider and self._bundled_engine_id
+                and matches_bundled_relocation(self.engine_registry, reference, self._bundled_engine_id)):
+            return UCIBot(self._launch_engine(self._bundled_engine_id), preset)
         return self._provider_factory(preset, self.settings)
 
     def _confirm_engine_change(
@@ -2921,6 +2947,9 @@ class ChessApp:
             bot = snapshot.setup.bot_color
             provider = None
             if bot is not None:
+                if self._offline_pending and self._provider_factory == self._create_provider:
+                    self._session_waits_for_bundle = self._session_blocked = True
+                    return self.t("offline.preparing")
                 preset = next((item for item in self.presets if item.id == snapshot.bot_preset), None)
                 if preset is None:
                     self._session_blocked = True
@@ -2970,7 +2999,11 @@ class ChessApp:
         if self._engine_reference(provider) == reference:
             return True
         return (isinstance(provider, UCIBot) and provider.config.registry_reference is not None
-                and reference == provider.config.legacy_reference())
+                and (reference == provider.config.legacy_reference()
+                     or bool(reference and self._bundled_engine_id
+                             and provider.config.registry_reference.split(":")[1] == self._bundled_engine_id
+                             and matches_bundled_relocation(
+                                 self.engine_registry, reference, self._bundled_engine_id))))
 
     def _session_snapshot(
         self, view: GameView, *, phase: SessionPhase | None = None,
@@ -4702,15 +4735,18 @@ class ChessApp:
 
     def _start_offline_provisioning(self, lookup: BundleLookup, *, open_pack: bool) -> None:
         """Make the bundled Stockfish and puzzle pack usable without user action (package 3.4)."""
+        self._offline_lookup = lookup
         bundle = lookup.bundle
         if bundle is None:
             if lookup.error or is_product_package():
+                self._bundled_engine_id = None
                 self._offline_engine_failed = True
                 self._report_offline_problems((lookup.error or self.t("offline.bundle_missing"),))
                 self._refresh_home_status()
             return
         if self.layout is None:
             return
+        self._offline_pending = True
         registry = self.engine_registry
         library = self._pack_library
         initial_settings = self.settings
@@ -4728,11 +4764,14 @@ class ChessApp:
         def done(result: ProvisioningResult | Exception) -> None:
             if self._closed or cancel_event.is_set():
                 return
+            self._offline_pending = False
             if isinstance(result, Exception):
                 self._offline_engine_failed = True
                 self._report_offline_problems((str(result),))
                 self._refresh_home_status()
                 return
+            self._bundled_engine_id = result.engine_profile_id
+            self.offline_problems = ()
             self._offline_engine_failed = result.engine_profile_id is None and bool(result.problems)
             changes: dict[str, object] = {}
             engine_choice_unchanged = (
@@ -4748,6 +4787,10 @@ class ChessApp:
             if changes:
                 self._store_settings(**changes)
                 self._provider_stale = True
+            if self._session_waits_for_bundle:
+                self._session_waits_for_bundle = False
+                if self._session_blocked:
+                    self.interaction_text.set(self._restore_session() or "")
             if result.problems:
                 self._report_offline_problems(result.problems)
             # A restored profile can already prefer the bundled pack while its
@@ -4770,7 +4813,8 @@ class ChessApp:
 
     def _report_offline_problems(self, problems: tuple[str, ...]) -> None:
         self.offline_problems = tuple(problems)
-        message = self.t("offline.problem", detail="; ".join(problems))
+        key = "offline.engine_invalid" if self._offline_engine_failed else "offline.problem"
+        message = self.t(key, detail=problems[0])
         current = self.interaction_text.get()
         self.interaction_text.set(f"{current}\n{message}" if current else message)
 
@@ -6589,15 +6633,55 @@ class EngineDialog:
         self.window.configure(padx=16, pady=14)
         self.scope = window_lifetime.scope_for(self.window)
         self.path_var = tk.StringVar(self.window, value=app.settings.engine_path or "")
-        self.status_var = tk.StringVar(self.window, value="" if app.settings.engine_path else t("engine.missing"))
+        self.status_var = tk.StringVar(self.window)
         self._results: SimpleQueue[tuple[str, int] | str] = SimpleQueue()
         self._probe_job: str | None = None
-        tk.Label(self.window, text=t("engine.explain"), background=theme.acetate, foreground=theme.ink, wraplength=420,
+        self.window.columnconfigure(0, weight=1)
+        if app._offline_lookup is not None and (app._offline_lookup.bundle or is_product_package()):
+            summary = tk.Label(self.window, text=t("offline.engine_title"), background=theme.acetate,
+                               foreground=theme.ink, anchor="w", justify="left")
+            summary.grid(row=0, column=0, columnspan=3, sticky="ew")
+            bundled_status = tk.Label(self.window, background=theme.acetate, foreground=theme.muted_ink,
+                                      anchor="w", justify="left", wraplength=420)
+            bundled_status.grid(row=1, column=0, columnspan=3, sticky="ew", pady=(6, 12))
+            bundle_actions = tk.Frame(self.window, background=theme.acetate)
+            bundle_actions.grid(row=2, column=0, columnspan=3, sticky="w")
+            use = app._button(bundle_actions, t("offline.engine_use"), self._use_bundled, stretch=False)
+            use.pack(side="left", padx=(0, 6))
+            check = app._button(bundle_actions, t("button.test_engine"), self._check_bundled, stretch=False)
+            check.pack(side="left")
+            details = app._button(bundle_actions, t("offline.engine_details"), lambda: messagebox.showinfo(
+                t("engine.title"), "\n".join(app.offline_problems), parent=self.window), stretch=False)
+            details.pack(side="left", padx=(6, 0))
+
+            def refresh_status() -> None:
+                key = "offline.preparing" if app._offline_pending else (
+                    "offline.engine_active" if app._bundled_engine_id and
+                    app.settings.engine_profile_id == app._bundled_engine_id else
+                    "offline.engine_ready" if app._bundled_engine_id else "offline.engine_invalid"
+                )
+                bundled_status.configure(text=t(key))
+                use.configure(state=tk.NORMAL if app._bundled_engine_id and not app._offline_pending else tk.DISABLED)
+                check.configure(state=tk.DISABLED if app._offline_pending else tk.NORMAL)
+                details.configure(state=tk.NORMAL if app.offline_problems else tk.DISABLED)
+                self.scope.after(200, refresh_status)
+
+            refresh_status()
+        external = tk.Frame(self.window, background=theme.acetate)
+        external.columnconfigure(0, weight=1)
+        app._button(self.window, t("offline.engine_external"), lambda: external.grid(
+            row=4, column=0, columnspan=3, sticky="ew"), stretch=False).grid(
+                row=3, column=0, sticky="w", pady=6)
+        app._button(self.window, t("button.cancel"), self.window.destroy, stretch=False).grid(
+            row=3, column=2, sticky="e", pady=6)
+        if not is_product_package():
+            external.grid(row=4, column=0, columnspan=3, sticky="ew")
+        tk.Label(external, text=t("engine.explain"), background=theme.acetate, foreground=theme.ink, wraplength=420,
                  justify="left", font=font_spec("body", scale_choice=app.settings.font_scale_choice, weight_choice=app.settings.font_weight_choice)).grid(row=0, column=0, columnspan=3, sticky="ew")
-        tk.Label(self.window, text=t("engine.path_label"), background=theme.acetate, foreground=theme.ink,
+        tk.Label(external, text=t("engine.path_label"), background=theme.acetate, foreground=theme.ink,
                  font=font_spec("caption", "bold", scale_choice=app.settings.font_scale_choice, weight_choice=app.settings.font_weight_choice)).grid(row=1, column=0, sticky="w", pady=(12, 2))
         self.entry = tk.Entry(
-            self.window, textvariable=self.path_var, width=48,
+            external, textvariable=self.path_var, width=48,
             background=theme.paper, foreground=theme.ink, insertbackground=theme.ink,
             selectbackground=theme.selection, selectforeground=theme.selection_text,
             relief="flat", bd=0, highlightthickness=1,
@@ -6605,21 +6689,21 @@ class EngineDialog:
         )
         self.entry.grid(row=2, column=0, columnspan=2, sticky="ew", padx=(0, 6))
         registered = tuple(dict.fromkeys(str(profile.executable) for profile in app.engine_registry.profiles()
-                                         if not profile.arguments))
+                                         if not profile.arguments and profile.origin != BUNDLED_ORIGIN))
         if registered:
             saved = ttk.Combobox(
-                self.window, state="readonly", values=registered, width=48,
+                external, state="readonly", values=registered, width=48,
                 style="Glide.TCombobox",
             )
             saved.grid(row=1, column=1, columnspan=2, sticky="ew", pady=(12, 2))
             if app.settings.engine_path in registered:
                 saved.set(app.settings.engine_path)
             saved.bind("<<ComboboxSelected>>", lambda _event: self.path_var.set(saved.get()))
-        app._button(self.window, t("button.browse"), self._browse, stretch=False).grid(row=2, column=2, padx=(6, 0))
-        tk.Label(self.window, textvariable=self.status_var, background=theme.acetate, foreground=theme.muted_ink,
+        app._button(external, t("button.browse"), self._browse, stretch=False).grid(row=2, column=2, padx=(6, 0))
+        tk.Label(external, textvariable=self.status_var, background=theme.acetate, foreground=theme.muted_ink,
                  wraplength=420, justify="left", font=font_spec("caption", scale_choice=app.settings.font_scale_choice, weight_choice=app.settings.font_weight_choice)).grid(
                      row=3, column=0, columnspan=3, sticky="ew", pady=8)
-        buttons = tk.Frame(self.window, background=theme.acetate)
+        buttons = tk.Frame(external, background=theme.acetate)
         buttons.grid(row=4, column=0, columnspan=3, sticky="e")
         self.test_button = app._button(buttons, t("button.test_engine"), self.test, stretch=False)
         self.test_button.grid(row=0, column=0, padx=3)
@@ -6630,7 +6714,29 @@ class EngineDialog:
         app._button(buttons, t("button.cancel"), self.window.destroy, stretch=False).grid(row=0, column=3, padx=3)
         self.window.bind("<Escape>", lambda _e: self.window.destroy())
         self.window.bind("<Destroy>", self._cancel_probe_poll)
-        self.entry.focus_set()
+        if not is_product_package():
+            self.entry.focus_set()
+
+    def _use_bundled(self) -> None:
+        app = self.app
+        if app._bundled_engine_id and not app._offline_pending:
+            try:
+                app._store_settings(engine_profile_id=app._bundled_engine_id, engine_path=None, development_mock=False)
+            except (OSError, SettingsError) as error:
+                messagebox.showerror(app.t("engine.title"), str(error), parent=self.window)
+                return
+            app._provider_stale = True
+            app._refresh_home_status()
+
+    def _check_bundled(self) -> None:
+        app = self.app
+        if app._offline_pending:
+            return
+        if app._provisioning_queue is not None:
+            app._provisioning_queue.close()
+        lookup = discover_bundle()
+        app._offline_lookup = lookup
+        app._start_offline_provisioning(lookup, open_pack=False)
 
     def _browse(self) -> None:
         path = filedialog.askopenfilename(parent=self.window, title=self.app.t("engine.path_label"))
