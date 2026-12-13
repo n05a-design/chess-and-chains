@@ -132,6 +132,8 @@ class SettingsWindowTkTest(unittest.TestCase):
         self.assertIsNone(self.app.settings_window)
 
     def test_settings_is_placed_over_its_parent_when_first_mapped(self):
+        from glide_shell.window_geometry import SCREEN_RESERVE
+
         self.root.geometry("860x700+180+100")
         self.pump()
         window = self.app.open_settings()
@@ -151,7 +153,8 @@ class SettingsWindowTkTest(unittest.TestCase):
         expected_x = max(left, min(x, left + max_width - width))
         expected_y = max(top, min(y, top + max_height - height))
         self.assertLessEqual(abs(dialog.winfo_rootx() - expected_x), 42)
-        self.assertLessEqual(abs(dialog.winfo_rooty() - expected_y), 42)
+        # Native title bars and menu areas can shift the reported client origin.
+        self.assertLessEqual(abs(dialog.winfo_rooty() - expected_y), SCREEN_RESERVE)
 
     def test_save_persists_through_existing_settings(self):
         window = self.app.open_settings("interaction")
