@@ -25,7 +25,7 @@ from ..chess.studies import StudyGame
 from ..engines.analysis import AnalysisMode
 from .board import BoardCanvas
 from .pieces import OwnerSvgPieces
-from .theme import StyledButton
+from .studio_actions import StudioActionRows, fit_studio_label
 from .tk_compat import combobox_index
 
 
@@ -96,8 +96,8 @@ class EndgameLabDialog:
 
         body = ttk.Frame(container, padding=10, style="Glide.TFrame")
         body.grid(row=1, column=0, sticky="nsew")
-        body.columnconfigure(0, weight=2)
-        body.columnconfigure(1, weight=2)
+        body.columnconfigure(0, weight=1, uniform="endgame-panes")
+        body.columnconfigure(1, weight=1, uniform="endgame-panes")
         body.rowconfigure(0, weight=1)
 
         self.board = BoardCanvas(
@@ -106,7 +106,7 @@ class EndgameLabDialog:
         )
         self.board.configure(width=350, height=350)
         self.board.set_orientation(app.orientation)
-        self.board.grid(row=0, column=0, sticky="nw", padx=(0, 8))
+        self.board.grid(row=0, column=0, sticky="new", padx=(0, 8))
 
         right = ttk.Frame(body, style="Glide.TFrame")
         right.grid(row=0, column=1, sticky="nsew")
@@ -124,26 +124,26 @@ class EndgameLabDialog:
             ("evidence", "endgame.column_evidence", 120),
         ):
             self.tree.heading(col, text=self.t(title_key))
-            self.tree.column(col, width=width, anchor="w")
+            self.tree.column(col, width=width, anchor="w", stretch=False)
         self.tree.grid(row=0, column=0, sticky="nsew")
+        tree_scroll = ttk.Scrollbar(right, orient="horizontal", command=self.tree.xview)
+        tree_scroll.grid(row=1, column=0, sticky="ew")
+        self.tree.configure(xscrollcommand=tree_scroll.set)
         self.tree.bind("<<TreeviewSelect>>", lambda _: self._on_select())
 
         self.detail = ttk.Label(right, style="Glide.TLabel", wraplength=400)
-        self.detail.grid(row=1, column=0, sticky="w", pady=4)
+        self.detail.grid(row=2, column=0, sticky="ew", pady=4)
+        fit_studio_label(self.detail, right)
 
-        actions = ttk.Frame(right, style="Glide.TFrame")
-        actions.grid(row=2, column=0, sticky="w")
-        for key, handler in (
+        actions = StudioActionRows(body, self.t, (
             ("endgame.play", self._play_selected),
             ("endgame.analyze", self._analyze_selected),
             ("endgame.editor", self._open_in_editor),
             ("endgame.study", self._add_to_study),
             ("endgame.train", self._create_exercise),
-        ):
-            button = StyledButton(actions, text=self.t(key), command=handler)
-            button.pack(side="left", padx=2)
-            if key == "endgame.train":
-                self.train_button = button
+        ))
+        actions.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(8, 0))
+        self.train_button = actions.buttons[-1]
 
         self.status = ttk.Label(container, padding=(10, 0, 10, 10), style="Glide.TLabel", wraplength=720)
         self.status.grid(row=2, column=0, sticky="w")

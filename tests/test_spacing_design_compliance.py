@@ -16,6 +16,7 @@ from glide_bento.tokens import BentoTokens  # noqa: E402
 from chess_and_chains.storage import DataLayout  # noqa: E402
 from chess_and_chains.ui.app import PANEL_GAP, ChessApp  # noqa: E402
 from chess_and_chains.ui.glide_views import WORKSPACE_MARGIN, software_view  # noqa: E402
+from chess_and_chains.ui.studio_actions import StudioActionRows  # noqa: E402
 from tk_support import create_root  # noqa: E402
 
 
@@ -144,6 +145,67 @@ class SpacingDesignComplianceTests(unittest.TestCase):
             for band in plan.bands:
                 self.assertEqual(sum(lane.span for lane in band.lanes if lane.cards),
                                  plan.column_count, (geometry, plan.placements()))
+
+    def test_german_studio_actions_remain_reachable(self):
+        self._check_studio_actions("de", ("standard", "large"))
+
+    def test_english_studio_actions_remain_reachable(self):
+        self._check_studio_actions("en", ("large",))
+
+    def _check_studio_actions(self, locale, font_sizes):
+        def actions(widget):
+            if isinstance(widget, StudioActionRows):
+                yield from widget.buttons
+            for child in widget.winfo_children():
+                yield from actions(child)
+
+        self.app.apply_appearance(locale=locale, persist=False)
+        for font_size in font_sizes:
+            self.app.apply_appearance(font_scale_choice=font_size, persist=False)
+            for geometry in ("860x700", "1280x800", "860x700"):
+                self.root.geometry(geometry)
+                for workspace, count in (("openings", 12), ("endgames", 5)):
+                    with self.subTest(workspace=workspace, geometry=geometry, locale=locale, font_size=font_size):
+                        view = self.app._desktop.show(workspace)
+                        self._settle()
+                        buttons = tuple(actions(view))
+                        self.assertEqual(len(buttons), count)
+                        table = view.lab.move_tree if workspace == "openings" else view.lab.tree
+                        self.assertTrue(table.winfo_ismapped())
+                        self.assertGreater(table.winfo_height(), table.winfo_reqheight() / 2)
+                        for button in buttons:
+                            label = button.cget("text")
+                            self.assertTrue(button.winfo_ismapped(), label)
+                            self.assertGreaterEqual(button.winfo_width(), button.winfo_reqwidth(), label)
+                            self.assertGreaterEqual(button.winfo_height(), button.winfo_reqheight(), label)
+                            button.event_generate("<FocusIn>")
+                            self.root.update_idletasks()
+                            viewport = view.host.canvas
+                            self.assertGreaterEqual(button.winfo_rooty(), viewport.winfo_rooty(), label)
+                            right = button.winfo_rootx() + button.winfo_width()
+                            bottom = button.winfo_rooty() + button.winfo_height()
+                            self.assertLessEqual(right, view.winfo_rootx() + view.winfo_width(), label)
+                            self.assertLessEqual(bottom, viewport.winfo_rooty() + viewport.winfo_height() + 1, label)
+
+    def test_home_training_progress_label_clears_the_bar(self):
+        home = self.app._desktop.view("home")
+        for font_size in ("standard", "large"):
+            self.app.apply_appearance(font_scale_choice=font_size, persist=False)
+            chart = home.training_progress
+            chart.pack(fill="x", before=home.training_empty)
+            chart.label = "Solved puzzles 2/2"
+            chart.maximum = 2
+            chart.set_value(2)
+            self._settle()
+            items = chart.find_all()
+            label, = (chart.bbox(item) for item in items if chart.type(item) == "text")
+            bar_top = min(chart.bbox(item)[1] for item in items if chart.type(item) == "rectangle")
+            self.assertLessEqual(label[3], bar_top, font_size)
+
+    def test_position_list_starts_on_workspace_content_edge(self):
+        view = self.app._desktop.show("positions")
+        self._settle()
+        self.assertEqual(view.tree.winfo_rootx() - view.winfo_rootx(), WORKSPACE_MARGIN)
 
     def test_d32_total_top_chrome_above_content_stays_within_fifteen_percent(self):
         app = self.app

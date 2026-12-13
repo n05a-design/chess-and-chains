@@ -11,6 +11,7 @@ from ..application.navigation import WorkspaceArea
 from ..chess import ChessGame
 from ..storage import StorageError
 from .endgame_dialog import EndgameLabDialog
+from .glide_views import ScrollPane, WORKSPACE_MARGIN
 from .opening_dialog import OpeningLabDialog
 from .theme import StyledButton
 
@@ -32,17 +33,23 @@ class OpeningWorkspace(ttk.Frame):
         old_host = getattr(self, "host", None)
         if old_host is not None and old_host.winfo_exists():
             old_host.destroy()
-        self.host = ttk.Frame(self, style="Glide.TFrame")
-        self.host.columnconfigure(0, weight=1)
-        self.host.rowconfigure(0, weight=1)
+        self.host = ScrollPane(self, self.app.theme.window)
+        self.host.canvas.configure(width=1, height=1)
+        self.host.content.columnconfigure(0, weight=1)
         self.host.grid(row=1, column=0, sticky="nsew")
         self.lab = OpeningLabDialog(
             self.app,
-            parent=self.host,
+            parent=self.host.content,
             embedded=True,
             focus_repertoire=self.repertoire_id is not None,
             repertoire_id=self.repertoire_id,
         )
+        self.host.track_actions(self.lab.frame)
+
+    def set_theme(self, roles) -> None:
+        self.host.configure(bg=roles["bg"])
+        self.host.canvas.configure(bg=roles["bg"])
+        self.host.content.configure(bg=roles["bg"])
 
     def refresh(self) -> None:
         if not self.lab.frame.winfo_exists():
@@ -90,13 +97,19 @@ class EndgameWorkspace(ttk.Frame):
         old_host = getattr(self, "host", None)
         if old_host is not None and old_host.winfo_exists():
             old_host.destroy()
-        self.host = ttk.Frame(self, style="Glide.TFrame")
-        self.host.columnconfigure(0, weight=1)
-        self.host.rowconfigure(0, weight=1)
+        self.host = ScrollPane(self, self.app.theme.window)
+        self.host.canvas.configure(width=1, height=1)
+        self.host.content.columnconfigure(0, weight=1)
         self.host.grid(row=1, column=0, sticky="nsew")
-        self.lab = EndgameLabDialog(self.app, parent=self.host, embedded=True)
+        self.lab = EndgameLabDialog(self.app, parent=self.host.content, embedded=True)
+        self.host.track_actions(self.lab.frame)
         if self.initial_fen is not None:
             self.lab.inspect_position(self.initial_fen)
+
+    def set_theme(self, roles) -> None:
+        self.host.configure(bg=roles["bg"])
+        self.host.canvas.configure(bg=roles["bg"])
+        self.host.content.configure(bg=roles["bg"])
 
     def refresh(self) -> None:
         if not self.lab.frame.winfo_exists():
@@ -109,7 +122,7 @@ class EndgameWorkspace(ttk.Frame):
 
 class PositionWorkspace(ttk.Frame):
     def __init__(self, parent, app):
-        super().__init__(parent, padding=24, style="Glide.TFrame")
+        super().__init__(parent, padding=WORKSPACE_MARGIN, style="Glide.TFrame")
         self.app = app
         self.columnconfigure(0, weight=1)
         self.rowconfigure(2, weight=1)

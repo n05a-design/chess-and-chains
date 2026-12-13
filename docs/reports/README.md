@@ -6,6 +6,7 @@
 
 Neue Berichte bitte in der passenden Gruppe ergänzen. `scripts/verify_document_links.py` prüft die Verweise.
 
+- 2026-12-12 · [V.0.5.0 – Globaler UX-Audit und macOS-Qualifikation](2026-12-12_V05-global-ux-native-continuation.md)
 - 2026-12-12 · [V.0.5.0 – Produktqualifikation und privater Offline-Kandidat](2026-12-12_V05-product-qualification.md)
 - 2026-12-12 · [Performance E4 – Rendering und Figurenatlanten](2026-12-12_V05-E4-rendering-performance.md)
 - 2026-12-12 · [Performance E3 – Start und Offline-Ressourcen](2026-12-12_V05-E3-startup-resource-performance.md)

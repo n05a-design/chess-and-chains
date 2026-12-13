@@ -11,9 +11,9 @@ and start every session with `python3 scripts/dev_environment.py check`.
 
 ## Produktqualifikation V.0.5.0 (2026-12-12)
 
-- Ausgangs-Main `e5a3b72289e2e70afe9ab632288ee32a4120323e`. Windows-Bauquelle `40d44c28af08f4dbf2c4a22385b9cce92804dc34` mit PQ01 (Katalogauswahl nach Profilrestore), PQ02 (Brettvorschau nach Cache-Verdrängung) und PQ03 (Navigations- und Kartenabstände). [PR #92](https://github.com/n05a-design/chess-and-chains/pull/92) ist integriert. [Post-Merge-CI 34/34](https://github.com/n05a-design/chess-and-chains/actions/runs/48981186923).
-- Interner Windows-x64-Offline-Kandidat V.0.4.1. Artefakt, SHA-256, technische Befunde und offene Gates stehen im [Qualifikationsbericht](../reports/2026-12-12_V05-product-qualification.md). Private Ablage `.integration-handover/V0.5.0-Product-Qualification-2026-12-12/` im kanonischen OneDrive-Projektordner.
-- Nächste Schritte: aktuellen arm64-DMG auf Apple Silicon privat bauen und installieren, physisch getrennten Offlinelauf durchführen und den [persönlichen Abnahmeplan](HUMAN_ACCEPTANCE_PLAN.md) je Plattform ausfüllen. Lizenz-, Signatur- und Distributionsentscheidungen bleiben beim Owner.
+- Verifiziertes Ausgangs-Main `30a0c2f7cf63aba7bd90e7a9755e35ed0b05f2e9` nach [PR #93](https://github.com/n05a-design/chess-and-chains/pull/93). [Post-Merge-CI 34/34](https://github.com/n05a-design/chess-and-chains/actions/runs/49000746649). PQ01–PQ03 sind integriert.
+- PQ04 beseitigt abgeschnittene Studioaktionen, erhält den Zugriff auf Tabellen und richtet Position Studio am Arbeitsbereichsraster aus. PQ05 qualifiziert den privaten macOS-arm64-Kandidaten. Quellstände, native Messungen, abgegrenzte Tests und offene Fälle stehen im [Nachfolgebericht](../reports/2026-12-12_V05-global-ux-native-continuation.md).
+- Private Ablage `.integration-handover/V0.5.0-Product-Qualification-2026-12-12/PQ04-PQ05-UX-and-Native-Continuation/`. Der ältere Windows-x64-Installer trägt PQ01–PQ03. Für eine gemeinsame Abnahme die Windows-Ausgabe mit PQ04 bauen und anschließend den [Abnahmeplan](HUMAN_ACCEPTANCE_PLAN.md) je Plattform ausführen. Den physisch getrennten Offlinelauf und die Vertriebsentscheidungen getrennt protokollieren.
 
 ## Frühere technische Nachweise vom 12.12.2026
 

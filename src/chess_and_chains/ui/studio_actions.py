@@ -1,0 +1,51 @@
+"""Responsive action rows for the Chess studio panels.
+
+SPDX-License-Identifier: MPL-2.0
+"""
+from tkinter import ttk
+
+from glide_bento.tokens import BentoTokens
+
+from .theme import StyledButton
+
+
+class StudioActionRows(ttk.Frame):
+    """Keep translated action labels and their existing tab order on resize."""
+
+    def __init__(self, master, translate, actions):
+        super().__init__(master, style="Glide.TFrame")
+        self.buttons = tuple(
+            StyledButton(self, text=translate(key), command=command) for key, command in actions
+        )
+        self._columns = 0
+        self.bind("<Configure>", self._reflow, add="+")
+        for button in self.buttons:
+            button.bind("<Configure>", self._reflow, add="+")
+
+    def _reflow(self, _event):
+        gap = BentoTokens().gap_compact
+        width = self.winfo_width()
+        requests = [button.winfo_reqwidth() for button in self.buttons]
+        if sum(requests) + (len(requests) - 1) * gap <= width:
+            columns = len(requests)
+        else:
+            columns = max(1, (width + gap) // (max(requests) + gap))
+        if columns == self._columns:
+            return
+        self._columns = columns
+        for index, button in enumerate(self.buttons):
+            row, column = divmod(index, columns)
+            button.grid(row=row, column=column, sticky="w",
+                        padx=(0, gap if column < columns - 1 else 0),
+                        pady=(gap if row else 0, 0))
+
+
+def fit_studio_label(label, container):
+    """Wrap studio descriptions at the visible pane edge."""
+    def fit(event):
+        width = max(1, event.width)
+        if label.winfo_pixels(str(label.cget("wraplength"))) != width:
+            label.configure(wraplength=width)
+
+    label.configure(justify="left")
+    container.bind("<Configure>", fit, add="+")

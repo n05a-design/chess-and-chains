@@ -61,8 +61,9 @@ Stand 12.12.2026: **INTEGRATED** in PR #89 (`f5aa4701`), [Post-Merge-CI erfolgre
 
 ## V.0.5.0 · Produktqualifikation
 
-- **Technischer Stand** Privater Windows-x64-Offline-Installer V.0.4.1 mit Integritäts-, Installations- und Wiederanlaufnachweis. [Qualifikationsbericht](../reports/2026-12-12_V05-product-qualification.md).
-- **Offen** Aktueller macOS-arm64-Kandidat und Paketabnahme, physischer netzloser Lauf, persönliche Abnahme, Freigabe für Quellenangebot, Lizenzen, Signierung und Distribution.
+- **Integriert** PQ01–PQ03 in `30a0c2f` (PR #93), Windows-x64-Offline-Installer mit eigenem Build-Receipt. [Qualifikationsbericht](../reports/2026-12-12_V05-product-qualification.md).
+- **Fortsetzung** PQ04 Studioaktionen, Tabellenspalten, Lesbarkeit und Position-Studio-Abstand. PQ05 privater macOS-arm64-Kandidat. [Technische Nachweise](../reports/2026-12-12_V05-global-ux-native-continuation.md).
+- **Offen** Windows-x64-Qualifikation mit PQ04, physischer netzloser Lauf, persönliche Abnahme, Freigabe für Quellenangebot, Lizenzen, Signierung und Distribution.
 
 ## W03-Nachlauf · D110
 
