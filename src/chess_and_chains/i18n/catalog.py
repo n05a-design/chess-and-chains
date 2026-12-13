@@ -1789,7 +1789,7 @@ CATALOGS: dict[str, dict[str, str]] = {
         "engine.missing": "Wähle und prüfe eine lokale UCI-Engine für Bot-Partien.",
         "offline.preparing": "Mitgelieferter Stockfish wird geprüft…",
         "offline.engine_title": "Stockfish 19 · Mitgeliefert",
-        "offline.engine_details": "Details",
+        "offline.engine_details": "Prüfdetails",
         "offline.engine_invalid": "Stockfish konnte nicht geprüft werden. Prüfe erneut oder installiere das vollständige Offline-Paket.",
         "offline.engine_use": "Mitgelieferte Engine verwenden",
         "offline.engine_active": "Integrität geprüft · Bereit und aktiv · Sechs Bot-Stufen",
