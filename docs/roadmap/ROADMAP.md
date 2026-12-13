@@ -1,12 +1,10 @@
 # Chess & Chains – Roadmap
 
-**Aktueller Abgleich 2026-12-13 (V.0.4.1)** · `main` `c78c57c` enthält PR #93 und #94 mit PQ01–PQ05. [Post-Merge-CI 34/34](https://github.com/n05a-design/chess-and-chains/actions/runs/49045717749).
+**Interner Entwicklungsstand V.0.4.1 · Zielmeilenstein V.0.5.0.**
+Die [Agentenübergabe](../handover/AGENT_HANDOVER.md) führt den verifizierten
+Integrationsstand. Die [Work Packages](WORK_PACKAGES.md) führen die
+Abhängigkeiten der verbleibenden Owner-, Lizenz- und Plattformabnahmen.
 
-**PQ06/PQ07** · Live-Sprachwechsel in montierten Arbeitsbereichen und qualifizierter Produktstand für den privaten Offline-Build. Windows-Nachweise, Folgeauftrag für Apple Silicon und Owner-Gates stehen im [Nachfolgebericht](../reports/2026-12-13_V05-localization-cross-platform-acceptance.md).
-
-**Historischer Abgleich 08.12.2026 (V0.4.1; Ziel V0.5.0):** GitHub-main `baf2cbd55878a2ce614bfa9d6c33e37e8312fb13` enthält PR #68–70 und #72–75 (PR #71 ersetzt); PR #75 bestand `48005261019` (26/26 inkl. `Checks gate`). `main` ist durch das aktive Repository Ruleset `Main Branch Protection` (`ID 28999036`, Required Check `Checks gate`) geschützt. Shell 0.13.3 / Bento 0.5.6 / System V1.122 bleiben gepinnt. F04, F07, F11, F12 sind technisch implementiert und in PR #72 integriert ([E12-Nachweis](../reports/2026-12-07_E12-ende-zu-ende-nutzerablaeufe.md)); persönliche und neue native Abnahme bleiben offen. Nächster technischer Upstream-Auftrag ist D110 (`n05a-design/glide-to-do`). Aktuelle CI- und Meilenstein-Gates siehe [Bestandsabgleich](../reports/2026-12-08_V05-local-first-reconciliation.md).
-
-**Versionsstand: V.0.4.1 · 05.12.2026.** Der historische Pre-Glide Integrity Gate VII+ ist im [Nachweis vom 29.11.2026](../reports/2026-11-29_VII-plus-product-integrity.md) dokumentiert. Die aktuelle Roadmap priorisiert die noch offenen Owner-, Lizenz-, Plattform-, Ressourcen- und Installer-Gates; sie erklärt weder die frühere Integrationsbasis noch CI-Erfolg zu einer Produktfreigabe.
 [Funktionsinventar F01–F26](FUNCTIONAL_CORE.md) ·
 [IV-A](../reports/2026-11-28_IV-A-stockfish-integration-compliance.md) ·
 [V-Integrationsgate](../reports/2026-11-29_V-final-integration-gate.md) ·
@@ -17,10 +15,10 @@
 | Bereich | Erreicht | Fehlt bis zur Abnahme |
 | --- | --- | --- |
 | Regeln (W05) | Legale Züge, FEN/SAN/PGN, Remisregeln, Perft, tote Stellungen bei kurzen Zwangsfolgen und geschlossenen Bauernsperren | Allgemeine Erkennung toter Stellungen, Owner-Abnahme |
-| Brett und Figuren (W06) | Tk-Brett auf Glide Shell `0.13.3` und Bento `0.5.6` (`AppHost`, `AfterScope`, `modal_session`, Light/Dark/System-Themes), Original V.06, Draufsicht V.04.2 und Klassisch V.05.1, PNG-Fallback, SVG-Brettvorschau mit Cache | Finale Inhaber-Bretter, native Sicht- und High-DPI-Prüfung |
+| Brett und Figuren (W06) | Tk-Brett auf dem [integrierten Framework-Pin](../../GLIDE_INTEGRATION_MANIFEST.json) (`AppHost`, `AfterScope`, `modal_session`, Light/Dark/System-Themes), Original V.06, Draufsicht V.04.2 und Klassisch V.05.1, PNG-Fallback, SVG-Brettvorschau mit Cache | Finale Inhaber-Bretter, native Sicht- und High-DPI-Prüfung |
 | Bot (W07) | Lokale Offline-Partie mit Stockfish 19 auf Apple Silicon, sechs Presets technisch geprüft | Weitere Plattformen, statistische Kalibrierung und Distribution |
 | Rätsel (W08) | Lokal verarbeitetes `lichess-core-20k` mit Seed, Ratingbändern bis 3000+ und SQLite-Index | Offline-Bündelung beschlossen. Vollständigen Katalog im nativen Installer abnehmen. [IV-B](../reports/2026-11-28_W08-IV-B-lichess-produktdaten.md) |
-| Daten (W09) | SQLite v8 in Main, archivierte Uhrdaten, automatische Restore-Recovery und eigenständige Trainingskandidaten | Profile (Q-012), ADR-004, native Dialoge macOS/Linux |
+| Daten (W09) | SQLite mit versionierten [Migrationen](../../src/chess_and_chains/storage/database.py), archivierte Uhrdaten, automatische Restore-Recovery und eigenständige Trainingskandidaten | Profile (Q-012), ADR-004, native Dialoge macOS/Linux |
 | Bedienung (W10) | DE/EN, Tastaturwege, Brett als Text, Fokusrückgabe | Native Skalierung 150/200 %, Screenreader, Ziffernblock |
 | Studios (E12) | Suchbare Studienbibliothek und integrierter Varianteneditor; WorkspaceHost-Einstiege für Opening Explorer/Repertoire, Endgame Lab und gespeicherte Positionen. Bestehende Daten-, Analyse- und Lernverträge bleiben maßgeblich. | Native Sicht-/Barrierefreiheitsprüfung, Plattformabnahme und verbleibende PARTIAL/NOT TESTED-Szenarien (F04/F07/F11/F12 technisch integriert) |
 | Qualität (W11) | 26-Job-CI-Matrix inkl. `Checks gate` (PR #75 `48005261019`: 26/26), aktives `Main Branch Protection` Ruleset (`ID 28999036`), Policy-, Link-, Typ- (`mypy`), Lint- (`ruff`) und Manifestprüfung; reproduzierbare Entwicklungsumgebung mit `scripts/dev_environment.py` | Installations-, Offline- und Artefaktabnahme |
@@ -53,7 +51,7 @@ Nur offene Arbeit. Erledigte Punkte stehen unten unter „Abgeschlossen“.
 
 | Priorität | Arbeit | Nächster Nachweis |
 | --- | --- | --- |
-| 0 | D110 · Native Produktabnahme | Glide-Upstream integriert; Chess-&-Chains-Übernahme-PR mit separatem Merge-Gate. Reale Offline-Probe auf Windows steht aus. [D110-Nachweis](../reports/2026-12-08_V05-local-first-reconciliation.md#d110-übernahme-und-produktprüfung) |
+| 0 | D110 · Native Produktabnahme | Die Host-Übernahme ist über PR #87/#88 integriert. Die persönliche Plattformabnahme und der physisch getrennte Offlinelauf stehen aus. [Integrationsnachweis](../reports/2026-12-12_V05-final-integration-gate.md) |
 | 0 | Dashboard-Finalisierung (E1–E5, [ADR-008](../decisions/ADR-008_DASHBOARD_OWNER_DECISIONS.md)) | Auf `main` nach PR #65: Manufacturing-Consent-Headline, fehlende E2/E3-Regressionstests, Paritätsmatrix vor Entfernung des `DashboardDialog`, Katalogkarte gegen PR-#53-Vertrag prüfen. Sichtnachweise Light/Dark, DE/EN, 560/1280 px. |
 | 0 | Q-025-Migration ([ADR-009](../decisions/ADR-009_GIT_ONEDRIVE_STORAGE.md)) | Schritte 1–10 je Rechner mit Bericht; braucht Zugriff auf den Mac des Inhabers, Windows-PC derzeit nicht erreichbar. |
 | 1 | W10/W11 · Native Bedienabnahme | Manuelle Prüfung auf Windows und macOS bei 100/150/200 %, Screenreader-Stichprobe und physischer Ziffernblock. Regression und Protokollvorlage stehen im [Bediennachweis](../reports/2026-11-22_W10-W11-bedienabnahme.md). |

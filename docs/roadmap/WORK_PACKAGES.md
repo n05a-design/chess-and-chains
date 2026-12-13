@@ -1,10 +1,10 @@
 # Work Packages – aktive Abhängigkeitsmatrix
 
-Aktueller Stand 2026-12-08: PR #72 integrates F04/F07/F11/F12; owner and native acceptance remain separate. Framework PR #74 pins Shell 0.13.3 / Bento 0.5.6. See [current gap matrix](../reports/2026-12-08_V05-local-first-reconciliation.md).
+Den verifizierten Main-Stand führt die [Agentenübergabe](../handover/AGENT_HANDOVER.md). Diese Matrix führt die Arbeitspakete und ihre offenen Abnahmen.
 
 **Historische Baseline (F0, 2026-11-19):** alle W00–W12 NOT_STARTED (in `project-manifest.json` als `foundation_baseline` erhalten).
 
-**Konsolidierungsstand V.0.4.1 vom 04.12.2026, fortgeschrieben am 06.12.2026;
+**Historischer Konsolidierungsstand V.0.4.1 vom 04.12.2026, fortgeschrieben am 06.12.2026;
 integriert in `main`** `d21f885ac70efef1784a836b8037d818761b8ff5` nach PR #49.
 Die Arbeitsmatrix
 führt W00–W12 weiter nach den belegten Teilumfängen und offenen Gates; kein
@@ -17,14 +17,14 @@ bleiben wegen konkreter Lizenz-, Ressourcen-/OneDrive- und Installerabnahmen
 offen. Maßgeblich sind [Maschinenmanifest](../../project-manifest.json),
 [Statusmodell](../governance/STATUS_MODEL.md),
 [R02-Abschlussbericht](../reports/2026-12-04_R02-resource-handover-closure.md)
-und [aktuelles Konsolidierungsaudit](../reports/2026-12-04_W00-W12-consolidation-audit.md).
+und [Konsolidierungsaudit vom 04.12.2026](../reports/2026-12-04_W00-W12-consolidation-audit.md).
 
 | ID | Status | Umfang des Nachweises / offene Gate-Punkte |
 | --- | --- | --- |
 | W00 | TESTED | Struktur-, Status- und Linkprüfung; Dokumentations- und Ablageaudit vom 21.11.2026. Owner-Abnahme offen. [Audit](../reports/2026-11-21_W11-dokumentations-und-ablageaudit.md) |
 | W01 | IN_PROGRESS | MVP-Vertrag und Fragenregister ausgearbeitet. ADR-000 und weitere Scope-Entscheidungen offen. |
 | W02 | IN_PROGRESS | Rechte- und Engine-Vergleich dokumentiert. Lokales Stockfish-19-Inventar in IV-A geprüft. Offline-Bündelung beschlossen. Integrität der sechs Build-Eingaben belegt. Der Verifier-Vertrag unterscheidet gepinnte Build-Ressourcen von streng begrenzten, lokal-only Prüfsummeneinträgen. Konkrete Vertriebs-Lizenzprüfung und Installerinventar offen. [Offline-Ressourcenprüfung](../reports/2026-12-04_W02-W08-W12-offline-ressourcenpruefung.md) · [R02-Abschlussbericht](../reports/2026-12-04_R02-resource-handover-closure.md) |
-| W03 | TESTED (bisheriger Teilumfang) | Ursprüngliche Glide Shell `0.6.2` aus `n05a-design/glide-to-do` Tag `v1.0.2` (`7dcd8dc04366`) nach `src/glide_shell/` übernommen; E07-B aktualisierte die gemeinsame Integration auf Shell `0.12.0` und Bento `0.5.1`; P1.3 (05.12.2026) auf Shell `0.13.0` und Bento `0.5.2` aus Checkpoint `b5474990c630`; PR #74 (07.12.2026) auf Shell `0.13.3` und Bento `0.5.6` (Checkpoint `3e7a65d85da90cc4`). Owner-Abnahme der aktuellen Integration bleibt offen. [Integration Gate](../../integrations/glide_shell/INTEGRATION_GATE.md) · [E07-B-Bericht](../reports/2026-11-30_E07B-glide-integration.md) · [historischer Übernahmebericht](../reports/2026-11-23_W03-W06-W10-glide-shell-1.0.2-integration.md) |
+| W03 | TESTED (bisheriger Teilumfang) | Ursprüngliche Glide Shell `0.6.2` aus `n05a-design/glide-to-do` Tag `v1.0.2` (`7dcd8dc04366`) nach `src/glide_shell/` übernommen; E07-B aktualisierte die gemeinsame Integration auf Shell `0.12.0` und Bento `0.5.1`; P1.3 (05.12.2026) auf Shell `0.13.0` und Bento `0.5.2` aus Checkpoint `b5474990c630`; PR #74 (07.12.2026) auf Shell `0.13.3` und Bento `0.5.6` (Checkpoint `3e7a65d85da90cc4`). PR #87/#88 integrierten die aktuelle Checkpoint-Übernahme. Die Owner-Abnahme bleibt offen. [Integration Gate](../../integrations/glide_shell/INTEGRATION_GATE.md) · [E07-B-Bericht](../reports/2026-11-30_E07B-glide-integration.md) · [historischer Übernahmebericht](../reports/2026-11-23_W03-W06-W10-glide-shell-1.0.2-integration.md) |
 | W04 | IN_PROGRESS | Quellenrecherche, Connected System und Assetregister vorhanden. Freigabe der Markenexporte und Detailentscheidungen nach ADR-005 offen. |
 | W05 | TESTED | Regelkern mit Remisansprüchen, Perft, FEN und PGN-Hauptvariante geprüft. Tote Stellungen werden bei kurzen Zwangsfolgen und nachweisbar geschlossenen Bauernsperren erkannt. Allgemeine Erkennung und Gesamtregelabnahme stehen aus. [Zwangsfolgen](../reports/2026-11-21_W05-mehrzuegige-tote-stellungen.md) · [Bauernsperren](../reports/2026-11-21_W05-bauernsperren.md) |
 | W06 | TESTED | Tk-Brett mit **drei Figurensets (Original V.06 / Draufsicht V.04.2 / Klassisch V.05.1)**, PNG-Fallback-Atlas pro Set, Figurenset-Registry, Laufzeitwechsel im Einstellungsdialog und Menü. Tk-9-Brettvorschau und Perspektivwechsel bleiben erhalten. Finale Inhaber-Bretter, native Sichtprüfung, High-DPI und Barrierefreiheit stehen aus. [Figuren V.02→V.03](../reports/2026-11-21_W06-figurenschatten-v02.md) · [Brettvorschau](../reports/2026-11-21_W06-svg-brettcache.md) · [Lokaler 3D-Marmorprototyp](../reports/2026-11-21_W06_marmorbrett-3d.md) · [Handoff 2026-11-25](../reports/2026-11-25_W06-piece-set-registry.md) |
@@ -64,16 +64,16 @@ Stand 12.12.2026: **INTEGRATED** in PR #89 (`f5aa4701`), [Post-Merge-CI erfolgre
 - **Integriert** PQ01–PQ03 in `30a0c2f` (PR #93), Windows-x64-Offline-Installer mit eigenem Build-Receipt. [Qualifikationsbericht](../reports/2026-12-12_V05-product-qualification.md).
 - **Fortsetzung** PQ04 Studioaktionen, Tabellenspalten, Lesbarkeit und Position-Studio-Abstand. PQ05 privater macOS-arm64-Kandidat. [Technische Nachweise](../reports/2026-12-12_V05-global-ux-native-continuation.md).
 - **PQ06/PQ07** Live-Lokalisierung und gemeinsame Bauquelle, Windows-Installations- und Offline-Nachweis. [PQ06/PQ07](../reports/2026-12-13_V05-localization-cross-platform-acceptance.md).
-- **Offen** Aktueller Offline-DMG auf Apple Silicon, vollständige installierte Produktprüfung nach Plattform, physischer netzloser Lauf, persönliche Abnahme und Distribution.
+- **Offen** Ausstehende Bedienabläufe der installierten macOS-App, physischer netzloser Lauf, persönliche Abnahme und Distribution. Der aktuelle Offline-DMG und die technische Prüfmatrix stehen im [Abschlussnachtrag](../reports/2026-12-13_V05-consolidation-macos-closeout.md).
 
 ## W03-Nachlauf · D110
 
-Stand 11.12.2026: Glide-Main `3c43321b` liefert Shell 0.17.0, Bento 0.8.0 und System
-V1.131.0 (Checkpoint 240d2b60, Übernahme in PR #87 nach ADR-010, gemergt (Main `90b8a464`); nach dem Merge fehlende Korrekturen in PR #88; Endqualifikation siehe [Integrationsbericht 12.12.2026](../reports/2026-12-12_V05-final-integration-gate.md)). Die kontrollierte
-Chess-Übernahme und die Host-Änderung liegen im D110-Integrationsbranch. Das
+D110-Lifecycle-Korrekturen und die Navigation nach
+[ADR-010](../decisions/ADR-010_NAVIGATION_WORKSPACE_ARCHITECTURE.md) sind in
+`main` integriert. Der [Integrationsbericht](../reports/2026-12-12_V05-final-integration-gate.md)
+führt PR #87/#88 sowie den technischen Nachweis. Das
 [Integrationsmanifest](../../GLIDE_INTEGRATION_MANIFEST.json) bindet Commit und
-Checkpoint. Produktabnahme und Merge-Freigabe folgen dem
-[D110-Nachweis](../reports/2026-12-08_V05-local-first-reconciliation.md#d110-übernahme-und-produktprüfung).
+Checkpoint. Die persönliche Plattformabnahme bleibt offen.
 
 ## E11-I – Integration Checkpoint
 
@@ -191,7 +191,7 @@ Native platform and release acceptance remain open.
 | W00 | Owner-Abnahme der Struktur | Inhaber |
 | W01 | ADR-000 bestätigen, Q-010/Q-011 beantworten | Inhaber |
 | W02 | Konkrete Stockfish-/NNUE-Vertriebsform und Quellenangebot prüfen | Fachkundige Rechtsprüfung |
-| W03 | Owner-Abnahme der integrierten Glide Shell 0.13.3 / Bento 0.5.6 | Inhaber |
+| W03 | Owner-Abnahme des [integrierten Framework-Pins](../../GLIDE_INTEGRATION_MANIFEST.json) | Inhaber |
 | W04 | Markenexporte nach ADR-005 freigeben | Inhaber |
 | W05 | Weitere verblockte Stellungen und längere Zwangsfolgen | – |
 | W06 | Finale Bretter prüfen, native Sichtprüfung | Bretter (Q-004), Gerät |

@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 
 from chess_and_chains.application.learning import TrainingCatalog  # noqa: E402
 from chess_and_chains.application.study_tools import build_study_tree_view  # noqa: E402
-from chess_and_chains.chess import ChessGame, Color, GameStatus, Move, parse_fen, to_fen  # noqa: E402
+from chess_and_chains.chess import ChessGame, Color, GameStatus, Move, parse_fen, parse_square, to_fen  # noqa: E402
 from chess_and_chains.chess.openings import RepertoireRole, repertoire_exercise  # noqa: E402
 from chess_and_chains.chess.position_identity import PositionPath, opening_position_key  # noqa: E402
 from chess_and_chains.chess.studies import StudyGame  # noqa: E402
@@ -79,7 +79,7 @@ class E12WorkflowTests(unittest.TestCase):
         lab.rep_picker.current(0)
         lab._select_repertoire()
         lab.source_box.current(3)
-        lab._on_board_move(Move.from_uci("e2e4"))
+        lab.board._request_move(parse_square("e2"), parse_square("e4"))
         route = app.navigation.current
         settings = self.layout.settings.read_bytes()
         app.apply_appearance(locale="en", persist=False)

@@ -2,7 +2,7 @@
 
 `MANIFEST.md` definiert die autoritativen Dokumente. Dieser Index dient als Navigations-/Review-Liste für Agenten und Maintainer.
 
-**Dokumentationsstand V.0.4.1 · 04.12.2026.** [Version und Pflege](GOVERNANCE.md#projektversion) · [Änderungsverlauf](../../CHANGELOG.md) · [Aktuelles W00–W12-Konsolidierungsaudit](../reports/2026-12-04_W00-W12-consolidation-audit.md) · [R02-Abschlussbericht](../reports/2026-12-04_R02-resource-handover-closure.md) · [Dokumentations- und Ablageaudit](../reports/2026-11-21_W11-dokumentations-und-ablageaudit.md) · [Paketabgleich W00–W12](../reports/2026-11-21_W00-W12-paketabgleich.md)
+**V.0.4.1 · Aktueller Stand** [Agentenübergabe](../handover/AGENT_HANDOVER.md) · [Version und Pflege](GOVERNANCE.md#projektversion) · [Änderungsverlauf](../../CHANGELOG.md). **Frühere Bestandsaufnahmen:** [W00–W12-Konsolidierungsaudit](../reports/2026-12-04_W00-W12-consolidation-audit.md) · [R02-Abschlussbericht](../reports/2026-12-04_R02-resource-handover-closure.md) · [Dokumentations- und Ablageaudit](../reports/2026-11-21_W11-dokumentations-und-ablageaudit.md) · [Paketabgleich W00–W12](../reports/2026-11-21_W00-W12-paketabgleich.md)
 
 **Einstieg:** [Start](../../START_HERE.md) · [Mastermanifest](../../MANIFEST.md) · [Agentenregeln](../../AGENTS.md) · [Maschinenmanifest](../../project-manifest.json). Die [GitHub-Einrichtung](../../GITHUB_SETUP.md) enthält zusätzlich die historische Neuanlage.
 
@@ -29,7 +29,7 @@ Framework-Stand, Nachweise und offene Portierungen.
 
 ## Pflege nach Änderungen
 
-Jeder PR hat mindestens Produkt-/Technik-/Lizenz-/Design-/Test-/Release-Auswirkungen als `keine` oder konkrete Pfade zu dokumentieren. Neue aktive Soll-Vorgaben nur in einer kanonischen Datei, übrige Dateien verlinken statt längere widersprüchliche Kopien anzulegen. Historische Berichte erhalten datierte Namen; Agenten dürfen Statusentscheidungen nicht selbst als Owner-Beschlüsse markieren.
+Jeder PR hat mindestens Produkt-/Technik-/Lizenz-/Design-/Test-/Release-Auswirkungen als `keine` oder konkrete Pfade zu dokumentieren. Neue aktive Soll-Vorgaben nur in einer kanonischen Datei, übrige Dateien verlinken statt längere widersprüchliche Kopien anzulegen. Datierte Berichte halten den Stand ihrer Prüfung fest. Bei einer Änderung des aktiven Status die kanonische Datei aktualisieren und die Nachweise verlinken. Überholte Übergabesnapshots können über einen vollständigen Git-Commit archiviert werden, sobald offene Punkte und relevante Einstiegspfade übernommen sind. Agenten dürfen Statusentscheidungen nur mit dokumentiertem Owner-Beschluss übernehmen.
 
 Datierte F0/N02-Berichte, ursprüngliche SVG-Studien und frühere Nachweise
 behalten ihre Standnummern. Dokumente mit **PROPOSED** beschreiben den

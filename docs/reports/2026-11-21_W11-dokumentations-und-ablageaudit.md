@@ -1,5 +1,89 @@
 # W11 – Dokumentations- und Ablageaudit
 
+## Nachprüfung und Bereinigung am 13.12.2026
+
+**Basis:** GitHub-`main` `424f5553a65c739729d65fb507d8df4898e27639`
+nach PR #95. `git ls-remote --heads origin` zeigte ausschließlich `main`.
+`gh pr list --state all` ergab 92 gemergte, drei geschlossene und null offene
+PRs. Der [Post-Merge-Lauf](https://github.com/n05a-design/chess-and-chains/actions/runs/49049103510)
+bestand 34/34 Jobs. Der lokale Entwicklungsklon lag 115, der lokale
+OneDrive-Main 104 Commits zurück, jeweils ohne eigene Main-Commits.
+Der freie Main-Branch im Entwicklungsklon wurde per Fast-Forward auf
+den GitHub-Stand aktualisiert. Der OneDrive-Main bleibt Teil des ADR-009-Altbestands.
+
+| Kategorie | Befund und Maßnahme |
+| --- | --- |
+| AKTIV | 1.092 versionierte Dateien der GitHub-Basis per SHA-256 abgeglichen. 53 Gleichheitsgruppen mit 115 Pfaden. Getrennte Eigentümer-Master, Runtime-Exporte, Paketquellen und werkzeuggebundene Skill-Pfade bleiben wegen ihrer jeweiligen Rolle erhalten. |
+| AKTUALISIEREN / KONSOLIDIEREN | Manifest, Einstieg, Roadmap, Paketmatrix und Architektur verweisen für Integration auf die Agentenübergabe und für Pins auf das Integrationsmanifest. Der Setup-Leitfaden beschreibt den integrierten Offline-Build. Der PQ06/PQ07-Bericht weist den Sprachfix als integriert aus. |
+| ARCHIVIEREN | Frühere Agentenübergabe über den vollständigen Git-Commit der Basis archiviert. Aktiver Einstieg von 310 auf 49 Zeilen gekürzt. Dokumentationsindex regelt Verweise auf archivierte Übergaben. |
+| LÖSCHEN | Überzählige Kopie des V.02-Maßprüfbogens in `design/brand_exploration/` (32.504 B) entfernt. Keine Referenz auf diesen Ablagepfad in den versionierten Dateien. Kanonischer Design-Master und Assetregister bleiben erhalten, SHA-256 `e0a6733c3420393bb72436c12ea9618d7d44c9d8f6a0137036d92908c33c3d65`. |
+| LÖSCHEN | Detached-Worktree `chess-d110-abnahme` auf `2e7e7aa7b8d2a71b01620e68bd23abb684ab6672` nach Ancestry- und Statusprüfung entfernt. Entfernt wurden 988 versionierte Arbeitsbaumdateien (46.850.894 B laut Git-Baum) und 72 reproduzierbare Bytecode-Dateien (1.475.505 B). Die Werte sind logische Dateigrößen. Lokalen Branch `feat/v05-dashboard-finalization-e1-e5` auf `1ee9a92429cdbdb54749e30d8ee170216eb8fd23` nach Ancestry- und Worktree-Prüfung gelöscht. Beide Spitzen sind über `main` erreichbar. |
+| GESCHÜTZT | OneDrive-Baum per Verzeichnislauf inventarisiert (9.276 Datei- und 1.540 Verzeichniseinträge einschließlich versteckter Ablagen). Eine spätere Metadatenprobe fand 17 OneDrive-Platzhalter. Der SHA-256-Abgleich lesbarer gleich großer Dateikandidaten ohne Git-Metadaten, virtuelle Umgebung und Toolcaches ergab 1.188 Gleichheitsgruppen mit 4.045 Pfaden und null Lesefehlern. Gleiche Bytes kommen unter anderem in Ressourcen, Staging, Übergaben und Fremd-Referenzfixtures vor. Auf `e6db8bc0` entsprechen 77 Git-Änderungsmeldungen Zeilenenden und Dateimodi. Vier ungetrackte Design-Dateien, Stashes, private Übergaben, Build-Ressourcen und weitere lokale Arbeitsstände bleiben erhalten. Projektbezogene lokale Klone und Worktrees wurden zusätzlich über Git-Status und erreichbare Spitzen abgeglichen. Fehlende oder ungültige Worktree-Verweise und Windows-Arbeitsstände bleiben geschützt. |
+
+Von 15 OneDrive-Branches enden fünf außerhalb des kanonischen Main.
+Die fünf Spitzen enthalten zusammen sieben außerhalb von Main liegende
+Commits. Zwei davon sind über veröffentlichte GitHub-Archivtags erreichbar.
+Alle fünf Spitzen sind im Bundle gesichert.
+
+Der Entwicklungsklon (D2B) sowie die Worktrees für V0.5.0-Performance,
+Shutdown und E3 enthalten Arbeitsbaumfassungen mit Abweichungen zur
+entsprechenden Main-Datei. Die Vergleichsbasis war der GitHub-Inhalt des
+jeweiligen Pfads mit normalisierten Zeilenenden. Die Änderungen bleiben
+zur fachlichen Übernahme erhalten.
+Das veränderte Skript der E2-Messbasis stimmt mit Main überein. Die
+historische Kombination aus E2-Basis und Messskript bleibt nachvollziehbar.
+Die vorhandenen Ignore-Regeln erfassen Build-Ausgaben, virtuelle Umgebungen,
+Bytecode und Prüfcaches bereits.
+
+**Wiederherstellung:** Die lokale ADR-009-Zwischensicherung außerhalb von
+OneDrive enthält die erreichbaren OneDrive-Refs als Git-Bundle, beide
+Stash-Spitzen in einem Zusatzbundle, den binären Arbeitsbaum-Patch und die vier
+Design-Dateien. `git bundle verify`
+und `shasum -a 256 -c SHA256SUMS` bestanden. Im Probeklon stimmen
+wiederhergestellter Patch und Git-Status bytegenau. Beide Stash-Spitzen sind
+in einem unabhängigen Probeklon lesbar. Die Sicherung belegt lokal 108 MiB.
+Die Teilsicherung deckt die regulären Git-Refs, Stashes und Änderungen ab.
+Eine vollständige Sicherung der ignorierten Ressourcen, Reflogs und
+Dateisystemmetadaten bleibt für die Migration erforderlich.
+
+**Validierung:** macOS 27.2.1 arm64, CPython 3.14.5, Tk 9.0.3. Der
+Umgebungscheck im neuen Worktree, Markdown-Zielpfade, Foundation, Policy,
+Glide-Integrationsprüfung, Ruff, mypy (38 Module), Compileall und
+`git fsck --full --no-dangling` bestanden. Der Ressourcenprüfer validierte die sechs gepinnten
+OneDrive-Eingaben und alle 20.000 Rätsel mit Exitcode 0. Die gezielten
+Asset-/Setup-Tests bestanden mit 44 Tests und 17 Subtests. Glide Shell
+normal und optimiert sowie Bento jeweils 16/16.
+CLI meldet V.0.4.1 und startet die Headless-Prüfung. Das gepinnte
+`packaging/build_native.py AUSGABE` erzeugte ein natives arm64-Entwicklungs-DMG
+und Receipt auf der obigen Basis mit Arbeitsbaumänderungen. Der eingefrorene
+Headless-Smoke und die Abbildprüfung mit `hdiutil` bestanden. Das interne
+DMG (22.579.314 B) hat SHA-256
+`5622d96b08ea0442d12f31f5bfa0b71e8507d70bd36416d9a9623e8a9d190f5b`.
+Das Entwicklungs-DMG enthält kein Offline-Produktbundle.
+
+Die CI-Testaufteilung lief lokal mit isoliertem Profil und Exitcode 0 je
+Aufruf von `python -B scripts/ci_tests.py`. Headless 726, GUI `shell` 119,
+`workflows` 112, `integration` 122 und pytest 11. Die Summe entspricht den
+1.090 Tests im Inventar. Der zuvor ungeteilte
+`python -m unittest discover -s tests -q`-Lauf wurde nach rund sieben Minuten
+im Tk-Ereignisloop manuell beendet. Der isolierte Home-/Catalog-Test auf der
+unveränderten GitHub-Basis bestand, ebenso der entsprechende Test in der
+CI-Gruppe `shell`.
+
+**Grenzen:** Tiefe Inhalts- und Abhängigkeitsprüfung betraf die geänderten
+Dokumente, Dubletten-Kandidaten und entfernten Pfade. Private Alt-Builds,
+Archive und nicht lesbare Worktree-Verweise sind noch nicht vollständig
+inhaltlich und über alle Geräte abgeglichen. Der OneDrive-Index enthält einen
+älteren Snapshot. Eine Dateipfadprüfung in 584 lesbaren privaten
+Übergabe-Markdowns fand 320 lokal fehlende Ziele unter 2.567 relativen
+Links. Die historischen Kopien benötigen Kontext, bevor Links umgeschrieben
+werden können. Physischer Cloudabruf, Ablagemigration, Offline-Installer
+und persönliche Plattformabnahme bleiben offen. Die konsolidierte Fassung
+ist ein interner Git-Stand auf `codex/lokale-ablage`. Der Auftrag legt keine
+öffentliche Release- oder Merge-Freigabe fest. KI-unterstützte Umsetzung mit Codex.
+
+## Ursprüngliche Bestandsaufnahme vom 21.11.2026
+
 **21.11.2026 · Claude Code (KI-gestützt) · macOS 27.2.1, Python 3.14.5, Tk 9.0 · Branch `claude/lokale-ablage-dokumentation-2fe48f` · Basis `origin/main` = `1acd9bd` (PR #17)**
 
 Auftrag des Inhabers im Chat: lokale Ablage und Dokumentation vollständig prüfen, Lücken schließen, danach GitHub korrigieren und verbessern, Roadmaps und Unterlagen überarbeiten. Push und PR sind für diesen Auftrag freigegeben. Ein Merge ist nicht beauftragt.

@@ -109,7 +109,7 @@ class OpeningLabDialog:
         rep_bar.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(8, 8))
 
         self.board = BoardCanvas(
-            frame, self._on_board_move, renderer=OwnerSvgPieces(piece_set=app.board.piece_set),
+            frame, self._on_board_move_requested, renderer=OwnerSvgPieces(piece_set=app.board.piece_set),
             artwork=app.board._artwork, translator=self.t, theme=app.theme,
         )
         self.board.configure(width=360, height=360)
@@ -309,6 +309,19 @@ class OpeningLabDialog:
             self.related_source_var.set("")
             self.related_source_box.state(("disabled",))
             self.open_source_button.state(("disabled",))
+
+    def _on_board_move_requested(self, candidates: tuple[Move, ...]) -> None:
+        if len(candidates) > 1:
+            original_path = self.path
+            choice = simpledialog.askstring(self.t("promotion.title"), "Q / R / B / N", parent=self.window)
+            if choice is None or self.path != original_path:
+                return
+            candidates = tuple(
+                move for move in candidates
+                if move.promotion is not None and move.promotion.value == choice.strip().lower()
+            )
+        if candidates:
+            self._on_board_move(candidates[0])
 
     def _on_board_move(self, move: Move) -> None:
         self.path = PositionPath(self.path.initial_fen, (*self.path.moves, move))
