@@ -4,7 +4,7 @@ Den verifizierten Main-Stand führt die [Agentenübergabe](../handover/AGENT_HAN
 
 Der [PQ13-Nachweis](../reports/2026-12-13_V05-m2-readiness-host-compliance.md) führt die Chess-Dialogplatzierung, die
 isolierten M2-Kompatibilitätsbefunde zu S01/S03 und den vorbereiteten
-F03/W05-Folgeauftrag. Der [E07B-Bericht](../reports/2026-12-13_E07B-glide-m2-integration.md) führt die freigegebene M2-Übernahme. Merge und Main-Nachqualifikation bilden das Starttor für UI01.
+F03/W05-Folgeauftrag. Der [E07B-Bericht](../reports/2026-12-13_E07B-glide-m2-integration.md) führt die freigegebene M2-Übernahme und den offenen macOS-Blocker in Bento. Merge und Main-Nachqualifikation bilden das Starttor für UI01.
 
 **Historische Baseline (F0, 2026-11-19):** alle W00–W12 NOT_STARTED (in `project-manifest.json` als `foundation_baseline` erhalten).
 

@@ -280,14 +280,6 @@ class AsyncStudyTests(AppTestCase):
                 self.app.apply_appearance(theme_id=theme, locale=locale)
                 self.app.open_study_workspace(study.study_id, game_id=game_id, node_id=game.nodes[-1].node_id)
                 self.root.update_idletasks()
-                # ttk may return a Tk screen distance instead of a Python int.
-                labels = (editor.status, editor.notes)
-                for label in labels:
-                    label.configure(wraplength="2m")
-                sidebar = editor.notes.master
-                sidebar.event_generate("<Configure>", width=sidebar.winfo_width())
-                for label in labels:
-                    self.assertEqual(label.winfo_pixels(str(label.cget("wraplength"))), sidebar.winfo_width())
                 self.assertTrue(editor.status.winfo_ismapped())
                 self.assertEqual(editor.status.cget("text"), self.app.t("study.loading"))
                 self.assertTrue(editor.cancel_load_button.winfo_ismapped())

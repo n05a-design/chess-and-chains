@@ -180,7 +180,7 @@ class StudyDialog:
 
         def wrap_sidebar(event):
             for label in (self.notes, self.status):
-                if label.winfo_pixels(str(label.cget("wraplength"))) != event.width:
+                if int(label.cget("wraplength")) != event.width:
                     label.configure(wraplength=event.width)
 
         if embedded:

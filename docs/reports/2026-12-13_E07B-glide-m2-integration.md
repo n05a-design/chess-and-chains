@@ -51,11 +51,18 @@ E07B-Worktree blieb während der Rückkehr auf M2.
 
 ## Qualifikation und Liefergrenzen
 
-Der erste E07B-Pflichtlauf meldete unter macOS/Python 3.11 beim Wechsel
-zwischen Studienwerkstatt und Settings einen Tcl-Typfehler. Der Chess-Host
-liest die Umbruchbreite der beiden ttk-Labels jetzt mit Tks eigener
-Pixelumrechnung. Die bestehende native Studienregression prüft zusätzlich
-einen Tk-Abstandswert in Millimetern und protokolliert Callback-Tracebacks.
+**Merge-Blocker in Bento 0.9.0.** Die native macOS/Python-3.11-Prüfung
+`test_native_loading_feedback_cancel_and_settings_after_navigation`
+öffnet nach dem Wechsel aus der Studienwerkstatt die Appearance-Kategorie.
+Der [zweite CI-Lauf](https://github.com/n05a-design/chess-and-chains/actions/runs/49173944513/job/151271200556)
+lokalisiert den Callbackfehler nachweislich in `glide_bento/settings_view.py:253`.
+`SettingsView._wrap` ruft `int(label.cget("wraplength"))` auf. Aqua liefert
+einen `_tkinter.Tcl_Obj`. Der versuchsweise Chess-Patch ist zurückgenommen.
+Der bestehende Test protokolliert jetzt vollständige Callback-Tracebacks.
+Im Glide-Folgeauftrag den Tk-Abstand über Tks Pixelumrechnung lesen und
+die Korrektur mit derselben nativen Prüfumgebung und normaler Übernahme belegen.
+Bis ein korrigierter Checkpoint ausdrücklich freigegeben ist, bleibt der
+autorisierte M2-Stand unverändert im E07B-PR.
 
 Nativen Windows-Quellstart, gezielte Tests, CI und Rückkehrprotokolle führt
 der private E07B-Nachtrag. GitHub-Matrix und lokale Bedienproben werden
@@ -72,7 +79,9 @@ Schemaformate, Produktversion, Benutzerhandbücher sowie Branding- und
 Engine-Ressourcen erfordern durch diesen Settings- und Framework-Schnitt
 keine Änderung. Historische Berichte behalten ihre Quellbezüge.
 
-**Nächster Schnitt:** Nach separater Merge-Freigabe E07B-Main mit dem
+**Nächster Schnitt:** Den Bento-Blocker in Glide beheben und einen dafür
+qualifizierten und ausdrücklich freigegebenen Pin regulär übernehmen.
+Nach grüner Pflichtmatrix und separater Merge-Freigabe E07B-Main mit dem
 aktiven Pin nachqualifizieren. UI01 startet danach auf eigenem Branch.
 Die Owner-Entscheidung zu Rubik, Markenblau und Platzierung innerhalb der
 Hero-Kachel ist für UI01 erteilt. Der Dashboard-Umbau gehört zu diesem
