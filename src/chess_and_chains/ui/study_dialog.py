@@ -84,6 +84,7 @@ class StudyDialog:
         self._resume_request = None
         self._game_controls = []
         self._localized_controls = []
+        place_over_owner = not embedded and bool(app.root.winfo_viewable())
         if embedded:
             if parent is None:
                 raise ValueError("An embedded study editor requires a parent widget.")
@@ -95,7 +96,7 @@ class StudyDialog:
         else:
             w = self.window = modal_session.create_dialog(
                 app.root, self.t("study.title"), background=app.theme.acetate,
-                transient=bool(app.root.winfo_viewable()), withdrawn=True,
+                transient=place_over_owner, withdrawn=place_over_owner,
             )
             self._lifecycle_widget = w
             self.scope = window_lifetime.scope_for(w)
@@ -218,10 +219,10 @@ class StudyDialog:
         self._lifecycle_widget.bind("<Destroy>", self._destroyed, add="+")
         if not embedded:
             self.window.bind("<Escape>", lambda _: self.window.destroy())
-        self._library()
-        if not embedded:
+        if place_over_owner:
             place_dialog(self.window, app.root)
             self.window.deiconify()
+        self._library()
 
     def _buttons(self, frame, actions, *, columns, game_controls=False):
         if self.embedded:
