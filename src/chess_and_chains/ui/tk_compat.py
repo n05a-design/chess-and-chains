@@ -18,6 +18,7 @@ SPDX-License-Identifier: MPL-2.0
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from tkinter import ttk
 
 NO_SELECTION = -1
@@ -29,6 +30,14 @@ def combobox_index(box: ttk.Combobox) -> int:
     if answer == "":
         return NO_SELECTION
     return box.tk.getint(answer)
+
+
+def relabel_combobox(box: ttk.Combobox, labels: Sequence[str]) -> None:
+    # Preserve the ID order without dispatching a selection event.
+    selected = combobox_index(box)
+    box.configure(values=labels)
+    if 0 <= selected < len(labels):
+        box.current(selected)
 
 
 def combobox_selection(box: ttk.Combobox, count: int) -> int | None:

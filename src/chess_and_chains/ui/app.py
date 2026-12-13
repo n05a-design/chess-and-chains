@@ -125,7 +125,7 @@ from .position_editor import PositionEditorDialog, position_outcome_label
 from .replay import ReplayDialog
 from .studio_views import EndgameWorkspace, OpeningWorkspace, PositionWorkspace
 from .text_board import TextBoardDialog
-from .tk_compat import combobox_index, combobox_selection
+from .tk_compat import combobox_index, combobox_selection, relabel_combobox
 from .scroll_routing import ScrollRouter
 from .theme import (
     ACCENT_CHOICES,
@@ -483,6 +483,7 @@ class ChessApp:
         self.puzzle_title_text = tk.StringVar(root)
         self.puzzle_meta_text = tk.StringVar(root)
         self.puzzle_feedback_text = tk.StringVar(root)
+        self._puzzle_feedback: tuple[str, dict[str, object]] | None = None
         self.puzzle_coach_text = tk.StringVar(root)
         self.puzzle_progress_text = tk.StringVar(root)
         self.puzzle_history_text = tk.StringVar(root)
@@ -727,6 +728,7 @@ class ChessApp:
         if locale_changed:
             self.pack_header_controls()
             self._refresh_play_locale(selected_preset.id)
+            self._refresh_puzzle_locale()
             self._refresh()
         if self._relayout_play_panel is not None:
             self._relayout_play_panel()
@@ -1370,9 +1372,22 @@ class ChessApp:
         return window
 
     def _relabel_navigation(self) -> None:
-        self._desktop.labels.update(self._nav_labels())
-        self._desktop.registry = self._build_workspace_registry()
-        self._desktop.set_theme(shell_roles(self.theme))
+        desktop = self._desktop
+        focused = self.root.focus_get()
+        focused_nav = next((key for key, button in desktop.nav_buttons.items() if button is focused), None)
+        focused_settings = focused is not None and focused is desktop.settings_button
+        desktop.labels.update(self._nav_labels())
+        desktop.registry = self._build_workspace_registry()
+        desktop.set_theme(shell_roles(self.theme))
+        for view in desktop.live_views().values():
+            relabel = getattr(view, "relabel", None)
+            if callable(relabel):
+                relabel()
+        if desktop.sidebar.winfo_ismapped():
+            if focused_nav in desktop.nav_buttons:
+                desktop.nav_buttons[focused_nav].focus_set()
+            elif focused_settings and desktop.settings_button is not None:
+                desktop.settings_button.focus_set()
 
     def _set_board_mode(self, text: str) -> None:
         self._board_mode_text = text
@@ -2473,27 +2488,27 @@ class ChessApp:
         filters = tk.Frame(panel, background=theme.acetate)
         filters.grid(row=10, column=0, sticky="ew", pady=(8, 0))
         filters.grid_columnconfigure(1, weight=1)
-        self._label(filters, text=t("puzzle.filter_theme"), role="caption").grid(row=0, column=0, sticky="w")
-        self._label(filters, text=t("puzzle.filter_rating"), role="caption").grid(row=1, column=0, sticky="w")
-        rating_labels = [
-            t("puzzle.rating_from", rating=lower) if upper is None else f"{lower}–{upper}"
-            for lower, upper in PUZZLE_RATING_RANGES
-        ]
-        theme_labels = [t.puzzle_theme_label(th) for th in self._puzzle_themes]
+        self._puzzle_filter_labels = []
+        filter_keys = ("puzzle.filter_theme", "puzzle.filter_rating")
+        if self.db is not None:
+            filter_keys += ("puzzle.filter_status",)
+        for row, key in enumerate(filter_keys):
+            label = self._label(filters, text=t(key), role="caption")
+            label.grid(row=row, column=0, sticky="w")
+            self._puzzle_filter_labels.append((label, key))
         self.puzzle_theme_filter = ttk.Combobox(
-            filters, state="readonly", values=(t("puzzle.all_themes"), *theme_labels), width=12, style="Glide.TCombobox",
+            filters, state="readonly", values=self._puzzle_theme_labels(), width=12, style="Glide.TCombobox",
         )
         self.puzzle_rating_filter = ttk.Combobox(
-            filters, state="readonly", values=(t("puzzle.all_ratings"), *rating_labels), width=12, style="Glide.TCombobox",
+            filters, state="readonly", values=self._puzzle_rating_labels(), width=12, style="Glide.TCombobox",
         )
         self.puzzle_status_filter = ttk.Combobox(
             filters, state="readonly",
-            values=(t("puzzle.status_all"), t("puzzle.status_open"), t("puzzle.status_review"), t("puzzle.status_due")),
+            values=self._puzzle_status_labels(),
             width=12, style="Glide.TCombobox",
         )
         dropdowns = (self.puzzle_theme_filter, self.puzzle_rating_filter)
         if self.db is not None:
-            self._label(filters, text=t("puzzle.filter_status"), role="caption").grid(row=2, column=0, sticky="w")
             dropdowns += (self.puzzle_status_filter,)
         for row, dropdown in enumerate(dropdowns):
             dropdown.grid(row=row, column=1, sticky="ew", padx=(8, 0), pady=2)
@@ -2509,8 +2524,8 @@ class ChessApp:
             auto_height=True,
         )
         self.atlas_section.grid(row=11, column=0, sticky="ew", pady=(12, 0))
-        atlas_title_lbl = tk.Label(
-            self.atlas_section.inner, text="Atlas of Moves", background=theme.paper, foreground=theme.ink, anchor="w",
+        self.atlas_title_lbl = atlas_title_lbl = tk.Label(
+            self.atlas_section.inner, text=t("puzzle.atlas_title"), background=theme.paper, foreground=theme.ink, anchor="w",
             font=font_spec("caption", "bold", scale_choice=self.settings.font_scale_choice, weight_choice=self.settings.font_weight_choice),
             padx=6, pady=3,
         )
@@ -2548,6 +2563,39 @@ class ChessApp:
                 button.configure(wraplength=max(1, width - 32), justify="left")
 
         self._bind_panel_scroll(canvas, panel, controls, resize_buttons)
+
+    def _puzzle_theme_labels(self) -> tuple[str, ...]:
+        return (self.t("puzzle.all_themes"), *(self.t.puzzle_theme_label(theme) for theme in self._puzzle_themes))
+
+    def _puzzle_rating_labels(self) -> tuple[str, ...]:
+        return (self.t("puzzle.all_ratings"), *(
+            self.t("puzzle.rating_from", rating=lower) if upper is None else f"{lower}–{upper}"
+            for lower, upper in PUZZLE_RATING_RANGES
+        ))
+
+    def _puzzle_status_labels(self) -> tuple[str, ...]:
+        return tuple(self.t(f"puzzle.status_{key}") for key in ("all", "open", "review", "due"))
+
+    def _refresh_puzzle_locale(self) -> None:
+        for label, key in self._puzzle_filter_labels:
+            label.configure(text=self.t(key))
+        for button, key in (
+            (self.puzzle_pack_button, "puzzle.packs"),
+            (self.hint_button, "puzzle.hint_target_button" if self._puzzle_hint_stage else "button.hint"),
+            (self.solution_button, "button.solution"),
+            (self.explain_solution_button, "puzzle.explain_solution"),
+            (self.next_puzzle_button, "button.next_puzzle"),
+            (self.retry_puzzle_button, "puzzle.retry"),
+        ):
+            button.configure(text=clip_button_text(self.t(key)))
+        relabel_combobox(self.puzzle_theme_filter, self._puzzle_theme_labels())
+        relabel_combobox(self.puzzle_rating_filter, self._puzzle_rating_labels())
+        relabel_combobox(self.puzzle_status_filter, self._puzzle_status_labels())
+        self.atlas_title_lbl.configure(text=self.t("puzzle.atlas_title"))
+        self.puzzle_pack_text.set(self._pack_description())
+        self._render_puzzle_feedback()
+        self._update_puzzle_history()
+        self._update_puzzle_progress()
 
     def _bind_shortcuts(self) -> None:
         def invoke(action):
@@ -4809,7 +4857,7 @@ class ChessApp:
         self.puzzle_index = len(chain.attempts)
         self._puzzle_hint_stage = hint_stage
         self._puzzle_recorded = False
-        self.puzzle_feedback_text.set(self.t("training.chain.demo_mate.goal"))
+        self._set_puzzle_feedback("training.chain.demo_mate.goal")
         self.board.set_orientation("white" if puzzle.player_color is Color.WHITE else "black")
         self.tab_rail.set_active("puzzles")
         self._set_chain_filters()
@@ -4827,6 +4875,7 @@ class ChessApp:
         except (StorageError, sqlite3.Error, ValueError) as error:
             message = self.t("training.chain.error", error=error)
             self.interaction_text.set(message)
+            self._puzzle_feedback = None
             self.puzzle_feedback_text.set(message)
             return False
         return True
@@ -4843,13 +4892,14 @@ class ChessApp:
             message = self.t("training.chain.passed" if chain.passed else "training.chain.incomplete")
             self._leave_mate_chain()
             self._start_puzzle(0)
+            self._puzzle_feedback = None
             self.puzzle_feedback_text.set(message)
             return
         self.puzzle_index = len(chain.attempts)
         self.puzzle, _ = chain.start_next(datetime.now(timezone.utc))
         self._puzzle_recorded = False
         self._puzzle_hint_stage = 0
-        self.puzzle_feedback_text.set("")
+        self._set_puzzle_feedback()
         self.board.set_orientation("white" if self.puzzle.player_color is Color.WHITE else "black")
         self._save_mate_chain()
         self._update_puzzle_history()
@@ -4879,8 +4929,7 @@ class ChessApp:
             pack.catalog.themes if isinstance(pack, IndexedPuzzlePack)
             else sorted({theme for puzzle in pack.puzzles for theme in puzzle.themes})
         )
-        labels = [self.t.puzzle_theme_label(theme) for theme in self._puzzle_themes]
-        self.puzzle_theme_filter.configure(values=(self.t("puzzle.all_themes"), *labels))
+        self.puzzle_theme_filter.configure(values=self._puzzle_theme_labels())
         self.puzzle_theme_filter.current(0)
         self.puzzle_rating_filter.current(0)
         self.puzzle_status_filter.current(0)
@@ -4951,7 +5000,7 @@ class ChessApp:
         self._puzzle_attempt_finished_at = None
         self._puzzle_recorded = False
         self._puzzle_hint_stage = 0
-        self.puzzle_feedback_text.set("")
+        self._set_puzzle_feedback()
         self.puzzle_coach_text.set("")
         self.puzzle_coach_label.grid_remove()
         if self._puzzle_selection:
@@ -5051,6 +5100,21 @@ class ChessApp:
         ))
         self.puzzle_history_label.grid()
 
+    def _set_puzzle_feedback(self, key: str | None = None, **details) -> None:
+        self._puzzle_feedback = (key, details) if key else None
+        if key is None:
+            self.puzzle_feedback_text.set("")
+        else:
+            self._render_puzzle_feedback()
+
+    def _render_puzzle_feedback(self) -> None:
+        if self._puzzle_feedback is not None:
+            key, details = self._puzzle_feedback
+            options = dict(details)
+            if key == "puzzle.hint_promotion":
+                options["piece"] = self.t(options["piece"])
+            self.puzzle_feedback_text.set(self.t(key, **options))
+
     def _puzzle_move(self, move: Move) -> None:
         session = self.puzzle
         if session is None or session.finished:
@@ -5061,16 +5125,16 @@ class ChessApp:
             self._puzzle_hint_stage = 0
             after_player = session.game.rules.apply(before, move)
             reply = to_san(after_player, feedback.reply, session.game.rules)
-            self.puzzle_feedback_text.set(self.t("puzzle.correct", reply=reply))
+            self._set_puzzle_feedback("puzzle.correct", reply=reply)
         elif feedback.verdict is Verdict.SOLVED:
-            self.puzzle_feedback_text.set(self.t("puzzle.solved_alternative" if feedback.alternative else "puzzle.solved"))
+            self._set_puzzle_feedback("puzzle.solved_alternative" if feedback.alternative else "puzzle.solved")
             self._record_puzzle()
         elif feedback.verdict is Verdict.WRONG:
-            self.puzzle_feedback_text.set(self.t("puzzle.wrong"))
+            self._set_puzzle_feedback("puzzle.wrong")
         elif feedback.verdict is Verdict.UNCHECKED:
-            self.puzzle_feedback_text.set(self.t("learning.unchecked"))
+            self._set_puzzle_feedback("learning.unchecked")
         else:
-            self.puzzle_feedback_text.set(self.t("puzzle.illegal"))
+            self._set_puzzle_feedback("puzzle.illegal")
         if self._chain is not None and feedback.verdict in {Verdict.CORRECT, Verdict.WRONG}:
             self._save_mate_chain()
         self._refresh()
@@ -5088,10 +5152,10 @@ class ChessApp:
             key = "puzzle.hint_promotion" if move.promotion is not None else "puzzle.hint_destination"
             detail = {"source": square_name(move.from_square), "target": square_name(move.to_square)}
             if move.promotion is not None:
-                detail["piece"] = self.t(f"piece.{move.promotion.name.lower()}")
-            self.puzzle_feedback_text.set(self.t(key, **detail))
+                detail["piece"] = f"piece.{move.promotion.name.lower()}"
+            self._set_puzzle_feedback(key, **detail)
         else:
-            self.puzzle_feedback_text.set(self.t("puzzle.hint", square=square_name(move.from_square)))
+            self._set_puzzle_feedback("puzzle.hint", square=square_name(move.from_square))
         if self._chain is not None:
             self._save_mate_chain()
         self._refresh()
@@ -5106,7 +5170,7 @@ class ChessApp:
             sans.append(to_san(state, move, session.game.rules))
             state = session.game.rules.apply(state, move)
         session.reveal()
-        self.puzzle_feedback_text.set(self.t("puzzle.revealed", line=" ".join(sans)))
+        self._set_puzzle_feedback("puzzle.revealed", line=" ".join(sans))
         self._record_puzzle()
         self._refresh()
 
@@ -5155,7 +5219,7 @@ class ChessApp:
                 solution_san.append(to_san(solution_start.state, move, solution_start.rules))
                 solution_start.play(move)
         except (ChessError, ValueError):
-            self.puzzle_feedback_text.set(self.t("puzzle.coach_invalid"))
+            self._set_puzzle_feedback("puzzle.coach_invalid")
             return
 
         self._invalidate_puzzle_coach()
@@ -5174,7 +5238,7 @@ class ChessApp:
             f"mistakes:{session.mistakes}:hints:{session.hints_used}"
         )
         self.explain_solution_button.configure(state=tk.DISABLED)
-        self.puzzle_feedback_text.set(self.t("puzzle.coach_working"))
+        self._set_puzzle_feedback("puzzle.coach_working")
 
         def work():
             return self._explain_game_position(
@@ -5197,7 +5261,7 @@ class ChessApp:
             self._puzzle_coach_cancel_event = None
             self.explain_solution_button.configure(state=tk.NORMAL)
             if not explanation.ok:
-                self.puzzle_feedback_text.set(self.t("puzzle.coach_error"))
+                self._set_puzzle_feedback("puzzle.coach_error")
                 return
             source_key = (
                 "coach.inspector.source_model"
@@ -5226,7 +5290,7 @@ class ChessApp:
                 lines.extend(("", self.t("coach.inspector.caveats"), *explanation.caveats))
             self.puzzle_coach_text.set("\n".join(lines))
             self.puzzle_coach_label.grid()
-            self.puzzle_feedback_text.set(self.t(f"coach.status.{explanation.status.value}"))
+            self._set_puzzle_feedback(f"coach.status.{explanation.status.value}")
 
         def failed(_error: BaseException) -> None:
             if generation != self._puzzle_coach_generation:
@@ -5234,7 +5298,7 @@ class ChessApp:
             self._puzzle_coach_job = None
             self._puzzle_coach_cancel_event = None
             self.explain_solution_button.configure(state=tk.NORMAL)
-            self.puzzle_feedback_text.set(self.t("puzzle.coach_error"))
+            self._set_puzzle_feedback("puzzle.coach_error")
 
         self._puzzle_coach_job = queue.submit(
             work,
@@ -5246,7 +5310,7 @@ class ChessApp:
         if self._puzzle_coach_job is None:
             self._puzzle_coach_cancel_event = None
             self.explain_solution_button.configure(state=tk.NORMAL)
-            self.puzzle_feedback_text.set(self.t("coach.inspector.busy"))
+            self._set_puzzle_feedback("coach.inspector.busy")
 
     def _record_puzzle(self) -> None:
         session = self.puzzle
@@ -5893,6 +5957,7 @@ class ChessApp:
         self.puzzle_index = len(run.attempts)
         self._puzzle_hint_stage = hint_stage
         self._puzzle_recorded = False
+        self._puzzle_feedback = None
         self.puzzle_feedback_text.set(chain.goal_key)
         self.board.set_orientation("white" if self.puzzle.player_color is Color.WHITE else "black")
         self.tab_rail.set_active("puzzles")
@@ -6003,7 +6068,7 @@ class ChessApp:
         self.puzzle, _ = self._chain.start_next(datetime.now(timezone.utc))
         self._puzzle_recorded = False
         self._puzzle_hint_stage = 0
-        self.puzzle_feedback_text.set("")
+        self._set_puzzle_feedback()
         self.board.set_orientation("white" if self.puzzle.player_color is Color.WHITE else "black")
         self._save_mate_chain()
         self._update_puzzle_history()

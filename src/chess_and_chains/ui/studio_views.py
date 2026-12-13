@@ -22,9 +22,8 @@ class OpeningWorkspace(ttk.Frame):
         self.app = app
         self.columnconfigure(0, weight=1)
         self.rowconfigure(1, weight=1)
-        ttk.Label(self, text=app.t("opening.title"), style="Glide.TLabel").grid(
-            row=0, column=0, sticky="w", padx=12, pady=(8, 0),
-        )
+        self.title = ttk.Label(self, text=app.t("opening.title"), style="Glide.TLabel")
+        self.title.grid(row=0, column=0, sticky="w", padx=12, pady=(8, 0))
         route = app.navigation.current
         self.repertoire_id = route.entity_id if route.entity_kind == "repertoire" else None
         self._mount()
@@ -50,6 +49,11 @@ class OpeningWorkspace(ttk.Frame):
         self.host.configure(bg=roles["bg"])
         self.host.canvas.configure(bg=roles["bg"])
         self.host.content.configure(bg=roles["bg"])
+
+    def relabel(self) -> None:
+        self.title.configure(text=self.app.t("opening.title"))
+        if self.lab.frame.winfo_exists():
+            self.lab.relabel()
 
     def refresh(self) -> None:
         if not self.lab.frame.winfo_exists():
@@ -87,9 +91,8 @@ class EndgameWorkspace(ttk.Frame):
         self.app = app
         self.columnconfigure(0, weight=1)
         self.rowconfigure(1, weight=1)
-        ttk.Label(self, text=app.t("endgame.title"), style="Glide.TLabel").grid(
-            row=0, column=0, sticky="w", padx=12, pady=(8, 0),
-        )
+        self.title = ttk.Label(self, text=app.t("endgame.title"), style="Glide.TLabel")
+        self.title.grid(row=0, column=0, sticky="w", padx=12, pady=(8, 0))
         self.initial_fen = None
         self._mount()
 
@@ -111,6 +114,11 @@ class EndgameWorkspace(ttk.Frame):
         self.host.canvas.configure(bg=roles["bg"])
         self.host.content.configure(bg=roles["bg"])
 
+    def relabel(self) -> None:
+        self.title.configure(text=self.app.t("endgame.title"))
+        if self.lab.frame.winfo_exists():
+            self.lab.relabel()
+
     def refresh(self) -> None:
         if not self.lab.frame.winfo_exists():
             self._mount()
@@ -126,12 +134,10 @@ class PositionWorkspace(ttk.Frame):
         self.app = app
         self.columnconfigure(0, weight=1)
         self.rowconfigure(2, weight=1)
-        ttk.Label(self, text=app.t("editor.title"), style="Glide.TLabel").grid(
-            row=0, column=0, sticky="w", pady=(0, 8),
-        )
-        ttk.Label(self, text=app.t("editor.open"), style="Glide.TLabel").grid(
-            row=1, column=0, sticky="w", pady=(0, 12),
-        )
+        self.title = ttk.Label(self, text=app.t("editor.title"), style="Glide.TLabel")
+        self.title.grid(row=0, column=0, sticky="w", pady=(0, 8))
+        self.subtitle = ttk.Label(self, text=app.t("editor.open"), style="Glide.TLabel")
+        self.subtitle.grid(row=1, column=0, sticky="w", pady=(0, 12))
         self.positions = {}
         self.tree = ttk.Treeview(self, columns=("note",), show="tree headings", selectmode="browse")
         self.tree.heading("#0", text=app.t("editor.name"))
@@ -152,20 +158,36 @@ class PositionWorkspace(ttk.Frame):
         self.new_button.pack(side="left")
         self.status = ttk.Label(self, style="Glide.TLabel")
         self.status.grid(row=4, column=0, sticky="w", pady=(8, 0))
+        self._status_key = None
         self.refresh()
+
+    def relabel(self) -> None:
+        t = self.app.t
+        self.title.configure(text=t("editor.title"))
+        self.subtitle.configure(text=t("editor.open"))
+        self.tree.heading("#0", text=t("editor.name"))
+        self.tree.heading("note", text=t("editor.note"))
+        self.open_button.configure(text=t("editor.open"))
+        self.new_button.configure(text=t("editor.new_position"))
+        if self._status_key is not None:
+            self.status.configure(text=t(self._status_key))
+
+    def _show_status(self, key: str | None = None, *, detail: str = "") -> None:
+        self._status_key = key
+        self.status.configure(text=self.app.t(key) if key else detail)
 
     def refresh(self) -> None:
         self.positions.clear()
         self.tree.delete(*self.tree.get_children())
         if self.app.db is None:
-            self.status.configure(text=self.app.t("editor.profile"))
+            self._show_status("editor.profile")
             self.open_button.state(("disabled",))
             return
         self.open_button.state(("!disabled",))
         try:
             entries = self.app.db.saved_positions(include_archived=False)
         except (StorageError, sqlite3.Error) as error:
-            self.status.configure(text=str(error))
+            self._show_status(detail=str(error))
             return
         for entry in entries:
             self.positions[entry.position_id] = entry
@@ -173,12 +195,12 @@ class PositionWorkspace(ttk.Frame):
                 "", "end", iid=entry.position_id,
                 text=entry.title, values=(entry.note,),
             )
-        self.status.configure(text="" if entries else self.app.t("editor.empty_positions"))
+        self._show_status(None if entries else "editor.empty_positions")
 
     def open_selected(self) -> None:
         selection = self.tree.selection()
         if not selection:
-            self.status.configure(text=self.app.t("editor.select_position"))
+            self._show_status("editor.select_position")
             return
         position = self.positions.get(selection[0])
         if position is None:

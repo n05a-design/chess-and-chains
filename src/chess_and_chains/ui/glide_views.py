@@ -908,7 +908,14 @@ class StudyWorkspace(tk.Frame):
             button.set_theme(roles)
         if self.editor is not None:
             self.editor.board.set_theme(self.app.theme)
+        scroll = self.tree.yview()
         self.refresh()
+        if scroll:
+            self.tree.yview_moveto(scroll[0])
+
+    def relabel(self) -> None:
+        if self.editor is not None:
+            self.editor.relabel()
 
     def on_show(self):
         if self.editor is not None and (self._split or self._editing):
@@ -1215,6 +1222,19 @@ class AnalysisStudio(ScrollPane):
             highlightbackground=self.app.theme.line,
         )
         self.refresh()
+
+    def relabel(self) -> None:
+        self.board.t = self.app.t
+        if self.game is None or not self.move_list.size():
+            self._set_coach_output(self.app.t("coach.inspector.empty"))
+            return
+        selection = self.move_list.curselection()
+        scroll = self.move_list.yview()
+        self.move_list.delete(0)
+        self.move_list.insert(0, self.app.t("replay.start"))
+        for index in selection:
+            self.move_list.selection_set(index)
+        self.move_list.yview_moveto(scroll[0])
 
     def refresh(self):
         app = self.app
@@ -1676,14 +1696,15 @@ class AnalysisStudio(ScrollPane):
 
     def _refresh_empty_position(self):
         app = self.app
-        if not self.game:
+        if self.progress is None:
             self.engine_label.configure(text=app.t("analysis.workspace.no_engine"))
             self.moment_label.configure(text=app.t("analysis.workspace.no_moments"))
             self.variant_label.configure(text=app.t("analysis.workspace.no_variants"))
             self.graph_status.configure(text=app.t("analysis.workspace.graph_empty"))
-        self.first_button.configure(state="normal")
-        self.previous_button.configure(state="disabled")
-        self.next_button.configure(state="disabled")
+        if self.game is None:
+            self.first_button.configure(state="normal")
+            self.previous_button.configure(state="disabled")
+            self.next_button.configure(state="disabled")
 
     def save_critical_position(self):
         app = self.app

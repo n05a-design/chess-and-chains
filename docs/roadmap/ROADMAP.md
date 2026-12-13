@@ -1,8 +1,8 @@
 # Chess & Chains – Roadmap
 
-**Aktueller Abgleich 2026-12-12 (V.0.4.1)** · `main` `30a0c2f` enthält PR #93 mit PQ01–PQ03. [Post-Merge-CI 34/34](https://github.com/n05a-design/chess-and-chains/actions/runs/49000746649).
+**Aktueller Abgleich 2026-12-13 (V.0.4.1)** · `main` `c78c57c` enthält PR #93 und #94 mit PQ01–PQ05. [Post-Merge-CI 34/34](https://github.com/n05a-design/chess-and-chains/actions/runs/49045717749).
 
-**V.0.5.0 Produktqualifikation** · PQ04 und PQ05 dokumentieren den Arbeitsbereichsaudit und den privaten macOS-arm64-Kandidaten. Für die gemeinsame Plattformabnahme fehlt Windows x64 mit PQ04. Physische Bedienung, systemseitig getrennter Offline-Lauf und Vertrieb haben eigene Gates. [Nachfolgebericht](../reports/2026-12-12_V05-global-ux-native-continuation.md).
+**PQ06/PQ07** · Live-Sprachwechsel in montierten Arbeitsbereichen und qualifizierter Produktstand für den privaten Offline-Build. Windows-Nachweise, Folgeauftrag für Apple Silicon und Owner-Gates stehen im [Nachfolgebericht](../reports/2026-12-13_V05-localization-cross-platform-acceptance.md).
 
 **Historischer Abgleich 08.12.2026 (V0.4.1; Ziel V0.5.0):** GitHub-main `baf2cbd55878a2ce614bfa9d6c33e37e8312fb13` enthält PR #68–70 und #72–75 (PR #71 ersetzt); PR #75 bestand `48005261019` (26/26 inkl. `Checks gate`). `main` ist durch das aktive Repository Ruleset `Main Branch Protection` (`ID 28999036`, Required Check `Checks gate`) geschützt. Shell 0.13.3 / Bento 0.5.6 / System V1.122 bleiben gepinnt. F04, F07, F11, F12 sind technisch implementiert und in PR #72 integriert ([E12-Nachweis](../reports/2026-12-07_E12-ende-zu-ende-nutzerablaeufe.md)); persönliche und neue native Abnahme bleiben offen. Nächster technischer Upstream-Auftrag ist D110 (`n05a-design/glide-to-do`). Aktuelle CI- und Meilenstein-Gates siehe [Bestandsabgleich](../reports/2026-12-08_V05-local-first-reconciliation.md).
 

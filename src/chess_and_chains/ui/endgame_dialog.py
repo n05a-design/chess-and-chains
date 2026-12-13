@@ -26,7 +26,7 @@ from ..engines.analysis import AnalysisMode
 from .board import BoardCanvas
 from .pieces import OwnerSvgPieces
 from .studio_actions import StudioActionRows, fit_studio_label
-from .tk_compat import combobox_index
+from .tk_compat import combobox_index, relabel_combobox
 
 
 class EndgameLabDialog:
@@ -71,19 +71,19 @@ class EndgameLabDialog:
 
         top = ttk.Frame(container, padding=(10, 10, 10, 4), style="Glide.TFrame")
         top.grid(row=0, column=0, sticky="ew")
-        ttk.Label(top, text=self.t("endgame.category"), style="Glide.TLabel").pack(side="left", padx=(0, 6))
+        self.category_label = ttk.Label(top, text=self.t("endgame.category"), style="Glide.TLabel")
+        self.category_label.pack(side="left", padx=(0, 6))
         self._category_ids = ("all", *(category.value for category in EndgameCategory))
         self.category_var = tk.StringVar(w, value=self.t("endgame.category_all"))
         self.category_box = ttk.Combobox(
             top, state="readonly", width=22, textvariable=self.category_var,
-            values=(self.t("endgame.category_all"), *(
-                self.t(f"endgame.category.{category.value}") for category in EndgameCategory
-            )), style="Glide.TCombobox",
+            values=self._category_labels(), style="Glide.TCombobox",
         )
         self.category_box.pack(side="left")
         self.category_box.current(0)
         self.category_box.bind("<<ComboboxSelected>>", lambda _: self._refresh())
-        ttk.Label(top, text=self.t("endgame.theme_filter"), style="Glide.TLabel").pack(side="left", padx=(12, 6))
+        self.theme_label = ttk.Label(top, text=self.t("endgame.theme_filter"), style="Glide.TLabel")
+        self.theme_label.pack(side="left", padx=(12, 6))
         self._theme_ids = ("all",)
         self.theme_var = tk.StringVar(w, value=self.t("endgame.theme_all"))
         self.theme_box = ttk.Combobox(
@@ -117,12 +117,13 @@ class EndgameLabDialog:
             right, columns=("title", "cat", "goal", "evidence"),
             show="headings", selectmode="browse", height=10,
         )
-        for col, title_key, width in (
+        self._columns = (
             ("title", "endgame.column_title", 180),
             ("cat", "endgame.column_material", 95),
             ("goal", "endgame.column_goal", 100),
             ("evidence", "endgame.column_evidence", 120),
-        ):
+        )
+        for col, title_key, width in self._columns:
             self.tree.heading(col, text=self.t(title_key))
             self.tree.column(col, width=width, anchor="w", stretch=False)
         self.tree.grid(row=0, column=0, sticky="nsew")
@@ -135,7 +136,7 @@ class EndgameLabDialog:
         self.detail.grid(row=2, column=0, sticky="ew", pady=4)
         fit_studio_label(self.detail, right)
 
-        actions = StudioActionRows(body, self.t, (
+        self.actions = actions = StudioActionRows(body, self.t, (
             ("endgame.play", self._play_selected),
             ("endgame.analyze", self._analyze_selected),
             ("endgame.editor", self._open_in_editor),
@@ -152,6 +153,42 @@ class EndgameLabDialog:
         self._refresh()
         if not embedded:
             modal_session.remember_focus(w, app.root)
+
+    def relabel(self) -> None:
+        self.t = self.app.t
+        self.board.t = self.t
+        self.category_label.configure(text=self.t("endgame.category"))
+        self.theme_label.configure(text=self.t("endgame.theme_filter"))
+        relabel_combobox(self.category_box, self._category_labels())
+        self._update_theme_options()
+        self.actions.relabel(self.t)
+        for column, key, _width in self._columns:
+            self.tree.heading(column, text=self.t(key))
+        for item in self._items:
+            self.tree.item(item.endgame_id, values=self._row_labels(item))
+        if self._selected is not None:
+            self._render_detail(self._selected, ChessGame(
+                parse_fen(self._selected.fen), adjudicate_forced_capture_draws=False,
+            ))
+        elif not self._items:
+            self.status.configure(text=self.t("endgame.empty"))
+
+    def _category_labels(self) -> tuple[str, ...]:
+        return (self.t("endgame.category_all"),
+                *(self.t(f"endgame.category.{category.value}") for category in EndgameCategory))
+
+    def _row_labels(self, item) -> tuple[str, ...]:
+        return (
+            self._fixture_title(item),
+            self.t(f"endgame.category.{item.category.value}"),
+            self.t(f"endgame.goal.{item.goal.value}"),
+            self.t(f"endgame.evidence.{item.evidence.value}"),
+        )
+
+    def _fixture_title(self, item) -> str:
+        if item.endgame_id == "editor-snapshot":
+            return self.t("editor.title")
+        return self._translated(f"endgame.fixture.{item.endgame_id}.title", item.title)
 
     def _update_theme_options(self) -> None:
         selected = combobox_index(self.theme_box)
@@ -215,12 +252,7 @@ class EndgameLabDialog:
         for view in self._items:
             self.tree.insert(
                 "", "end", iid=view.endgame_id,
-                values=(
-                    self._translated(f"endgame.fixture.{view.endgame_id}.title", view.title),
-                    self.t(f"endgame.category.{view.category.value}"),
-                    self.t(f"endgame.goal.{view.goal.value}"),
-                    self.t(f"endgame.evidence.{view.evidence.value}"),
-                ),
+                values=self._row_labels(view),
             )
         if self._items:
             self.status.configure(text="")
@@ -256,11 +288,16 @@ class EndgameLabDialog:
         state = parse_fen(fixture.fen)
         game = ChessGame(state, adjudicate_forced_capture_draws=False)
         self.board.set_position(game.state, (), None, game.rules.is_in_check(game.state))
+        self._render_detail(fixture, game)
+
+    def _render_detail(self, fixture: LocalEndgamePosition, game: ChessGame) -> None:
+        state = game.state
         assessment = assess_endgame_position(state)
-        view = next((item for item in self._items if item.endgame_id == endgame_id), None)
+        view = next((item for item in self._items if item.endgame_id == fixture.endgame_id), None)
         evidence = view.evidence if view is not None else assessment.evidence
-        title = self._translated(f"endgame.fixture.{fixture.endgame_id}.title", fixture.title)
-        note = self._translated(f"endgame.fixture.{fixture.endgame_id}.note", fixture.note)
+        title = self._fixture_title(fixture)
+        note = (self.t("endgame.title") if fixture.endgame_id == "editor-snapshot"
+                else self._translated(f"endgame.fixture.{fixture.endgame_id}.note", fixture.note))
         origin = self.t("endgame.origin.local") if fixture.origin == "authored/local" else fixture.origin
         lines = [
             title,
