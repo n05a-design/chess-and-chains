@@ -31,9 +31,9 @@ Der manuelle Upload in GitHubs Social-Preview-Einstellung bleibt offen.
 
 ## Privater macOS-Kandidat
 
-- Baucommit `85fa141538a271a516aa2a429cd970cdf1deba98`, sauberer Tree `7f500da184723dd8e809bc227d46155c4a2833fd`.
-- `ChessAndChains-0.4.1-macos-arm64-offline.dmg`, 189.724.836 Bytes.
-- SHA-256 `73e9cffb1836077f51484ccd1feeea5c83841015229ef2691e41522f5a3fff73`.
+- Baucommit `0e3b765eea29f11f90314cc9870d266d7267da1c`, sauberer Tree `7fce688b5f2d827a23af83e70a7c9d9a7c445b57`.
+- `ChessAndChains-0.4.1-macos-arm64-offline.dmg`, 189.718.409 Bytes.
+- SHA-256 `744f9c1082942e03e77c5c40b5881730cd576fae5cbae2139ce354b95f3f5b5c`.
 - Python 3.14.5, Tcl/Tk 9.0.3, PyInstaller 6.22.3.
 - `packaging/build_native.py --target macos --offline-bundle … --require-offline`.
   Der Receipt meldet 168 geprüfte Paketdatendateien, Stockfish 19 bereit
@@ -53,9 +53,9 @@ Der separate modale Wiederöffnungstest prüft zwei Schließvorgänge.
 Eine lokale native Tk-8.6-Laufzeit war nicht verfügbar. Der generierte
 PNG-Fallback unterliegt der unveränderten Pixel- und Provenienzprüfung.
 
-## Installierte Prüfung des finalen DMG
+## Installierte Prüfung und Endgame-Nachkorrektur
 
-Die App wurde vom schreibgeschützt eingehängten DMG in eine private Testablage
+Die App aus dem vorherigen PQ12-Baucommit `85fa141` wurde vom schreibgeschützt eingehängten DMG in eine private Testablage
 kopiert. Native Codesign-Integrität, `--version`, `--headless-check` und
 `--offline-check` bestanden. Im frischen Profil spielte Stockfish 19 ohne
 manuelle Auswahl `e7e5` auf `e2e4` und schloss eine Analyse ab. About
@@ -66,7 +66,14 @@ Der alte Pfad war weg. Mit demselben Profil blieben die Engine-Referenz und
 die Partie erhalten. Auf `g1f3` folgte `d7d5` aus der neuen Installation.
 SQLite meldete `integrity_check = ok`, die Fremdschlüsselprüfung lieferte
 keine Zeilen. Der installierte Kandidat öffnete Opening und Endgame bei
-1280 × 800 und großer deutscher Schrift. Rohbelege liegen im privaten Nachtrag.
+1280 × 800 und großer deutscher Schrift. Dabei war die Endgame-Überschrift
+„Materialklasse“ sichtbar gekürzt. Der neue Baucommit berechnet die
+Mindestbreite aller Endgame-Spalten aus den lokalisierten Überschriften,
+der aktuellen ttk-Schriftmetrik und dem vorhandenen 12-px-Raster. Der
+horizontale Scrollbereich und die Detailanzeige bleiben verfügbar.
+Das gezielte native Regressionsszenario mit großer deutscher Schrift bestand.
+Rohbelege und die nachgezogenen Prüfschritte am aktuellen Paket liegen im
+privaten Nachtrag.
 
 ## Glide-Upstream und Windows
 

@@ -9,7 +9,7 @@ Jede Sitzung beginnt mit `python3 scripts/dev_environment.py check`.
 - `main` enthält PQ11 über [PR #100](https://github.com/n05a-design/chess-and-chains/pull/100)
   auf `e7e47787` mit [34/34 Main-CI-Jobs](https://github.com/n05a-design/chess-and-chains/actions/runs/49127774182).
 - [PQ12](../reports/2026-12-13_V05-brand-consistency-product-candidate.md) dokumentiert den privaten macOS-Kandidaten aus
-  `85fa141`, die Logo-03-Entscheidung und die offenen Framework-Aufträge.
+  `0e3b765`, die Logo-03-Entscheidung und die offenen Framework-Aufträge.
 - Navigation und Einstellungen folgen [ADR-010](../decisions/ADR-010_NAVIGATION_WORKSPACE_ARCHITECTURE.md).
   Den aktiven Shell-/Bento-Pin führt das [Integrationsmanifest](../../GLIDE_INTEGRATION_MANIFEST.json).
 - Aufgaben und Abhängigkeiten stehen in den [Work Packages](../roadmap/WORK_PACKAGES.md).
