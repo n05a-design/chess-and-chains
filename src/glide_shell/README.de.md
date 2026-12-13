@@ -1,6 +1,6 @@
 # Glide Shell – Anleitung für Folgeprojekte
 
-Stand 11.12.2026 · Glide 1.3.1 · Glide Shell 0.17.0 (kompatibel seit 0.6.2) · Softwarekatalog 2026.12.07
+Stand 11.12.2026 · Glide 1.3.1 · Glide Shell 0.18.0 (kompatibel seit 0.6.2) · Softwarekatalog 2026.12.07
 
 **Pflegeprozess Softwarekatalog & Markenressourcen (seit 0.12.0):** `ECOSYSTEM_CATALOG.json` und die zugehörigen Markenressourcen unter `glide_shell/brand_assets/<id>.{svg,png}` werden versioniert und vollständig offline im Framework gepflegt (keine Laufzeitabfrage von GitHub). Änderungen an Produktbeschreibungen, Logos oder neuen Ökosystem-Produkten erfolgen zentral in Glide: (1) offizielle GitHub-Beschreibung mit Abrufdatum prüfen und EN + DE aktualisieren, (2) freigegebenes Original-SVG per SHA-256 verifizieren, ggf. externe `<!DOCTYPE>`-Deklarationen entfernen (`symbols.inspect_svg` muss bestehen) und 256-px-PNG-Fallback erzeugen (`symbols.inspect_png` muss bestehen), (3) `catalog_version` anheben, (4) `test_ecosystem_bausteine.py`, `test_framework_checkpoint.py` und `test_framework_aktualisierung.py` prüfen und über einen neuen Framework-Checkpoint an Folgeprojekte ausrollen.
 
@@ -9,6 +9,9 @@ Stand 11.12.2026 · Glide 1.3.1 · Glide Shell 0.17.0 (kompatibel seit 0.6.2) ·
 Die Glide Shell ist das wiederverwendbare Tk-Fundament aus [Glide](../../../README.md): Dialoge, Zeitgeberbesitz, Übergänge, Bedienelemente einschließlich der neutralen `HeaderCard` für Identitäts- und vorhandene Werkzeugzeilen, Menüleiste, Fenstergeometrie, Systemdesign, Wiederholen-Stapel, Textkürzung, durchsuchbare Aktionsauswahl und Auflösung des Datenordners. Sie kennt keine Glide-Inhalte. Texte, Farben, Schriften und Aktionskennungen liefert deine Anwendung.
 
 Diese Anleitung beschreibt die Nutzung. Maßgeblich für Grenzen und Entscheidungen ist das [Shell-Konzept §7](../../../docs/GLIDE_SHELL_FRAMEWORK_KONZEPT.md#7-paket-glide_shell-und-übernahme-in-folgeprojekte-d95-20112026).
+
+
+D115 führt Linksbündigkeit und gemeinsame Abstandsrollen für Folgeprojekte. [Portabler Designvertrag](DESIGN_RICHTLINIEN.md#d115--left-aligned-text-and-shared-spacing).
 
 ## Voraussetzungen
 

@@ -1,6 +1,6 @@
 # Portabler Designvertrag für Folgeprojekte der Glide Shell
 
-Stand 11.12.2026 · Glide 1.3.1 · Glide Shell 0.17.0 · Lizenz MPL-2.0
+Stand 11.12.2026 · Glide 1.3.1 · Glide Shell 0.18.0 · Lizenz MPL-2.0
 
 Dieses Dokument definiert den verbindlichen, transportablen Gestaltungs- und Interaktionsvertrag für alle Anwendungen, die die **Glide Shell** als UI-Fundament einsetzen. Es ist offline-fähig und unabhängig vom Glide-Hauptrepository nutzbar.
 
@@ -45,6 +45,22 @@ Jedes Projekt, das auf der Glide Shell aufbaut, wendet die sechs fundamentalen G
 ### B10 / B12 / B14 – Semantische Symbole
 - **Regel:** Symbole tragen eine eindeutige, feste Bedeutung (z. B. ◂/▸ zum Blättern, ▸/▾ zum Aufklappen).
 - **Konsequenz:** Standard-Unicode-Symbole oder konsistente Systemglyphen verwenden. Keine mehrdeutigen oder rein dekorativen Piktogramme.
+
+### D115 – Left-aligned text and shared spacing
+
+Regular UI text is left-aligned with consistent leading text axes within related groups. Shared components use the same semantic spacing reference values in every host and theme. Apply logical-unit scaling once. Preserve D112 HeaderCard padding and content gap and D113 sidebar geometry. Functional board and chart coordinates, native OS elements, user-formatted documents and right-aligned numeric comparison columns retain their documented roles. Geometric centering of windows, logos and icon-only elements is permitted. Shell remains independent of Bento. These D115 reference values are normative for shared components. Themes and host adapters preserve them.
+
+| Semantic spacing role | Logical UI units |
+|---|---:|
+| Header icon-to-text gap, `header_icon_gap` | 6 |
+| Compact gap, header gap and footer gap, `gap_compact`, `header_gap`, `footer_gap` | 8 |
+| Header and toolbar surface to content card, `CONTENT_TOOLBAR_GAP` (D112) | 10 |
+| Default gap, `gap_default` | 12 |
+| Relaxed gap and grid margin, `gap_relaxed`, `grid_margin` | 16 |
+| Regular cards and HeaderCard (including its compact layout), `card_padding_x/y` | 18 × 15 |
+| Explicitly compact content cards, `card_compact_padding_x/y` | 12 × 10 |
+
+D112 padding is applied once, with a single 10-unit gap to the content card. D113 sidebar measurements retain their own roles. A responsive variant has its own documented role. The table records the agreed contract. The runtime token source and further roles are decided in M3.
 
 ### Kontrast & Typografie (WCAG 2.2 AA)
 - **Mindestkontrast:** Normaler Text muss ein Kontrastverhältnis von mindestens 4,5:1 zum Hintergrund aufweisen; große Schriften (ab 18 pt bzw. 14 pt fett) mindestens 3:1.

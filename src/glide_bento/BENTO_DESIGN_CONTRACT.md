@@ -1,12 +1,20 @@
 # Bento Design Contract – Portabler Gestaltungsvertrag
 
-Stand 11.12.2026 · Glide 1.3.1 · Bento Version 0.8.0 · Glide Shell ≥ 0.12.0 · Glide-System V1.131.0 · Entscheidungen D100, D106, D110, D112
+Bento 0.9.0 benötigt Glide Shell `0.18.0`.
+
+Stand 13.12.2026 · Glide 1.3.1 · Bento Version 0.9.0 · Glide Shell ≥ 0.18.0 · Glide-System V1.133.1 · Entscheidungen D100, D106, D110, D112
 
 Ergänzend gilt der [Shell-First-Vertrag](../glide_shell/DESIGN_RICHTLINIEN.md#5-shell-first-vertrag-d105-d106): Bento nutzt nur öffentliche Shell-Module, deklariert `SHELL_MIN_VERSION` und beschreibt jede Komponente in `glide_bento.showcase`.
 
 Dieser Gestaltungsvertrag definiert die verbindlichen visuellen und interaktiven Standards für alle Bento-Komponenten (`glide_bento`). Er gilt gleichermaßen für Glide als Host sowie für jedes Folgeprojekt, das Bento übernimmt.
 
 ---
+
+
+## D115 – Alignment and semantic spacing
+
+Regular UI text, including card titles, subtitles, metrics, empty states and labelled actions, follows a shared left text axis within each content group. Shared spacing roles use the same logical-unit reference values across hosts and themes. Host token providers preserve these reference values and apply scaling once. The D112 compact HeaderCard keeps 18 × 15 padding. The 12 × 10 variant applies to compact content cards. See the [portable D115 role table and exceptions](../glide_shell/DESIGN_RICHTLINIEN.md#d115--left-aligned-text-and-shared-spacing).
+
 
 ## Aktionen auf farbigen Kacheln
 
@@ -150,3 +158,7 @@ Für einen produktiven Startseiteneinstieg gilt der [gemeinsame Startseitenvertr
 2. **Weitere Programme des Ökosystems (`PortfolioView` mit `include_current=False`):** stellt ausschließlich die Schwesterprodukte der Produktfamilie ohne Doppelung der eigenen Anwendung dar und bewahrt je Produkt eigenes Logo, Markenfarbe und verifizierte Katalogangaben.
 3. **Technische Informationen (volle Breite, `BentoTable`):** laufende App-Version, Glide Shell, Glide Bento, Python, Tk, Betriebssystem, Lizenz sowie optionale Host-Zusatzzeilen.
 4. **Host-Neutralität & Offline-Vertrag:** keine hartkodierten Produkttexte oder Netzabfragen; vollständige DE/EN-Lokalisierung, dynamischer Themewechsel (`update_theme`) und sichere Ressourcenfreigabe bei `<Destroy>`.
+
+### Einstellungen seit Bento 0.9.0
+
+Suchfeld und Titel haben eigene Zeilen. Der Kartenbereich scrollt im Fenster des Hosts. Host-Aktionen erscheinen in ihrer jeweiligen Karte. Modale Hosts können die gemeinsame Leiste für Standard, Abbrechen und Speichern verwenden. Vor einem Schreibversuch führt der Validierungsrückruf zu Kategorie und Feld. Die Mindestversion der Shell ist 0.18.0.

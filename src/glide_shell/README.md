@@ -1,6 +1,6 @@
 # Glide Shell – guide for follow-up projects
 
-Status as of 11.12.2026 · Glide 1.3.1 · Glide Shell 0.17.0 (compatible since 0.6.2) · Software catalog 2026.12.07
+Status as of 11.12.2026 · Glide 1.3.1 · Glide Shell 0.18.0 (compatible since 0.6.2) · Software catalog 2026.12.07
 
 **Software catalog & brand asset maintenance (since 0.12.0):** `ECOSYSTEM_CATALOG.json` and the shared brand logos under `glide_shell/brand_assets/<id>.{svg,png}` are maintained offline as versioned framework assets (no GitHub requests at runtime). Updates or new ecosystem products follow a four-step workflow in Glide: (1) fetch official GitHub description with fetch date and update EN + DE entries, (2) verify master SVG SHA-256, strip any external `<!DOCTYPE>` (`symbols.inspect_svg` must pass) and render a 256 px PNG fallback (`symbols.inspect_png` must pass), (3) bump `catalog_version`, (4) verify T375/T376/T378 and roll out via a new framework checkpoint.
 
@@ -9,6 +9,9 @@ Status as of 11.12.2026 · Glide 1.3.1 · Glide Shell 0.17.0 (compatible since 0
 The Glide Shell is the reusable Tk foundation from [Glide](../../../README.md): dialogs, timer ownership, transitions, controls including the neutral `HeaderCard` for identity and existing tool rows, menu bar, window geometry, system appearance, a redo stack, text fitting, a searchable action picker and data folder resolution. It knows nothing about Glide content. Your application supplies texts, colours, fonts and action IDs.
 
 This guide is a **controlled translation** of [`README.de.md`](README.de.md). The German text applies if the two ever differ. Limits and decisions are set in the [shell concept §7](../../../docs/GLIDE_SHELL_FRAMEWORK_KONZEPT.md#7-paket-glide_shell-und-übernahme-in-folgeprojekte-d95-20112026) (German).
+
+
+D115 requires left-aligned text and shared semantic spacing for downstream hosts. [Portable design contract](DESIGN_RICHTLINIEN.md#d115--left-aligned-text-and-shared-spacing).
 
 ## Requirements
 

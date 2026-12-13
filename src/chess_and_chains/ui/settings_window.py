@@ -1,4 +1,4 @@
-"""Chess & Chains settings window on the shared Glide SettingsView (Bento 0.8.0).
+"""Chess & Chains settings window on the shared Glide SettingsView (Bento 0.9.0).
 
 The window is the target of the navigation footer button, of
 ``Cmd/Ctrl+,`` and of ``ChessApp.open_settings(category)``. It only *describes*
@@ -22,11 +22,8 @@ existing Chess & Chains preferences through the framework contracts
   (``ChessApp.revert_appearance_preview``). The app keeps the stored state of every
   previewed key, so a later "Save" also writes values that are already visible and
   no other save writes a preview value (``ChessApp._store_settings``);
-* one scroll router per window: the content canvas is registered with the
-  window's ``glide_shell.workspaces.ScrollRouter`` (again after every rebuild
-  of the view), and the view's own ``bind_all`` wheel fallback is never registered (its hooks are
-  no-ops), so a wheel turn is handled exactly once, no global binding is created
-  and no foreign global binding is ever removed.
+* Bento registers navigation and content with the window's shared ScrollRouter.
+  Its stacked title and search row follow the available width and theme fonts.
 
 SPDX-License-Identifier: MPL-2.0
 """
@@ -44,7 +41,6 @@ from glide_bento.settings_view import SettingsView, product_pages
 from glide_shell import licensing, modal_session, software_catalog
 from glide_shell import settings_registry as sr
 from glide_shell.software_catalog import AppInfo
-from glide_shell.workspaces import ScrollRouter
 
 from ..i18n import Translator
 from .appearance_preview import PiecePreview, ThemePreview
@@ -68,8 +64,6 @@ LANGUAGES = ("de", "en")
 # Chess & Chains has no premium feature. Free functions are never listed here.
 PREMIUM_FEATURES: frozenset[str] = frozenset()
 DROPDOWN_ABOVE = 3
-DEFAULT_SEARCH_CHARS = 28  # SettingsView default; the host only narrows it
-MIN_SEARCH_CHARS = 8
 
 # Settings shown in the window, in category order. Keys are storage.settings.Settings fields.
 APPEARANCE_KEYS = ("theme_id", "accent_choice", "background_choice", "radius_choice")
@@ -289,6 +283,7 @@ class SettingsWindow:
         t = app.t
         self.dialog = modal_session.create_dialog(app.root, t("header.settings"), background=app.theme.window,
                                                   transient=True, withdrawn=True)
+        self._return_focus_to = modal_session.remember_focus(app.root, self.dialog)
         place_dialog(self.dialog, app.root, (980, 680))
         self.dialog.minsize(560, 460)
         self.context = bento_context(app, self.dialog)
@@ -299,69 +294,9 @@ class SettingsWindow:
         )
         self._stop_draft = self.draft.subscribe(self._on_draft)
         self.view.pack(fill="both", expand=True)
-        self._adopt_scroll_router()
-        self.view.bind("<Configure>", self._fit_header, add="+")
         self.dialog.protocol("WM_DELETE_WINDOW", self.close)
         self.dialog.bind("<Escape>", lambda _e: self.close(), add="+")
         self.dialog.bind("<Destroy>", self._on_destroy, add="+")
-
-    # -- scrolling ---------------------------------------------------------
-    def _adopt_scroll_router(self) -> None:
-        """Make the window's ScrollRouter the only wheel handler of the view (S01).
-
-        ``SettingsView`` (Bento 0.8.0, managed framework file, not edited here)
-        binds the wheel app-wide on pointer entry and rebuilds its canvas on every
-        theme or language change. The host therefore registers the current canvas
-        with the one router of this toplevel and removes the view's own fallback.
-        """
-        view = self.view
-        if not view.winfo_exists():
-            return
-        ScrollRouter.for_widget(view).register(view.canvas)
-        for widget in (view.canvas, view.content):
-            for sequence in ("<Enter>", "<Leave>"):
-                widget.unbind(sequence)
-        # The framework view binds app-wide on pointer entry (``_wheel_on``) and calls
-        # ``unbind_all`` on every rebuild, pointer exit and destroy (``_wheel_off``).
-        # Both are application-wide: ownership of a global binding cannot be told
-        # apart reliably, so the view never registers one and never removes one. The
-        # host replaces the two instance hooks (no framework file is edited); the
-        # ScrollRouter of this toplevel is the only wheel handler.
-        view._wheel_on = self._no_global_wheel  # type: ignore[method-assign]
-        view._wheel_off = self._no_global_wheel  # type: ignore[method-assign]
-
-    @staticmethod
-    def _no_global_wheel(_event: tk.Event | None = None) -> None:
-        """Neither bind nor unbind an app-wide wheel binding (S01)."""
-        return None
-
-    # -- responsive header ---------------------------------------------------
-    def _fit_header(self, _event: tk.Event | None = None) -> None:
-        """Keep title, search hint and search field side by side on narrow windows (S03).
-
-        The view packs title (left) and search field plus hint (right) with a fixed
-        28-character field, so below roughly 600 px they overlap. The documented
-        host hook is the field's width option: it shrinks with the window and
-        never drops below ``MIN_SEARCH_CHARS``. The generic layout issue is reported
-        upstream (docs/reports 2026-12-12 integration report), not patched in the
-        managed framework file.
-        """
-        view = self.view
-        if not view.winfo_exists():
-            return
-        width = view.winfo_width()
-        if width <= 1:
-            return
-        from tkinter import font as tkfont
-
-        entry, hint, title = view.search_entry, view._search_placeholder, view.title_label
-        tokens = self.context.tokens
-        char_px = max(1, tkfont.Font(root=view, font=entry.cget("font")).measure("0"))
-        fixed = (title.winfo_reqwidth() + hint.winfo_reqwidth() + 2 * tokens.grid_margin
-                 + 2 * tokens.gap_compact + 16)
-        chars = max(MIN_SEARCH_CHARS, min(DEFAULT_SEARCH_CHARS, (width - fixed) // char_px))
-        if int(entry.cget("width")) != chars:
-            entry.configure(width=chars)
 
     # -- renderers ---------------------------------------------------------
     def _renderers(self) -> dict[str, Callable]:
@@ -521,7 +456,14 @@ class SettingsWindow:
         if self.closed or not view.winfo_exists():
             return
         top = view.canvas.yview()[0]
-        focused = self._focused_key()
+        nav_top = view.nav_canvas.yview()[0]
+        try:
+            focus = self.dialog.focus_get()
+        except (KeyError, tk.TclError):
+            focus = None
+        search_focused = focus is view.search_entry
+        category = next((key for key, widget in view.nav_items.items() if widget is focus), None)
+        focused = self._focused_key(focus)
         self.dialog.configure(bg=self.app.theme.window)
         self.context = bento_context(self.app, self.dialog)
         if language:
@@ -531,10 +473,15 @@ class SettingsWindow:
             view.set_language(self.app.t.locale)
         else:
             view.update_theme(self.context)
-        self._adopt_scroll_router()
-        self._fit_header()
         self.dialog.update_idletasks()
         view.canvas.yview_moveto(top)
+        view.nav_canvas.yview_moveto(nav_top)
+        if search_focused:
+            view.focus_search()
+            return
+        if category in view.nav_items:
+            view.nav_items[category].focus_set()
+            return
         control = view.controls.get(focused) if focused else None
         if control is not None:
             for widget in (control, *control.winfo_children()):
@@ -542,11 +489,7 @@ class SettingsWindow:
                     widget.focus_set()
                     break
 
-    def _focused_key(self) -> str | None:
-        try:
-            focus = self.dialog.focus_get()
-        except (KeyError, tk.TclError):
-            return None
+    def _focused_key(self, focus: tk.Misc | None) -> str | None:
         if focus is None:
             return None
         path = str(focus)
@@ -615,3 +558,5 @@ class SettingsWindow:
             self._release()
         if getattr(self.app, "settings_window", None) is self:
             self.app.settings_window = None
+        if not getattr(self.app, "_closed", False):
+            modal_session.return_focus(self.app.root, self.dialog, self._return_focus_to)

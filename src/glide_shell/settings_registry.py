@@ -63,6 +63,7 @@ are optional keyword fields; 0.10.0 callers keep working unchanged.
 """
 from __future__ import annotations
 
+from copy import deepcopy
 import json
 from pathlib import Path
 import re
@@ -70,7 +71,7 @@ import sys
 from dataclasses import dataclass, field
 from typing import Callable, Mapping
 
-KINDS = ("bool", "int", "float", "str", "choice")
+KINDS = ("bool", "int", "float", "str", "choice", "dict", "list")
 
 
 @dataclass(frozen=True)
@@ -124,7 +125,7 @@ class Setting:
             if isinstance(value, bool) or not isinstance(value, (int, float)):
                 raise ValueError(f"{self.key}: expected a number, got {value!r}")
             if self.kind == "int":
-                if float(value) != int(value):
+                if isinstance(value, float) and (not value.is_integer()):
                     raise ValueError(f"{self.key}: expected a whole number, got {value!r}")
                 value = int(value)
             else:
@@ -136,6 +137,11 @@ class Setting:
             if value in self.choices:
                 return value
             raise ValueError(f"{self.key}: {value!r} is not one of {self.choices}")
+        if self.kind in ("dict", "list"):
+            expected = dict if self.kind == "dict" else list
+            if not isinstance(value, expected):
+                raise ValueError(f"{self.key}: expected {self.kind}")
+            return deepcopy(value)
         if not isinstance(value, str):
             raise ValueError(f"{self.key}: expected text, got {value!r}")
         return value
@@ -311,24 +317,24 @@ class SettingsRegistry:
         return gruppen
 
     def defaults(self):
-        return {key: setting.default for key, setting in self._settings.items()}
+        return {key: deepcopy(setting.default) for key, setting in self._settings.items()}
 
     def coerce(self, key, value):
         return self._settings[key].coerce(value)
 
     def normalize(self, mapping):
         """(values, problems): defaults filled, invalid values replaced, unknown keys kept."""
-        werte = dict(mapping or {})
+        werte = deepcopy(dict(mapping or {}))
         probleme = []
         for key, setting in self._settings.items():
             if key not in werte:
-                werte[key] = setting.default
+                werte[key] = deepcopy(setting.default)
                 continue
             try:
                 werte[key] = setting.validate(werte[key])
             except ValueError as fehler:
                 probleme.append(str(fehler))
-                werte[key] = setting.default
+                werte[key] = deepcopy(setting.default)
         return werte, probleme
 
     def __len__(self):
@@ -446,6 +452,7 @@ class SettingsDraft:
         self._saved, self.load_problems = registry.normalize(saved or {})
         self._pending = {}
         self._errors = {}
+        self._raw = {}
         self._listeners = []
 
     def subscribe(self, callback):
@@ -461,24 +468,24 @@ class SettingsDraft:
             callback(key)
 
     def saved(self, key):
-        return self._saved[key]
+        return deepcopy(self._saved[key])
 
     def value(self, key):
-        return self._pending.get(key, self._saved.get(key))
+        return deepcopy(self._pending.get(key, self._saved.get(key)))
 
     def values(self):
         werte = dict(self._saved)
         werte.update(self._pending)
-        return werte
+        return deepcopy(werte)
 
-    def set(self, key, value):
+    def set(self, key, value, *, raw=None):
         """Store an edit. Returns `None` or the validation message (the edit is then not stored)."""
+        self._raw.pop(key, None)
         setting = self.registry.get(key)
         try:
             value = setting.validate(value)
         except ValueError as fehler:
-            self._errors[key] = str(fehler)
-            self._notify(key)
+            self.mark_invalid(key, str(fehler), raw=raw)
             return str(fehler)
         self._errors.pop(key, None)
         if value == self._saved.get(key):
@@ -488,10 +495,23 @@ class SettingsDraft:
         self._notify(key)
         return None
 
-    def mark_invalid(self, key, message):
+    def mark_invalid(self, key, message, *, raw=None):
         """Record raw input that could not even be parsed (e.g. text in a number field)."""
         self._errors[key] = message
+        if raw is not None:
+            self._raw[key] = deepcopy(raw)
+        else:
+            self._raw.pop(key, None)
         self._notify(key)
+
+    def raw(self, key):
+        """Unparsed or invalid input retained across renderer recreation."""
+        return deepcopy(self._raw.get(key))
+
+    def accept_saved(self, key, value):
+        """Rebase a field confirmed independently of this draft."""
+        self._saved[key] = self.registry.get(key).validate(value)
+        self.revert(key)
 
     @property
     def errors(self):
@@ -502,7 +522,7 @@ class SettingsDraft:
         return list(self._pending)
 
     def changes(self):
-        return dict(self._pending)
+        return deepcopy(self._pending)
 
     def is_dirty(self, category=None):
         keys = list(self._pending) + list(self._errors)
@@ -516,6 +536,7 @@ class SettingsDraft:
         for k in keys:
             self._pending.pop(k, None)
             self._errors.pop(k, None)
+            self._raw.pop(k, None)
             self._notify(k)
 
     def restore_defaults(self, category=None):

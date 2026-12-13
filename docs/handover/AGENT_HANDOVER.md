@@ -6,12 +6,11 @@ Jede Sitzung beginnt mit `python3 scripts/dev_environment.py check`.
 
 ## Integrierter Stand
 
-- `main` enthält PQ12 über [PR #101](https://github.com/n05a-design/chess-and-chains/pull/101)
-  auf `bcbfb70b` mit [34/34 Main-CI-Jobs](https://github.com/n05a-design/chess-and-chains/actions/runs/49139501845).
-- [PQ12](../reports/2026-12-13_V05-brand-consistency-product-candidate.md) dokumentiert den privaten macOS-Kandidaten aus
-  `0e3b765` für die PQ12-Produktbasis. Der [PQ13-Nachweis](../reports/2026-12-13_V05-m2-readiness-host-compliance.md)
-  führt die Windows-Dialogkorrektur, den ausstehenden M2-Pin
-  `d10a92005e2e2c50…`, die isolierten Settings-Befunde und den Rückkehrpfad.
+- `main` enthält PQ13 über [PR #102](https://github.com/n05a-design/chess-and-chains/pull/102)
+  auf `a3d820e` mit [34/34 Main-CI-Jobs](https://github.com/n05a-design/chess-and-chains/actions/runs/49156837298).
+- [E07B](../reports/2026-12-13_E07B-glide-m2-integration.md) übernimmt den freigegebenen M2-Pin
+  `d10a92005e2e2c50…` auf dem Integrationsbranch. Die früheren privaten
+  Pakete gehören zu ihren historischen Bauquellen.
 - Navigation und Einstellungen folgen [ADR-010](../decisions/ADR-010_NAVIGATION_WORKSPACE_ARCHITECTURE.md).
   Den aktiven Shell-/Bento-Pin führt das [Integrationsmanifest](../../GLIDE_INTEGRATION_MANIFEST.json).
 - Aufgaben und Abhängigkeiten stehen in den [Work Packages](../roadmap/WORK_PACKAGES.md).
@@ -20,10 +19,10 @@ Jede Sitzung beginnt mit `python3 scripts/dev_environment.py check`.
 
 ## Nächste Schritte
 
-1. M2-Pin freigeben lassen und S01/S03 gemäß PQ13 für E07B qualifizieren.
-   Das nächste gemeinsame Paketpaar erst aus dem freigegebenen Produktstand
-   erstellen. Der vollständige native Windows-x64-Offline-Installer bleibt
-   ein Folgeschnitt. Der Technical Freeze ist offen.
+1. E07B separat zum Merge freigeben lassen und Main nachqualifizieren.
+   Erst anschließend UI01 auf eigener Basis beginnen. Der Owner hat für
+   UI01 die Rubik-Headline in der Hero-Kachel entschieden. Der nächste
+   gemeinsame native Paketstand folgt nach den erforderlichen Designkorrekturen.
 2. Den [persönlichen Abnahmeplan](HUMAN_ACCEPTANCE_PLAN.md) je Plattform
    durchführen. Physisch getrennten Offlinelauf, DPI und Screenreader belegen.
 3. Konkrete Lieferinventare, Corresponding Source, Lizenzfreigabe,

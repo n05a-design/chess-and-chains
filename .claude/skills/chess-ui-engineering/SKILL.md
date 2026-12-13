@@ -1,11 +1,11 @@
 ---
 name: chess-ui-engineering
-description: UI engineering contract for Chess & Chains built on Glide Shell 0.17.0 and Glide Bento 0.8.0 (AppHost, single Tk root, window_lifetime.AfterScope, modal_session dialogs, GameController authority, runtime_paths). Use when editing src/chess_and_chains/ui/ or storage/paths.py.
+description: UI engineering contract for Chess & Chains built on Glide Shell 0.18.0 and Glide Bento 0.9.0 (AppHost, single Tk root, window_lifetime.AfterScope, modal_session dialogs, GameController authority, runtime_paths). Use when editing src/chess_and_chains/ui/ or storage/paths.py.
 ---
 
 # Chess & Chains UI Engineering
 
-Chess & Chains uses **Glide Shell 0.17.0 and Glide Bento 0.8.0** (`src/glide_shell/`) as its neutral desktop host layer.
+Chess & Chains uses **Glide Shell 0.18.0 and Glide Bento 0.9.0** (`src/glide_shell/`) as its neutral desktop host layer.
 
 ## References
 
@@ -27,7 +27,7 @@ Chess & Chains uses **Glide Shell 0.17.0 and Glide Bento 0.8.0** (`src/glide_she
 - Never edit files inside `src/glide_shell/` manually; update only via `shell_uebernehmen.py`.
 - Global navigation is the Glide Shell sidebar (three states, settings button at the bottom). Workspaces with their own side panel go into `OWN_SIDE_PANEL_WORKSPACES` (`Workspace.sidebar=False`); never build a second navigation state machine and never mix `nav_sidebar_state` with the board panel (`sidebar_visible`, `sidebar_narrow`). Navigation must not reset game, clocks, variation, ply or orientation ([ADR-010](../../../docs/decisions/ADR-010_NAVIGATION_WORKSPACE_ARCHITECTURE.md)).
 - One scroll router per window: register scroll areas with `glide_shell.workspaces.ScrollRouter` (`ui/scroll_routing.py` is only a re-export).
-- `SettingsView` (managed Bento file) binds the wheel app-wide and rebuilds its canvas on theme/language change: the host (`SettingsWindow._adopt_scroll_router`) re-registers the current canvas with the window's one ScrollRouter after every rebuild and replaces the view's `_wheel_on`/`_wheel_off` hooks so only the view's own app-wide wheel binding is ever removed (never a blanket `unbind_all`, which would drop foreign bindings; regression test in `tests/test_settings_window.py`); `_fit_header` narrows the search field on small windows. Never edit the managed file; report generic defects upstream.
+- Bento 0.9 registers SettingsView navigation and content with the shared window router. Use its stacked header, native rebuild and existing focus paths. Do not install application-wide wheel handlers or resize the search field from the host.
 - Appearance is transactional (V0.5.0): stored state, draft, visible preview and saved end state are separate. `apply_appearance(persist=False)` only previews (`ChessApp._preview_baseline` remembers the stored value per key); `_store_settings` never writes preview values; `apply_appearance(persist=True)` writes every explicitly passed key even when the preview already shows it; `revert_appearance_preview()` rolls back. `SettingsWindow` shows the draft live (coalesced `after`, Tk main thread), discards on Discard/close/Escape, keeps the draft on save errors, and releases listeners and preview images on destroy. Never write a second settings architecture; renderers (`theme_id`, `piece_set`, `board_perspective`, `board_design_choice`, `engine_settings`) follow the draft.
 - Opening and Endgame Studio use the host scroll pane and retain their existing button order when action rows wrap. Keep table columns reachable by horizontal scrolling and prove that focused actions scroll into view.
 - Apply locale previews through `ChessApp.apply_appearance()`. Relabel mounted controls in place, keep combobox ID order and selections, and avoid restarting study workers, resetting analysis or saving puzzle progress. Use the existing WorkspaceHost live views and SettingsView rollback path. [PQ06/PQ07](../../../docs/reports/2026-12-13_V05-localization-cross-platform-acceptance.md).

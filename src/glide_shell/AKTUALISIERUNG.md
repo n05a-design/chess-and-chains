@@ -1,6 +1,6 @@
 # Aktualisierung einer vorhandenen Shell-Kopie
 
-Stand 11.12.2026 · Glide 1.3.1 (lokaler Entwicklungskandidat; letzter veröffentlichter Prerelease v1.2.1) · Glide Shell 0.17.0 (Weg von 0.6.2) · Glide Bento 0.8.0 · Lizenz MPL-2.0 · [English version](UPDATING.md)
+Stand 11.12.2026 · Glide 1.3.1 (lokaler Entwicklungskandidat; letzter veröffentlichter Prerelease v1.2.1) · Glide Shell 0.18.0 (Weg von 0.6.2) · Glide Bento 0.9.0 · Lizenz MPL-2.0 · [English version](UPDATING.md)
 
 Dieser Vertrag gilt für Folgeprojekte, die `glide_shell` als verwaltete Kopie mit `SHELL_MANIFEST.json` führen (STEPS und Chess & Chains führen laut ihrem `SHELL_MANIFEST.json` Shell 0.6.2 aus Glide-Commit `7dcd8dc0`, geprüft am 28.11.2026). Er beschreibt, was sich ändert, wie aktualisiert wird und wie der vorherige Stand zurückkommt.
 

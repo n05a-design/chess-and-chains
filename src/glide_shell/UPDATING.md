@@ -1,6 +1,6 @@
 # Updating an existing shell copy
 
-Status as of 11.12.2026 · Glide 1.3.1 (local development candidate; latest published prerelease v1.2.1) · Glide Shell 0.17.0 (path from 0.6.2) · Glide Bento 0.8.0 · License MPL-2.0 · [Deutsche Fassung](AKTUALISIERUNG.md)
+Status as of 11.12.2026 · Glide 1.3.1 (local development candidate; latest published prerelease v1.2.1) · Glide Shell 0.18.0 (path from 0.6.2) · Glide Bento 0.9.0 · License MPL-2.0 · [Deutsche Fassung](AKTUALISIERUNG.md)
 
 This contract applies to follow-up projects that keep `glide_shell` as a managed copy with `SHELL_MANIFEST.json` (STEPS and Chess & Chains record shell 0.6.2 from Glide commit `7dcd8dc0` in their `SHELL_MANIFEST.json`, checked on 28.11.2026). It describes what changes, how to update and how to return to the previous state.
 

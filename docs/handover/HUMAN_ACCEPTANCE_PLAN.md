@@ -16,7 +16,7 @@ Mac checks and the separate private Mac canvas-fix candidate with build SHA
 and checksum. Record which candidate is used. The existing Windows candidate
 represents the earlier shared PQ08 source.
 
-The current V.0.4.1 packages both include the Opening Studio board fix.
+The historical PQ08 packages both include the Opening Studio board fix. The E07B source candidate requires a later shared native package pair.
 Paths below are relative to the canonical Chess & Chains OneDrive project
 folder, under `.integration-handover/V0.5.0-Product-Qualification-2026-12-12/`.
 Verify the SHA-256 against the receipt and record the package in each session.

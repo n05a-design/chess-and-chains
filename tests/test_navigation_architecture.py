@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MPL-2.0
 """Navigation architecture (owner decision 11.12.2026), Linux/Tk 8.6 or native.
 
-The global main navigation is the Glide Shell WorkspaceHost sidebar (Shell 0.17.0,
+The global main navigation is the Glide Shell WorkspaceHost sidebar (Shell 0.18.0,
 D113 with the 0.15.1 side-panel contract). The board brings its own context side
 panel (``Workspace.sidebar=False``): the navigation hides there, the stored
 navigation choice stays unchanged, leaving the board restores it, and the board

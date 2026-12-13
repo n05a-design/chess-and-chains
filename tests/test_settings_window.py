@@ -1,4 +1,4 @@
-"""Chess & Chains settings window on the shared Glide SettingsView (Bento 0.8.0).
+"""Chess & Chains settings window on the shared Glide SettingsView (Bento 0.9.0).
 
 Linux/Tk 8.6 and native CI; artificial data only.
 SPDX-License-Identifier: MPL-2.0
@@ -200,7 +200,7 @@ class SettingsWindowTkTest(unittest.TestCase):
         self.pump()
         self.assertEqual(self._wheel_bindings(window), [])
         router = window.dialog._shell_scroll_router
-        self.assertEqual(router.areas(), [str(canvas)])
+        self.assertCountEqual(router.areas(), [str(canvas), str(window.view.nav_canvas)])
         # One wheel turn is routed once (no second handler scrolls the same canvas again).
         with patch.object(canvas, "yview_scroll") as scroll:
             self.assertEqual(router.route(window.view.content, 1), "break")
@@ -220,7 +220,7 @@ class SettingsWindowTkTest(unittest.TestCase):
             self.pump()
             for widget in (window.view.canvas, window.view.content):
                 widget.event_generate("<Enter>")
-            # Rebuild through a theme change re-adopts the router.
+            # Bento registers the freshly built areas on the same window router.
             window.draft.set("theme_id", "dark" if window.draft.value("theme_id") != "dark" else "light")
             ok, problems = window.view.save()
             self.assertTrue(ok, problems)
@@ -258,8 +258,6 @@ class SettingsWindowTkTest(unittest.TestCase):
         for widget in (window.view.canvas, window.view.content):
             widget.event_generate("<Enter>")
             widget.event_generate("<Leave>")
-        window.view._wheel_on()
-        window.view._wheel_off()
         self.pump()
         for key, value in (("theme_id", "dark" if window.draft.value("theme_id") != "dark" else "light"),
                            ("locale", "de" if window.draft.value("locale") != "de" else "en")):
@@ -273,7 +271,6 @@ class SettingsWindowTkTest(unittest.TestCase):
     def test_s01_view_registers_no_global_wheel_fallback_at_all(self):
         window = self.app.open_settings("appearance")
         self.pump()
-        window.view._wheel_on()
         self.assertEqual(self._wheel_bindings(window), [])
         self._exercise_lifecycle(window)
         self.assertEqual(self._wheel_bindings(window), [])
@@ -290,20 +287,38 @@ class SettingsWindowTkTest(unittest.TestCase):
         for sequence in self.SEQUENCES:
             self.assertEqual(self.root.bind_all(sequence), before[sequence], sequence)
 
-    def test_s01_script_shared_by_own_and_foreign_handlers_is_left_intact(self):
-        # A framework-style own handler sits in the same Tk script as foreign ones.
+    def test_s01_routed_events_preserve_shared_foreign_handlers(self):
+        from unittest.mock import patch
+
+        from glide_shell.workspaces import ScrollRouter
+
+        foreign = self._bind_foreign("_wheel", twice=True)
         window = self.app.open_settings("appearance")
         self.pump()
-        before = self._bind_foreign("_wheel", twice=True)
-        for sequence in self.SEQUENCES:
-            window.view.bind_all(sequence, window.view._wheel, add="+")
-        shared = {sequence: self.root.bind_all(sequence) for sequence in self.SEQUENCES}
-        self.assertTrue(all(shared[s] != before[s] for s in self.SEQUENCES))
-        window._adopt_scroll_router()
-        self._exercise_lifecycle(window)
-        for sequence in self.SEQUENCES:
-            self.assertIn(before[sequence].splitlines()[0], self.root.bind_all(sequence), sequence)
-            self.assertEqual(self.root.bind_all(sequence), shared[sequence], sequence)
+        router = ScrollRouter.for_widget(window.view)
+        for _ in range(2):
+            view = window.view
+            self.assertIs(ScrollRouter.for_widget(view.canvas), router)
+            self.assertIs(ScrollRouter.for_widget(view.nav_canvas), router)
+            with patch.object(view.canvas, "yview_scroll") as content_scroll, \
+                    patch.object(view.nav_canvas, "yview_scroll") as nav_scroll:
+                legacy = router.windowing == "x11" and router.tk_major < 9
+                event = "<Button-5>" if legacy else "<MouseWheel>"
+                options = {} if legacy else {"delta": -120}
+                view.nav_main.event_generate(event, x=2, y=2, **options)
+                self.pump()
+                self.assertEqual(nav_scroll.call_count, 1)
+                content_scroll.assert_not_called()
+                view.content.event_generate(event, x=2, y=2, **options)
+                self.pump()
+                self.assertEqual(content_scroll.call_count, 1)
+                self.assertEqual(nav_scroll.call_count, 1)
+            self.assertEqual({s: self.root.bind_all(s) for s in self.SEQUENCES}, foreign)
+            self._exercise_lifecycle(window)
+        window.close()
+        self.pump()
+        self.assertTrue(router.closed)
+        self.assertEqual({s: self.root.bind_all(s) for s in self.SEQUENCES}, foreign)
 
     def test_s01_repeated_open_close_keeps_independent_bindings(self):
         before = self._bind_foreign("scroll_wheel")
@@ -330,7 +345,7 @@ class SettingsWindowTkTest(unittest.TestCase):
         self.pump()
         self.assertIsNot(window.view.canvas, old_canvas, "theme change rebuilds the view")
         router = window.dialog._shell_scroll_router
-        self.assertEqual(router.areas(), [str(window.view.canvas)])
+        self.assertCountEqual(router.areas(), [str(window.view.canvas), str(window.view.nav_canvas)])
         self.assertEqual(self._wheel_bindings(window), [])
         toplevel = window.dialog
         window.close()
@@ -375,16 +390,44 @@ class SettingsWindowTkTest(unittest.TestCase):
         self.assertEqual(self.app.settings.radius_choice, target)
 
     def test_s03_header_never_overlaps_between_560_and_980_px(self):
+        from tkinter import font as tkfont
+
+        def bounds(widget):
+            x, y = widget.winfo_rootx(), widget.winfo_rooty()
+            return x, y, x + widget.winfo_width(), y + widget.winfo_height()
+
         window = self.app.open_settings("appearance")
-        for width in (560, 600, 640, 760, 980):
-            window.dialog.geometry(f"{width}x680")
-            self.pump()
-            view = window.view
-            view.update_idletasks()
-            title, hint, entry = view.title_label, view._search_placeholder, view.search_entry
-            self.assertLessEqual(title.winfo_x() + title.winfo_width(), hint.winfo_x(), width)
-            self.assertLessEqual(hint.winfo_x() + hint.winfo_width(), entry.winfo_x(), width)
-            self.assertLessEqual(entry.winfo_x() + entry.winfo_width(), view.winfo_width(), width)
+        for locale in ("en", "de"):
+            window.draft.set("locale", locale)
+            window.draft.set("font_scale_choice", "large")
+            ok, problems = window.view.save()
+            self.assertTrue(ok, problems)
+            for width in (560, 600, 640, 760, 860, 980, 1280, 560):
+                with self.subTest(locale=locale, width=width):
+                    window.dialog.geometry(f"{width}x680")
+                    self.pump()
+                    view = window.view
+                    title, hint, entry = view.title_label, view._search_placeholder, view.search_entry
+                    buttons = (view.close_button, view.defaults_button, view.discard_button, view.save_button)
+                    widgets = (title, hint, entry, *buttons)
+                    geometry = [bounds(widget) for widget in widgets]
+                    left, top, right, bottom = bounds(view)
+                    for widget, (x1, y1, x2, y2) in zip(widgets, geometry, strict=True):
+                        self.assertTrue(widget.winfo_ismapped())
+                        self.assertGreaterEqual(x1, left)
+                        self.assertGreaterEqual(y1, top)
+                        self.assertLessEqual(x2, right)
+                        self.assertLessEqual(y2, bottom)
+                    self.assertLessEqual(bounds(title)[3], min(bounds(hint)[1], bounds(entry)[1]))
+                    self.assertLessEqual(bounds(hint)[2], bounds(entry)[0])
+                    for label in (title, hint):
+                        self.assertGreaterEqual(label.winfo_width(), label.winfo_reqwidth())
+                    font = tkfont.Font(root=view, font=entry.cget("font"))
+                    self.assertGreaterEqual(entry.winfo_width(), font.measure("00000000"))
+                    for before, after in zip(buttons, buttons[1:]):
+                        self.assertLessEqual(bounds(before)[2], bounds(after)[0])
+                    self.pump()
+                    self.assertEqual([bounds(widget) for widget in widgets], geometry)
 
     # -- scroll binding identity (PR #88 P0) ---------------------------------
     def _bind_foreign_owner(self, owner, add=None):
@@ -449,7 +492,7 @@ class SettingsWindowTkTest(unittest.TestCase):
             self.assertTrue(ok, problems)
             self.pump()
             router = window.dialog._shell_scroll_router
-            self.assertEqual(router.areas(), [str(window.view.canvas)], round_)
+            self.assertCountEqual(router.areas(), [str(window.view.canvas), str(window.view.nav_canvas)], round_)
             self.assertEqual([s for s in WHEEL_SEQUENCES if self.root.bind_all(s)], [], round_)
             self.assertEqual(self._wheel_commands() - baseline, set(), round_)
         window.close()
@@ -492,6 +535,30 @@ class SettingsWindowTkTest(unittest.TestCase):
                 window.view.content.event_generate("<MouseWheel>", delta=-120, x=2, y=2)
             self.pump()
         self.assertEqual(scroll.call_count, 1)
+
+    def test_settings_keeps_category_and_search_focus_across_rebuild_and_returns_to_owner(self):
+        import tkinter as tk
+
+        owner = tk.Entry(self.root)
+        owner.place(x=20, y=20)
+        owner.focus_force()
+        self.pump()
+        window = self.app.open_settings("appearance")
+        self.addCleanup(window.close)
+        self.pump()
+        window.view.nav_items["appearance"].focus_force()
+        self.pump()
+        window._retheme()
+        self.pump()
+        self.assertIs(window.dialog.focus_get(), window.view.nav_items["appearance"])
+        window.view.search_entry.focus_force()
+        self.pump()
+        window._retheme(language=True)
+        self.pump()
+        self.assertIs(window.dialog.focus_get(), window.view.search_entry)
+        window.close()
+        self.pump()
+        self.assertIs(self.root.focus_lastfor(), owner)
 
     def test_long_choice_lists_use_labelled_dropdown(self):
         from chess_and_chains.ui.dropdown import GlideDropdown
@@ -862,7 +929,7 @@ class AppearanceTransactionTest(unittest.TestCase):
             self.preview(window, theme_id=theme)
             self.assertEqual({s: self.root.bind_all(s) for s in WHEEL_SEQUENCES}, before)
             router = window.dialog._shell_scroll_router
-            self.assertEqual(router.areas(), [str(window.view.canvas)])
+            self.assertCountEqual(router.areas(), [str(window.view.canvas), str(window.view.nav_canvas)])
         window.close()
         self.pump()
         self.assertEqual({s: self.root.bind_all(s) for s in WHEEL_SEQUENCES}, before)
