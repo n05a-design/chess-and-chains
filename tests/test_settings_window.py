@@ -545,6 +545,51 @@ class AppearanceTransactionTest(unittest.TestCase):
     def dialog_bg(self, window):
         return window.dialog.cget("bg")
 
+    def test_language_transactions_relabel_the_open_studio(self):
+        from unittest.mock import patch
+
+        from chess_and_chains.ui.app import ChessApp
+
+        self.app.apply_appearance(locale="en", persist=True)
+        endgame = self.app._desktop.show("endgames")
+        heading = lambda: endgame.lab.tree.heading("goal", "text")
+        original = heading()
+        digest = _file_hash(self.path)
+        window = self.open_window()
+        self.preview(window, locale="de")
+        self.assertNotEqual(heading(), original)
+        self.assertEqual(heading(), self.app.t("endgame.column_goal"))
+        self.assertEqual(_file_hash(self.path), digest)
+        with patch("chess_and_chains.ui.app.save_settings", side_effect=OSError("disk full")):
+            self.assertFalse(window.view.save()[0])
+        self.assertEqual(self.stored().locale, "en")
+        self.assertEqual(self.app.t.locale, "de")
+        window.view.discard()
+        window.flush_preview()
+        self.pump()
+        self.assertEqual(heading(), original)
+        for how in ("escape", "wm_delete"):
+            window = self.open_window()
+            self.preview(window, locale="de")
+            if how == "escape":
+                window.dialog.focus_force()
+                self.pump()
+                window.dialog.event_generate("<Escape>")
+            else:
+                window.dialog.tk.call(window.dialog.protocol("WM_DELETE_WINDOW"))
+            self.pump()
+            self.assertEqual(heading(), original, how)
+        window = self.open_window()
+        for locale in ("de", "en", "de"):
+            self.preview(window, locale=locale)
+            self.assertTrue(window.view.save()[0])
+            self.assertEqual(self.stored().locale, locale)
+        window.close()
+        self.app.close()
+        again = ChessApp(create_root(self), data_layout=self.layout)
+        self.addCleanup(again.close)
+        self.assertEqual(again.t.locale, "de")
+
     # 3
     def test_other_save_operations_never_write_preview_values(self):
         window = self.open_window()

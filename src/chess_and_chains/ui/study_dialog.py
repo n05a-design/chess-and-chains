@@ -33,6 +33,7 @@ from .analysis_dialog import AnalysisDialog
 from .board import BoardCanvas
 from .pieces import OwnerSvgPieces
 from .tk_compat import combobox_selection
+from .theme import clip_button_text
 
 
 _LOCAL_ERRORS = (ValueError, StorageError, sqlite3.Error, RuntimeError, OSError, KeyError)
@@ -81,6 +82,7 @@ class StudyDialog:
         self._load_request = None
         self._resume_request = None
         self._game_controls = []
+        self._localized_controls = []
         if embedded:
             if parent is None:
                 raise ValueError("An embedded study editor requires a parent widget.")
@@ -199,14 +201,19 @@ class StudyDialog:
         )
         self.mark_color_picker.pack(side="left", padx=(0, 4))
         self.mark_mode_var = tk.BooleanVar(frame, value=False)
-        ttk.Checkbutton(
+        marks_toggle = ttk.Checkbutton(
             marks_bar, text=self.t("study.marks"), variable=self.mark_mode_var,
             command=self._toggle_mark_mode,
-        ).pack(side="left", padx=(0, 6))
+        )
+        marks_toggle.pack(side="left", padx=(0, 6))
         clear_marks = ttk.Button(marks_bar, text=self.t("editor.clear"), command=self._clear_marks, style="Glide.TButton")
         clear_marks.pack(side="left", padx=(0, 4))
         self._game_controls.append(clear_marks)
-        ttk.Button(marks_bar, text=self.t("editor.flip"), command=self._flip_board, style="Glide.TButton").pack(side="left")
+        flip = ttk.Button(marks_bar, text=self.t("editor.flip"), command=self._flip_board, style="Glide.TButton")
+        flip.pack(side="left")
+        self._localized_controls.extend((
+            (marks_toggle, "study.marks", False), (clear_marks, "editor.clear", False), (flip, "editor.flip", False),
+        ))
         self._lifecycle_widget.bind("<Destroy>", self._destroyed, add="+")
         if not embedded:
             self.window.bind("<Escape>", lambda _: self.window.destroy())
@@ -215,7 +222,9 @@ class StudyDialog:
     def _buttons(self, frame, actions, *, columns, game_controls=False):
         if self.embedded:
             buttons = [self.app._button(frame, self.t(f"study.{key}"), command) for key, command in actions]
-
+            self._localized_controls.extend(
+                (button, f"study.{key}", True) for button, (key, _) in zip(buttons, actions, strict=True)
+            )
             if game_controls:
                 self._game_controls.extend(buttons)
             last_width = 0
@@ -240,6 +249,7 @@ class StudyDialog:
         for index, (name, command) in enumerate(actions):
             button = ttk.Button(frame, text=self.t(f"study.{name}"), style="Glide.TButton", command=command)
             button.grid(row=index // columns, column=index % columns, sticky="ew", padx=2, pady=2)
+            self._localized_controls.append((button, f"study.{name}", False))
             if game_controls:
                 self._game_controls.append(button)
 
@@ -251,6 +261,16 @@ class StudyDialog:
     def _load_message(self, key):
         self._load_feedback = key
         self.refresh_load_feedback()
+
+    def relabel(self) -> None:
+        self.t = self.app.t
+        self.board.t = self.t
+        for widget, key, clip in self._localized_controls:
+            text = self.t(key)
+            widget.configure(text=clip_button_text(text) if clip else text)
+        self.refresh_load_feedback()
+        if self.game is None and self.notes.cget("text"):
+            self.notes.configure(text=self.t("study.empty"))
 
     def refresh_load_feedback(self):
         text = self.app.t("study.load_cancel")

@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 
 from chess_and_chains.application.learning import TrainingCatalog  # noqa: E402
 from chess_and_chains.application.study_tools import build_study_tree_view  # noqa: E402
-from chess_and_chains.chess import Color, GameStatus, Move, parse_fen, to_fen  # noqa: E402
+from chess_and_chains.chess import ChessGame, Color, GameStatus, Move, parse_fen, to_fen  # noqa: E402
 from chess_and_chains.chess.openings import RepertoireRole, repertoire_exercise  # noqa: E402
 from chess_and_chains.chess.position_identity import PositionPath, opening_position_key  # noqa: E402
 from chess_and_chains.chess.studies import StudyGame  # noqa: E402
@@ -40,7 +40,7 @@ from chess_and_chains.puzzles.training import (  # noqa: E402
     summarize_attempts,
 )
 from chess_and_chains.storage import DataLayout  # noqa: E402
-from chess_and_chains.ui.app import ChessApp  # noqa: E402
+from chess_and_chains.ui.app import PUZZLE_RATING_RANGES, ChessApp  # noqa: E402
 from chess_and_chains.ui.theme import RoundedButton  # noqa: E402
 from tk_support import create_root  # noqa: E402
 
@@ -66,6 +66,81 @@ class E12WorkflowTests(unittest.TestCase):
                 root.destroy()
         except Exception:
             pass
+
+    def test_live_studio_and_puzzle_locale_keeps_product_context(self):
+        root, app = self._open_app()
+        self.addCleanup(self._close_app, root, app)
+        root.deiconify()
+        app.apply_appearance(locale="de", persist=True)
+        graph = app.db.repertoires.create("Round-trip repertoire", Color.WHITE)
+        opening = app._desktop.show("openings")
+        lab = opening.lab
+        lab._load_repertoires(repertoire_id=graph.metadata.repertoire_id)
+        lab.rep_picker.current(0)
+        lab._select_repertoire()
+        lab.source_box.current(3)
+        lab._on_board_move(Move.from_uci("e2e4"))
+        route = app.navigation.current
+        settings = self.layout.settings.read_bytes()
+        app.apply_appearance(locale="en", persist=False)
+        self.assertIs(opening.lab, lab)
+        self.assertEqual(lab.move_tree.heading("played", "text"), app.t("opening.column_played"))
+        self.assertEqual(lab.source_box.get(), app.t("opening.source_repertoire"))
+        self.assertEqual(lab.repertoire.metadata.repertoire_id, graph.metadata.repertoire_id)
+        self.assertEqual(lab.path.moves, (Move.from_uci("e2e4"),))
+        self.assertEqual(app.navigation.current, route)
+        self.assertEqual(self.layout.settings.read_bytes(), settings)
+
+        endgame = app._desktop.show("endgames")
+        end = endgame.lab
+        end._select_fixture(end.tree.get_children()[-1])
+        selected = end._selected
+        app.revert_appearance_preview()
+        self.assertEqual(end.tree.heading("goal", "text"), app.t("endgame.column_goal"))
+        self.assertEqual(end._selected, selected)
+        self.assertEqual(self.layout.settings.read_bytes(), settings)
+
+        positions = app._desktop.show("positions")
+        self.assertEqual(positions.tree.heading("#0", "text"), app.t("editor.name"))
+        analysis = app._desktop.show("analysis")
+        game = ChessGame()
+        game.play_uci("e2e4")
+        game.play_uci("e7e5")
+        analysis.set_game(game)
+        analysis.show_ply(1)
+        app.apply_appearance(locale="en", persist=False)
+        self.assertEqual(analysis.index, 1)
+        self.assertEqual(analysis.move_list.curselection(), (1,))
+        self.assertEqual(analysis.move_list.get(0), app.t("replay.start"))
+        self.assertEqual(str(analysis.next_button.cget("state")), "normal")
+        self.assertEqual(positions.tree.heading("#0", "text"), app.t("editor.name"))
+        app.revert_appearance_preview()
+
+        app.open_puzzle_lab()
+        puzzle = app.puzzle.puzzle
+        theme = puzzle.themes[0]
+        theme_index = app._puzzle_themes.index(theme) + 1
+        app.puzzle_theme_filter.current(theme_index)
+        rating_index = next(i for i, (lower, upper) in enumerate(PUZZLE_RATING_RANGES, 1)
+                            if lower <= puzzle.rating and (upper is None or puzzle.rating <= upper))
+        app.puzzle_rating_filter.current(rating_index)
+        app.puzzle_status_filter.current(1)
+        app._apply_puzzle_filters()
+        session = app.puzzle
+        self.assertIsNotNone(session)
+        app._puzzle_hint()
+        hints = session.hints_used
+        selection = app._puzzle_selection
+        app.apply_appearance(locale="en", persist=False)
+        self.assertEqual(app.puzzle_status_filter.get(), app.t("puzzle.status_open"))
+        self.assertEqual(app.puzzle_theme_filter.get(), app.t.puzzle_theme_label(theme))
+        self.assertEqual(app.puzzle_theme_filter.current(), theme_index)
+        self.assertEqual(app.puzzle_rating_filter.current(), rating_index)
+        self.assertEqual(app.atlas_title_lbl.cget("text"), app.t("puzzle.atlas_title"))
+        self.assertTrue(app.puzzle_feedback_text.get().startswith("Hint:"))
+        self.assertIs(app.puzzle, session)
+        self.assertIs(app._puzzle_selection, selection)
+        self.assertEqual(session.hints_used, hints)
 
     def test_study_library_can_return_from_narrow_editor_without_losing_context(self) -> None:
         root, app = self._open_app()

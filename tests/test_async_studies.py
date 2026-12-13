@@ -72,6 +72,28 @@ class AsyncStudyTests(AppTestCase):
         self.addCleanup(patcher.stop)
         return started, release, cancelled
 
+    def test_language_preview_keeps_the_queued_study_and_selected_node(self):
+        workspace = self.app.open_study_workspace()
+        editor = workspace.editor
+        study, (game_id,), _ = self.create()
+        started, release, cancelled = self.hold_worker(game_id)
+        workspace.open_study(study.study_id, game_id=game_id)
+        self.pump_until(started.is_set)
+        request = editor._load_request
+        self.app.apply_appearance(locale="de", persist=False)
+        self.assertIs(editor._load_request, request)
+        self.assertFalse(cancelled.is_set())
+        self.assertEqual(editor.t.locale, "de")
+        self.assertEqual(editor.cancel_load_button.cget("text"), self.app.t("study.load_cancel"))
+        release.set()
+        self.wait_ready(editor, game_id)
+        node_id = editor.node_id
+        revision = editor.study.revision
+        route = self.app.navigation.current
+        self.app.revert_appearance_preview()
+        self.assertEqual((editor.game.game_id, editor.node_id, editor.study.revision), (game_id, node_id, revision))
+        self.assertEqual(self.app.navigation.current, route)
+
     def test_large_study_shows_valid_board_before_full_tree_and_tk_remains_responsive(self):
         # Create the empty editor first. Its default open must not race the
         # explicit request or warm the notation cache before the gate is active.

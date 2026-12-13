@@ -27,7 +27,7 @@ from .board import BoardCanvas
 from .pieces import OwnerSvgPieces
 from .studio_actions import StudioActionRows, fit_studio_label
 from .theme import StyledButton
-from .tk_compat import combobox_index
+from .tk_compat import combobox_index, relabel_combobox
 
 _LOCAL_ERRORS = (ValueError, StorageError, sqlite3.Error, RuntimeError, OSError, KeyError)
 
@@ -88,14 +88,16 @@ class OpeningLabDialog:
         )
         self.source_box.pack(side="left", padx=(0, 6))
         self.source_box.bind("<<ComboboxSelected>>", lambda _: self._refresh())
-        StyledButton(top, text=self.t("opening.root"), command=self._go_root).pack(side="left", padx=2)
-        StyledButton(top, text=self.t("opening.back"), command=self._go_back).pack(side="left", padx=2)
+        self.root_button = StyledButton(top, text=self.t("opening.root"), command=self._go_root)
+        self.root_button.pack(side="left", padx=2)
+        self.back_button = StyledButton(top, text=self.t("opening.back"), command=self._go_back)
+        self.back_button.pack(side="left", padx=2)
 
         self.rep_picker = ttk.Combobox(top, state="readonly", width=26, style="Glide.TCombobox")
         self.rep_picker.pack(side="left", fill="x", expand=True, padx=6)
         self.rep_picker.bind("<<ComboboxSelected>>", lambda _: self._select_repertoire())
 
-        rep_bar = StudioActionRows(frame, self.t, (
+        self.rep_bar = rep_bar = StudioActionRows(frame, self.t, (
             ("opening.rep_new", self._new_repertoire),
             ("opening.rep_dup", self._duplicate_repertoire),
             ("opening.rep_del", self._delete_repertoire),
@@ -127,14 +129,15 @@ class OpeningLabDialog:
             right, columns=("san", "played", "wdl", "share", "study", "rep"),
             show="headings", selectmode="browse", height=10,
         )
-        for col, title_key, width in (
+        self._columns = (
             ("san", "opening.column_move", 64),
             ("played", "opening.column_played", 56),
             ("wdl", "opening.column_wdl", 90),
             ("share", "opening.column_share", 56),
             ("study", "opening.column_studies", 52),
             ("rep", "opening.column_repertoire", 110),
-        ):
+        )
+        for col, title_key, width in self._columns:
             self.move_tree.heading(col, text=self.t(title_key))
             self.move_tree.column(col, width=width, anchor="w", stretch=False)
         self.move_tree.grid(row=1, column=0, sticky="nsew")
@@ -144,7 +147,7 @@ class OpeningLabDialog:
         self.move_tree.bind("<Double-1>", lambda _: self._follow_selected_move())
         self.move_tree.bind("<<TreeviewSelect>>", lambda _: self._show_move_sources())
 
-        repertoire_actions = StudioActionRows(frame, self.t, (
+        self.repertoire_actions = repertoire_actions = StudioActionRows(frame, self.t, (
             ("opening.rep_add_main", lambda: self._add_selected_to_rep(RepertoireRole.OWN_MAIN)),
             ("opening.rep_add_alt", lambda: self._add_selected_to_rep(RepertoireRole.OWN_ALT)),
             ("opening.rep_add_opp", lambda: self._add_selected_to_rep(RepertoireRole.OPPONENT_EXPECTED)),
@@ -158,9 +161,10 @@ class OpeningLabDialog:
         source_picker = ttk.Frame(right, style="Glide.TFrame")
         source_picker.grid(row=3, column=0, sticky="ew", pady=(8, 0))
         source_picker.columnconfigure(0, weight=1)
-        ttk.Label(source_picker, text=self.t("opening.related_source"), style="Glide.TLabel").grid(
-            row=0, column=0, sticky="w",
+        self.related_source_label = ttk.Label(
+            source_picker, text=self.t("opening.related_source"), style="Glide.TLabel",
         )
+        self.related_source_label.grid(row=0, column=0, sticky="w")
         self.related_source_var = tk.StringVar(w)
         self.related_source_box = ttk.Combobox(
             source_picker, state="disabled", width=1, textvariable=self.related_source_var,
@@ -185,19 +189,40 @@ class OpeningLabDialog:
         if not embedded:
             modal_session.remember_focus(w, app.root)
 
+    def relabel(self) -> None:
+        self.t = self.app.t
+        self.board.t = self.t
+        self.root_button.configure(text=self.t("opening.root"))
+        self.back_button.configure(text=self.t("opening.back"))
+        self.related_source_label.configure(text=self.t("opening.related_source"))
+        self.rep_bar.relabel(self.t)
+        self.repertoire_actions.relabel(self.t)
+        for column, key, _width in self._columns:
+            self.move_tree.heading(column, text=self.t(key))
+        relabel_combobox(self.source_box, tuple(self.t(f"opening.source_{key}") for key in self._source_filter_ids))
+        relabel_combobox(self.rep_picker, self._repertoire_labels())
+        for move, stat in self._move_stats.items():
+            self.move_tree.set(move, "rep", self._repertoire_move_label(stat))
+        self._show_move_sources(preserve_selection=True)
+        self._render_path()
+
     def _source_filter(self) -> str:
         index = combobox_index(self.source_box)
         return self._source_filter_ids[index] if 0 <= index < len(self._source_filter_ids) else "all"
 
     def _load_repertoires(self, *, repertoire_id: str | None = None) -> None:
         self._repertoires = self.db.repertoires.summaries(limit=100, selected_id=repertoire_id)
-        self.rep_picker["values"] = [f"{item.title} ({item.color.value}, {item.edge_count})" for item in self._repertoires]
+        self.rep_picker["values"] = self._repertoire_labels()
         if self.repertoire is not None:
             ids = [item.repertoire_id for item in self._repertoires]
             if self.repertoire.metadata.repertoire_id in ids:
                 self.rep_picker.current(ids.index(self.repertoire.metadata.repertoire_id))
             else:
                 self.repertoire = None
+
+    def _repertoire_labels(self) -> tuple[str, ...]:
+        return tuple(f"{item.title} ({self.app._side(item.color)}, {item.edge_count})"
+                     for item in self._repertoires)
 
     def _select_repertoire(self) -> None:
         idx = combobox_index(self.rep_picker)
@@ -219,27 +244,31 @@ class OpeningLabDialog:
             max_plies=DEFAULT_OPENING_MAX_PLIES,
         )
         self._move_stats = {stat.uci: stat for stat in self._view.moves}
-        names = ", ".join(self._view.opening_names) if self._view.opening_names else self.t("opening.unknown_name")
-        self.header_label.configure(
-            text=f"{names} · " + self.t(
-                "opening.local_sample",
-                played=self._view.played_denominator,
-                sources=self._view.total_matching_games,
-            )
-        )
         for item in self.move_tree.get_children():
             self.move_tree.delete(item)
         for stat in self._view.moves:
             share_text = f"{stat.played_share * 100:.0f}%" if stat.played_share is not None else "—"
             wdl_text = f"{stat.played_wins_white}/{stat.played_draws}/{stat.played_wins_black}/{stat.played_unknown}"
-            rep_text = ", ".join(self.t(f"opening.role.{role.value}") for role in stat.repertoire_roles) or "—"
-            if stat.repertoire_priority is not None:
-                rep_text += " · " + self.t("opening.priority_value", value=stat.repertoire_priority)
+            rep_text = self._repertoire_move_label(stat)
             self.move_tree.insert(
                 "", "end", iid=stat.uci,
                 values=(stat.san, stat.played_games, wdl_text, share_text, stat.study_variants, rep_text),
             )
         self._show_move_sources()
+        self._render_path()
+
+    def _repertoire_move_label(self, stat) -> str:
+        text = ", ".join(self.t(f"opening.role.{role.value}") for role in stat.repertoire_roles) or "—"
+        if stat.repertoire_priority is not None:
+            text += " · " + self.t("opening.priority_value", value=stat.repertoire_priority)
+        return text
+
+    def _render_path(self) -> None:
+        names = ", ".join(self._view.opening_names) if self._view.opening_names else self.t("opening.unknown_name")
+        self.header_label.configure(text=f"{names} · " + self.t(
+            "opening.local_sample", played=self._view.played_denominator,
+            sources=self._view.total_matching_games,
+        ))
         self.status.configure(text=self.t(
             "opening.path",
             moves=self._path_notation() or self.t("opening.path_start"),
@@ -262,7 +291,8 @@ class OpeningLabDialog:
             game.play(move)
         return " ".join(tokens)
 
-    def _show_move_sources(self) -> None:
+    def _show_move_sources(self, *, preserve_selection: bool = False) -> None:
+        previous = combobox_index(self.related_source_box) if preserve_selection else 0
         selection = self.move_tree.selection()
         stat = self._move_stats.get(selection[0]) if selection else None
         self._source_refs = stat.source_refs if stat is not None else ()
@@ -273,7 +303,7 @@ class OpeningLabDialog:
         self.related_source_box.configure(values=labels)
         if labels:
             self.related_source_box.state(("!disabled",))
-            self.related_source_box.current(0)
+            self.related_source_box.current(previous if 0 <= previous < len(labels) else 0)
             self.open_source_button.state(("!disabled",))
         else:
             self.related_source_var.set("")

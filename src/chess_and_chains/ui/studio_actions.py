@@ -14,6 +14,7 @@ class StudioActionRows(ttk.Frame):
 
     def __init__(self, master, translate, actions):
         super().__init__(master, style="Glide.TFrame")
+        self._keys = tuple(key for key, _ in actions)
         self.buttons = tuple(
             StyledButton(self, text=translate(key), command=command) for key, command in actions
         )
@@ -22,7 +23,12 @@ class StudioActionRows(ttk.Frame):
         for button in self.buttons:
             button.bind("<Configure>", self._reflow, add="+")
 
-    def _reflow(self, _event):
+    def relabel(self, translate):
+        for button, key in zip(self.buttons, self._keys, strict=True):
+            button.configure(text=translate(key))
+        self._reflow()
+
+    def _reflow(self, _event=None):
         gap = BentoTokens().gap_compact
         width = self.winfo_width()
         requests = [button.winfo_reqwidth() for button in self.buttons]
