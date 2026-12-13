@@ -2,7 +2,7 @@
   <title>Chess &amp; Chains – GitHub Social Preview</title>
   <desc>Editable source of marketing/social/chess-and-chains-social-preview.png (export: scripts/build_marketing_images.py). Logo 03 and the app screenshot are linked, not copied. Text uses Manufacturing Consent (OFL, wordmark font) and Segoe UI / DejaVu Sans. Status 2026-11-26: V.0.3.0 development snapshot.</desc>
   <rect width="1280" height="640" fill="#171920"/>
-  <image x="585" y="92" width="815" height="530" xlink:href="../screenshots/2026-12-13-pq12/02-stockfish.png" href="../screenshots/2026-12-13-pq12/02-stockfish.png"/>
+  <image x="585" y="92" width="815" height="530" xlink:href="../screenshots/2026-12-13-pq12/02-bot-game.png" href="../screenshots/2026-12-13-pq12/02-bot-game.png"/>
   <defs>
     <linearGradient id="fade" x1="0" x2="1" y1="0" y2="0">
       <stop offset="0" stop-color="#171920" stop-opacity="1"/>

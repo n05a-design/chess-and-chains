@@ -30,7 +30,7 @@ from chess_and_chains.ui import brand_raster as br  # noqa: E402
 
 SOCIAL = ROOT / "marketing/social/chess-and-chains-social-preview.png"
 OVERVIEW = ROOT / "docs/reports/assets/2026-11-26-branding/logo-overview.png"
-SCREENSHOT = ROOT / "marketing/screenshots/2026-12-13-pq12/02-stockfish.png"
+SCREENSHOT = ROOT / "marketing/screenshots/2026-12-13-pq12/02-bot-game.png"
 TITLE_FONT = ROOT / "design/brand_exploration/Chess & Chains – Grafik-Elemente/Manufacturing_Consent/ManufacturingConsent-Regular.ttf"
 DARK, PAPER, YELLOW, BLUE = (23, 25, 32), (250, 246, 236), (255, 220, 11), (36, 71, 216)
 

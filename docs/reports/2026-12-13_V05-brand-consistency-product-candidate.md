@@ -53,6 +53,21 @@ Der separate modale Wiederöffnungstest prüft zwei Schließvorgänge.
 Eine lokale native Tk-8.6-Laufzeit war nicht verfügbar. Der generierte
 PNG-Fallback unterliegt der unveränderten Pixel- und Provenienzprüfung.
 
+## Installierte Prüfung des finalen DMG
+
+Die App wurde vom schreibgeschützt eingehängten DMG in eine private Testablage
+kopiert. Native Codesign-Integrität, `--version`, `--headless-check` und
+`--offline-check` bestanden. Im frischen Profil spielte Stockfish 19 ohne
+manuelle Auswahl `e7e5` auf `e2e4` und schloss eine Analyse ab. About
+zeigte Logo 03 und ließ sich ohne den zuvor beobachteten Tcl-Fehler schließen.
+
+Nach regulärem Schließen wurde die App in einen neuen Ordner verschoben.
+Der alte Pfad war weg. Mit demselben Profil blieben die Engine-Referenz und
+die Partie erhalten. Auf `g1f3` folgte `d7d5` aus der neuen Installation.
+SQLite meldete `integrity_check = ok`, die Fremdschlüsselprüfung lieferte
+keine Zeilen. Der installierte Kandidat öffnete Opening und Endgame bei
+1280 × 800 und großer deutscher Schrift. Rohbelege liegen im privaten Nachtrag.
+
 ## Glide-Upstream und Windows
 
 Der gepinnte `ShellButton` zeichnet Text fest zentriert. Auch die geprüfte
