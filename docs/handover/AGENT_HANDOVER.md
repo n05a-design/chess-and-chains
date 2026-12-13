@@ -20,10 +20,9 @@ Jede Sitzung beginnt mit `python3 scripts/dev_environment.py check`.
 
 ## Nächste Schritte
 
-1. Auf Apple Silicon den installierten Analysebericht aus der Bibliothek,
-   abweichende Puzzle-Filter und Theme-Vorschau mit Rollback abschließen.
-   Der PQ08-Bericht führt den ausführbaren Folgeauftrag. Die aktuellen
-   Kandidaten und SHA-256 stehen im Abnahmeplan.
+1. Die drei installierten Mac-Fachproben und der Canvas-Fix stehen im
+   [PQ09-Nachtrag](../reports/2026-12-13_V05-macos-technical-closeout.md). Für den korrigierten
+   Funktionsstand fehlt ein gleichwertiger Windows-Offline-Kandidat.
 2. Den [persönlichen Abnahmeplan](HUMAN_ACCEPTANCE_PLAN.md) je Plattform
    durchführen. Physisch getrennten Offlinelauf, DPI und Screenreader belegen.
 3. Konkrete Lieferinventare, Corresponding Source, Lizenzfreigabe,
