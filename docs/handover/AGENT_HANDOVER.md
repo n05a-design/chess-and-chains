@@ -6,12 +6,10 @@ Jede Sitzung beginnt mit `python3 scripts/dev_environment.py check`.
 
 ## Integrierter Stand
 
-- Ausgangs-`main` für PQ11 ist `d69e49cd9a5afa17f4aa91a49951c6869800c9bf`
-  ([PR #99](https://github.com/n05a-design/chess-and-chains/pull/99),
-  [Post-Merge-CI](https://github.com/n05a-design/chess-and-chains/actions/runs/49118326291)).
-- [PQ11](../reports/2026-12-13_V05-layout-engine-reliability.md) führt den privaten
-  Mac-Kandidaten, die Wiederaufnahme nach App-Umzug und die Layoutnachweise.
-  Die älteren PQ08–PQ10-Pakete gehören zur historischen Vergleichsbasis.
+- `main` enthält PQ11 über [PR #100](https://github.com/n05a-design/chess-and-chains/pull/100)
+  auf `e7e47787` mit [34/34 Main-CI-Jobs](https://github.com/n05a-design/chess-and-chains/actions/runs/49127774182).
+- [PQ12](../reports/2026-12-13_V05-brand-consistency-product-candidate.md) dokumentiert den privaten macOS-Kandidaten aus
+  `85fa141`, die Logo-03-Entscheidung und die offenen Framework-Aufträge.
 - Navigation und Einstellungen folgen [ADR-010](../decisions/ADR-010_NAVIGATION_WORKSPACE_ARCHITECTURE.md).
   Den aktiven Shell-/Bento-Pin führt das [Integrationsmanifest](../../GLIDE_INTEGRATION_MANIFEST.json).
 - Aufgaben und Abhängigkeiten stehen in den [Work Packages](../roadmap/WORK_PACKAGES.md).
@@ -20,7 +18,7 @@ Jede Sitzung beginnt mit `python3 scripts/dev_environment.py check`.
 
 ## Nächste Schritte
 
-1. Nach PQ11-Review und Freigabe den vollständigen Windows-x64-Offline-Installer
+1. Nach PQ12-Review und Freigabe den vollständigen Windows-x64-Offline-Installer
    vom selben Produktquellstand nativ bauen. Bundle, Start, App-Pfadwechsel
    mit gespeicherter Bot-Partie und die betroffenen Studio-Ansichten gezielt
    prüfen. Der Technical Freeze ist offen.

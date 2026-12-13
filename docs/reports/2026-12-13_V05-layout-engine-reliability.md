@@ -4,6 +4,12 @@
 
 Dieser nachträgliche Bericht ersetzt die fehlende PQ11-Dokumentation. Quellen sind der versionierte Quellcode, die Regressionstests, die Agentenübergabe und die vom Inhaber bereitgestellten Codex-Sitzungsauszüge. Sitzungsberichte sind von unabhängig überprüften GitHub-Befunden getrennt; fehlende Originalnachweise werden nicht durch erfundene Messwerte ersetzt.
 
+**Aktualisierung:** PQ11 ist über [PR #100](https://github.com/n05a-design/chess-and-chains/pull/100)
+integriert. Main `e7e47787` bestand [34/34](https://github.com/n05a-design/chess-and-chains/actions/runs/49127774182).
+Die nachfolgenden historischen Prüfstände bleiben zur Nachvollziehbarkeit
+erhalten. Der [PQ12-Nachtrag](2026-12-13_V05-brand-consistency-product-candidate.md) führt den aktuellen Kandidaten und
+die ausstehenden Plattformprüfungen.
+
 ## Ausgangslage
 
 - Main-Basis: `d69e49cd9a5afa17f4aa91a49951c6869800c9bf` nach [PR #99](https://github.com/n05a-design/chess-and-chains/pull/99), [Post-Merge-CI](https://github.com/n05a-design/chess-and-chains/actions/runs/49118326291).
