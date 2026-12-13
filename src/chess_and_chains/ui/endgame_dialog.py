@@ -5,7 +5,7 @@ SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
 import tkinter as tk
-from tkinter import ttk
+from tkinter import font as tkfont, ttk
 
 from glide_shell import modal_session, window_lifetime
 
@@ -125,9 +125,7 @@ class EndgameLabDialog:
             ("goal", "endgame.column_goal", 100),
             ("evidence", "endgame.column_evidence", 120),
         )
-        for col, title_key, width in self._columns:
-            self.tree.heading(col, text=self.t(title_key))
-            self.tree.column(col, width=width, anchor="w", stretch=False)
+        self.fit_columns()
         self.tree.grid(row=0, column=0, sticky="nsew")
         tree_scroll = ttk.Scrollbar(right, orient="horizontal", command=self.tree.xview)
         tree_scroll.grid(row=1, column=0, sticky="ew")
@@ -162,6 +160,15 @@ class EndgameLabDialog:
         if int(self.board["height"]) != height:
             self.board.configure(height=height)
 
+    def fit_columns(self) -> None:
+        style = ttk.Style(self.tree)
+        heading_font = tkfont.Font(root=self.tree, font=style.lookup("Treeview.Heading", "font") or "TkHeadingFont")
+        for column, key, minimum in self._columns:
+            text = self.t(key)
+            self.tree.heading(column, text=text, anchor="w")
+            self.tree.column(column, width=max(minimum, heading_font.measure(text) + 2 * WORKSPACE_MARGIN),
+                             anchor="w", stretch=False)
+
     def relabel(self) -> None:
         self.t = self.app.t
         self.board.t = self.t
@@ -170,8 +177,7 @@ class EndgameLabDialog:
         relabel_combobox(self.category_box, self._category_labels())
         self._update_theme_options()
         self.actions.relabel(self.t)
-        for column, key, _width in self._columns:
-            self.tree.heading(column, text=self.t(key))
+        self.fit_columns()
         for item in self._items:
             self.tree.item(item.endgame_id, values=self._row_labels(item))
         if self._selected is not None:
