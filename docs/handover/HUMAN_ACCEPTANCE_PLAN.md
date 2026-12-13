@@ -16,9 +16,18 @@ handover `.integration-handover/V0.5.0-Product-Qualification-2026-12-12/`,
 subfolder `PQ06-PQ07-Localization-and-Cross-Platform-Acceptance`. Build source
 `94fce37a4ea0cd1670edc6ca75bc1191f2c4da53`. Verify
 `ChessAndChains-0.4.1-windows-x64-offline.exe` with SHA-256 `90d42cf75f4038c6fe2677365a2218c6d13f5e9b70bdacd682b754b3ded3773a` using its receipt and the
-private SHA-256 list. The current Apple Silicon offline candidate from this
-source is pending. The prior macOS DMG covers PQ04/PQ05. See the [current
-qualification and Apple Silicon build instructions](../reports/2026-12-13_V05-localization-cross-platform-acceptance.md).
+private SHA-256 list. The private Apple Silicon candidate uses the same
+source commit and is stored in the adjacent
+`Final-Consolidation-and-MacOS-Acceptance/paket/` folder as
+`ChessAndChains-0.4.1-macos-arm64-offline.dmg`. SHA-256
+`de4d9560a2527c57eaffec18a54aaff6a2e026e4c6dc48cdd2415fa3b813c3e7`.
+The separate macOS correction candidate with the opening-board fix is in
+`paket/Opening-Fix/`, source `b7c008ecfbf6ffa32758953bb20659817afed89a`,
+SHA-256 `4aeb8851f877f0e40f4a4e05d6358e4721c4da1a4105ffb38210153a94f793e6`.
+Record the exact candidate before the walkthrough. A matching Windows
+candidate for the fix is pending.
+The [technical status and remaining checks](../reports/2026-12-13_V05-consolidation-macos-closeout.md) document
+the automated evidence. The 22 scenarios below remain the owner walkthrough.
 
 Install per user on a test workstation without an existing Chess & Chains
 installation, leaving “Launch” unchecked. In PowerShell, use your actual

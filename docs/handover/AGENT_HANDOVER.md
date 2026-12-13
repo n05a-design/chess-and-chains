@@ -20,9 +20,10 @@ Jede Sitzung beginnt mit `python3 scripts/dev_environment.py check`.
 
 ## Nächste Schritte
 
-1. Den aktuellen privaten Apple-Silicon-DMG aus derselben Produktquelle wie
-   den Windows-Kandidaten bauen und installiert prüfen. Die genaue Revision,
-   Offline-Eingaben und Testschritte stehen im [PQ06/PQ07-Folgeauftrag](../reports/2026-12-13_V05-localization-cross-platform-acceptance.md#folgeauftrag-für-apple-silicon).
+1. Das gemeinsame Paketpaar basiert auf `94fce37a`. Der separate
+   macOS-Kandidat für den Opening-Brettfix basiert auf `b7c008e`.
+   [Abschlussnachtrag](../reports/2026-12-13_V05-consolidation-macos-closeout.md) führt die Paketnachweise
+   und die noch ausstehenden Bedienabläufe der installierten App.
 2. Den [persönlichen Abnahmeplan](HUMAN_ACCEPTANCE_PLAN.md) je Plattform
    durchführen. Physisch getrennten Offlinelauf, DPI und Screenreader belegen.
 3. Konkrete Lieferinventare, Corresponding Source, Lizenzfreigabe,
@@ -32,7 +33,7 @@ Jede Sitzung beginnt mit `python3 scripts/dev_environment.py check`.
 4. Die Ablagemigration nach [ADR-009](../decisions/ADR-009_GIT_ONEDRIVE_STORAGE.md)
    mit nachgewiesenen Sicherungen fortsetzen. Die private Projektkopie führt
    die Artefakte unter `.integration-handover/INDEX.md`. Lokale Integrität,
-   Cloudabruf und GitHub-Persistenz gemäß [Statusmodell](../governance/STATUS_MODEL.md) belegen.
+   optionalen unabhängigen Cloudabruf und GitHub-Persistenz gemäß [Statusmodell](../governance/STATUS_MODEL.md) belegen.
 
 ## Logo V.03 · Übergabe (09.12.2026)
 

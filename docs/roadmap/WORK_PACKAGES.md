@@ -64,7 +64,7 @@ Stand 12.12.2026: **INTEGRATED** in PR #89 (`f5aa4701`), [Post-Merge-CI erfolgre
 - **Integriert** PQ01–PQ03 in `30a0c2f` (PR #93), Windows-x64-Offline-Installer mit eigenem Build-Receipt. [Qualifikationsbericht](../reports/2026-12-12_V05-product-qualification.md).
 - **Fortsetzung** PQ04 Studioaktionen, Tabellenspalten, Lesbarkeit und Position-Studio-Abstand. PQ05 privater macOS-arm64-Kandidat. [Technische Nachweise](../reports/2026-12-12_V05-global-ux-native-continuation.md).
 - **PQ06/PQ07** Live-Lokalisierung und gemeinsame Bauquelle, Windows-Installations- und Offline-Nachweis. [PQ06/PQ07](../reports/2026-12-13_V05-localization-cross-platform-acceptance.md).
-- **Offen** Aktueller Offline-DMG auf Apple Silicon, vollständige installierte Produktprüfung nach Plattform, physischer netzloser Lauf, persönliche Abnahme und Distribution.
+- **Offen** Ausstehende Bedienabläufe der installierten macOS-App, physischer netzloser Lauf, persönliche Abnahme und Distribution. Der aktuelle Offline-DMG und die technische Prüfmatrix stehen im [Abschlussnachtrag](../reports/2026-12-13_V05-consolidation-macos-closeout.md).
 
 ## W03-Nachlauf · D110
 
