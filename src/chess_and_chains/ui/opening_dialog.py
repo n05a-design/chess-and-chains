@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import sqlite3
 import tkinter as tk
+from tkinter import font as tkfont
 from tkinter import filedialog, messagebox, simpledialog, ttk
 
 from glide_shell import modal_session, window_lifetime
@@ -25,6 +26,7 @@ from ..storage import StorageError
 from ..storage.exchange import write_atomic_export
 from .board import BoardCanvas
 from .pieces import OwnerSvgPieces
+from .glide_views import WORKSPACE_MARGIN
 from .studio_actions import StudioActionRows, fit_studio_label
 from .theme import StyledButton
 from .tk_compat import combobox_index, relabel_combobox
@@ -58,7 +60,7 @@ class OpeningLabDialog:
             if parent is None:
                 raise ValueError("An embedded Opening Lab requires a parent widget.")
             w = parent
-            frame = ttk.Frame(parent, padding=10, style="Glide.TFrame")
+            frame = ttk.Frame(parent, padding=WORKSPACE_MARGIN, style="Glide.TFrame")
             frame.grid(sticky="nsew")
             self.window = frame
             self.scope = window_lifetime.scope_for(frame)
@@ -70,12 +72,12 @@ class OpeningLabDialog:
             self.scope = window_lifetime.scope_for(w)
             w.columnconfigure(0, weight=1)
             w.rowconfigure(0, weight=1)
-            frame = ttk.Frame(w, padding=10, style="Glide.TFrame")
+            frame = ttk.Frame(w, padding=WORKSPACE_MARGIN, style="Glide.TFrame")
             frame.grid(sticky="nsew")
         self.frame = frame
         frame.rowconfigure(2, weight=1)
-        frame.columnconfigure(0, weight=1, uniform="opening-panes")
-        frame.columnconfigure(1, weight=1, uniform="opening-panes")
+        frame.columnconfigure(0, weight=5, uniform="opening-panes")
+        frame.columnconfigure(1, weight=4, uniform="opening-panes")
 
         top = ttk.Frame(frame, style="Glide.TFrame")
         top.grid(row=0, column=0, columnspan=2, sticky="ew")
@@ -112,7 +114,8 @@ class OpeningLabDialog:
             frame, self._on_board_move_requested, renderer=OwnerSvgPieces(piece_set=app.board.piece_set),
             artwork=app.board._artwork, translator=self.t, theme=app.theme,
         )
-        self.board.configure(width=360, height=360)
+        self.board.configure(width=1, height=280)
+        frame.bind("<Configure>", self._size_board, add="+")
         self.board.set_orientation(app.orientation)
         self.board.grid(row=2, column=0, sticky="new", padx=(0, 8))
 
@@ -137,9 +140,7 @@ class OpeningLabDialog:
             ("study", "opening.column_studies", 52),
             ("rep", "opening.column_repertoire", 110),
         )
-        for col, title_key, width in self._columns:
-            self.move_tree.heading(col, text=self.t(title_key))
-            self.move_tree.column(col, width=width, anchor="w", stretch=False)
+        self._size_columns()
         self.move_tree.grid(row=1, column=0, sticky="nsew")
         tree_scroll = ttk.Scrollbar(right, orient="horizontal", command=self.move_tree.xview)
         tree_scroll.grid(row=2, column=0, sticky="ew")
@@ -189,6 +190,22 @@ class OpeningLabDialog:
         if not embedded:
             modal_session.remember_focus(w, app.root)
 
+    def _size_board(self, event) -> None:
+        if event.widget is self.frame:
+            available = event.width - 3 * WORKSPACE_MARGIN
+            height = max(220, min(520, available * 5 // 9))
+            if int(self.board["height"]) != height:
+                self.board.configure(height=height)
+
+    def _size_columns(self) -> None:
+        heading_font = ttk.Style(self.move_tree).lookup("Treeview.Heading", "font") or "TkHeadingFont"
+        font = tkfont.Font(root=self.move_tree, font=heading_font)
+        for column, key, minimum in self._columns:
+            text = self.t(key)
+            self.move_tree.heading(column, text=text, anchor="w")
+            self.move_tree.column(column, width=max(minimum, font.measure(text) + 2 * WORKSPACE_MARGIN),
+                                  anchor="e" if column in {"played", "share", "study"} else "w", stretch=False)
+
     def relabel(self) -> None:
         self.t = self.app.t
         self.board.t = self.t
@@ -197,8 +214,7 @@ class OpeningLabDialog:
         self.related_source_label.configure(text=self.t("opening.related_source"))
         self.rep_bar.relabel(self.t)
         self.repertoire_actions.relabel(self.t)
-        for column, key, _width in self._columns:
-            self.move_tree.heading(column, text=self.t(key))
+        self._size_columns()
         relabel_combobox(self.source_box, tuple(self.t(f"opening.source_{key}") for key in self._source_filter_ids))
         relabel_combobox(self.rep_picker, self._repertoire_labels())
         for move, stat in self._move_stats.items():

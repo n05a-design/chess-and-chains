@@ -44,6 +44,15 @@ ohne Netz, externe Engine, zusätzliche Puzzle-Installation oder
 vorhandenes Profil funktionieren. Local Chess Coach mit LM Studio bleibt
 optional.
 
+Der Start prüft und registriert die mitgelieferte Engine aus dem aktuellen
+Installationsordner asynchron. Ein verschobenes Paket kann eine gespeicherte
+Bot-Partie fortsetzen, wenn die freigegebene Binärdatei, die Prüfwerte der
+Bewertungsressourcen und die wirksame Konfiguration identisch sind. Die
+historische Referenz bleibt für die Herkunft der Partie erhalten. Bei
+abweichender Engine gilt der Bestätigungsvertrag der Sitzungswiederherstellung.
+Eine bewusst gewählte gültige externe Engine bleibt auswählbar. Das
+Produktpaket bietet keinen Entwicklungs-Mock als Ersatz.
+
 Zielplattformen und Paketformate werden je Abnahme festgelegt (Q-007).
 WinGet und Homebrew folgen erst auf verifizierte öffentliche
 Produktartefakte. Die erste öffentliche Veröffentlichung eines fertigen

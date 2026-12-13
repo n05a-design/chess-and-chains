@@ -23,7 +23,7 @@ class OpeningWorkspace(ttk.Frame):
         self.columnconfigure(0, weight=1)
         self.rowconfigure(1, weight=1)
         self.title = ttk.Label(self, text=app.t("opening.title"), style="Glide.TLabel")
-        self.title.grid(row=0, column=0, sticky="w", padx=12, pady=(8, 0))
+        self.title.grid(row=0, column=0, sticky="w", padx=WORKSPACE_MARGIN, pady=(8, 0))
         route = app.navigation.current
         self.repertoire_id = route.entity_id if route.entity_kind == "repertoire" else None
         self._mount()
@@ -94,7 +94,7 @@ class EndgameWorkspace(ttk.Frame):
         self.columnconfigure(0, weight=1)
         self.rowconfigure(1, weight=1)
         self.title = ttk.Label(self, text=app.t("endgame.title"), style="Glide.TLabel")
-        self.title.grid(row=0, column=0, sticky="w", padx=12, pady=(8, 0))
+        self.title.grid(row=0, column=0, sticky="w", padx=WORKSPACE_MARGIN, pady=(8, 0))
         self.initial_fen = None
         self._mount()
 
@@ -140,7 +140,7 @@ class PositionWorkspace(ttk.Frame):
         self.rowconfigure(2, weight=1)
         self.title = ttk.Label(self, text=app.t("editor.title"), style="Glide.TLabel")
         self.title.grid(row=0, column=0, sticky="w", pady=(0, 8))
-        self.subtitle = ttk.Label(self, text=app.t("editor.open"), style="Glide.TLabel")
+        self.subtitle = ttk.Label(self, text=app.t("editor.empty_positions"), style="Glide.TLabel")
         self.subtitle.grid(row=1, column=0, sticky="w", pady=(0, 12))
         self.positions = {}
         self.tree = ttk.Treeview(self, columns=("note",), show="tree headings", selectmode="browse")
@@ -157,9 +157,9 @@ class PositionWorkspace(ttk.Frame):
         actions = ttk.Frame(self, style="Glide.TFrame")
         actions.grid(row=3, column=0, sticky="ew", pady=(10, 0))
         self.open_button = StyledButton(actions, text=app.t("editor.open"), command=self.open_selected)
-        self.open_button.pack(side="left", padx=(0, 6))
         self.new_button = StyledButton(actions, text=app.t("editor.new_position"), command=self.new_position)
-        self.new_button.pack(side="left")
+        self.new_button.pack(side="left", padx=(0, WORKSPACE_MARGIN))
+        self.open_button.pack(side="left")
         self.status = ttk.Label(self, style="Glide.TLabel")
         self.status.grid(row=4, column=0, sticky="w", pady=(8, 0))
         self._status_key = None
@@ -168,7 +168,7 @@ class PositionWorkspace(ttk.Frame):
     def relabel(self) -> None:
         t = self.app.t
         self.title.configure(text=t("editor.title"))
-        self.subtitle.configure(text=t("editor.open"))
+        self.subtitle.configure(text=t("editor.empty_positions"))
         self.tree.heading("#0", text=t("editor.name"))
         self.tree.heading("note", text=t("editor.note"))
         self.open_button.configure(text=t("editor.open"))
@@ -182,12 +182,16 @@ class PositionWorkspace(ttk.Frame):
 
     def refresh(self) -> None:
         self.positions.clear()
+        self.tree.grid_remove()
+        self.tree_scroll.grid_remove()
+        self.rowconfigure(2, weight=0)
+        self.subtitle.grid()
+        self.open_button.state(("disabled",))
         self.tree.delete(*self.tree.get_children())
         if self.app.db is None:
             self._show_status("editor.profile")
             self.open_button.state(("disabled",))
             return
-        self.open_button.state(("!disabled",))
         try:
             entries = self.app.db.saved_positions(include_archived=False)
         except (StorageError, sqlite3.Error) as error:
@@ -199,7 +203,13 @@ class PositionWorkspace(ttk.Frame):
                 "", "end", iid=entry.position_id,
                 text=entry.title, values=(entry.note,),
             )
-        self._show_status(None if entries else "editor.empty_positions")
+        if entries:
+            self.subtitle.grid_remove()
+            self.tree.grid()
+            self.tree_scroll.grid()
+            self.rowconfigure(2, weight=1)
+            self.open_button.state(("!disabled",))
+        self._show_status()
 
     def open_selected(self) -> None:
         selection = self.tree.selection()

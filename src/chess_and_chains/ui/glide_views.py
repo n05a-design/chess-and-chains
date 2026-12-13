@@ -543,20 +543,20 @@ class StudyWorkspace(tk.Frame):
 
     def _layout(self, width):
         split = width >= self.SPLIT_MIN_WIDTH and self.editor is not None
-        if split == self._split:
-            return
-        self._split = split
-        self._show_panes()
+        if split != self._split:
+            self._split = split
+            self._show_panes()
 
     def _show_panes(self):
-        self.grid_columnconfigure(0, weight=0 if self._split else 1,
-                                  minsize=self.LIBRARY_WIDTH if self._split else 0)
-        self.grid_columnconfigure(1, weight=int(self._split))
+        split_editor = self._split and self.editor.study is not None
+        self.grid_columnconfigure(0, weight=0 if split_editor else 1,
+                                  minsize=self.LIBRARY_WIDTH if split_editor else 0)
+        self.grid_columnconfigure(1, weight=int(split_editor))
         if self._split or not self._editing:
             self.library_pane.grid(row=1, column=0, sticky="nsew")
         else:
             self.library_pane.grid_remove()
-        if self._split or self._editing:
+        if split_editor or self._editing:
             self.editor_host.grid(row=1, column=int(self._split), sticky="nsew")
         else:
             self.editor_host.grid_remove()
@@ -596,7 +596,7 @@ class StudyWorkspace(tk.Frame):
         app = self.app
         self.library_pane = ScrollPane(self, app.theme.window)
         self.library_pane.canvas.configure(width=1, height=1)
-        library = ttk.Frame(self.library_pane.content, padding=10, style="Glide.TFrame")
+        library = ttk.Frame(self.library_pane.content, padding=WORKSPACE_MARGIN, style="Glide.TFrame")
         library.pack(fill="x")
         library.columnconfigure(0, weight=1)
         library.rowconfigure(5, weight=1)

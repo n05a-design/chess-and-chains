@@ -267,7 +267,9 @@ def verify_bundle(bundle: OfflineBundle, *, deep: bool = False) -> tuple[str, ..
     checks: list[tuple[str, Path, str | None]] = []
     if engine is not None:
         checks.append(("engine", engine.executable, engine.sha256))
-        if engine.nnue is not None:
+        if engine.nnue is None or engine.nnue_sha256 is None:
+            problems.append("The bundled engine has no verified NNUE resource.")
+        else:
             checks.append(("nnue", engine.nnue, engine.nnue_sha256))
     if pack is not None:
         checks.append(("puzzle manifest", pack.directory / "manifest.json", None))

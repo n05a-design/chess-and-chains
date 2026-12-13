@@ -49,8 +49,17 @@ class StudioActionRows(ttk.Frame):
 def fit_studio_label(label, container):
     """Wrap studio descriptions at the visible pane edge."""
     def fit(event):
-        width = max(1, event.width)
-        if label.winfo_pixels(str(label.cget("wraplength"))) != width:
+        if event.width <= 1:
+            return
+
+        # Prevent one-pixel geometry oscillation between
+        # uniform grid columns while preserving responsive wrapping.
+        width = max(1, event.width - 2)
+        current = label.winfo_pixels(
+            str(label.cget("wraplength"))
+        )
+
+        if current > width or width - current > 2:
             label.configure(wraplength=width)
 
     label.configure(justify="left")

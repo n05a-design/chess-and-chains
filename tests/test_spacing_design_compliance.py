@@ -203,9 +203,37 @@ class SpacingDesignComplianceTests(unittest.TestCase):
             self.assertLessEqual(label[3], bar_top, font_size)
 
     def test_position_list_starts_on_workspace_content_edge(self):
+        from chess_and_chains.chess.positions import PositionDraft
+
         view = self.app._desktop.show("positions")
         self._settle()
-        self.assertEqual(view.tree.winfo_rootx() - view.winfo_rootx(), WORKSPACE_MARGIN)
+
+        # Verify the intentional empty state.
+        self.assertFalse(view.tree.winfo_ismapped())
+        self.assertTrue(view.subtitle.winfo_ismapped())
+        self.assertTrue(view.new_button.winfo_ismapped())
+        self.assertEqual(
+            view.subtitle.winfo_rootx() - view.winfo_rootx(),
+            WORKSPACE_MARGIN,
+        )
+
+        # Verify actual table geometry with saved content.
+        saved = self.app.db.save_position(
+            PositionDraft.from_fen(
+                "4k3/8/8/8/8/8/4Q3/4K3 w - - 0 1"
+            ),
+            title="Spacing fixture",
+        )
+        view.refresh()
+        self._settle()
+
+        self.assertTrue(view.tree.winfo_ismapped())
+        self.assertFalse(view.subtitle.winfo_ismapped())
+        self.assertIn(saved.position_id, view.tree.get_children())
+        self.assertEqual(
+            view.tree.winfo_rootx() - view.winfo_rootx(),
+            WORKSPACE_MARGIN,
+        )
 
     def test_d32_total_top_chrome_above_content_stays_within_fifteen_percent(self):
         app = self.app

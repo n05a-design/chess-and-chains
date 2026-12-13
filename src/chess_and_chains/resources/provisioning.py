@@ -109,14 +109,32 @@ def provision_engine(
             return None, False, ("Bundled NNUE SHA-256 does not match the bundle manifest.",)
     if cancel_event is not None and cancel_event.is_set():
         return None, False, ()
-    # Remove bundled registrations whose program no longer exists (moved or upgraded app).
-    for stale in profiles.values():
-        if stale.origin == BUNDLED_ORIGIN and stale.engine_id != profile.engine_id and not stale.executable.exists():
-            try:
-                registry.remove(stale.engine_id)
-            except (EngineConfigError, KeyError):
-                pass
+    # Prior approvals are needed to prove the identity of relocated saved games.
     return profile.engine_id, not keep_user_choice, ()
+
+
+def matches_bundled_relocation(registry: EngineRegistry, reference: str, current_id: str) -> bool:
+    """Compare two approvals with only the bundle installation paths ignored."""
+    if not reference.startswith("uci1:"):
+        return False
+    old_id = reference.split(":")[1]
+    profiles = {profile.engine_id: profile for profile in registry.profiles()}
+    old, current = profiles.get(old_id), profiles.get(current_id)
+    if old is None or current is None or old.origin != BUNDLED_ORIGIN or current.origin != BUNDLED_ORIGIN:
+        return False
+    old_probe, current_probe = registry.last_success(old_id), registry.last_success(current_id)
+    if (not old_probe or not current_probe or not old_probe.configuration_fingerprint
+            or not old_probe.binary_sha256 or old_probe.reference() != reference):
+        return False
+
+    def identity(profile, probe):
+        options = dict(profile.configured_options)
+        # Only the provisioner's own EvalFile option may ignore its path.
+        if len(profile.resources) == 1 and options.get("EvalFile") == str(profile.resources[0]):
+            options["EvalFile"] = None
+        return profile.arguments, probe.binary_sha256, options, sorted(digest for _, digest in probe.resource_hashes)
+
+    return identity(old, old_probe) == identity(current, current_probe)
 
 
 def provision_puzzle_pack(
