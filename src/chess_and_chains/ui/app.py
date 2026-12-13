@@ -114,7 +114,8 @@ from .glide_views import (
     component_gallery, shell_roles, software_view,
 )
 from .dialogs import (
-    PositionDialog, ask_archive_tag, ask_exercise_details, ask_time_control, bind_button_enter as _bind_button_enter,
+    PositionDialog, ask_archive_tag, ask_exercise_details, ask_time_control,
+    bind_button_enter as _bind_button_enter, place_dialog,
 )
 from .knowledge_dialog import KnowledgeDialog
 from .library_dialog import UnifiedLibraryDialog
@@ -6627,7 +6628,7 @@ class EngineDialog:
             app.root,
             t("engine.title"),
             background=theme.acetate,
-            transient=True,
+            transient=True, withdrawn=True,
         )
         self.window.configure(padx=16, pady=14)
         self.scope = window_lifetime.scope_for(self.window)
@@ -6713,6 +6714,8 @@ class EngineDialog:
         app._button(buttons, t("button.cancel"), self.window.destroy, stretch=False).grid(row=0, column=3, padx=3)
         self.window.bind("<Escape>", lambda _e: self.window.destroy())
         self.window.bind("<Destroy>", self._cancel_probe_poll)
+        place_dialog(self.window, app.root)
+        self.window.deiconify()
         if not is_product_package():
             self.entry.focus_set()
 
