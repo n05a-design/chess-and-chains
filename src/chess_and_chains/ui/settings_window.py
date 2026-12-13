@@ -48,6 +48,7 @@ from glide_shell.workspaces import ScrollRouter
 
 from ..i18n import Translator
 from .appearance_preview import PiecePreview, ThemePreview
+from .dialogs import place_dialog
 from .dropdown import GlideDropdown
 from .theme import (
     ACCENT_CHOICES,
@@ -287,8 +288,8 @@ class SettingsWindow:
         self.draft = sr.SettingsDraft(self.registry, self.before)
         t = app.t
         self.dialog = modal_session.create_dialog(app.root, t("header.settings"), background=app.theme.window,
-                                                  transient=True)
-        self.dialog.geometry("980x680")
+                                                  transient=True, withdrawn=True)
+        place_dialog(self.dialog, app.root, (980, 680))
         self.dialog.minsize(560, 460)
         self.context = bento_context(app, self.dialog)
         self.view = SettingsView(

@@ -15,6 +15,7 @@ from glide_shell.controls import ShellButton
 from glide_shell.symbol_picker import SymbolPicker
 from glide_shell.symbols import Symbol, SymbolRegistry, SymbolState
 
+from .dialogs import place_dialog
 from ..chess import CastlingRights, Color, GameStatus, INITIAL_FEN, Piece, PieceType, parse_square, square_name
 from ..chess.position_identity import PositionPath
 from ..chess.positions import PositionDraft, PositionEditor, PositionIntent, PositionStatus
@@ -99,7 +100,8 @@ class PositionEditorDialog:
         )
         self._selected = None
         w = self.window = modal_session.create_dialog(
-            parent, self.t("editor.title"), background=theme.acetate, transient=bool(parent.winfo_viewable()),
+            parent, self.t("editor.title"), background=theme.acetate,
+            transient=bool(parent.winfo_viewable()), withdrawn=True,
         )
         w.columnconfigure(0, weight=1)
         w.rowconfigure(0, weight=1)
@@ -186,6 +188,8 @@ class PositionEditorDialog:
         w.protocol("WM_DELETE_WINDOW", self._close)
         w.bind("<Escape>", self._close)
         self._refresh()
+        place_dialog(w, parent)
+        w.deiconify()
         self.board.focus_set()
 
     @staticmethod

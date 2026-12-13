@@ -23,6 +23,7 @@ from ..application.library import (
     library_metadata,
 )
 from ..storage import StorageError
+from .dialogs import place_dialog
 from .tk_compat import combobox_selection
 
 # Order matches the labels of the sort combobox; index 0 is the default.
@@ -38,7 +39,7 @@ class UnifiedLibraryDialog:
 
         w = self.window = modal_session.create_dialog(
             app.root, self.t("library.unified_title"),
-            background=app.theme.acetate, transient=bool(app.root.winfo_viewable()),
+            background=app.theme.acetate, transient=bool(app.root.winfo_viewable()), withdrawn=True,
         )
         self.scope = window_lifetime.scope_for(w)
         w.columnconfigure(0, weight=1)
@@ -115,6 +116,8 @@ class UnifiedLibraryDialog:
         self._refresh()
         self._update_actions()
         modal_session.remember_focus(w, app.root)
+        place_dialog(w, app.root)
+        w.deiconify()
 
     def _search_study_games(self) -> None:
         from .study_game_search import open_study_game_search

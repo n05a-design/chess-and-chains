@@ -17,6 +17,7 @@ from uuid import uuid4
 
 from glide_shell import modal_session, window_lifetime
 
+from .dialogs import place_dialog
 from ..application.navigation import AppRoute, OpenIntent, WorkspaceArea
 from ..application.study_tools import OpenedStudy, StudyOpenRequest, load_study
 from ..chess import ChessRules, Color, GameStatus, square_name, to_san
@@ -94,7 +95,7 @@ class StudyDialog:
         else:
             w = self.window = modal_session.create_dialog(
                 app.root, self.t("study.title"), background=app.theme.acetate,
-                transient=bool(app.root.winfo_viewable()),
+                transient=bool(app.root.winfo_viewable()), withdrawn=True,
             )
             self._lifecycle_widget = w
             self.scope = window_lifetime.scope_for(w)
@@ -218,6 +219,9 @@ class StudyDialog:
         if not embedded:
             self.window.bind("<Escape>", lambda _: self.window.destroy())
         self._library()
+        if not embedded:
+            place_dialog(self.window, app.root)
+            self.window.deiconify()
 
     def _buttons(self, frame, actions, *, columns, game_controls=False):
         if self.embedded:

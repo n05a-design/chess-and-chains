@@ -131,6 +131,28 @@ class SettingsWindowTkTest(unittest.TestCase):
         self.pump()
         self.assertIsNone(self.app.settings_window)
 
+    def test_settings_is_placed_over_its_parent_when_first_mapped(self):
+        self.root.geometry("860x700+180+100")
+        self.pump()
+        window = self.app.open_settings()
+        self.addCleanup(window.close)
+        self.pump()
+        dialog = window.dialog
+        self.assertEqual(str(dialog.transient()), str(self.root))
+
+        # Tk's mapped client origin includes platform window decorations.
+        parent_x = self.root.winfo_rootx()
+        parent_y = self.root.winfo_rooty()
+        width, height = dialog.winfo_width(), dialog.winfo_height()
+        max_width, max_height = dialog.maxsize()
+        left, top = self.root.winfo_vrootx(), self.root.winfo_vrooty()
+        x = parent_x + (self.root.winfo_width() - width) // 2
+        y = parent_y + (self.root.winfo_height() - height) // 2
+        expected_x = max(left, min(x, left + max_width - width))
+        expected_y = max(top, min(y, top + max_height - height))
+        self.assertLessEqual(abs(dialog.winfo_rootx() - expected_x), 42)
+        self.assertLessEqual(abs(dialog.winfo_rooty() - expected_y), 42)
+
     def test_save_persists_through_existing_settings(self):
         window = self.app.open_settings("interaction")
         self.pump()

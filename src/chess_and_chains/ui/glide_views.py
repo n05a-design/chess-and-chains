@@ -20,7 +20,7 @@ from glide_bento.marketing import CatalogLogoProvider, ProductAboutView, default
 from glide_bento.showcase import bento_entries
 from glide_bento.specs import BentoCardSpec
 from glide_bento.tokens import BentoTokens
-from glide_shell import window_geometry, background, modal_session, software_catalog, window_lifetime
+from glide_shell import background, modal_session, software_catalog, window_lifetime
 from glide_shell.software_catalog import AppInfo
 from glide_shell.color_roles import ThemeProvider
 from glide_shell.controls import SIZES, ShellButton
@@ -35,6 +35,7 @@ from ..puzzles.training import ChainKind
 from ..storage import StorageError
 from .board import screen_cell
 from .board import BoardCanvas
+from .dialogs import place_dialog
 from .theme import font_spec
 from .tk_compat import combobox_index, combobox_selection
 
@@ -1762,14 +1763,7 @@ def software_view(app, *, modal=True, system=False, opener=None, on_close=None):
     max_width, max_height = dialog.maxsize()
     width, height = min(980, max_width), min(780, max_height)
     dialog.minsize(min(560, width), min(480, height))
-    dialog.transient(app.root)
-    app.root.update_idletasks()
-    left, top = app.root.winfo_vrootx(), app.root.winfo_vrooty()
-    x = app.root.winfo_rootx() + (app.root.winfo_width() - width) // 2
-    y = app.root.winfo_rooty() + (app.root.winfo_height() - height) // 2
-    x = max(left, min(x, left + max_width - width))
-    y = max(top, min(y, top + max_height - height))
-    dialog.geometry(window_geometry.format_geometry(width, height, x, y))
+    place_dialog(dialog, app.root, (width, height))
     margin = context.tokens.grid_margin
     close = context.make_button(dialog, t("button.close"), dialog.destroy, "neutral")
     close.pack(side="bottom", anchor="e", padx=margin, pady=(0, margin))

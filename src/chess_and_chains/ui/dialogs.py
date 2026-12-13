@@ -10,13 +10,37 @@ from pathlib import Path
 from tkinter import filedialog, font, ttk
 from typing import Callable
 
-from glide_shell import desktop_adapter, modal_session, text_fit
+from glide_shell import desktop_adapter, modal_session, text_fit, window_geometry
 
 from ..chess import ChessError, GameState, to_fen
 from ..game.clock import TimeControl
 from ..i18n import Translator
 from ..storage.exchange import parse_fen_text, read_fen_file, write_fen_file
 from .theme import LIGHT_THEME, RoundedButton, ThemePalette
+
+
+def place_dialog(
+    dialog: tk.Toplevel,
+    parent: tk.Misc,
+    preferred_size: tuple[int, int] | None = None,
+) -> None:
+    """Place an app-owned dialog over its owner before mapping it."""
+    dialog.update_idletasks()
+    max_width, max_height = dialog.maxsize()
+    requested = preferred_size or (dialog.winfo_reqwidth(), dialog.winfo_reqheight())
+    width, height = min(requested[0], max_width), min(requested[1], max_height)
+    if parent.winfo_viewable():
+        left, top = parent.winfo_vrootx(), parent.winfo_vrooty()
+        x = parent.winfo_rootx() + (parent.winfo_width() - width) // 2
+        y = parent.winfo_rooty() + (parent.winfo_height() - height) // 2
+        x = max(left, min(x, left + max_width - width))
+        y = max(top, min(y, top + max_height - height))
+        geometry = (window_geometry.format_geometry(width, height, x, y)
+                    if preferred_size else f"+{x}+{y}")
+        # Natural-size dialogs can grow later as more controls are revealed.
+        dialog.geometry(geometry)
+    elif preferred_size:
+        dialog.geometry(window_geometry.format_geometry(width, height))
 
 
 def bind_button_enter(button: tk.Button | ttk.Button | ttk.Checkbutton | RoundedButton) -> None:
