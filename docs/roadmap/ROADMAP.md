@@ -4,6 +4,9 @@
 Die [Agentenübergabe](../handover/AGENT_HANDOVER.md) führt den verifizierten
 Integrationsstand. Die [Work Packages](WORK_PACKAGES.md) führen die
 Abhängigkeiten der verbleibenden Owner-, Lizenz- und Plattformabnahmen.
+Die [PQ08-Plattformmatrix](../reports/2026-12-13_V05-final-technical-acceptance.md)
+führt das private Paketpaar mit Opening-Brettfix und die verbliebenen
+installierten macOS-Prüfungen.
 
 [Funktionsinventar F01–F26](FUNCTIONAL_CORE.md) ·
 [IV-A](../reports/2026-11-28_IV-A-stockfish-integration-compliance.md) ·

@@ -6,12 +6,12 @@ Jede Sitzung beginnt mit `python3 scripts/dev_environment.py check`.
 
 ## Integrierter Stand
 
-- GitHub-`main` enthält [PR #95](https://github.com/n05a-design/chess-and-chains/pull/95)
-  auf `424f5553a65c739729d65fb507d8df4898e27639`.
-  Der [Post-Merge-Lauf](https://github.com/n05a-design/chess-and-chains/actions/runs/49049103510)
-  ist erfolgreich. PQ04.5 aktualisiert die Sprache in geöffneten Arbeitsbereichen
-  bei erhaltener fachlicher Auswahl. Produktquelle, Windows-Installationsnachweis
-  und offene Mac-Prüfungen stehen im [PQ06/PQ07-Bericht](../reports/2026-12-13_V05-localization-cross-platform-acceptance.md).
+- GitHub-`main` enthält [PR #96](https://github.com/n05a-design/chess-and-chains/pull/96)
+  auf `daaf84d643e94dea79342dc80ae549d019713cfc`.
+  Der [Post-Merge-Lauf](https://github.com/n05a-design/chess-and-chains/actions/runs/49104650306)
+  bestand 34/34. Der [PQ08-Bericht](../reports/2026-12-13_V05-final-technical-acceptance.md)
+  führt den installierten Windows-Nachweis, die Parität mit dem macOS-Korrekturkandidaten
+  und die offenen Plattformprüfungen. Beide Pakete enthalten den Opening-Brettfix.
 - Navigation und Einstellungen folgen [ADR-010](../decisions/ADR-010_NAVIGATION_WORKSPACE_ARCHITECTURE.md).
   Den aktiven Shell-/Bento-Pin führt das [Integrationsmanifest](../../GLIDE_INTEGRATION_MANIFEST.json).
 - Aufgaben und Abhängigkeiten stehen in den [Work Packages](../roadmap/WORK_PACKAGES.md).
@@ -20,10 +20,10 @@ Jede Sitzung beginnt mit `python3 scripts/dev_environment.py check`.
 
 ## Nächste Schritte
 
-1. Das gemeinsame Paketpaar basiert auf `94fce37a`. Der separate
-   macOS-Kandidat für den Opening-Brettfix basiert auf `b7c008e`.
-   [Abschlussnachtrag](../reports/2026-12-13_V05-consolidation-macos-closeout.md) führt die Paketnachweise
-   und die noch ausstehenden Bedienabläufe der installierten App.
+1. Auf Apple Silicon den installierten Analysebericht aus der Bibliothek,
+   abweichende Puzzle-Filter und Theme-Vorschau mit Rollback abschließen.
+   Der PQ08-Bericht führt den ausführbaren Folgeauftrag. Die aktuellen
+   Kandidaten und SHA-256 stehen im Abnahmeplan.
 2. Den [persönlichen Abnahmeplan](HUMAN_ACCEPTANCE_PLAN.md) je Plattform
    durchführen. Physisch getrennten Offlinelauf, DPI und Screenreader belegen.
 3. Konkrete Lieferinventare, Corresponding Source, Lizenzfreigabe,

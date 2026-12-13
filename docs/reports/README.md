@@ -6,6 +6,7 @@
 
 Neue Berichte bitte in der passenden Gruppe ergänzen. `scripts/verify_document_links.py` prüft die Verweise.
 
+- 2026-12-13 · [V.0.5.0 – PQ08: Technische Abschlussqualifikation und Plattformparität](2026-12-13_V05-final-technical-acceptance.md)
 - 2026-12-13 · [V.0.5.0 – Konsolidierungsnachtrag und macOS-Offline-Kandidat](2026-12-13_V05-consolidation-macos-closeout.md)
 - 2026-12-13 · [V.0.5.0 – Live-Sprache und gemeinsame Produktbasis](2026-12-13_V05-localization-cross-platform-acceptance.md)
 - 2026-12-12 · [V.0.5.0 – Globaler UX-Audit und macOS-Qualifikation](2026-12-12_V05-global-ux-native-continuation.md)
