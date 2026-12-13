@@ -35,6 +35,8 @@ Chess & Chains bereitgestellt. Die Rollen 01–03 und der Freigabeumfang
 gelten weiter. Der [Logo-Vertrag](../../design/01_Logo/README.md#folgeaufgabe-für-glide-und-steps)
 führt den offenen Austausch des Chess-&-Chains-Kataloglogos in Glide und STEPS.
 
+**Owner-Entscheidung vom 13.12.2026 (PQ12).** Logo 03 ist verbindlich für About, Produktinformationen, Softwarekataloge, Produktfamilien-Karten und aktive Marketing-Darstellungen. Logo 02 bleibt interne und optionale Presskit-Variante. Für die In-App-Kopfleiste und Theme-Vorschau gilt Logo 01. Die Master und die Freigabegrenzen gelten weiter.
+
 ## Figuren im lokalen Prototyp
 
 Die [historischen Designquellen](../../design/brand_exploration/README.md)

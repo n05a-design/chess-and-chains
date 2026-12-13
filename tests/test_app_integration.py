@@ -1542,7 +1542,7 @@ class BrandingUiTests(AppTestCase):
         }
 
     def test_logo_roles_signet_follows_theme_emblem_and_app_icon_keep_colours(self):
-        """Logo 01 is tinted in every theme/accent; Logo 02 and 03 keep the master colours."""
+        """Logo 01 is tinted in every theme/accent; Logo 03 keeps its master colours."""
         from chess_and_chains.ui.appearance_dialog import AppearanceDialog
         from chess_and_chains.ui.theme import ACCENT_CHOICES, THEMES
 
@@ -1558,13 +1558,15 @@ class BrandingUiTests(AppTestCase):
                     continue
                 self.assertEqual(self._opaque_colors(logo._logo_image), {_hex_rgb(palette.view_title)})
                 self.assertTrue(logo._logo_image.transparency_get(0, 0))
-        # Logo 02 in the About dialog uses the local master without the app icon frame.
+        # About uses Logo 03 with its full frame and transparent corners.
         about = app.show_about_dialog(modal=False)
         self.addCleanup(lambda: about.winfo_exists() and about.destroy())
         emblem_colours = self._opaque_colors(about._about_emblem)
         for colour in ((244, 196, 0), (36, 71, 216), (23, 25, 32)):
             self.assertIn(colour, emblem_colours)
-        self.assertNotIn((255, 220, 11), emblem_colours)
+        self.assertIn((255, 220, 11), emblem_colours)
+        self.assertTrue(about._about_emblem.transparency_get(0, 0))
+        self.assertEqual((about._about_emblem.width(), about._about_emblem.height()), (96, 96))
         about.destroy()
         # Logo 03 is the window icon, never tinted.
         icon_colours = self._opaque_colors(app._window_icons[-1])

@@ -754,7 +754,7 @@ class GlideShellIntegrationTests(unittest.TestCase):
         try:
             self.assertIsNotNone(about)
             self.assertTrue(about.winfo_exists())
-            self.assertTrue(hasattr(about, "_about_emblem"))  # Logo 02
+            self.assertTrue(hasattr(about, "_about_emblem"))  # Logo 03
             deadline = monotonic() + 5
             while monotonic() < deadline:
                 about.focus_force()
