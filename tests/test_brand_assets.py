@@ -293,7 +293,7 @@ class IntegrationReferenceTests(unittest.TestCase):
             row = rows["design/01_Logo/svg/" + info["file"]]
             self.assertEqual(row["source_hash"], info["sha256"])
         for name in ("signet.svg", "signet.png", "brand-emblem.svg", "brand-emblem.png", "app-icon.svg",
-                     "app-icon.png", "app-icon.ico", "app-icon-macos.png"):
+                     "app-icon.png", "app-icon-96.png", "app-icon.ico", "app-icon-macos.png"):
             row = rows[f"src/chess_and_chains/ui/brand_assets/{name}"]
             self.assertEqual(row["source_hash"], sha256((RUNTIME / name).read_bytes()).hexdigest(), name)
 

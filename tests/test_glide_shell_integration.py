@@ -743,6 +743,22 @@ class GlideShellIntegrationTests(unittest.TestCase):
         self.assertEqual(app.sync_height_density(800), "compact")
         self.assertEqual(app.sync_height_density(700), "minimal")
 
+    def test_modal_about_clears_reference_on_close(self):
+        root = create_root(self)
+        app = ChessApp(root, locale="de")
+        self.addCleanup(app.close)
+        root.deiconify()
+        root.update()
+        for _ in range(2):
+            def close_dialog():
+                dialog = next(widget for widget in root.winfo_children() if isinstance(widget, tk.Toplevel))
+                dialog.destroy()
+
+            root.after(10, close_dialog)
+            dialog = app.show_about_dialog()
+            self.assertFalse(dialog.winfo_exists())
+            self.assertIsNone(app.about_dialog)
+
     def test_26_in_app_logo_and_about_dialog(self):
         root = create_root(self)
         app = ChessApp(root, locale="en")

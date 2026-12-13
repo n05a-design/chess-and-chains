@@ -1566,7 +1566,9 @@ class BrandingUiTests(AppTestCase):
             self.assertIn(colour, emblem_colours)
         self.assertIn((255, 220, 11), emblem_colours)
         self.assertTrue(about._about_emblem.transparency_get(0, 0))
-        self.assertEqual((about._about_emblem.width(), about._about_emblem.height()), (96, 96))
+        # Tk 9 rounds the scaled SVG viewport up by at most one column.
+        self.assertEqual(about._about_emblem.height(), 96)
+        self.assertIn(about._about_emblem.width(), (96, 97))
         about.destroy()
         # Logo 03 is the window icon, never tinted.
         icon_colours = self._opaque_colors(app._window_icons[-1])

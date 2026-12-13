@@ -6,7 +6,7 @@
 
 Outputs:
     marketing/social/chess-and-chains-social-preview.png   1280 x 640, < 1 MB
-    docs/reports/assets/2026-11-26-branding/logo-overview.png
+    docs/reports/assets/2026-11-26-branding/logo-overview.png (only with --overview)
 
 Editable source of the social card: ``marketing/source/chess-and-chains-social-preview.svg``
 (same layout, live text). This export needs Pillow and system fonts (Segoe UI
@@ -16,6 +16,7 @@ from the generated Logo 03/02/01 rasters (``scripts/build_brand_assets.py``).
 """
 from __future__ import annotations
 
+import argparse
 from pathlib import Path
 import sys
 
@@ -24,11 +25,12 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
+from chess_and_chains import DISPLAY_VERSION  # noqa: E402
 from chess_and_chains.ui import brand_raster as br  # noqa: E402
 
 SOCIAL = ROOT / "marketing/social/chess-and-chains-social-preview.png"
 OVERVIEW = ROOT / "docs/reports/assets/2026-11-26-branding/logo-overview.png"
-SCREENSHOT = ROOT / "marketing/screenshots/2026-11-26/main-cobalt-original.png"
+SCREENSHOT = ROOT / "marketing/screenshots/2026-12-13-pq12/02-stockfish.png"
 TITLE_FONT = ROOT / "design/brand_exploration/Chess & Chains – Grafik-Elemente/Manufacturing_Consent/ManufacturingConsent-Regular.ttf"
 DARK, PAPER, YELLOW, BLUE = (23, 25, 32), (250, 246, 236), (255, 220, 11), (36, 71, 216)
 
@@ -66,7 +68,7 @@ def social_preview() -> None:
     draw = ImageDraw.Draw(card)
     # Screenshot of the real app on the right, slightly cropped to the board area.
     shot = Image.open(SCREENSHOT).convert("RGB")
-    shot = shot.resize((int(shot.width * 0.62), int(shot.height * 0.62)), Image.Resampling.LANCZOS)
+    shot.thumbnail((820, 530), Image.Resampling.LANCZOS)
     shot = _rounded(shot, 18)
     card.alpha_composite(shot, (1280 - shot.width + 120, 92))
     # Fade the screenshot into the dark card so the text side stays calm.
@@ -80,9 +82,9 @@ def social_preview() -> None:
     card.alpha_composite(icon, (72, 84))
     draw.text((72, 292), "Chess & Chains", font=ImageFont.truetype(str(TITLE_FONT), 92), fill=PAPER)
     draw.text((76, 404), "Play. Think. Connect.", font=_font(True, 40), fill=YELLOW)
-    draw.text((76, 462), "Offline-first desktop chess · Puzzle Lab · original piece sets",
+    draw.text((76, 462), "Offline chess · Stockfish · 20,000 puzzles",
               font=_font(False, 24), fill=PAPER)
-    draw.text((76, 556), "V.0.3.0 DEVELOPMENT SNAPSHOT  ·  OPEN SOURCE  ·  MPL-2.0",
+    draw.text((76, 556), f"{DISPLAY_VERSION} DEVELOPMENT SNAPSHOT  ·  APP CODE MPL-2.0",
               font=_font(True, 18), fill=(184, 189, 199))
     draw.rectangle((76, 530, 76 + 88, 534), fill=BLUE)
     SOCIAL.parent.mkdir(parents=True, exist_ok=True)
@@ -141,5 +143,9 @@ def overview() -> None:
 
 
 if __name__ == "__main__":
-    social_preview()
-    overview()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--overview", action="store_true", help="Export the technical overview instead of the social preview")
+    if parser.parse_args().overview:
+        overview()
+    else:
+        social_preview()

@@ -1,5 +1,18 @@
-# README
+# Chess & Chains · Presskit
 
-Zukünftiges Press Kit: Logo-Varianten, Appbeschreibung, lizenzierte Screenshots, Transparenz-/Lizenzlinks, Kontakt nach Q-015.
+Entwicklungsstand V.0.4.1. Die privaten Offline-Kandidaten dienen der technischen Abnahme.
 
-Vorbereitete Logo-Dateien: App-Symbol (Logo 03) in [`assets/branding/icons/`](../../assets/branding/icons/), Markenemblem (Logo 02) in [`assets/branding/emblem/`](../../assets/branding/emblem/). Nutzungsrechte nach [ADR-005](../../docs/decisions/ADR-005_BRAND_ASSETS.md); eine Drittlizenz der Marke besteht nicht.
+**DE:** Chess & Chains ist eine Offline-Desktop-App für lokale Schachpartien,
+Analyse und Taktiktraining. Vollständige Produktpakete enthalten Stockfish 19,
+20.000 lokale Rätsel und originale SVG-Figurensätze. Studien, Eröffnungs- und
+Endspielwerkstatt stehen lokal zur Verfügung.
+
+**EN:** Chess & Chains is an offline desktop app for local chess games,
+analysis and tactical practice. Full offline packages include Stockfish 19,
+20,000 local puzzles and original SVG piece sets. Study, opening and endgame
+workspaces run locally.
+
+- Offizielles Logo 03 mit transparenten Ecken. [SVG](../../assets/branding/icons/chess-and-chains.svg) · [PNG 512](../../assets/branding/icons/chess-and-chains-512.png)
+- Optionale interne Markenvariante. [Logo 02](../../assets/branding/emblem/)
+- Echte Aufnahmen. [PQ12-Screenshots](../screenshots/2026-12-13-pq12/) · [Social Preview](../social/chess-and-chains-social-preview.png)
+- Projekt und Rechte. [Repository](../../README.de.md) · [Markenvertrag](../../docs/decisions/ADR-005_BRAND_ASSETS.md) · [Drittkomponenten](../../THIRD_PARTY_NOTICES.md)
