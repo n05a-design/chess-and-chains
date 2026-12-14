@@ -250,13 +250,13 @@ class SettingsView(tk.Frame):
     def _wrap(label, reserve=4):
         def resize(event):
             width = max(1, event.width - reserve)
-            if int(label.cget("wraplength")) != width:
+            if label.winfo_pixels(str(label.cget("wraplength"))) != width:
                 label.configure(wraplength=width, justify="left")
         label.bind("<Configure>", resize, add="+")
 
     def _resize_navigation(self, available):
         width = min(self._wanted_nav_width, max(self.nav_width, int(available * 0.42)))
-        if int(self.nav.cget("width")) != width:
+        if self.nav.winfo_pixels(str(self.nav.cget("width"))) != width:
             self.nav.configure(width=width)
 
     def _reveal_category(self, item):

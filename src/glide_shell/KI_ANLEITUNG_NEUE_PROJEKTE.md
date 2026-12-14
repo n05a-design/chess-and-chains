@@ -1,6 +1,6 @@
 # Glide Shell – Anleitung für KI-Agenten in neuen Projekten
 
-Stand 13.12.2026 · Glide 1.3.1 · Glide-System V1.133.1 · Glide Shell 0.18.0 (kompatibel seit 0.6.2) · Glide Bento 0.9.0 · [English version](AI_GUIDE_NEW_PROJECTS.md)
+Stand 14.12.2026 · Glide 1.3.1 · Glide-System V1.133.2 · Glide Shell 0.18.0 (kompatibel seit 0.6.2) · Glide Bento 0.9.1 · [English version](AI_GUIDE_NEW_PROJECTS.md)
 
 Diese Anleitung richtet sich an KI-Agenten (Claude Code, Codex, Cursor, Gemini und andere), die mit der Glide Shell eine **neue** Tk-Desktopanwendung bauen. Sie erklärt den Aufbau von Glide, Glide-System und Glide Shell, den Start eines Projekts, die Architekturregeln, die Design-Richtlinien, die Arbeitsprozesse und die Prüfungen. Sie liegt im Paket `glide_shell` und wird bei jeder Übernahme mitkopiert. Einen fertigen Prompt für die erste Sitzung samt Übersicht, was wo liegt, enthält [`STARTPROMPT_KI.md`](STARTPROMPT_KI.md).
 

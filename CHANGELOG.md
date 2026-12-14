@@ -1,5 +1,11 @@
 # Changelog
 
+## Unveröffentlicht – E07B-Recovery (14.12.2026)
+
+- Freigegebener Checkpoint `6fbd4ecdba38d265` mit Bento 0.9.1 und Glide-System V1.133.2 korrigiert native Tk-Abstandswerte.
+- LF-Schutz für das bytegeprüfte Checkpoint-Manifest bei Windows-Klonen.
+- Lokale Windows-Produktmatrix: 1095 bestanden, ein erwarteter Aqua-Skip. Native macOS-Produkt-CI ausstehend.
+
 ## Unveröffentlicht – E07B (13.12.2026)
 
 - Freigegebener M2-Checkpoint `d10a92005e2e2c50…` mit Shell 0.18.0

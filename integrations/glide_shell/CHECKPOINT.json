@@ -2,14 +2,14 @@
   "format": "glide-framework-checkpoint",
   "version": 2,
   "manifest_order": "posix-path-codepoint",
-  "created": "2026-12-13T20:19:08+01:00",
+  "created": "2026-12-14T14:15:38+01:00",
   "shell_version": "0.18.0",
   "shell_compat_since": "0.6.2",
-  "bento_version": "0.9.0",
+  "bento_version": "0.9.1",
   "bento_shell_min_version": "0.18.0",
-  "glide_system_version": "1.133.1",
+  "glide_system_version": "1.133.2",
   "glide_app_version": "1.3.1",
-  "source_commit": "448515ff31ece5361c863aa0130e9a8097bdf7b1",
+  "source_commit": "49f05a1a04bdf74aa5949dd62de8e73613409fe2",
   "source_byte_contract": "git-blobs",
   "source_has_local_changes": false,
   "local_changes_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -18,27 +18,27 @@
     {
       "path": "src/glide_bento/BENTO_DESIGN_CONTRACT.md",
       "size": 15352,
-      "sha256": "3c5a7f2f75c79e0026c871fa1096d5689c65cebe4d75846d3827039e3245c914"
+      "sha256": "0618eb81a6d8ff47320468cb238186960b29191f54a9d511da1d4dfb0c99eaed"
     },
     {
       "path": "src/glide_bento/BENTO_MANIFEST.json",
       "size": 1931,
-      "sha256": "1c04e263c35faddca59436187334e2f510f274b1f3b5ed2516fd8b839af76bac"
+      "sha256": "260245e59052def990d4693fb5486be7e7b0138420934bb0ac3262b21934b20f"
     },
     {
       "path": "src/glide_bento/README.de.md",
       "size": 10112,
-      "sha256": "ba60e51f583d858f4b1e021d4de115c0fda1ebb07d94a8ec72efcb6b4f2e6785"
+      "sha256": "7852be3ea4366ef579b013d449b269a70ebe0d953cde4cf89aa13dd3ca6cbef4"
     },
     {
       "path": "src/glide_bento/README.md",
       "size": 9573,
-      "sha256": "defed7d493a851753638f6f96aa24ecc6c0b40ac4874d6e71ec2046671ce0fc4"
+      "sha256": "1e2456ce46fd612dcb43d9270579a4754abeb00aeaaeb8e707bd66d8d3de5acf"
     },
     {
       "path": "src/glide_bento/__init__.py",
       "size": 2254,
-      "sha256": "2cd539acb4240798e8f4e455c4cea31a24b9cb89e5051f9ee648feb34f29cc35"
+      "sha256": "67cd219dd5ce00a19ee16a79ffb8aeed724b9d0c3aa5fecb45d681166f2383b5"
     },
     {
       "path": "src/glide_bento/card.py",
@@ -98,12 +98,12 @@
     {
       "path": "src/glide_bento/selftest.py",
       "size": 12048,
-      "sha256": "68d4030f37f573e853cd4dab0d3b673b0488da635c810c691b794cd55b49d947"
+      "sha256": "40805ee1d625918445675a4137524f42982755a5c4c28862d2394e0d70b1eaed"
     },
     {
       "path": "src/glide_bento/settings_view.py",
-      "size": 36785,
-      "sha256": "238f075227f315e08e3c131aaebd5658f2872af9325407e0b9e504e5ee2520db"
+      "size": 36828,
+      "sha256": "fef3e6443357965987a1fbf4ae046f714c1d7ef8d590c0162168d2443adacecf"
     },
     {
       "path": "src/glide_bento/showcase.py",
@@ -123,17 +123,17 @@
     {
       "path": "src/glide_shell/AI_GUIDE_NEW_PROJECTS.md",
       "size": 35376,
-      "sha256": "2270c06dfd181d1eadad09f10377ee726034602d257c9fd0be6ff4337fadfca6"
+      "sha256": "78b404f549ef2c0bc8a5363a7f2e4238cd7a6690672b7d77db0b879db2026ba9"
     },
     {
       "path": "src/glide_shell/AI_MIGRATION_EXISTING_APPS.md",
       "size": 6763,
-      "sha256": "d9480b032d411256e732cfb97b1fbbda4fe05835ecf743cf5c1c45765a874150"
+      "sha256": "1a64c33ac8d7b1b7374ed6a0e2b3f7518fa25d887f333dee2827f1d6ec990e17"
     },
     {
       "path": "src/glide_shell/AKTUALISIERUNG.md",
       "size": 8480,
-      "sha256": "e4af1f07f1c11bbb3b8087a4f4b599953e7c2bcd5182cf810c4ab0ae8204a4cd"
+      "sha256": "c66949c171eb92182a88815844df3730e894a88ee54dda3338ccc8c6b66d617a"
     },
     {
       "path": "src/glide_shell/DESIGN_RICHTLINIEN.md",
@@ -148,12 +148,12 @@
     {
       "path": "src/glide_shell/KI_ANLEITUNG_NEUE_PROJEKTE.md",
       "size": 36776,
-      "sha256": "53dec9219b8ffcec8233738b6b8a48bce2b329967a059084392abd704448ffd9"
+      "sha256": "1c2f231f090d0c1d603cbc171ec5cdda434c2fae9ef43a68265856397eb96549"
     },
     {
       "path": "src/glide_shell/KI_MIGRATION_BESTEHENDE_ANWENDUNG.md",
       "size": 7462,
-      "sha256": "4b9f73f9bb2a3e5b1486aa4cde8793d57154830a8e5fe3f769b0ca14e7b3911f"
+      "sha256": "7f40a9640ca65c624b026699bb4a2df4dfc697799b13e49777d5e2cd757df746"
     },
     {
       "path": "src/glide_shell/LICENSE",
@@ -178,17 +178,17 @@
     {
       "path": "src/glide_shell/SHELL_MANIFEST.json",
       "size": 4781,
-      "sha256": "5b90a5219d3329019ae1bd3891083b86fcdf7aecc58c041df8e8bae602555b6d"
+      "sha256": "bcf89a8f22be780f7006e665c139c34a4d57077a58db65e008c701f72c88dff7"
     },
     {
       "path": "src/glide_shell/STARTPROMPT_KI.md",
       "size": 11210,
-      "sha256": "6862b8359dc8d84784be712cfdc52145e2916b1158e44c47355d6d052c25916e"
+      "sha256": "cff766131e3e7d963848cb075d7a425e81cdfb086f3e761661f8eea9677e5581"
     },
     {
       "path": "src/glide_shell/UPDATING.md",
       "size": 7876,
-      "sha256": "1dfd911ef4d8251b34ebd034c02a05a6373bec59ff7a3b05697d839daa501d4b"
+      "sha256": "e66a27483c858c1e7e0c5394251c17fe77de1377d68eb161a20ca23363fed0f5"
     },
     {
       "path": "src/glide_shell/__init__.py",
@@ -766,7 +766,28 @@
     "removed": [],
     "changed": []
   },
-  "verification": null,
+  "verification": {
+    "qualification": "main-ci-success",
+    "source_commit": "49f05a1a04bdf74aa5949dd62de8e73613409fe2",
+    "workflow_runs": [
+      {
+        "conclusion": "success",
+        "run_id": 49190764118,
+        "name": "Glide-Pruefung"
+      },
+      {
+        "conclusion": "success",
+        "run_id": 49190764165,
+        "name": "Glide-Paket macOS arm64"
+      },
+      {
+        "conclusion": "success",
+        "run_id": 49190764037,
+        "name": "Glide-Dokumentation"
+      }
+    ],
+    "owner_pin_approval": "pending"
+  },
   "known_limitations": [
     "Lokaler Entwicklungscheckpoint, keine Veröffentlichung; Quelle kann ein uncommitteter Arbeitsbaum sein (siehe source_has_local_changes).",
     "Geprüft unter Windows 11 mit Tk 9 und künstlichen Daten; macOS und Linux nativ offen.",
@@ -774,5 +795,5 @@
     "In Glide produktiv: SearchField, Softwarekatalog/Weitere Programme, Symbolauswahl, begrenzter Symbol-Cache, Bento-Diagramme der Projektübersicht; nur Galerie/Referenzhosts: ShellButton, Tooltip, Toolbar, WorkspaceHost, ThemeProvider, TaskQueue und die meisten Bento-Kompositionen.",
     "Leistung: gemessen nur in Glide und neutralen Hosts unter Windows; kein Nachweis für STEPS oder Chess & Chains."
   ],
-  "snapshot_id": "d10a92005e2e2c50c76d5cadb2049a1c9973d601b14d2b36a80fc12e75ccc6ae"
+  "snapshot_id": "6fbd4ecdba38d26541b34b4172958b9a340b264e8fa86e86828b46ad73f2a28d"
 }

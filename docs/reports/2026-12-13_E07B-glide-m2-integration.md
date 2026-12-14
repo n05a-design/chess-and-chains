@@ -86,3 +86,55 @@ aktiven Pin nachqualifizieren. UI01 startet danach auf eigenem Branch.
 Die Owner-Entscheidung zu Rubik, Markenblau und Platzierung innerhalb der
 Hero-Kachel ist für UI01 erteilt. Der Dashboard-Umbau gehört zu diesem
 Folgeschnitt.
+
+## E07B-Recovery – 14.12.2026
+
+**KI-unterstützt. OWNER_APPROVED, lokal implementiert und unter Windows getestet.**
+
+Der Owner gab am 14.12.2026 die Integration in Chess E07B, Dokumentation,
+Regressionstests, Commit und regulären Push auf den bestehenden Branch frei.
+STEPS, Merge, Technical Freeze und Release sind ausgeschlossen.
+
+- Checkpoint: `6fbd4ecdba38d26541b34b4172958b9a340b264e8fa86e86828b46ad73f2a28d`; Quellcommit: `49f05a1a04bdf74aa5949dd62de8e73613409fe2`.
+- Shell 0.18.0, Bento 0.9.1, Glide-System V1.133.2, Format 2.
+- ZIP SHA-256: `f66f9197153292a2e8ae33384d1ffe41e333791fddd81c2a4dbe50b798349473`.
+- CHECKPOINT.json SHA-256: `722715c37ef304da9161678998b146d96cd5aaa752b25b40f40c457732bd2292`.
+- Qualifizierte Glide-Main-Läufe: [Vollprüfung 49190764118](https://github.com/n05a-design/glide-to-do/actions/runs/49190764118),
+  [macOS 49190764165](https://github.com/n05a-design/glide-to-do/actions/runs/49190764165),
+  [Dokumentation 49190764037](https://github.com/n05a-design/glide-to-do/actions/runs/49190764037).
+- Zwei Exporte mit identischer Snapshot-ID und 73/73 identischen Nutzdateien;
+  15 geänderte, 58 unveränderte Dateien, keine Zu- oder Abgänge.
+- Neue native Selbsttests: Shell 16/16, Bento 16/16; isolierte reguläre
+  Übernahme und Rückkehr: 71/71 Framework-Dateien byteidentisch.
+- Windows-Checkout: nachgewiesene CRLF-Umwandlung des Checkpoint-Manifests;
+  ursprüngliche Git-Bytes wiederhergestellt, LF-Schutz in `.gitattributes` ergänzt.
+- Freigegebener Checkpoint über das mitgelieferte Werkzeug mit `--mit-bento`
+  und `--sicherung` übernommen. Keine manuellen Änderungen der Framework-Dateien.
+  Archiv- und Host-Manifeste getrennt im [Integrationsmanifest](../../GLIDE_INTEGRATION_MANIFEST.json)
+  gepinnt; strenge Provenienzprüfung: 113 Host-Module, bestanden.
+- Windows, Python 3.14.7 / Tk 9, Arbeitsbaum auf Basis `49e55ecbdfeb93f586b1a9f9612881be4cdd6a9f`:
+  `scripts/ci_tests.py gui --group shell`: 123/123 (141,146 s);
+  `gui --group workflows`: 113/113 (60,521 s);
+  `gui --group integration`: 122 bestanden, ein erwarteter Aqua-Skip (64,609 s).
+  `scripts/ci_tests.py headless`: 726/726 (133,688 s);
+  `scripts/ci_tests.py pytest`: 11/11 (0,21 s).
+  Insgesamt 1095 bestanden, ein erwarteter plattformspezifischer Skip, keine Fehler.
+  Beide Framework-Selbsttests erneut 16/16. Headless-Start bestanden;
+  kein Offline-Bundle im Quellcheckout vorhanden. Kein Installer-Nachweis.
+  Grundlage: lokale Terminalprotokolle des Owners; Prüfungen vor dem Commit.
+- OneDrive: `glide-archiv-2026-12-11/e07b-aqua-recovery-2026-12-14/m2-checkpoint-6fbd4ecdba38d265`;
+  lokale Archivintegrität 6/6 Dateien bestätigt, unabhängiger Cloudabruf offen.
+  Die Qualifikationsdateien im ursprünglichen Archiv dokumentieren den damaligen
+  Freigabestatus; die spätere Owner-Freigabe gilt gemäß diesem Nachtrag.
+
+Der macOS-Settings-Fehler wurde upstream korrigiert; Windows bestätigt die
+Host-Regressionen einschließlich S01/S03, Studienknoten und Bot-Timing.
+Die native Chess-macOS-Matrix bleibt offen. Der frühere Timing-Ausreißer und
+separate Studienknotenbefund gelten nicht ohne native Nachweise als erledigt.
+Keine spekulative Änderung am Fachcode, keine Lockerung von Testgrenzen.
+
+Offen: GitHub-Pflichtmatrix, gesonderte Merge-Freigabe, Main-Nachqualifikation,
+UI01, finale native Pakete, persönliche Abnahme, physisch getrennter Offlinelauf,
+DPI/Screenreader, Lizenz- und Distributionsgates. Produktversion, Datenformate,
+Fachkern und Markenressourcen bleiben unverändert. Historische Nachweise oben
+behalten ihre Gültigkeit für den jeweils bezeichneten Stand.

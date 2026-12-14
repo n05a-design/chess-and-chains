@@ -1,6 +1,6 @@
 # Glide Bento Box System – Anleitung für Folgeprojekte
 
-Bento 0.9.0 benötigt Glide Shell `0.18.0`.
+Bento 0.9.1 benötigt Glide Shell `0.18.0`.
 
 **Wiederverwendbare UI-Kompositionsschicht (Ebene B) für Python/Tkinter**
 
@@ -12,7 +12,7 @@ Seit Bento 0.8.0 (D114, G3) liefert `license_view.license_pages(entitlements, on
 
 Seit Bento 0.5.6 stellt `glide_bento.marketing.ProductAboutView` die gemeinsame, portierbare Über- und Produktfamilienansicht (Hauptprodukt-Hero-Karte, weitere Programme ohne Doppelung und technische Informationen als Tabelle) samt dynamischem Themewechsel (`update_theme`) bereit. Seit Bento 0.5.4 bleibt ein nachträglich gesetzter oder ersetzter Kartenkopf über Body und Footer. Die Aktionsknöpfe wechseln Farbe und Schrift mit dem Theme.
 
-Stand 13.12.2026 · Glide 1.3.1 · Bento 0.9.0 · Glide Shell ≥ 0.18.0 · Glide-System V1.133.1 · Ebene B (D100)
+Stand 14.12.2026 · Glide 1.3.1 · Bento 0.9.1 · Glide Shell ≥ 0.18.0 · Glide-System V1.133.2 · Ebene B (D100)
 
 **Seit 0.5.1 (Python-3.11-Kompatibilität für Glide, STEPS und Chess & Chains):** `layout.py` importiert `BentoCardSpec`/`BentoTokens` wieder vor `effective_span`, und `card.py` (`BentoCard.set_theme`) nutzt `str | None` statt unimportiertem `Optional[str]`, damit das Paket auch unter Python 3.11 (sofortige Auswertung von Typannotationen vor PEP 649) fehlerfrei importiert.
 

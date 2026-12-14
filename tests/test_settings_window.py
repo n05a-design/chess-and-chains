@@ -1,4 +1,4 @@
-"""Chess & Chains settings window on the shared Glide SettingsView (Bento 0.9.0).
+"""Chess & Chains settings window on the shared Glide SettingsView (Bento 0.9.1).
 
 Linux/Tk 8.6 and native CI; artificial data only.
 SPDX-License-Identifier: MPL-2.0
