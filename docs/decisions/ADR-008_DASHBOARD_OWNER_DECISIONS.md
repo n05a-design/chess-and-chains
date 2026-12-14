@@ -20,28 +20,27 @@ entschieden.
 
 ## Gewählte Entscheidung
 
-### E1 – Dashboard-Typografie
+### E1 – Dashboard-Typografie (Owner-Revision 14.12.2026)
 
-- Die große Dashboard-Headline verwendet *Manufacturing Consent Regular*.
-  Text DE „Dein nächster Zug.“, EN „Your next move.“ (vorhandene
-  Katalogschlüssel `home.headline`).
-- Manufacturing Consent ist ausschließlich Display-Schrift: Wortmarke und
-  diese Headline. Nicht für Fließtext, Tabellen, Eingabefelder oder
-  gewöhnliche Bedienelemente. Alle übrigen Schriftrollen folgen dem
-  [Designvertrag](../design/GLIDE_DESIGN_CONTRACT.md) und den gemeinsamen
-  Glide-Designrichtlinien.
-- Anforderungen an die Umsetzung: gleiche Darstellung in Light und Dark,
-  saubere Skalierung bei 100/150/200 %, kein Abschneiden oder Überlauf in
-  kleinen Fenstern (B11, B15), DE- und EN-Fassung, zugängliche Textentsprechung
-  für assistive Technologien, Integration in die vorhandene Asset- und
-  Rendering-Pipeline (`scripts/build_brand_assets.py`, `ui/brand_assets/`).
-- Keine Schrift-Downloads zur Laufzeit. Die Schrift steht unter OFL-1.1
-  ([Assetregister](../design/ASSET_REGISTER.csv), `FONT-MANUFACTURING-CONSENT`).
-  Ob Pfadexport (wie die Wortmarke) oder gebündelte Schriftdatei: die
-  Lizenzpflichten der gewählten Einbettungs- und Distributionsform werden vor
-  der Integration geprüft und im Assetregister belegt.
-- Die konkrete visuelle Ausführung bleibt Teil der persönlichen
-  Produktabnahme.
+- Die Dashboard-Headline „Dein nächster Zug.“ / „Your next move.“ verwendet
+  Rubik Bold (700), linksbündig und in der kontrastgeprüften blauen Markenfarbrolle.
+  Die Headline steht als erstes Element innerhalb der Hero-Kachel, nicht als
+  freistehendes Textband. Manufacturing Consent bleibt für die Wortmarke
+  und andere ausdrücklich freigegebene Rollen unverändert.
+- Lokale SVG-Pfadkonturen für DE/EN, keine Schriftinstallation und kein
+  Laufzeit-Download. Die bisherige E1-Fraktur-Headline vom 07.12.2026 ist
+  historisch; die Quelldateien bleiben erhalten. Die Anforderungen an
+  Light/Dark, 100/150/200 % Skalierung, zugängliche Textentsprechung und
+  vollständige Sichtbarkeit nach B11/B15 gelten weiterhin.
+- Originale Springer-Markenfigur rechts unten bündig an der Kachelunterkante;
+  bei Platzmangel haben Texte und Aktionen Vorrang. Keine Brettvorschau in
+  der Hero-Kachel. Das Tagesrätsel behält seine funktionale Brettvorschau.
+  Spielzustand und bisherige Spielaktionen bleiben erhalten.
+- Der Titel folgt dem realen Spielzustand („Partie spielen“ / „Partie
+  fortsetzen“), ohne einen verfügbaren Motor oder Spielfortschritt vorzutäuschen.
+- Die konkrete Ausführung ist ein lokal getesteter UI01/UI02-Kandidat.
+  Persönliche und plattformübergreifende Abnahme, Integration und Freigabe
+  bleiben offen. E2–E5 bleiben unverändert.
 
 ### E2 – Keine Katalogwertung auf „Rätsel des Tages“
 
@@ -107,7 +106,7 @@ angepasst, E1–E5 aber nicht entschieden.
 
 | ID | Owner approved | Implemented | Tested | Integrated (`main`) | Visuell abgenommen | Native Produktabnahme | Rechtliche Vertriebsfreigabe |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| E1 | 2026-12-07 | Ja (`home-headline-de.svg`/`en.svg` aus Manufacturing Consent Regular, `ui/branding.py`, `ui/home.py`, kein Font-Binary in der App) | Ja (`test_e1_manufacturing_consent_headline_renders_light_dark_locales_and_scaling`, `build_brand_assets.py --check`) | – (in Finalisierungs-PR) | – | – | OFL-1.1 Pfad-Outline dokumentiert (`ASSET_REGISTER.csv`) |
+| E1 | 2026-12-14 (Revision) | Lokal: Rubik 700, Hero-Komposition, Springer | Lokal: 78 gezielte Windows-GUI-Tests; 47 Geometriemessungen | Nein (Revision) | Offen | Offen | Fontquelle OFL-1.1 dokumentiert; endgültiges Lieferinventar offen |
 | E2 | 2026-12-07 | Ja, seit PR #55: Karte zeigt Seite, Ziel, Motive, Status, keine Wertung | Ja (`tests/test_daily_puzzle.py`, `test_e2_daily_puzzle_card_never_shows_catalogue_rating`) | Ja (PR #55, `7511e53`; Test im Finalisierungs-PR) | – | – | nicht erforderlich |
 | E3 | 2026-12-07 | Ja, seit PR #55: `application/daily_puzzle.py` | Ja (inkl. Neustart, Katalog-Update, unveränderte aktive Kette) | Ja (PR #55, `7511e53`; Tests im Finalisierungs-PR) | – | – | nicht erforderlich |
 | E4 | 2026-12-07 (bedingt) | Ja (`DashboardDialog` entfernt, `retired_duplicates` aktualisiert, Paritätsmatrix in `docs/reports/2026-12-07_E1-E5-dashboard-finalisierung.md`) | Ja (`test_e4_dashboard_dialog_retired_and_e5_ecosystem_card_compact_at_end`, `verify_glide_integration.py`) | – (in Finalisierungs-PR) | – | – | nicht erforderlich |

@@ -37,6 +37,18 @@ führt den offenen Austausch des Chess-&-Chains-Kataloglogos in Glide und STEPS.
 
 **Owner-Entscheidung vom 13.12.2026 (PQ12).** Logo 03 ist verbindlich für About, Produktinformationen, Softwarekataloge, Produktfamilien-Karten und aktive Marketing-Darstellungen. Logo 02 bleibt interne und optionale Presskit-Variante. Für die In-App-Kopfleiste und Theme-Vorschau gilt Logo 01. Die Master und die Freigabegrenzen gelten weiter.
 
+## Dashboard-Markenfigur und Rubik (14.12.2026, lokaler Kandidat)
+
+Der vom Inhaber bereitgestellte Springer ist ergänzendes Key Visual für
+Dashboard und künftige Marketinggestaltung. Er ersetzt keines der drei Logos
+und keine funktionalen Spielfiguren. Der unveränderte [SVG-Master](../../design/source/dashboard-mascot.svg)
+und die Runtime-Ableitungen werden im Assetregister erfasst. Lokale Projektverwendung
+ist durch die konkrete Designanweisung gedeckt; keine allgemeine Dritt- oder
+zusätzliche Vertriebsfreigabe wird daraus abgeleitet. Die Dashboard-Typografie
+folgt der E1-Revision in [ADR-008](ADR-008_DASHBOARD_OWNER_DECISIONS.md).
+Die Rubik-Pfadkonturen stammen aus dem bereitgestellten HTML-Prototyp; der
+[OFL-Text](../../design/source/rubik-OFL.txt) und die Quellprüfsummen sind dokumentiert.
+
 ## Figuren im lokalen Prototyp
 
 Die [historischen Designquellen](../../design/brand_exploration/README.md)

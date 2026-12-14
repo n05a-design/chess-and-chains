@@ -220,7 +220,13 @@ class GlideShellIntegrationTests(unittest.TestCase):
                     home.refresh()
                     app.root.update()
                     for key, card in home._cards.items():
-                        self.assertIs(card.inner.pack_slaves()[0], card.header, key)
+                        children = card.inner.pack_slaves()
+                        if key == "play":
+                            self.assertIs(children[0], home.headline)
+                            self.assertIs(children[1], card.header)
+                            self.assertIs(children[2], card.body)
+                        else:
+                            self.assertIs(children[0], card.header, key)
                     expected = daily_puzzle(
                         app.pack.puzzles, app.pack.manifest.pack_id, local_day(datetime.now().astimezone()),
                     )
@@ -262,27 +268,27 @@ class GlideShellIntegrationTests(unittest.TestCase):
             finally:
                 app.close()
 
-    def test_home_hero_uses_live_position_and_safe_bot_setup(self):
+    def test_home_hero_preserves_live_game_and_safe_bot_setup_without_preview(self):
         with tempfile.TemporaryDirectory() as tmp:
             app = launch(mainloop=False, data_layout=DataLayout(Path(tmp) / "data"))
             try:
                 app.root.update()
                 home = app._desktop.view("home")
                 cards = dict(home._cards)
-                preview = home.preview
+                mascot = home.hero_mascot
+                initial_board = app.controller.view().state.board
                 self.assertEqual(home._cards["play"].spec.variant, "featured")
                 self.assertEqual(home._cards["play"].spec.span, 2)
-                self.assertEqual(home.preview.position.board, app.controller.view().state.board)
+                self.assertFalse(hasattr(home, "preview"))
+                self.assertTrue(home.daily_preview.winfo_exists())
                 for geometry in ("860x700", "1280x800"):
                     app.root.geometry(geometry)
                     app.root.update()
                     self.assertTrue(home.primary_action.winfo_ismapped())
-                    expected_preview = 240 if geometry == "1280x800" else 220
-                    self.assertEqual(home.preview.winfo_width(), expected_preview)
-                    self.assertEqual(home.preview.winfo_height(), expected_preview)
+                    self.assertEqual(app.controller.view().state.board, initial_board)
                     self.assertLessEqual(
-                        home.hero_description.cget("wraplength"),
-                        home.hero_description.winfo_width(),
+                        home.intro.winfo_pixels(str(home.intro.cget("wraplength"))),
+                        home.intro.winfo_width(),
                     )
                     self.assertGreater(home.primary_action.winfo_width(), 0)
                     self.assertLessEqual(
@@ -294,6 +300,7 @@ class GlideShellIntegrationTests(unittest.TestCase):
                     home.refresh()
                     self.assertEqual(home.primary_action.text, app.t("home.hero.configure_engine"))
                     self.assertEqual(home.intro.cget("text"), app.t("home.hero.setup_intro"))
+                    self.assertEqual(home._cards["play"].header.title, app.t("home.hero.title"))
                     with patch.object(app, "_open_engine_dialog") as configure_engine:
                         app.open_home_bot_game()
                     configure_engine.assert_called_once()
@@ -304,7 +311,9 @@ class GlideShellIntegrationTests(unittest.TestCase):
                 app.show_home()
                 home.refresh()
                 self.assertEqual(home.primary_action.text, app.t("home.hero.continue"))
-                self.assertEqual(home.hero_status.cget("text"), app.t("home.hero.current_position"))
+                self.assertEqual(home._cards["play"].header.title, app.t("home.hero.continue"))
+                self.assertTrue(home.hero_meta.winfo_manager())
+                self.assertTrue(home.hero_meta.cget("text"))
                 with patch.object(app, "_new_game") as start_game:
                     app.open_home_bot_game()
                 start_game.assert_not_called()
@@ -315,7 +324,8 @@ class GlideShellIntegrationTests(unittest.TestCase):
                 self.assertEqual(app.mode_var.get(), "human-vs-human")
 
                 app.apply_theme("dark", persist=False)
-                self.assertIs(home.preview, preview)
+                self.assertIs(home.hero_mascot, mascot)
+                self.assertEqual(app.game.timeline(), timeline)
                 self.assertEqual(home._cards, cards)
                 app.apply_appearance(locale="de", persist=False)
                 self.assertEqual(home.headline.cget("text"), "Dein nächster Zug.")

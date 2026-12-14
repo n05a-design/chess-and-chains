@@ -1,8 +1,29 @@
 # Chess & Chains – Agentenübergabe
 
+## Transferable UI01/UI02 source branch (14.12.2026)
+
+`feature/ui01-ui02-dashboard` contains the actual UI01/UI02 source, tests, documentation and all seven previously withheld source/runtime assets. The owner explicitly authorized public source-branch publication of these assets when running the transfer script; product redistribution and release approval remain separate and open. The original source SHA-256 inventory remains in the recovery branch.
+
+The runtime framework remains the E07B pin: Shell 0.18.0 / Bento 0.9.1. No FW01–FW07 source is vendored here. The separate host adapter is available in recovery commit `1ecc0cb2721ba4bf78efcf403809be6132f22378` at `development-recovery/2026-12-14/Chess-host-adapter-and-polish.patch`. Apply only after a qualified upstream checkpoint has been authorized and adopted.
+
+Historical local evidence: 16 checks passed (1,101 product tests passed, one skipped, 32 framework selfchecks). The current commit adds source-branch publication metadata; actual commit checkout checks are recorded locally. Main CI requalification, native visual approval, installer and full post-migration tests remain open. No merge or release authorization. No OneDrive cloud verification.
+
+Next: finish Glide gallery diagnosis on `feature/fw01-fw07-unified-surfaces`, version/register/manifests and full upstream CI; then adopt an approved checkpoint, integrate the Chess adapter and perform product QA. AI-assisted implementation and transfer; human review required.
+
 **Stand 14.12.2026 · Interner Entwicklungsstand V.0.4.1.** V.0.5.0 ist der
 Zielmeilenstein. Für die Einrichtung gilt die [Entwicklungsanleitung](../development/DEVELOPMENT_SETUP.md).
 Jede Sitzung beginnt mit `python3 scripts/dev_environment.py check`.
+
+## Lokaler UI01/UI02-Kandidat (14.12.2026)
+
+Auf Basis des gemergten E07B-Main `47b67a45e761959cd3b8ab4ce0cba905462060f6`
+liegt ein separater lokaler UI01/UI02-Entwicklungsstand vor. PR #103 bestand
+34/34 Pflichtjobs; die Main-Nachqualifikation war zuletzt nicht erfolgreich
+abgeschlossen. Sie bleibt Integrationsgate. Der lokale Designkandidat ist
+nicht mit Main gleichzusetzen. Der [UI01/UI02-Prüfbericht](../reports/2026-12-14_UI01-UI02-local-design-candidate.md)
+führt Änderungen, Nachweise und Grenzen. Nächster eigener Quellauftrag:
+gemeinsame Glide-Button- und Sidebar-Oberflächen nach M3-Gate und Freigabe.
+Kein direkter Patch an den gepinnten Lieferkopien; keine neue Pin-Freigabe.
 
 ## Integrierter Stand
 

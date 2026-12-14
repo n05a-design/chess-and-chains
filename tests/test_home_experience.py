@@ -34,7 +34,7 @@ from chess_and_chains.puzzles.training import (  # noqa: E402
     demo_chain_catalog,
 )
 from chess_and_chains.storage import DataLayout, StorageError  # noqa: E402
-from chess_and_chains.ui import glide_views  # noqa: E402
+from chess_and_chains.ui import branding, glide_views  # noqa: E402
 from chess_and_chains.ui.app import NAV_LABEL_KEYS, ChessApp  # noqa: E402
 from chess_and_chains.ui.home import HOME_CARDS, ChessHome  # noqa: E402
 from chess_and_chains.ui.theme import FONT_SCALE_MAP  # noqa: E402
@@ -66,7 +66,13 @@ class HomeExperienceTests(unittest.TestCase):
         self.assertEqual(list(self.home._cards)[:2], ["play", "daily_puzzle"])
         self.assertEqual(self.home._cards["library"].spec.span, 2)
         for key, card in self.home._cards.items():
-            self.assertIs(card.inner.pack_slaves()[0], card.header, key)
+            children = card.inner.pack_slaves()
+            if key == "play":
+                self.assertIs(children[0], self.home.headline)
+                self.assertIs(children[1], card.header)
+                self.assertIs(children[2], card.body)
+            else:
+                self.assertIs(children[0], card.header, key)
 
     def test_daily_preview_keeps_displayed_images_after_renderer_eviction(self):
         canvas = self.home.daily_preview
@@ -179,6 +185,28 @@ class HomeExperienceTests(unittest.TestCase):
         self.assertEqual(home.progress_empty.cget("text"), app.t("home.data_unavailable"))
         self.assertEqual(home._recent_rows, [])
 
+    def test_hero_title_and_copy_follow_real_session(self):
+        home, app = self.home, self.app
+        card = home._cards["play"]
+        self.assertFalse(hasattr(home, "hero_description"))
+        self.assertEqual(card.header.title, app.t("home.hero.title"))
+        app.open_home_game()
+        app._play_move(Move.from_uci("e2e4"))
+        timeline = app.game.timeline()
+        app.show_home()
+        self.root.update()
+        for locale in ("de", "en"):
+            app.apply_appearance(locale=locale, persist=False)
+            self.root.update()
+            self.assertEqual(card.header.title, app.t("home.hero.continue"))
+            self.assertEqual(card.inner.pack_slaves()[:3], [home.headline, card.header, card.body])
+            self.assertTrue(home.hero_meta.winfo_ismapped())
+            self.assertEqual(app.game.timeline(), timeline)
+            header = card.header
+            home.refresh()
+            self.root.update()
+            self.assertIs(card.header, header)
+
     def test_resume_meta_names_the_live_game(self):
         home, app = self.home, self.app
         self.assertFalse(home.hero_meta.winfo_manager())
@@ -215,13 +243,20 @@ class HomeExperienceTests(unittest.TestCase):
             expected = app._desktop.registry.get(workspace_id).icon if compact else Translator("de")(key)
             self.assertEqual(app._desktop.nav_buttons[workspace_id].text, expected, workspace_id)
         for key, card in home._cards.items():
-            self.assertIs(card.inner.pack_slaves()[0], card.header, key)
+            children = card.inner.pack_slaves()
+            if key == "play":
+                self.assertIs(children[0], home.headline)
+                self.assertIs(children[1], card.header)
+            else:
+                self.assertIs(children[0], card.header, key)
 
-    def test_e1_manufacturing_consent_headline_renders_light_dark_locales_and_scaling(self):
+    def test_e1_rubik_headline_renders_light_dark_locales_and_scaling(self):
         home, app = self.home, self.app
         self.assertIsNotNone(home._headline_photo)
         self.assertTrue(home.headline.cget("image"))
         self.assertEqual(home.headline.cget("text"), app.t("home.headline"))
+        self.assertIn("Rubik 700", branding.read_headline_svg(app.t.locale))
+        self.assertEqual(home._headline_render_key[2], app.theme.view_title)
         light_key = home._headline_render_key
         app.apply_theme("dark", persist=False)
         self.root.update()
@@ -238,6 +273,135 @@ class HomeExperienceTests(unittest.TestCase):
         self.assertEqual(home.headline.cget("text"), "Your next move.")
         self.assertLessEqual(home._headline_photo.width(), home.header.winfo_width() + 2)
 
+    def test_hero_mascot_is_bottom_anchored_and_yields_to_actions(self):
+        home = self.home
+        card = home._cards["play"]
+        self.assertFalse(hasattr(home, "preview"))
+        self.assertTrue(home.daily_preview.winfo_ismapped())
+        self.assertIs(home.hero_mascot.master, card)
+        self.assertEqual({size: (photo.width(), photo.height())
+                          for size, photo in home._mascot_photos.items()},
+                         {160: (160, 160), 240: (240, 240)})
+        # Exercise the wide composition on the native widget; layout is not tied
+        # to a particular monitor's window-manager maximum.
+        home._layout_hero(1400)
+        self.assertTrue(home._hero_mascot_visible)
+        self.assertEqual(home._mascot_photo.width(), 240)
+        self.assertEqual(home.hero_mascot.winfo_manager(), "place")
+        self.assertEqual(str(home.hero_mascot.place_info()["anchor"]), "se")
+        self.assertEqual(home.hero_mascot.winfo_pixels(str(home.hero_mascot.place_info()["y"])), -1)
+        self.root.update_idletasks()
+        if home._hero_mascot_visible:
+            self.assertEqual(home.hero_mascot.winfo_manager(), "place")
+            self.assertLessEqual(abs(
+                card.winfo_rooty() + card.winfo_height()
+                - home.hero_mascot.winfo_rooty() - home.hero_mascot.winfo_height()
+            ), 2)
+            self.assertLessEqual(home.header.winfo_rootx() + home.header.winfo_width(),
+                                 home.hero_mascot.winfo_rootx())
+        gap = home._theme_context.tokens.gap_default
+        inset = max(card.pad_x, card.radius + 2)
+        actions = max(a.winfo_reqwidth() + b.winfo_reqwidth() + 8 for a, b in (
+            (home.primary_action, home.local_action), (home.open_board, home.level_action)))
+        medium = 160 + gap + max(0, inset - card.pad_x) + max(340, actions)
+        home._layout_hero(medium)
+        self.assertTrue(home._hero_mascot_visible)
+        self.assertEqual(home._mascot_photo.width(), 160)
+        home._layout_hero(480)
+        self.assertFalse(home._hero_mascot_visible)
+        self.assertEqual(home.hero_mascot.winfo_manager(), "")
+        home._layout_hero(home._hero_body.winfo_width())
+
+    def test_three_column_dashboard_bands_match_target_and_align(self):
+        home = self.home
+        grid = home.dashboard
+        specs = [card.spec for card in home._cards.values()]
+        # The real framework contract, not the outer window width.
+        for width, columns in ((615, 1), (616, 2), (931, 2), (932, 3)):
+            self.assertEqual(grid.planner.plan(width, specs, grid.grid_spec).column_count, columns)
+        plan = grid.planner.plan(1200, specs, grid.grid_spec)
+        self.assertEqual(plan.placements(), (
+            ("play", 0, 0, 2, 0), ("daily_puzzle", 0, 2, 1, 0),
+            ("training", 1, 0, 1, 0), ("progress", 1, 1, 1, 0), ("device", 1, 2, 1, 0),
+            ("library", 2, 0, 2, 0), ("analysis", 2, 2, 1, 0),
+            ("openings", 3, 0, 1, 0), ("endgames", 3, 1, 1, 0), ("ecosystem", 3, 2, 1, 0),
+        ))
+        # Use the existing sidebar API without persisting user preferences.
+        self.app._desktop.set_sidebar_state("hidden", persist=False)
+        self.root.geometry("1400x860")
+        self.root.update()
+        grid.reflow()
+        self.root.update()
+        if grid.current_columns != 3:
+            self.skipTest("Native screen cannot expose the three-column content width")
+        for band in plan.bands:
+            cards = [home._cards[lane.cards[0].key] for lane in band.lanes]
+            self.assertLessEqual(max(c.winfo_rooty() for c in cards) - min(c.winfo_rooty() for c in cards), 2)
+            self.assertLessEqual(max(c.winfo_height() for c in cards) - min(c.winfo_height() for c in cards), 2)
+        hero = home._cards["play"]
+        self.assertGreaterEqual(home.headline.winfo_width(), hero.inner.winfo_width() - 2)
+        if home._hero_mascot_visible:
+            self.assertLessEqual(home.headline.winfo_rooty() + home.headline.winfo_height(),
+                                 home.hero_mascot.winfo_rooty())
+        self.root.geometry("860x700")
+        self.root.update()
+        self.assertLess(grid.current_columns, 3)
+        self.assertTrue(all(not spacer.winfo_manager() for spacer in home._band_spacers.values()))
+
+    def test_daily_task_uses_real_translated_font_width_for_reflow(self):
+        from tkinter import font as tkfont
+
+        home = self.home
+        for locale, theme, scale in (("de", "light", "standard"), ("en", "dark", "large")):
+            self.app.apply_appearance(locale=locale, theme_id=theme,
+                                      font_scale_choice=scale, persist=False)
+            self.root.geometry("1280x860")
+            self.root.update()
+            task = home.daily_task
+            task.configure(text=self.app.t("home.daily.task",
+                                           side=self.app.t("home.daily.white"),
+                                           goal=self.app.t("home.daily.mate_in", count=2)))
+            font = tkfont.Font(root=self.root, font=task.cget("font"))
+            inset = 2 * sum(task.winfo_pixels(str(task.cget(option)))
+                            for option in ("padx", "borderwidth", "highlightthickness"))
+            needed = font.measure(str(task.cget("text"))) + inset
+            gap = home._theme_context.tokens.gap_default
+            threshold = home.daily_preview.winfo_reqwidth() + gap + max(
+                needed, 112, 8 * font.measure("M"))
+            with self.subTest(locale=locale, scale=scale):
+                home._layout_daily(threshold - 1, force=True)
+                self.assertEqual(str(home.daily_preview.pack_info()["side"]), "top")
+                home._layout_daily(threshold, force=True)
+                self.assertEqual(str(home.daily_preview.pack_info()["side"]), "left")
+                for geometry in ("1280x860", "860x700", "1280x860"):
+                    self.root.geometry(geometry)
+                    self.root.update()
+                    home._layout_daily(home._daily_row.winfo_width(), force=True)
+                    self.root.update()
+                    self.assertTrue(task.winfo_ismapped(), geometry)
+                    self.assertGreaterEqual(task.winfo_width(),
+                                            min(needed, home._daily_row.winfo_width()), geometry)
+                    self.assertGreaterEqual(task.winfo_height(), task.winfo_reqheight(), geometry)
+                    body = home._cards["daily_puzzle"].body
+                    self.assertLessEqual(task.winfo_rootx() + task.winfo_width(),
+                                         body.winfo_rootx() + body.winfo_width() + 1, geometry)
+
+    def test_daily_action_spans_card_and_facts_reflow(self):
+        home = self.home
+        for geometry in ("1280x860", "860x700", "560x600"):
+            self.root.geometry(geometry)
+            self.root.update()
+            body = home._cards["daily_puzzle"].body
+            self.assertTrue(home.daily_action.winfo_ismapped(), geometry)
+            self.assertEqual(home.daily_action.winfo_width(), body.winfo_width(), geometry)
+            self.assertTrue(home.daily_preview.winfo_ismapped(), geometry)
+            self.assertLessEqual(home.daily_task.winfo_rootx() + home.daily_task.winfo_width(),
+                                 body.winfo_rootx() + body.winfo_width() + 1, geometry)
+        home._layout_daily(200, force=True)
+        self.assertEqual(str(home.daily_preview.pack_info()["side"]), "top")
+        home._layout_daily(home._daily_row.winfo_width(), force=True)
+        self.root.update()
+
     def test_hero_actions_reflow_and_scale_after_appearance_change(self):
         home = self.home
         self.app.apply_appearance(locale="de", persist=False)
@@ -250,14 +414,17 @@ class HomeExperienceTests(unittest.TestCase):
             self.root.update()
             if unscalable_font_reason(self.root) is None:
                 self.assertGreater(home.local_action.winfo_reqwidth(), original)
-                self.assertEqual(home.preview.grid_info()["row"], 1)
+                self.assertTrue(home._hero_stacked or home._hero_row.winfo_width() >= home.local_action.winfo_reqwidth() + home.primary_action.winfo_reqwidth() + 8)
             for button in actions:
                 self.assertTrue(button.winfo_ismapped())
                 self.assertGreaterEqual(button.winfo_width(), button.winfo_reqwidth())
         self.root.geometry("1280x860")
         self.app.apply_appearance(font_scale_choice="standard", persist=False)
         self.root.update()
-        self.assertEqual(home.preview.grid_info()["row"], 0)
+        self.assertFalse(hasattr(home, "preview"))
+        for button in actions:
+            self.assertTrue(button.winfo_ismapped())
+            self.assertGreaterEqual(button.winfo_width(), button.winfo_reqwidth())
 
     def _assert_action_fits(self, viewport, action):
         self.assertTrue(action.winfo_ismapped())

@@ -83,7 +83,7 @@ class SpacingDesignComplianceTests(unittest.TestCase):
         self._settle()
         self.assertEqual(dlg.portfolio.context.tokens.card_radius, 0)
 
-    def test_home_headline_and_bento_cards_align_flush_and_share_workspace_margin(self):
+    def test_home_headline_is_inside_play_card_and_keeps_workspace_margin(self):
         app = self.app
         home = app._desktop.view("home")
         for geometry in ("1280x800", "1024x768", "860x700"):
@@ -92,7 +92,25 @@ class SpacingDesignComplianceTests(unittest.TestCase):
             home.dashboard.reflow()
             self._settle()
             cards_left = min(card.winfo_rootx() for card in home._cards.values())
-            self.assertEqual(home.headline.winfo_rootx(), cards_left, geometry)
+            play = home._cards["play"]
+            self.assertIs(home.header.master, play.body)
+            self.assertNotIn(home.header, home.content.winfo_children())
+            self.assertEqual(home.headline.winfo_rootx(), play.body.winfo_rootx(), geometry)
+            self.assertIs(home.headline.master, play.inner)
+            self.assertLess(home.headline.winfo_rooty(), play.header.winfo_rooty(), geometry)
+            self.assertLess(play.header.winfo_rooty(), home.eyebrow.winfo_rooty(), geometry)
+            for label in (home.eyebrow, home.headline, home.intro, home.trust):
+                self.assertIs(label.master, play.inner if label is home.headline else home.header)
+                self.assertTrue(label.winfo_ismapped(), geometry)
+                self.assertGreaterEqual(label.winfo_rootx(), play.body.winfo_rootx(), geometry)
+                self.assertLessEqual(
+                    label.winfo_rootx() + label.winfo_width(),
+                    play.body.winfo_rootx() + play.body.winfo_width(), geometry,
+                )
+                self.assertLessEqual(
+                    label.winfo_rooty() + label.winfo_height(),
+                    play.winfo_rooty() + play.winfo_height(), geometry,
+                )
             self.assertEqual(cards_left - app._desktop.area.winfo_rootx(), WORKSPACE_MARGIN, geometry)
             for key, card in home._cards.items():
                 tokens = card.context.tokens
@@ -142,6 +160,43 @@ class SpacingDesignComplianceTests(unittest.TestCase):
         self.app.show_board()
         self._settle()
         self.assertFalse(desktop.sidebar.winfo_ismapped())
+
+    def test_training_and_analysis_bands_align_and_release_spacers(self):
+        app = self.app
+        for locale, theme, scale in (("de", "light", "standard"), ("en", "dark", "large")):
+            app.apply_appearance(locale=locale, theme_id=theme, font_scale_choice=scale, persist=False)
+            for workspace, attribute in (("training", "_cards"), ("analysis", "cards")):
+                with self.subTest(workspace=workspace, locale=locale):
+                    self.root.geometry("1400x860")
+                    view = app._desktop.show(workspace)
+                    app._desktop.set_sidebar_state("hidden", persist=False)
+                    self._settle()
+                    grid = view._grid
+                    grid.reflow()
+                    self._settle()
+                    if grid.current_columns != 3:
+                        self.skipTest("Native screen cannot expose the three-column content width")
+                    cards = getattr(view, attribute)
+                    aligner = view._band_alignment
+                    checked = 0
+                    for band in grid._last_plan.bands:
+                        if len(band.lanes) < 2 or any(len(lane.cards) != 1 for lane in band.lanes):
+                            continue
+                        group = [cards[lane.cards[0].key] for lane in band.lanes]
+                        tops = [card.winfo_rooty() for card in group]
+                        bottoms = [card.winfo_rooty() + card.winfo_height() for card in group]
+                        self.assertLessEqual(max(tops) - min(tops), 2)
+                        self.assertLessEqual(max(bottoms) - min(bottoms), 2)
+                        checked += 1
+                    self.assertGreater(checked, 0)
+                    for key, spacer in aligner.spacers.items():
+                        self.assertEqual(str(spacer.cget("bg")), cards[key].fill_color)
+                    self.root.geometry("860x700")
+                    self._settle()
+                    grid.reflow()
+                    self._settle()
+                    self.assertLess(grid.current_columns, 3)
+                    self.assertTrue(all(not spacer.winfo_manager() for spacer in aligner.spacers.values()))
 
     def test_training_cards_fill_each_available_band(self):
         self.app._desktop.show("training")
