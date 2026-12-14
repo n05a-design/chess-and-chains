@@ -1946,6 +1946,18 @@ class StorageAndLocaleUiTests(AppTestCase):
             self.assertFalse(app.db.archive_labels(game_id).favorite)
             app.close()
 
+    def _save_board_appearance(self, app, design, perspective):
+        window = app.open_settings("board")
+        try:
+            window.draft.set("board_design_choice", design)
+            window.draft.set("board_perspective", perspective)
+            window.flush_preview()
+            ok, problems = window.view.save()
+            self.assertTrue(ok, problems)
+        finally:
+            window.close()
+        self.root.update()
+
     def test_marble_switch_preserves_game_and_uses_projected_move_targets(self):
         app = self.make_app(locale="de")
         self.root.deiconify()
@@ -1956,7 +1968,7 @@ class StorageAndLocaleUiTests(AppTestCase):
         before = app.controller.view()
         self.assertTrue(before.can_redo)
 
-        app.marble_button.invoke()
+        self._save_board_appearance(app, "marble", "3d")
         self.assertTrue(app.board.marble)
         self.assertEqual(app.controller.view(), before)
         self.assertEqual(len(app.board.find_withtag("piece")), 32)
@@ -1979,7 +1991,7 @@ class StorageAndLocaleUiTests(AppTestCase):
         self.assertIs(app.game, live)
         self.assertEqual(app.game.moves, [Move.from_uci("e2e4"), Move.from_uci("e7e5")])
         recording = app._current_pgn()
-        app.marble_button.invoke()
+        self._save_board_appearance(app, "standard", "2d")
         self.assertFalse(app.board.marble)
         self.assertFalse(app.board.find_withtag("marble-board"))
         self.assertEqual(app.board.orientation, "black")
@@ -2358,10 +2370,7 @@ class StorageAndLocaleUiTests(AppTestCase):
         self.root.update()
         self.assertAlmostEqual(self.root.winfo_fpixels("1i"), 144, delta=3)
 
-        app.marble_button.focus_force()
-        self.root.update()
-        app.marble_button.event_generate("<Return>", when="tail")
-        self.root.update()
+        self._save_board_appearance(app, "marble", "3d")
         self.assertTrue(app.board.marble)
         app.board.focus_force()
         self.root.update()

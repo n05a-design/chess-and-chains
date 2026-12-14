@@ -523,13 +523,16 @@ class P14CBoardExperienceTests(unittest.TestCase):
 
 
 class P14CBoardControlTests(unittest.TestCase):
-    def test_flow_cells_wraps_before_clipping(self):
-        from chess_and_chains.ui.app import flow_cells
+    def test_board_appearance_choices_are_registered_centrally(self):
+        from chess_and_chains.ui.settings_window import build_registry
 
-        self.assertEqual(flow_cells([100, 100, 100], 400, 6), ((0, 0), (0, 1), (0, 2)))
-        self.assertEqual(flow_cells([150, 150, 150], 400, 6), ((0, 0), (0, 1), (1, 0)))
-        self.assertEqual(flow_cells([500, 50], 400, 6), ((0, 0), (1, 0)))
-        self.assertEqual(flow_cells([], 400, 6), ())
+        registry = build_registry(has_custom_board=True)
+        self.assertEqual({setting.key for setting in registry.settings_in("board")},
+                         {"board_design_choice", "board_perspective", "piece_set"})
+        self.assertEqual(set(registry.get("board_design_choice").choices),
+                         {"standard", "marble", "custom"})
+        self.assertEqual(set(registry.get("board_perspective").choices), {"2d", "3d"})
+        self.assertEqual(set(registry.get("piece_set").choices), {"original", "top", "classic"})
 
     def test_board_title_names_every_registered_piece_set(self):
         from chess_and_chains.i18n.catalog import Translator
@@ -551,47 +554,57 @@ class P14CBoardControlTests(unittest.TestCase):
                     self.assertNotEqual(Translator(locale)(key), key)
         self.assertNotEqual(Translator("de")("board.classic_pieces"), Translator("de")("board.pieces"))
 
-    def test_board_selectors_stay_inside_the_sheet_at_860x700(self):
+    def test_board_design_controls_live_only_in_settings(self):
         root = create_root(self)
         app = ChessApp(root)
         self.addCleanup(app.close)
         root.deiconify()
         root.geometry("860x700+20+20")
+        app.show_board()
         for locale in ("de", "en"):
-            for piece_set in ("original", "top", "classic"):
-                with self.subTest(locale=locale, piece_set=piece_set):
-                    app.apply_appearance(locale=locale, piece_set=piece_set, persist=False)
-                    app.show_board()
-                    for _ in range(4):
+            app.apply_appearance(locale=locale, persist=False)
+            window = app.open_settings("board")
+            try:
+                for _ in range(4):
+                    root.update()
+                self.assertEqual(window.view.active, "board")
+                self.assertTrue({"board_design_choice", "board_perspective", "piece_set"}
+                                <= set(window.view.controls))
+                for name in ("marble_button", "board_design_button", "perspective_button",
+                             "piece_view_button", "_board_selector_row"):
+                    self.assertFalse(hasattr(app, name), name)
+                for piece_set in ("original", "top", "classic"):
+                    with self.subTest(locale=locale, piece_set=piece_set):
+                        window.draft.set("piece_set", piece_set)
+                        window.flush_preview()
                         root.update()
-                    controls = app._board_selector_row.master
-                    right = controls.winfo_rootx() + controls.winfo_width()
-                    for button in (app.marble_button, app.board_design_button,
-                                   app.perspective_button, app.piece_view_button):
-                        self.assertTrue(button.winfo_ismapped())
-                        self.assertLessEqual(button.winfo_rootx() + button.winfo_width(), right)
-                    self.assertEqual(app.board_title.cget("text"),
-                                     app.t({"original": "board.pieces", "top": "board.top_pieces",
-                                            "classic": "board.classic_pieces"}[piece_set]))
+                        self.assertEqual(app.board.piece_set, piece_set)
+                        self.assertEqual(app.board_title.cget("text"),
+                                         app.t({"original": "board.pieces", "top": "board.top_pieces",
+                                                "classic": "board.classic_pieces"}[piece_set]))
+            finally:
+                window.close()
+            root.update()
+            self.assertEqual(app.board.piece_set, "original")
 
-    def test_wrapped_board_selectors_keep_their_tab_order(self):
+    def test_board_keyboard_focus_still_reaches_game_controls(self):
         root = create_root(self)
         app = ChessApp(root)
         self.addCleanup(app.close)
         root.deiconify()
-        expected = [app.marble_button, app.board_design_button, app.perspective_button,
-                    app.piece_view_button, app.board]
         for geometry in ("860x700", "1280x800"):
             with self.subTest(geometry=geometry):
                 root.geometry(f"{geometry}+20+20")
                 app.show_board()
                 for _ in range(4):
                     root.update()
-                widget, seen = app.marble_button, []
-                for _ in expected:
-                    seen.append(widget)
-                    widget = widget.tk_focusNext()
-                self.assertEqual(seen, expected)
+                self.assertTrue(app.text_board_button.winfo_ismapped())
+                self.assertGreater(app.board._square_size, 0)
+                app.board.focus_force()
+                root.update()
+                app.board.event_generate("<Tab>")
+                root.update()
+                self.assertIs(root.focus_get(), app.tab_rail.children["play"])
 
 
 class PieceAtlasUiTests(unittest.TestCase):

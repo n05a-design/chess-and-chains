@@ -1,5 +1,13 @@
 # Chess & Chains – Agentenübergabe
 
+## UI02 – Gemeinsame lokale Windows-Qualifikation (14.12.2026)
+
+Brettfokus und UCI-Testfixture lokal konsolidiert; [gemeinsamer Prüfnachweis](../reports/2026-12-14_UI02-combined-qualification.md), Coverage 82%. Ältere Nachweise darunter bleiben getrennt. Owner-Sichtabnahme und lokale Git-Sicherung, anschließend autorisierter Push und CI für den neuen Commit offen. Kein Framework-Wechsel.
+
+## UI02 – Spielorientierte Brettansicht (14.12.2026)
+
+Separater Host-Kandidat auf `31f2bb2`: redundante Brettdesignleiste entfernt; die bestehenden Schachbrett-Einstellungen sind der zentrale Bearbeitungsort. [Native Größenmessung und gezielte Prüfungen](../reports/2026-12-14_UI02-board-focus.md). Sichtabnahme, Gesamtmatrix und Übernahme in PR #104 offen. UCI-Nachtrag getrennt erhalten; kein neuer Framework-Pin.
+
 ## UI02 – UCI-Testfixture und Windows-Vollqualifikation (14.12.2026)
 
 Separater lokaler Nachtrag auf `31f2bb2`: Windows-Venv-Redirector nur in der stdlib-Testfixture umgangen. Windows-Vollqualifikation: 1101 Produkt-Tests bestanden, ein Aqua-Skip, 82 % Coverage (Mindestgrenze 78 %), 32/32 Framework-Selbsttests. [Prüfbericht](../reports/2026-12-14_UI02-uci-windows-qualification.md). Brettfokus-Kandidat bleibt getrennt; nach dessen Prüfung Änderungen kontrolliert zusammenführen und Gesamtstand neu qualifizieren. Kein neuer Framework-Pin, keine macOS-, Merge-, Release- oder OneDrive-Cloud-Freigabe.

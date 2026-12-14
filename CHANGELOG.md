@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht – UI01/UI02 (14.12.2026, lokaler Kandidat)
 
+- Brettansicht: redundante Designleiste entfernt; Design, Perspektive und Figurenset zentral im bestehenden Einstellungsbereich Schachbrett. Das Brett nutzt die freigewordene Höhe; native Messwerte im [UI02-Prüfbericht](docs/reports/2026-12-14_UI02-board-focus.md).
 - Rubik-Headline und originaler Springer innerhalb der Hero-Kachel; keine Hero-Brettvorschau, Spielaktionen erhalten.
 - Dashboard-Springer: Kontur folgt der Themenfarbe (`view_title`); Füllung und Schatten wechseln live mit dem Hell-/Dunkeldesign. Responsive Größen 208/312 px (+30 %), Anker unten rechts; Original-SVG unverändert. Native Abnahme separat.
 - Responsive Kartenbänder in Dashboard, Lerntraining und Analyse; Tagesrätsel mit dynamischem Text-Reflow.
