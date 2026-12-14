@@ -1,5 +1,9 @@
 # Chess & Chains – Agentenübergabe
 
+## UI02 – UCI-Testfixture und Windows-Vollqualifikation (14.12.2026)
+
+Separater lokaler Nachtrag auf `31f2bb2`: Windows-Venv-Redirector nur in der stdlib-Testfixture umgangen. Windows-Vollqualifikation: 1101 Produkt-Tests bestanden, ein Aqua-Skip, 82 % Coverage (Mindestgrenze 78 %), 32/32 Framework-Selbsttests. [Prüfbericht](../reports/2026-12-14_UI02-uci-windows-qualification.md). Brettfokus-Kandidat bleibt getrennt; nach dessen Prüfung Änderungen kontrolliert zusammenführen und Gesamtstand neu qualifizieren. Kein neuer Framework-Pin, keine macOS-, Merge-, Release- oder OneDrive-Cloud-Freigabe.
+
 ## UI01 – Dashboard-Springer (14.12.2026)
 
 Lokaler Host-Nachtrag auf `04798e80`: dynamische Kontur (`view_title`), Hell-/Dunkelfüllung, Schatten, 208/312 px und Anker unten rechts. Der [Prüfbericht](../reports/2026-12-14_UI01-mascot-theme.md) dokumentiert den bereitgestellten Windows-Nachweis (124/124 GUI-Tests, sechs weitere Prüfbereiche). Keine Änderung des E07B-Pins, keine Freigabe zur Migration. Owner-Sichtabnahme und vollständige Produktmatrix separat; GitHub- und OneDrive-Persistenz erst nach Nachweis. Die bisherige UI01/UI02-Übergabe darunter bleibt historisch erhalten. Als Nächstes den lokalen Nachtrag prüfen und nach gesonderter Freigabe auf PR #104 übertragen; Glide-FW09 unabhängig qualifizieren.

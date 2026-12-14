@@ -6,6 +6,7 @@
 
 Neue Berichte bitte in der passenden Gruppe ergänzen. `scripts/verify_document_links.py` prüft die Verweise.
 
+- 2026-12-14 · [UI02 – UCI-Testfixture und Windows-Vollqualifikation](2026-12-14_UI02-uci-windows-qualification.md)
 - 2026-12-14 · [UI01 – Dashboard-Springer: Themenfarbe und Skalierung](2026-12-14_UI01-mascot-theme.md)
 - 2026-12-14 · [UI01/UI02 – Lokaler Designkandidat](2026-12-14_UI01-UI02-local-design-candidate.md)
 - 2026-12-13 · [E07B – Freigegebener Glide-M2-Checkpoint und Settings-Host](2026-12-13_E07B-glide-m2-integration.md)
