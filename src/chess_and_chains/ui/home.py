@@ -452,8 +452,12 @@ class ChessHome(ScrollPane):
         self.level_action.pack(side="left")
 
         # Decoration belongs to the card surface, not its padded content row.
-        self._mascot_photos = {size: branding.dashboard_mascot_photo(card, size) for size in (160, 240)}
-        self._mascot_photo = self._mascot_photos[240]
+        self._mascot_color = app.theme.view_title
+        self._mascot_dark = app.theme.is_dark
+        self._mascot_photos = {size: branding.dashboard_mascot_photo(
+            card, size, color=self._mascot_color, dark=self._mascot_dark)
+            for size in branding.DASHBOARD_MASCOT_SIZES}
+        self._mascot_photo = self._mascot_photos[max(branding.DASHBOARD_MASCOT_SIZES)]
         self.hero_mascot = tk.Label(card, image=self._mascot_photo,
                                     bg=context.resolve_color("card_bg"),
                                     bd=0, highlightthickness=0, padx=0, pady=0, takefocus=0)
@@ -481,9 +485,8 @@ class ChessHome(ScrollPane):
             )
         )
         # Preserve legible text and every real action at small widths or large fonts.
-        # Prefer the large artwork; the two-column-wide hero in a three-lane
-        # grid can use the original 160px derivative rather than hide it.
-        size = next((candidate for candidate in (240, 160)
+        # Prefer the large artwork; fall back to the smaller 130% variant.
+        size = next((candidate for candidate in reversed(branding.DASHBOARD_MASCOT_SIZES)
                      if width >= candidate + artwork_gap + max(340, action_width)), 0)
         show_mascot = size > 0
         right_pad = size + artwork_gap if show_mascot else 0
@@ -1211,6 +1214,15 @@ class ChessHome(ScrollPane):
         self.route_canvas.set_theme(theme)
         self.heatmap.set_theme(theme)
         self.trust.configure(bg=card_bg, fg=context.resolve_color("text_muted"))
+        if (theme.view_title, theme.is_dark) != (self._mascot_color, self._mascot_dark):
+            size = self._mascot_photo.width()
+            self._mascot_photos = {px: branding.dashboard_mascot_photo(
+                self._cards["play"], px, color=theme.view_title, dark=theme.is_dark)
+                for px in branding.DASHBOARD_MASCOT_SIZES}
+            self._mascot_photo = self._mascot_photos[size]
+            self.hero_mascot.configure(image=self._mascot_photo)
+            self._mascot_color = theme.view_title
+            self._mascot_dark = theme.is_dark
         self.hero_mascot.configure(bg=card_bg)
         self._render_headline()
         for _key, (dot, detail, status, state) in self.device_rows.items():

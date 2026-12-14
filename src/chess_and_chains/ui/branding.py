@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import base64
 import functools
+from dataclasses import replace
 from importlib.resources import files
 from pathlib import Path
 import re
@@ -346,8 +347,38 @@ def home_headline_photo(
     return _png_photo(master, render_headline_rgba_png(_headline_locale(locale), target_h, color))
 
 
-def dashboard_mascot_photo(master: tk.Misc, size: int = 240) -> tk.PhotoImage:
-    """Owner artwork at one of the two qualified local raster sizes."""
-    if size not in (160, 240):
+DASHBOARD_MASCOT_SIZES = (208, 312)
+_MASCOT_RENDER_SIZES = (160, 240, *DASHBOARD_MASCOT_SIZES)
+
+
+@functools.lru_cache(maxsize=32)
+def render_dashboard_mascot_rgba_png(size: int, color: str, *, dark: bool = False) -> bytes:
+    """Render the original knight with theme outline and light/dark neutral surfaces."""
+    if size not in _MASCOT_RENDER_SIZES:
         raise ValueError(f"Unsupported mascot size: {size}")
-    return _png_photo(master, asset_bytes(f"dashboard-mascot-{size}.png"))
+    if not _HEX_RE.fullmatch(str(color)):
+        raise ValueError(f"Expected #RRGGBB color: {color!r}")
+    document = brand_raster.parse_svg(asset_bytes("dashboard-mascot.svg"))
+    rgb = _rgb(color)
+    # Only the two original outline paths and two neutral fill roles change.
+    fills = {(245, 245, 245): (48, 52, 59), (216, 216, 217): (32, 35, 41)} if dark else {}
+    shapes = tuple(replace(shape,
+                           stroke=rgb if shape.stroke == (23, 25, 32) else shape.stroke,
+                           fill=fills.get(shape.fill, shape.fill))
+                   for shape in document.shapes)
+    tinted = replace(document, shapes=shapes)
+    rows = brand_raster.render(brand_raster.layers_from_document(tinted),
+                               brand_raster.Frame.fit(document.view_box, size, size))
+    return brand_raster.encode_png(rows)
+
+
+def dashboard_mascot_photo(master: tk.Misc, size: int = 240, *,
+                           color: str | None = None, dark: bool = False) -> tk.PhotoImage:
+    """Owner artwork with optional theme outline and dark surfaces."""
+    if size not in _MASCOT_RENDER_SIZES:
+        raise ValueError(f"Unsupported mascot size: {size}")
+    if color is None and not dark and size in (160, 240):
+        data = asset_bytes(f"dashboard-mascot-{size}.png")
+    else:
+        data = render_dashboard_mascot_rgba_png(size, color or "#171920", dark=dark)
+    return _png_photo(master, data)

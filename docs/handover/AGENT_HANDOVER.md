@@ -1,5 +1,9 @@
 # Chess & Chains – Agentenübergabe
 
+## UI01 – Dashboard-Springer (14.12.2026)
+
+Lokaler Host-Nachtrag auf `04798e80`: dynamische Kontur (`view_title`), Hell-/Dunkelfüllung, Schatten, 208/312 px und Anker unten rechts. Der [Prüfbericht](../reports/2026-12-14_UI01-mascot-theme.md) dokumentiert den bereitgestellten Windows-Nachweis (124/124 GUI-Tests, sechs weitere Prüfbereiche). Keine Änderung des E07B-Pins, keine Freigabe zur Migration. Owner-Sichtabnahme und vollständige Produktmatrix separat; GitHub- und OneDrive-Persistenz erst nach Nachweis. Die bisherige UI01/UI02-Übergabe darunter bleibt historisch erhalten. Als Nächstes den lokalen Nachtrag prüfen und nach gesonderter Freigabe auf PR #104 übertragen; Glide-FW09 unabhängig qualifizieren.
+
 ## Transferable UI01/UI02 source branch (14.12.2026)
 
 `feature/ui01-ui02-dashboard` contains the actual UI01/UI02 source, tests, documentation and all seven previously withheld source/runtime assets. The owner explicitly authorized public source-branch publication of these assets when running the transfer script; product redistribution and release approval remain separate and open. The original source SHA-256 inventory remains in the recovery branch.

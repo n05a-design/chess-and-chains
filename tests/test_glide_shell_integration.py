@@ -327,6 +327,28 @@ class GlideShellIntegrationTests(unittest.TestCase):
                 self.assertIs(home.hero_mascot, mascot)
                 self.assertEqual(app.game.timeline(), timeline)
                 self.assertEqual(home._cards, cards)
+                for mode in ("dark", "light", "dark"):
+                    for accent in ("accent", "delete", "export"):
+                        app.apply_appearance(theme_id=mode, accent_choice=accent, persist=False)
+                        app.root.update()
+                        self.assertIs(home.hero_mascot, mascot)
+                        self.assertEqual(home._mascot_color, app.theme.view_title)
+                        self.assertEqual(home._mascot_dark, mode == "dark")
+                        self.assertEqual(set(home._mascot_photos), {208, 312})
+                        for size, photo in home._mascot_photos.items():
+                            self.assertEqual((photo.width(), photo.height()), (size, size))
+                            self.assertTrue(photo.transparency_get(0, 0))
+                            pixels = {photo.get(x, y) for y in range(size) for x in range(size)}
+                            self.assertIn(hex_rgb(app.theme.view_title), pixels)
+                            fill, shadow = ((48, 52, 59), (32, 35, 41)) if mode == "dark" else ((245, 245, 245), (216, 216, 217))
+                            self.assertIn(fill, pixels)
+                            self.assertIn(shadow, pixels)
+                        if mascot.winfo_manager() == "place":
+                            self.assertEqual(mascot.place_info()["anchor"], "se")
+                            self.assertEqual(float(mascot.place_info()["relx"]), 1.0)
+                            self.assertEqual(float(mascot.place_info()["rely"]), 1.0)
+                        self.assertEqual(app.game.timeline(), timeline)
+                        self.assertEqual(home._cards, cards)
                 app.apply_appearance(locale="de", persist=False)
                 self.assertEqual(home.headline.cget("text"), "Dein nächster Zug.")
                 self.assertEqual(home.intro.cget("text"), "Setze die Stellung am Brett fort und behalte deinen Spielstand.")
