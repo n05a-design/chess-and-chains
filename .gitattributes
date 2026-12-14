@@ -42,3 +42,7 @@ integrations/glide_shell/CHECKPOINT.json text eol=lf
 
 # Keep Git attributes in LF format.
 .gitattributes text eol=lf
+
+# UI01: preserve SHA-256-registered source notice and original dashboard artwork.
+design/source/rubik-OFL.txt -text
+design/source/dashboard-mascot.svg -text

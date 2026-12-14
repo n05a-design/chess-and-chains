@@ -281,12 +281,12 @@ class HomeExperienceTests(unittest.TestCase):
         self.assertIs(home.hero_mascot.master, card)
         self.assertEqual({size: (photo.width(), photo.height())
                           for size, photo in home._mascot_photos.items()},
-                         {160: (160, 160), 240: (240, 240)})
+                         {208: (208, 208), 312: (312, 312)})
         # Exercise the wide composition on the native widget; layout is not tied
         # to a particular monitor's window-manager maximum.
         home._layout_hero(1400)
         self.assertTrue(home._hero_mascot_visible)
-        self.assertEqual(home._mascot_photo.width(), 240)
+        self.assertEqual(home._mascot_photo.width(), 312)
         self.assertEqual(home.hero_mascot.winfo_manager(), "place")
         self.assertEqual(str(home.hero_mascot.place_info()["anchor"]), "se")
         self.assertEqual(home.hero_mascot.winfo_pixels(str(home.hero_mascot.place_info()["y"])), -1)
@@ -303,10 +303,10 @@ class HomeExperienceTests(unittest.TestCase):
         inset = max(card.pad_x, card.radius + 2)
         actions = max(a.winfo_reqwidth() + b.winfo_reqwidth() + 8 for a, b in (
             (home.primary_action, home.local_action), (home.open_board, home.level_action)))
-        medium = 160 + gap + max(0, inset - card.pad_x) + max(340, actions)
+        medium = 208 + gap + max(0, inset - card.pad_x) + max(340, actions)
         home._layout_hero(medium)
         self.assertTrue(home._hero_mascot_visible)
-        self.assertEqual(home._mascot_photo.width(), 160)
+        self.assertEqual(home._mascot_photo.width(), 208)
         home._layout_hero(480)
         self.assertFalse(home._hero_mascot_visible)
         self.assertEqual(home.hero_mascot.winfo_manager(), "")

@@ -28,3 +28,9 @@ GUI-Teilgruppen: 36 Shell-Integration, 9 Navigation, 48 Einstellungen, 13 Design
 ## Prüfgrenzen und nächste Schritte
 
 Shell 0.18.0 / Bento 0.9.1 bleiben gepinnt. Keine Aussage über die vollständige Produktmatrix, macOS, Installer, Offline-Bundle, GitHub-CI oder unabhängige OneDrive-Cloud-Verifikation. Keine Merge-, Release- oder Vertriebsfreigabe. Der lokale Nachtrag wird getrennt von FW09 und dem späteren Chess-Host-Adapter gesichert. Nach Review und gesondertem Push-Auftrag auf PR #104 übertragen; danach CI und freigegebene Framework-Migration mit eigener Regression. AI-unterstützte Änderung; menschliche Prüfung erforderlich.
+
+## CI-Nachlauf (14.12.2026)
+
+GitHub Checks auf `3572a3c1` meldeten in Workflow-/Coverage-Jobs den alten Sollwert 160/240 statt 208/312 sowie in zwei Windows-Core-Jobs SHA-256-Abweichungen bei `design/source/rubik-OFL.txt` und `design/source/dashboard-mascot.svg`. Vier Test-Sollwerte einschliesslich des mittleren Breakpoints korrigiert; Geometrie-, Anker- und Ueberlappungsasserts bleiben erhalten. Uebermittelter Windows-Nachlauf: Workflows 118/118, Shell 124/124, Integration 122 bestanden/1 Aqua-spezifischer Skip, Headless 726/726; gezielter Geometrietest separat gruen. Insgesamt 1090 bestanden, 1 Skip.
+
+Byte-Gegenprobe: 2/2 alte Checkout-Filter mit `core.autocrlf=true` lieferten abweichende SHA-256. Zwei gezielte `-text`-Regeln hinzugefuegt. Danach beide Quellen bei `core.autocrlf=true/false` mit registriertem Hash identisch; Originaldateien und Register unveraendert. Foundation, Markenableitungen, Framework, Policy und Ruff erneut bestanden. Neue Remote-CI und Owner-Freigabe offen. Kein Framework-Pin-Wechsel, Merge oder Release.
