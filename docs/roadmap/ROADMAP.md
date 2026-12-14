@@ -44,18 +44,17 @@ Diese Owner-Entscheidungen geben die meiste blockierte Arbeit frei. Antwortforma
 
 ## Nächste Aufgaben
 
-E07-B ist in `main` integriert; weitere Shell-/Bento-Migrationen sind nicht
-offen. Der [E07-B-Bericht](../reports/2026-11-30_E07B-glide-integration.md)
-und das [Integrationsmanifest](../../GLIDE_INTEGRATION_MANIFEST.json)
-dokumentieren die aktiven Pins. Offen bleiben die expliziten fachlichen,
-visuellen, nativen und Owner-Abnahmen in der folgenden Liste.
+E07B-Recovery ist auf dem Integrationsbranch zu PR #103 implementiert
+und lokal unter Windows qualifiziert. Pflichtmatrix, Merge-Freigabe
+und Main-Nachqualifikation stehen aus. Den Branch-Pin führt das
+[Integrationsmanifest](../../GLIDE_INTEGRATION_MANIFEST.json).
 
 Nur offene Arbeit. Erledigte Punkte stehen unten unter „Abgeschlossen“.
 
 | Priorität | Arbeit | Nächster Nachweis |
 | --- | --- | --- |
 | 0 | D110 · Native Produktabnahme | Die Host-Übernahme ist über PR #87/#88 integriert. Die persönliche Plattformabnahme und der physisch getrennte Offlinelauf stehen aus. [Integrationsnachweis](../reports/2026-12-12_V05-final-integration-gate.md) |
-| 0 | Dashboard-Finalisierung (E1–E5, [ADR-008](../decisions/ADR-008_DASHBOARD_OWNER_DECISIONS.md)) | Auf `main` nach PR #65: Manufacturing-Consent-Headline, fehlende E2/E3-Regressionstests, Paritätsmatrix vor Entfernung des `DashboardDialog`, Katalogkarte gegen PR-#53-Vertrag prüfen. Sichtnachweise Light/Dark, DE/EN, 560/1280 px. |
+| 0 | Dashboard-Finalisierung UI01 ([ADR-008](../decisions/ADR-008_DASHBOARD_OWNER_DECISIONS.md)) | Nach E07B-Main-Nachqualifikation: freigegebene Rubik-Headline in der Hero-Kachel, Markenblau, Bento-Geometrie und Sichtnachweise; E2–E5 erhalten. |
 | 0 | Q-025-Migration ([ADR-009](../decisions/ADR-009_GIT_ONEDRIVE_STORAGE.md)) | Schritte 1–10 je Rechner mit Bericht; braucht Zugriff auf den Mac des Inhabers, Windows-PC derzeit nicht erreichbar. |
 | 1 | W10/W11 · Native Bedienabnahme | Manuelle Prüfung auf Windows und macOS bei 100/150/200 %, Screenreader-Stichprobe und physischer Ziffernblock. Regression und Protokollvorlage stehen im [Bediennachweis](../reports/2026-11-22_W10-W11-bedienabnahme.md). |
 | 2 | W06 · Finale Brettgestaltung | Nach Lieferung der Inhaber-SVGs: Partie, Rätsel und beide Figurenansichten mit den Brettern prüfen, Assetregister mit Hashes ergänzen. |

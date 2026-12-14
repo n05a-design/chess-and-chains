@@ -1,6 +1,6 @@
 # E07-B-Übernahmematrix
 
-Framework-Herkunft ist der Checkpoint 75ec9e4f27811ea0. Der Stand der allgemeinen Standards
+Der frühere Checkpoint 75ec9e4f27811ea0 ist die historische Basis dieser Matrix. Die aktuelle M2-Übernahme und der Rückkehrnachweis stehen im [E07B-Bericht](../reports/2026-12-13_E07B-glide-m2-integration.md). Der Stand der allgemeinen Standards
 und die vollständige Quellkennung stehen im [Integrationsmanifest](../../GLIDE_INTEGRATION_MANIFEST.json).
 Die Matrix klassifiziert den untersuchten Bestand. Ein unverändert kopiertes Paketmodul und seine
 produktive Verwendung sind getrennte Nachweise. Einzelprüfungen stehen im verlinkten

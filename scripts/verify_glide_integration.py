@@ -11,12 +11,12 @@ import stat
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-SNAPSHOT = "240d2b605216bc2def0dbe99bda8c7cc10f07cea28ac9f41aaddfb1a8726f3b9"
-SOURCE = "3c43321bc1ffcee34e7ace57e9b0b2d587eb9f01"
+SNAPSHOT = "6fbd4ecdba38d26541b34b4172958b9a340b264e8fa86e86828b46ad73f2a28d"
+SOURCE = "49f05a1a04bdf74aa5949dd62de8e73613409fe2"
 EXCLUDED = {"__pycache__", "build", "dist", "venv", ".venv", ".git"}
 PACKAGES = {
-    "glide_shell": ("SHELL_MANIFEST.json", "shell_version", "0.17.0"),
-    "glide_bento": ("BENTO_MANIFEST.json", "bento_version", "0.8.0"),
+    "glide_shell": ("SHELL_MANIFEST.json", "shell_version", "0.18.0"),
+    "glide_bento": ("BENTO_MANIFEST.json", "bento_version", "0.9.1"),
 }
 DOMAIN = {"chess", "game", "engines", "puzzles", "application"}
 
@@ -54,16 +54,24 @@ def verify(root):
             or hashlib.sha256(checkpoint_bytes).hexdigest() != declared_checkpoint["sha256"]):
         raise ValueError("framework checkpoint manifest hash differs")
     checkpoint = json.loads(checkpoint_bytes)
-    main_workflow = checkpoint["verification"]["main_workflow"]
+    main_workflow = contract["source_workflow"]
     if (checkpoint["format"] != "glide-framework-checkpoint" or checkpoint["version"] != 2
             or checkpoint["snapshot_id"] != SNAPSHOT or checkpoint["source_commit"] != SOURCE
             or checkpoint["source_byte_contract"] != "git-blobs" or checkpoint["source_has_local_changes"]
             or checkpoint["shell_version"] != PACKAGES["glide_shell"][2]
             or checkpoint["bento_version"] != PACKAGES["glide_bento"][2]
             or checkpoint["glide_system_version"] != contract["system_register_version"]
-            or main_workflow["headSha"] != SOURCE or main_workflow["conclusion"] != "success"):
+            or checkpoint["manifest_order"] != "posix-path-codepoint"
+            or main_workflow != {"run_id": 49190764118, "headSha": SOURCE, "conclusion": "success"}):
         raise ValueError("framework checkpoint provenance differs")
     checkpoint_hashes = {item["path"]: item["sha256"] for item in checkpoint["files"]}
+    identity = hashlib.sha256(f"{SOURCE}\n{hashlib.sha256(b'').hexdigest()}\n".encode())
+    if list(checkpoint_hashes) != sorted(checkpoint_hashes) or len(checkpoint_hashes) != len(checkpoint["files"]):
+        raise ValueError("unexpected checkpoint manifest order or duplicate paths")
+    for path, digest in checkpoint_hashes.items():
+        identity.update(f"{path}\t{digest}\n".encode())
+    if identity.hexdigest() != SNAPSHOT:
+        raise ValueError("checkpoint content does not reproduce the approved identity")
     for package, (filename, version_key, version) in PACKAGES.items():
         directory = source_dir / package
         files = {path.relative_to(directory).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
@@ -71,7 +79,10 @@ def verify(root):
         declared = contract["packages"][package]
         if declared["version"] != version or files.pop(filename, None) != declared["manifest_sha256"]:
             raise ValueError(f"{package}: version or package manifest differs")
-        if any(checkpoint_hashes.get(f"src/{package}/{name}") != digest for name, digest in files.items()):
+        prefix = f"src/{package}/"
+        expected = {name.removeprefix(prefix): digest for name, digest in checkpoint_hashes.items()
+                    if name.startswith(prefix)}
+        if expected.pop(filename, None) != declared["source_manifest_sha256"] or files != expected:
             raise ValueError(f"{package}: installed files differ from checkpoint")
         manifest = json.loads((directory / filename).read_bytes())
         if manifest[version_key] != version or manifest["quell_commit"] != SOURCE:

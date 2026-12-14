@@ -25,7 +25,8 @@ Public interface:
 
 - `SettingsView(master, context, registry, draft, *, language="en",
   title=None, pages=None, renderers=None, on_save=None, on_close=None,
-  initial=None, texts=None, is_entitled=None, nav_width=208)`
+  initial=None, texts=None, is_entitled=None, nav_width=208,
+  card_actions=None, on_validate=None, on_saved=None, modal=False)`
   - `select(category_id=None)`, `active`, `step(delta)`, `save()`,
     `discard()`, `restore_defaults()`, `focus_search()`, `search(text)`,
     `focus_setting(key)`, `set_language(language)`, `update_theme(context)`,
@@ -33,6 +34,9 @@ Public interface:
   - `renderers={key: fn(parent, setting, draft, view) -> widget}` replaces the
     built-in control of one setting (host-specific editors, e.g. a colour
     picker); the function writes through `draft.set`.
+  - card_actions maps (category, card) to labelled host callbacks. on_validate
+    returns an invalid field key before storage, on_saved receives whether a
+    write was needed, and modal presents Close as the single cancellation path.
   - `is_entitled(feature_id) -> bool` (G3 hook). Without it, nothing is
     locked. A locked setting stays visible and readable but is not editable;
     the protected *action* must check the entitlement again.
@@ -50,9 +54,11 @@ Public interface:
 from __future__ import annotations
 
 import tkinter as tk
+from tkinter import font as tkfont
 
 from glide_shell.custom_controls import GlideCheckbutton, GlideRadiobutton, ThemedAutoScrollbar
 from glide_shell.settings_registry import SettingsNavigation
+from glide_shell.workspaces import ScrollRouter
 
 from .card import BentoCard
 from .grid import BentoGrid
@@ -113,7 +119,8 @@ class SettingsView(tk.Frame):
     """Categorised settings surface; see module docstring."""
 
     def __init__(self, master, context, registry, draft, *, language="en", title=None, pages=None, renderers=None,
-                 on_save=None, on_close=None, initial=None, texts=None, is_entitled=None, nav_width=208):
+                 on_save=None, on_close=None, initial=None, texts=None, is_entitled=None, nav_width=208,
+                 card_actions=None, on_validate=None, on_saved=None, modal=False):
         self.context = context
         self.registry = registry
         self.draft = draft
@@ -122,6 +129,10 @@ class SettingsView(tk.Frame):
         self.renderers = dict(renderers or {})
         self.on_save = on_save
         self.on_close = on_close
+        self.card_actions = dict(card_actions or {})
+        self.on_validate = on_validate
+        self.on_saved = on_saved
+        self.modal = modal
         self.is_entitled = is_entitled
         self.nav_width = nav_width
         self._texts_override = dict(texts or {})
@@ -135,6 +146,7 @@ class SettingsView(tk.Frame):
         self._status_text = ""
         self.navigation = SettingsNavigation(self._category_ids() or ["general"], initial)
         self._stop_draft = draft.subscribe(self._draft_changed)
+        self.bind("<Destroy>", self._on_destroy, add="+")
         self._build()
         self.select(self.navigation.active)
 
@@ -163,15 +175,17 @@ class SettingsView(tk.Frame):
         self.header.pack(side="top", fill="x", padx=tokens.grid_margin, pady=(tokens.grid_margin, tokens.gap_compact))
         self.title_label = tk.Label(self.header, text=self._title or self._t("title"), bg=bg, fg=self._c("text_primary"),
                                     font=self._f(tokens.font_size_headline, "bold"), anchor="w")
-        self.title_label.pack(side="left")
+        self.title_label.pack(side="top", fill="x")
         self.search_var = tk.StringVar(master=self)
-        self.search_entry = tk.Entry(self.header, textvariable=self.search_var, width=28, relief="flat",
+        search = tk.Frame(self.header, bg=bg)
+        search.pack(fill="x", pady=(tokens.gap_compact, 0))
+        self.search_entry = tk.Entry(search, textvariable=self.search_var, width=28, relief="flat",
                                      bg=self._c("input", self._c("card_bg")), fg=self._c("text_primary"),
                                      insertbackground=self._c("text_primary"), highlightthickness=1,
                                      highlightbackground=self._c("line"), highlightcolor=self._c("focus"),
                                      font=self._f(tokens.font_size_small))
-        self.search_entry.pack(side="right", ipady=4)
-        self._search_placeholder = tk.Label(self.header, text=self._t("search"), bg=bg, fg=self._c("text_muted"),
+        self.search_entry.pack(side="right", fill="x", expand=True, ipady=4)
+        self._search_placeholder = tk.Label(search, text=self._t("search"), bg=bg, fg=self._c("text_muted"),
                                             font=self._f(tokens.font_size_caption))
         self._search_placeholder.pack(side="right", padx=(0, tokens.gap_compact))
         self._search_trace = self.search_var.trace_add("write", lambda *_a: self.search(self.search_var.get()))
@@ -183,13 +197,14 @@ class SettingsView(tk.Frame):
         self.actions.pack(side="bottom", fill="x", padx=tokens.grid_margin, pady=(tokens.gap_compact, tokens.grid_margin))
         self.status_label = tk.Label(self.actions, text="", bg=bg, fg=self._c("text_muted"),
                                      font=self._f(tokens.font_size_small), anchor="w")
-        self.status_label.pack(side="top", fill="x", pady=(0, tokens.gap_compact))
-        buttons = tk.Frame(self.actions, bg=bg)
+        self._wrap(self.status_label)
+        buttons = self.action_buttons = tk.Frame(self.actions, bg=bg)
         buttons.pack(side="top", fill="x")
         self.save_button = self.context.make_button(buttons, self._t("save"), self.save, "accent")
         self.save_button.pack(side="right")
         self.discard_button = self.context.make_button(buttons, self._t("discard"), self.discard, "button_bg")
-        self.discard_button.pack(side="right", padx=(0, tokens.gap_compact))
+        if not self.modal:
+            self.discard_button.pack(side="right", padx=(0, tokens.gap_compact))
         self.defaults_button = self.context.make_button(buttons, self._t("defaults"), self.restore_defaults,
                                                         "button_bg")
         self.defaults_button.pack(side="right", padx=(0, tokens.gap_compact))
@@ -203,10 +218,18 @@ class SettingsView(tk.Frame):
                             highlightbackground=self._c("card_border"))
         self.nav.pack(side="left", fill="y")
         self.nav.pack_propagate(False)
-        self.nav_main = tk.Frame(self.nav, bg=self._c("card_bg"))
-        self.nav_main.pack(side="top", fill="x", pady=(tokens.gap_compact, 0))
-        self.nav_footer = tk.Frame(self.nav, bg=self._c("card_bg"))
+        nav_fill = self._c("card_bg")
+        self.nav_footer = tk.Frame(self.nav, bg=nav_fill)
         self.nav_footer.pack(side="bottom", fill="x", pady=(0, tokens.gap_compact))
+        self.nav_canvas = tk.Canvas(self.nav, bg=nav_fill, width=1, height=1, bd=0, highlightthickness=0)
+        self.nav_canvas.pack(fill="both", expand=True, pady=(tokens.gap_compact, 0))
+        self.nav_main = tk.Frame(self.nav_canvas, bg=nav_fill)
+        nav_window = self.nav_canvas.create_window(0, 0, window=self.nav_main, anchor="nw")
+        self.nav_main.bind("<Configure>", lambda _event: self.nav_canvas.configure(
+            scrollregion=self.nav_canvas.bbox("all")))
+        self.nav_canvas.bind("<Configure>", lambda event: self.nav_canvas.itemconfigure(nav_window, width=event.width))
+        ScrollRouter.for_widget(self.nav_canvas).register(self.nav_canvas)
+        body.bind("<Configure>", lambda event: self._resize_navigation(event.width))
         self._build_nav()
 
         holder = tk.Frame(body, bg=bg)
@@ -221,27 +244,33 @@ class SettingsView(tk.Frame):
         self._content_window = self.canvas.create_window(0, 0, window=self.content, anchor="nw")
         self.content.bind("<Configure>", lambda _e: self.canvas.configure(scrollregion=self.canvas.bbox("all")))
         self.canvas.bind("<Configure>", lambda e: self.canvas.itemconfigure(self._content_window, width=e.width))
-        for widget in (self.canvas, self.content):
-            widget.bind("<Enter>", self._wheel_on, add="+")
-            widget.bind("<Leave>", self._wheel_off, add="+")
+        ScrollRouter.for_widget(self.canvas).register(self.canvas)
 
-    def _wheel_on(self, _event=None):
-        for seq in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
-            self.bind_all(seq, self._wheel)
+    @staticmethod
+    def _wrap(label, reserve=4):
+        def resize(event):
+            width = max(1, event.width - reserve)
+            if label.winfo_pixels(str(label.cget("wraplength"))) != width:
+                label.configure(wraplength=width, justify="left")
+        label.bind("<Configure>", resize, add="+")
 
-    def _wheel_off(self, _event=None):
-        for seq in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
-            self.unbind_all(seq)
+    def _resize_navigation(self, available):
+        width = min(self._wanted_nav_width, max(self.nav_width, int(available * 0.42)))
+        if self.nav.winfo_pixels(str(self.nav.cget("width"))) != width:
+            self.nav.configure(width=width)
 
-    def _wheel(self, event):
-        if getattr(event, "num", None) == 4:
-            delta = -1
-        elif getattr(event, "num", None) == 5:
-            delta = 1
-        else:
-            delta = -1 if event.delta > 0 else 1
-        self.canvas.yview_scroll(delta * 3, "units")
-        return "break"
+    def _reveal_category(self, item):
+        if item.master is not self.nav_main:
+            return
+        top = item.winfo_y()
+        bottom = top + item.winfo_height()
+        offset = self.nav_canvas.canvasy(0)
+        viewport = self.nav_canvas.winfo_height()
+        content = max(1, self.nav_main.winfo_height())
+        if top < offset:
+            self.nav_canvas.yview_moveto(top / content)
+        elif bottom > offset + viewport:
+            self.nav_canvas.yview_moveto((bottom - viewport) / content)
 
     def _build_nav(self):
         for frame in (self.nav_main, self.nav_footer):
@@ -264,6 +293,7 @@ class SettingsView(tk.Frame):
                             highlightthickness=tokens.focus_width, highlightbackground=self._c("card_bg"),
                             highlightcolor=self._c("focus"))
             item.pack(fill="x", padx=4, pady=1)
+            self._wrap(item, reserve=30)
             item.category_id = category.id
             item.accessible_label = category.accessible_label or label
             for seq in ("<Button-1>", "<Return>", "<space>"):
@@ -272,9 +302,16 @@ class SettingsView(tk.Frame):
             item.bind("<Down>", lambda _e: self._step_focus(1))
             item.bind("<Home>", lambda _e: self._jump_focus(0))
             item.bind("<End>", lambda _e: self._jump_focus(-1))
+            item.bind("<FocusIn>", lambda _e, w=item: self._reveal_category(w))
             item.bind("<Enter>", lambda _e, w=item: self._hover(w, True))
             item.bind("<Leave>", lambda _e, w=item: self._hover(w, False))
             self.nav_items[category.id] = item
+        fonts = [tkfont.Font(root=self, font=self._f(tokens.font_size_small, weight))
+                 for weight in ("normal", "bold")]
+        wanted = max((font.measure(item.cget("text") + " •")
+                      for item in self.nav_items.values() for font in fonts), default=0)
+        self._wanted_nav_width = max(self.nav_width, wanted + 40 + 2 * tokens.focus_width)
+        self._resize_navigation(self.nav.master.winfo_width())
         self.navigation.update(list(self.nav_items) or ["general"])
         self._paint_nav()
 
@@ -341,8 +378,10 @@ class SettingsView(tk.Frame):
                  font=self._f(tokens.font_size_title, "bold"), anchor="w").pack(fill="x")
         description = self.registry.description(category, self.language)
         if description:
-            tk.Label(head, text=description, bg=bg, fg=self._c("text_muted"), font=self._f(tokens.font_size_small),
-                     anchor="w", justify="left").pack(fill="x")
+            detail = tk.Label(head, text=description, bg=bg, fg=self._c("text_muted"),
+                              font=self._f(tokens.font_size_small), anchor="w", justify="left")
+            detail.pack(fill="x")
+            self._wrap(detail)
         if cid in self.pages:
             page = self.pages[cid](self.content, self.context, self.language)
             if page is not None:
@@ -372,6 +411,9 @@ class SettingsView(tk.Frame):
             row = tk.Frame(body, bg=fill)
             row.pack(fill="x", pady=(0 if position == 0 else tokens.gap_compact, 0))
             self._build_row(row, setting, fill)
+        for label, callback in self.card_actions.get((card.category, card.id), ()):
+            button = self.context.make_button(body, label, callback, "button_bg")
+            button.pack(anchor="w", fill="x", pady=(tokens.gap_compact, 0))
         return widget
 
     def _build_row(self, row, setting, fill):
@@ -379,8 +421,10 @@ class SettingsView(tk.Frame):
         label = self.registry.label(setting, self.language)
         locked = bool(setting.requires) and self.is_entitled is not None and not self.is_entitled(setting.requires)
         if setting.kind != "bool":
-            tk.Label(row, text=label, bg=fill, fg=self._c("text_primary"), font=self._f(tokens.font_size_small, "bold"),
-                     anchor="w").pack(fill="x")
+            title = tk.Label(row, text=label, bg=fill, fg=self._c("text_primary"),
+                             font=self._f(tokens.font_size_small, "bold"), anchor="w")
+            title.pack(fill="x")
+            self._wrap(title)
         if setting.key in self.renderers:
             control = self.renderers[setting.key](row, setting, self.draft, self)
         else:
@@ -395,13 +439,16 @@ class SettingsView(tk.Frame):
                 self._disable(control)
         description = self.registry.description(setting, self.language)
         if description:
-            tk.Label(row, text=description, bg=fill, fg=self._c("text_muted"), font=self._f(tokens.font_size_caption),
-                     anchor="w", justify="left", wraplength=320).pack(fill="x")
+            detail = tk.Label(row, text=description, bg=fill, fg=self._c("text_muted"),
+                              font=self._f(tokens.font_size_caption), anchor="w", justify="left")
+            detail.pack(fill="x")
+            self._wrap(detail)
         if setting.requires:
             tk.Label(row, text=self._t("premium"), bg=fill, fg=self._c("warning"),
                      font=self._f(tokens.font_size_caption, "bold"), anchor="w").pack(fill="x")
         error = tk.Label(row, text=self._error_text(setting.key), bg=fill, fg=self._c("danger"),
                          font=self._f(tokens.font_size_caption), anchor="w", justify="left")
+        self._wrap(error)
         if error.cget("text"):
             error.pack(fill="x")
         self._errors[setting.key] = error
@@ -436,6 +483,7 @@ class SettingsView(tk.Frame):
             widget = GlideCheckbutton(row, text=label, variable=var, anchor="w", selectcolor=self._c("input", fill),
                                     command=lambda: self._write(setting.key, var.get()), **common)
             widget.variable = var
+            self._wrap(widget)
             return widget
         if setting.kind == "choice":
             names = (setting.choice_labels or {})
@@ -454,7 +502,9 @@ class SettingsView(tk.Frame):
                 menu.pack(side="left")
             frame.variable = var
             return frame
-        var = tk.StringVar(master=row, value="" if value is None else str(value))
+        raw = self.draft.raw(setting.key)
+        display = raw if raw is not None else ("" if value is None else str(value))
+        var = tk.StringVar(master=row, value=display)
         entry_opts = dict(textvariable=var, relief="flat", bg=self._c("input", fill), fg=self._c("text_primary"),
                           insertbackground=self._c("text_primary"), highlightthickness=1,
                           highlightbackground=self._c("line"), highlightcolor=self._c("focus"),
@@ -464,7 +514,7 @@ class SettingsView(tk.Frame):
             high = setting.maximum if setting.maximum is not None else 1e9
             step = 1 if setting.kind == "int" else 0.05
             widget = tk.Spinbox(row, from_=low, to=high, increment=step, width=10, **entry_opts)
-            var.set("" if value is None else str(value))
+            var.set(display)
         else:
             widget = tk.Entry(row, width=32, **entry_opts)
         widget.variable = var
@@ -485,12 +535,12 @@ class SettingsView(tk.Frame):
             try:
                 number = float(raw.replace(",", "."))
                 value = int(number) if setting.kind == "int" and number == int(number) else number
-            except ValueError:
-                self.draft.mark_invalid(setting.key, self._t("invalid_number"))
+            except (ValueError, OverflowError):
+                self.draft.mark_invalid(setting.key, self._t("invalid_number"), raw=raw)
                 return
-            self._write(setting.key, value)
+            self.draft.set(setting.key, value, raw=raw)
         else:
-            self._write(setting.key, raw)
+            self.draft.set(setting.key, raw, raw=raw)
 
     def _write(self, key, value):
         self.draft.set(key, value)
@@ -521,18 +571,34 @@ class SettingsView(tk.Frame):
             self._status_text = ""
         self.status_label.configure(text=self._status_text,
                                     fg=self._c("warning") if self.draft.is_dirty() else self._c("text_muted"))
+        if self._status_text and not self.status_label.winfo_manager():
+            self.status_label.pack(side="top", fill="x", before=self.action_buttons,
+                                   pady=(0, self.context.tokens.gap_compact))
+        elif not self._status_text:
+            self.status_label.pack_forget()
 
     # -- actions ---------------------------------------------------------
     def save(self):
         """Commit the draft through the host's `on_save`. Returns `(ok, problems)`."""
+        focus = self.on_validate() if self.on_validate is not None else next(iter(self.draft.errors), None)
+        if focus is not None:
+            problem = self.draft.errors.get(focus) or self._t("save_failed")
+            self._update_status(problem)
+            self.focus_setting(focus)
+            return False, [problem]
         if not self.draft.is_dirty():
             self._update_status(self._t("no_changes"))
+            if self.on_saved is not None:
+                self.on_saved(False)
             return True, []
         ok, problems = self.draft.commit(self.on_save or (lambda _values: None))
         self._update_status(self._t("saved") if ok else f"{self._t('save_failed')}: {problems[0]}")
         if ok:
-            self._build_nav()
-            self._render_category(self.active)
+            if self.on_saved is not None:
+                self.on_saved(True)
+            else:
+                self._build_nav()
+                self._render_category(self.active)
         return ok, problems
 
     def discard(self):
@@ -580,6 +646,7 @@ class SettingsView(tk.Frame):
                             font=self._f(tokens.font_size_small), highlightthickness=tokens.focus_width,
                             highlightbackground=self._c("card_bg"), highlightcolor=self._c("focus"))
             item.pack(fill="x", padx=tokens.grid_margin, pady=1)
+            self._wrap(item, reserve=30)
             for seq in ("<Button-1>", "<Return>", "<space>"):
                 item.bind(seq, lambda _e, h=hit: (self._open_hit(h), "break")[1])
             item.bind("<Escape>", self._clear_search)
@@ -600,6 +667,8 @@ class SettingsView(tk.Frame):
         self.focus_setting(hit.key)
 
     def _clear_search(self, _event=None):
+        if not self.search_var.get() and not self._search_mode and self.modal:
+            return None
         self.search_var.set("")
         item = self.nav_items.get(self.active)
         if item is not None:
@@ -609,15 +678,24 @@ class SettingsView(tk.Frame):
     def focus_setting(self, key):
         """Focus the control of `key` (selects its category first) and scroll it into view."""
         category = self.registry.category_of(key)
+        if self._search_mode:
+            self.search_var.set("")
         if category != self.active:
             self.select(category)
         control = self.controls.get(key)
         if control is None:
             return None
         target = control
-        focusable = [w for w in (control, *control.winfo_children()) if str(w.cget("takefocus")) not in ("0", "")]
-        if focusable:
-            target = focusable[0]
+        pending = [control]
+        while pending:
+            candidate = pending.pop(0)
+            if str(candidate.cget("takefocus")) not in ("0", ""):
+                target = candidate
+                break
+            pending[0:0] = candidate.winfo_children()
+        resolver = getattr(control, "settings_focus_target", None)
+        if resolver is not None:
+            target = resolver() or target
         self.update_idletasks()
         try:
             top = target.winfo_rooty() - self.content.winfo_rooty()
@@ -646,7 +724,6 @@ class SettingsView(tk.Frame):
         active = self.active
         query = self.search_var.get()
         self.search_var.trace_remove("write", self._search_trace)
-        self._wheel_off()
         for child in self.winfo_children():
             child.destroy()
         self.configure(bg=self._c("canvas_bg"))
@@ -656,12 +733,7 @@ class SettingsView(tk.Frame):
         if query:
             self.search_var.set(query)
 
-    def destroy(self):
-        if self._stop_draft is not None:
+    def _on_destroy(self, event):
+        if event.widget is self and self._stop_draft is not None:
             self._stop_draft()
             self._stop_draft = None
-        try:
-            self._wheel_off()
-        except tk.TclError:
-            pass
-        super().destroy()

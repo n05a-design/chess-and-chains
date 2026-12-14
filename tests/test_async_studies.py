@@ -9,6 +9,7 @@ import sqlite3
 import sys
 from tempfile import TemporaryDirectory
 from threading import Event, enumerate as live_threads
+import traceback
 from unittest.mock import patch
 
 from chess_and_chains.application.study_tools import load_study
@@ -37,7 +38,7 @@ class AsyncStudyTests(AppTestCase):
         unraisable.start()
         self.addCleanup(unraisable.stop)
         self.make_app(data_layout=self.layout)
-        self.root.report_callback_exception = lambda *exc: errors.append(exc)
+        self.root.report_callback_exception = lambda *exc: errors.append("".join(traceback.format_exception(*exc)))
         self.repo = self.app.db.studies
 
     def create(self, title="Study", pgn="1. e4 (1. d4) e5 *"):
