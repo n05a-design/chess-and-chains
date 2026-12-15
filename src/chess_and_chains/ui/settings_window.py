@@ -80,7 +80,7 @@ ENGINE_KEY = "engine_settings"  # action row (opens the engine dialog); holds no
 PREVIEW_DELAY_MS = 60
 
 _TEXTS: dict[str, dict[str, str]] = {
-    "engine_button": {"de": "Engine-Einstellungen…", "en": "Engine settings…"},
+    "engine_button": {"de": "Engine-Einstellungen", "en": "Engine settings"},
     "save_failed": {"de": "Die Einstellungen konnten nicht gespeichert werden.",
                     "en": "The settings could not be saved."},
     "preview_failed": {"de": "Die Vorschau konnte nicht angewendet werden.",

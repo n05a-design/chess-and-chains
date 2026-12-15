@@ -142,7 +142,10 @@ class GlideDropdown(tk.Canvas):
         return "break"
 
     def set_options(self, options: Sequence[tuple[str, str]]) -> None:
-        self._choices = list(options)
+        choices = list(options)
+        if choices != self._choices and self._popup is not None:
+            self._close_popup()
+        self._choices = choices
         self._redraw()
 
     def set_state(self, state: str) -> None:
