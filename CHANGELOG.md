@@ -837,3 +837,7 @@ The dated entries below preserve the development history incorporated into this 
 - Initial repository starter, product brief, licensing decision gate and prompt work orders.
 - Source scaffolding and standard-library-based validation scripts.
 - No chess UI, engine, puzzles or public installers implemented.
+
+## D104 host-only development slice (2026-12-15)
+
+Host-owned bot-level dropdown and DE/EN action copy; existing main Shell 0.18.0 / Bento 0.9.1 retained. Shared D104 Shell 0.19.1 / Bento 0.10.1 and standards migration remain pending qualified upstream checkpoint and owner merge. No native UI, release or cloud-sync acceptance is claimed. AI-assisted; human review required.

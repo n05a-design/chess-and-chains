@@ -146,3 +146,13 @@ Verbindlich nach [ADR-010](../decisions/ADR-010_NAVIGATION_WORKSPACE_ARCHITECTUR
 - Genau ein ScrollRouter je Fenster (`glide_shell.workspaces.ScrollRouter`);
   `ui/scroll_routing.py` ist nur ein Re-Export.
 
+
+
+### Owner-Nachtrag 15.12.2026 – sichtbare Aktionstexte
+
+Statische sichtbare Button-, Menü- und Dialogbeschriftungen enden nicht mit `...` oder `…`.
+Aktionen klar benennen, auch wenn sie ein weiteres Fenster öffnen. Das gilt für Deutsch
+und Englisch in Glide, Chess & Chains und STEPS. Ein eigenständiges Mehr-Symbol,
+semantische Auslassungen in Inhalten, Benutzerdaten und tatsächlich notwendige dynamische
+Textkürzung sind keine Aktionssuffixe und werden nicht pauschal ersetzt. Frühere Beispiele
+mit Aktionssuffix sind insoweit durch diese Owner-Klarstellung abgelöst.

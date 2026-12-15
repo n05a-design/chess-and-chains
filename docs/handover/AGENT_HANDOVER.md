@@ -92,3 +92,7 @@ Die [Übergabechronik bis einschließlich PR #95](https://github.com/n05a-design
 liegt unverändert in Git. Sie enthält frühere Branchstände, CI-Läufe,
 Ressourcenprüfsummen und die ursprünglichen Übergaben zu D110, E2–E4 und
 P1.4-B/C. Für die Fortsetzung gelten die Schritte oben.
+
+## D104 host-only development slice (2026-12-15)
+
+Host-owned bot-level dropdown and DE/EN action copy; existing main Shell 0.18.0 / Bento 0.9.1 retained. Shared D104 Shell 0.19.1 / Bento 0.10.1 and standards migration remain pending qualified upstream checkpoint and owner merge. No native UI, release or cloud-sync acceptance is claimed. AI-assisted; human review required.

@@ -380,7 +380,7 @@ class AppearanceDialog(tk.Toplevel):
             eng_frame = tk.Frame(self._content, background=p.window, pady=6)
             self._engine_btn = RoundedButton(
                 eng_frame,
-                text="Engine-Einstellungen…" if is_de else "Engine Settings…",
+                text="Engine-Einstellungen" if is_de else "Engine Settings",
                 command=self.on_open_engine,
                 palette=p,
                 corner_radius=self._corner_radius,

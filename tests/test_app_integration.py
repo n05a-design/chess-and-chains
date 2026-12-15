@@ -2196,6 +2196,7 @@ class StorageAndLocaleUiTests(AppTestCase):
                 sent = False
                 keypad_bound = False
                 timed_out = False
+                missing_button = None
 
                 def close_after_timeout(dialog):
                     nonlocal timed_out
@@ -2203,12 +2204,19 @@ class StorageAndLocaleUiTests(AppTestCase):
                     dialog.destroy()
 
                 def press_when_focused():
-                    nonlocal pending, sent, keypad_bound
+                    nonlocal pending, sent, keypad_bound, missing_button
                     pending = None
                     dialog = self.root.grab_current()
                     content = dialog.winfo_children()[0]
-                    button = next(child for child in content.winfo_children()
-                                  if isinstance(child, ttk.Button) and child.cget("text") == label)
+                    buttons = [child for child in content.winfo_children()
+                               if isinstance(child, ttk.Button)]
+                    button = next((child for child in buttons if child.cget("text") == label), None)
+                    if button is None:
+                        # Callback exceptions do not leave wait_window. Close the
+                        # chooser and fail on the unittest thread with its actual labels.
+                        missing_button = f"Expected {label!r}; found {[b.cget('text') for b in buttons]!r}"
+                        dialog.destroy()
+                        return
                     if time.monotonic() >= deadline:
                         close_after_timeout(dialog)
                     elif not button.winfo_viewable():
@@ -2229,6 +2237,7 @@ class StorageAndLocaleUiTests(AppTestCase):
                 finally:
                     if pending is not None:
                         self.root.after_cancel(pending)
+                self.assertIsNone(missing_button, missing_button)
                 self.assertTrue(sent, f"{label} did not receive focus")
                 self.assertFalse(timed_out, f"{key} did not close the chooser for {label}")
                 self.assertTrue(keypad_bound, f"{label} has no keypad Enter binding")
@@ -2236,13 +2245,13 @@ class StorageAndLocaleUiTests(AppTestCase):
                 self.assertIs(self.root.focus_lastfor(), app.library_button)
 
             with patch("chess_and_chains.ui.app.filedialog.askopenfilename", return_value=str(source)):
-                press_action("Import PGN…", "Return")
+                press_action("Import PGN", "Return")
             self.assertEqual(app.game.moves, [])
             self.assertIn("Imported game #1", app.interaction_text.get())
 
             with patch("chess_and_chains.ui.app.filedialog.asksaveasfilename", return_value=str(target)):
                 # Win32 Tk cannot synthesize this keysym (it produces keycode 0).
-                press_action("Export PGN…", "Return")
+                press_action("Export PGN", "Return")
             self.assertIn("1. e4 e5 *", target.read_text(encoding="utf-8"))
             press_action("Cancel", "Escape")
 

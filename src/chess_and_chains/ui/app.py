@@ -127,6 +127,7 @@ from .studio_views import EndgameWorkspace, OpeningWorkspace, PositionWorkspace
 from .text_board import TextBoardDialog
 from .tk_compat import combobox_index, combobox_selection, relabel_combobox
 from .scroll_routing import ScrollRouter
+from .dropdown import GlideDropdown
 from .theme import (
     ACCENT_CHOICES,
     BACKGROUND_CHOICES,
@@ -154,7 +155,6 @@ from .theme import (
     RoundedButton,
     RoundedSurfaceCard,
     ThemePalette,
-    apply_optionmenu_theme,
     clip_button_text,
     flush_legacy_ttk_events,
     font_spec,
@@ -2088,9 +2088,13 @@ class ChessApp:
             font=font_spec("caption", "bold", scale_choice=self.settings.font_scale_choice, weight_choice=self.settings.font_weight_choice),
         )
         level_lbl.grid(row=0, column=0, sticky="w")
-        self.level_menu = tk.OptionMenu(level_row, self.preset_var, *[self._preset_label(p.id) for p in self.presets],
-                                        command=lambda _v: self._on_preset_changed())
-        apply_optionmenu_theme(self.level_menu, theme)
+        # Same themed dropdown as the shared settings host; keep the existing preset selection contract.
+        self.level_menu = GlideDropdown(
+            level_row, self.preset_var, self._level_choices(), theme,
+            corner_radius=self._corner_radius, scale_choice=self.settings.font_scale_choice,
+            weight_choice=self.settings.font_weight_choice, width=120,
+            on_change=lambda _v: self._on_preset_changed(),
+        )
         self.level_menu.grid(row=0, column=1, sticky="ew", padx=(8, 0))
         self._register_theme(lambda p: (
             level_row.configure(background=p.acetate),
@@ -2098,7 +2102,9 @@ class ChessApp:
                 background=p.acetate, foreground=p.ink,
                 font=font_spec("caption", "bold", scale_choice=self.settings.font_scale_choice, weight_choice=self.settings.font_weight_choice),
             ),
-            apply_optionmenu_theme(self.level_menu, p),
+            self.level_menu.apply_theme(p, corner_radius=self._corner_radius,
+                                        scale_choice=self.settings.font_scale_choice,
+                                        weight_choice=self.settings.font_weight_choice),
         ))
         row += 1
         self.new_game_button = self._button(panel, t("button.new_game"), self._new_game, role="new")
@@ -2219,16 +2225,11 @@ class ChessApp:
         for button, key in self._play_button_keys:
             button.configure(text=clip_button_text(self.t(key)))
 
-        menu = self.level_menu.nametowidget(self.level_menu.cget("menu"))
-        self._level_labels = [self.t(preset.label_key) for preset in self.presets]
-        for index, label in enumerate(self._level_labels):
-            if not hasattr(self, "_level_menu_bound"):
-                # One command per entry for the whole session: configuring a new lambda on
-                # every language change would leave the old Tcl commands behind.
-                menu.entryconfigure(index, command=lambda i=index: self._select_preset_label(self._level_labels[i]))
-            menu.entryconfigure(index, label=label)
-        self._level_menu_bound = True
+        self.level_menu.set_options(self._level_choices())
         self.preset_var.set(self._preset_label(preset_id))
+
+    def _level_choices(self):
+        return [(self._preset_label(p.id), self._preset_label(p.id)) for p in self.presets]
 
     def _select_preset_label(self, label: str) -> None:
         self.preset_var.set(label)

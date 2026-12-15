@@ -322,8 +322,14 @@ class ChessAppActionTests(unittest.TestCase):
                 captions = [top.itemcget(item, "text") for item in top.find_all() if top.type(item) == "text"]
                 self.assertIn(app.t("side.black"), captions)
                 self.assertTrue(app.controller.view().can_undo)
-        menu = app.level_menu.nametowidget(app.level_menu.cget("menu"))
-        menu.invoke(0)
+        from chess_and_chains.ui.dropdown import GlideDropdown
+        self.assertIsInstance(app.level_menu, GlideDropdown)
+        self.assertEqual(app.level_menu._choices, app._level_choices())
+        app.level_menu._open_popup()
+        self.assertIsNotNone(app.level_menu._popup)
+        app.level_menu._popup_hover_idx = 0
+        app.level_menu._on_popup_return(None)
+        self.assertIsNone(app.level_menu._popup)
         self.assertEqual(app._selected_preset().id, app.presets[0].id)
 
     def test_flip_action_updates_app_and_board_orientation(self):
