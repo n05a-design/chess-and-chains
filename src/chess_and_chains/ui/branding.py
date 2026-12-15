@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import base64
 import functools
+from dataclasses import replace
 from importlib.resources import files
 from pathlib import Path
 import re
@@ -293,9 +294,9 @@ def _headline_locale(locale: str) -> str:
 
 @functools.lru_cache(maxsize=4)
 def read_headline_svg(locale: str) -> str:
-    """Read the Manufacturing Consent Regular path outline for the dashboard headline (ADR-008 E1)."""
+    """Read the Rubik 700 path outline for the dashboard headline (UI01 E1 revision)."""
     code = _headline_locale(locale)
-    return asset_bytes(f"home-headline-{code}.svg").decode("utf-8")
+    return asset_bytes(f"home-headline-rubik-{code}.svg").decode("utf-8")
 
 
 @functools.lru_cache(maxsize=4)
@@ -311,7 +312,7 @@ def headline_aspect(locale: str) -> float:
 
 @functools.lru_cache(maxsize=64)
 def render_headline_rgba_png(locale: str, height: int, color: str) -> bytes:
-    """Render the theme-tinted Manufacturing Consent dashboard headline as transparent PNG (stdlib only)."""
+    """Render the theme-tinted Rubik dashboard headline as transparent PNG (stdlib only)."""
     if not isinstance(height, int) or not 8 <= height <= 512:
         raise ValueError(f"Invalid headline height: {height!r}")
     if not _HEX_RE.fullmatch(str(color)):
@@ -337,10 +338,47 @@ def home_headline_photo(
     *,
     max_width: int | None = None,
 ) -> tk.PhotoImage:
-    """Theme-tinted Manufacturing Consent Regular headline ``PhotoImage`` clamped to ``max_width``."""
+    """Theme-tinted Rubik 700 headline ``PhotoImage`` clamped to ``max_width``."""
     target_h = max(12, min(512, int(height)))
     if max_width is not None and max_width > 0:
         aspect = headline_aspect(locale)
         if target_h * aspect > max_width:
             target_h = max(12, int(max_width / aspect))
     return _png_photo(master, render_headline_rgba_png(_headline_locale(locale), target_h, color))
+
+
+DASHBOARD_MASCOT_SIZES = (208, 312)
+_MASCOT_RENDER_SIZES = (160, 240, *DASHBOARD_MASCOT_SIZES)
+
+
+@functools.lru_cache(maxsize=32)
+def render_dashboard_mascot_rgba_png(size: int, color: str, *, dark: bool = False) -> bytes:
+    """Render the original knight with theme outline and light/dark neutral surfaces."""
+    if size not in _MASCOT_RENDER_SIZES:
+        raise ValueError(f"Unsupported mascot size: {size}")
+    if not _HEX_RE.fullmatch(str(color)):
+        raise ValueError(f"Expected #RRGGBB color: {color!r}")
+    document = brand_raster.parse_svg(asset_bytes("dashboard-mascot.svg"))
+    rgb = _rgb(color)
+    # Only the two original outline paths and two neutral fill roles change.
+    fills = {(245, 245, 245): (48, 52, 59), (216, 216, 217): (32, 35, 41)} if dark else {}
+    shapes = tuple(replace(shape,
+                           stroke=rgb if shape.stroke == (23, 25, 32) else shape.stroke,
+                           fill=fills.get(shape.fill, shape.fill))
+                   for shape in document.shapes)
+    tinted = replace(document, shapes=shapes)
+    rows = brand_raster.render(brand_raster.layers_from_document(tinted),
+                               brand_raster.Frame.fit(document.view_box, size, size))
+    return brand_raster.encode_png(rows)
+
+
+def dashboard_mascot_photo(master: tk.Misc, size: int = 240, *,
+                           color: str | None = None, dark: bool = False) -> tk.PhotoImage:
+    """Owner artwork with optional theme outline and dark surfaces."""
+    if size not in _MASCOT_RENDER_SIZES:
+        raise ValueError(f"Unsupported mascot size: {size}")
+    if color is None and not dark and size in (160, 240):
+        data = asset_bytes(f"dashboard-mascot-{size}.png")
+    else:
+        data = render_dashboard_mascot_rgba_png(size, color or "#171920", dark=dark)
+    return _png_photo(master, data)

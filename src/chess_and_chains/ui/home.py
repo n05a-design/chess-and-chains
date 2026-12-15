@@ -222,29 +222,8 @@ class ChessHome(ScrollPane):
         self._card_title_keys = {}
         self._locale = app.t.locale
 
-        self.header = tk.Frame(self.content, bg=app.theme.window)
-        self.header.pack(fill="x", padx=WORKSPACE_MARGIN, pady=(16, 12))
-        self._themed_frames.append((self.header, "canvas_bg"))
-        self.eyebrow = self._label(self.header, "home.eyebrow", "text_muted", 9, "bold", "canvas_bg")
-        self.eyebrow.pack(anchor="w", fill="x")
-        self.headline = self._label(self.header, "home.headline", "text_primary", 28, "bold", "canvas_bg")
-        self.headline.pack(anchor="w", fill="x", pady=(3, 0))
-        self.intro = self._label(self.header, "home.intro", "text_muted", 11, "normal", "canvas_bg")
-        self.intro.pack(anchor="w", fill="x", pady=(3, 0))
-        self.trust = tk.Label(
-            self.header, text="", justify="left", anchor="w",
-            bg=context.resolve_color("canvas_bg"), fg=context.resolve_color("text_muted"),
-            font=("TkFixedFont", 9),
-        )
-        self.trust.pack(anchor="w", fill="x", pady=(8, 0))
-        self._headline_size = 28
-        self._headline_photo = None
-        self._headline_render_key = None
-        self._render_headline()
-        self.header.bind("<Configure>", self._fit_header, add="+")
-
         self.dashboard = BentoGrid(self.content, context)
-        self.dashboard.pack(fill="x", padx=WORKSPACE_MARGIN, pady=(0, WORKSPACE_MARGIN))
+        self.dashboard.pack(fill="x", padx=WORKSPACE_MARGIN, pady=WORKSPACE_MARGIN)
         self.training_progress = None
         self.training_empty = None
         self.progress_empty = None
@@ -268,10 +247,73 @@ class ChessHome(ScrollPane):
         self._build_endgames_card(context)
         self._build_progress_card(context)
         self._build_ecosystem_card(context)
+        self._build_band_alignment()
         for card in self._cards.values():
             self.track_actions(card)
         self._apply_theme(context, context.theme)
         self._update_text()
+
+    def _build_band_alignment(self):
+        """Align single-card lanes only in the three-column dashboard.
+
+        The shared Bento planner remains authoritative. Natural heights and
+        responsive fallback stay intact; spacers are local to the dashboard.
+        """
+        self._band_job = None
+        self._band_spacers = {}
+        for key, card in self._cards.items():
+            # Keep the daily action and its footer together at the bottom.
+            parent = card.body if key == "daily_puzzle" else card.inner
+            spacer = self._frame(parent)
+            spacer.configure(height=1, bd=0, highlightthickness=0, takefocus=0)
+            self._band_spacers[key] = spacer
+            card.inner.bind("<Configure>", self._schedule_band_alignment, add="+")
+            card.bind("<Map>", self._schedule_band_alignment, add="+")
+        self.dashboard.bind("<Configure>", self._schedule_band_alignment, add="+")
+        self._schedule_band_alignment()
+
+    def _schedule_band_alignment(self, _event=None):
+        if self._band_job is None:
+            scope = self._theme_context.after_scope
+            if scope is not None and not scope.closed:
+                self._band_job = scope.after_idle(self._align_dashboard_bands)
+
+    def _align_dashboard_bands(self):
+        self._band_job = None
+        width = self.dashboard.winfo_width()
+        if not self.dashboard.winfo_ismapped() or width <= 1:
+            return
+        plan = self.dashboard.planner.plan(width, [c.spec for c in self._cards.values()],
+                                           self.dashboard.grid_spec)
+        desired = dict.fromkeys(self._cards, 0)
+        if plan.column_count == 3:
+            for band in plan.bands:
+                if len(band.lanes) < 2 or any(len(lane.cards) != 1 for lane in band.lanes):
+                    continue
+                keys = [lane.cards[0].key for lane in band.lanes]
+                natural = {}
+                for key in keys:
+                    card = self._cards[key]
+                    spacer = self._band_spacers[key]
+                    height = spacer.winfo_reqheight() if spacer.winfo_manager() else 0
+                    natural[key] = card.inner.winfo_reqheight() + 2 * card.pad_y - height
+                tallest = max(natural.values())
+                for key in keys:
+                    desired[key] = max(0, tallest - natural[key])
+        for key, extra in desired.items():
+            spacer = self._band_spacers[key]
+            if extra <= 0:
+                if spacer.winfo_manager():
+                    spacer.pack_forget()
+                continue
+            if spacer.winfo_pixels(str(spacer.cget("height"))) != extra:
+                spacer.configure(height=extra)
+            if not spacer.winfo_manager():
+                if key == "daily_puzzle":
+                    anchor = self.daily_action if self.daily_action.winfo_manager() else self.daily_footer
+                    spacer.pack(fill="x", before=anchor)
+                else:
+                    spacer.pack(fill="x")
 
     def _label(self, master, key, color_role, size, emphasis="normal", bg_role="card_bg"):
         label = tk.Label(
@@ -305,12 +347,13 @@ class ChessHome(ScrollPane):
     def _fit_wrap(event):
         """Wrap copy at the width the layout actually grants (B11), cards and header alike."""
         width = max(80, event.width)
-        if abs(int(event.widget.cget("wraplength")) - width) > 2:
+        current = event.widget.winfo_pixels(str(event.widget.cget("wraplength")))
+        if abs(current - width) > 2:
             event.widget.configure(wraplength=width)
 
     def _fit_header(self, event):
         """Keep the headline whole in narrow windows instead of clipping it (B11, B15)."""
-        size = 22 if event.width < NARROW_HEADER else 28
+        size = 22 if event.width < NARROW_HEADER else 34
         if size != self._headline_size:
             self._headline_size = size
             self.headline.configure(font=self._theme_context.resolve_font(size, "bold"))
@@ -321,19 +364,20 @@ class ChessHome(ScrollPane):
         self._render_headline(max_width=max(120, event.width - 4))
 
     def _render_headline(self, *, max_width: int | None = None):
-        """Render the Manufacturing Consent Regular display headline (ADR-008 E1).
+        """Render the Rubik 700 display headline (UI01 E1 revision).
 
         Keeps ``text=app.t("home.headline")`` on the label for assistive
         technologies and falls back cleanly to system text if rasterisation fails.
         """
         app = self.app
         locale = app.t.locale
-        color = self._theme_context.resolve_color("text_primary")
+        color = app.theme.view_title
+        self.headline.configure(fg=color)
         resolved_font = self._theme_context.resolve_font(self._headline_size, "bold")
         scaled_pts = abs(int(resolved_font[1])) if len(resolved_font) > 1 else self._headline_size
         target_height = max(16, min(96, round(scaled_pts * 1.35)))
         if max_width is None:
-            header_width = self.header.winfo_width()
+            header_width = self.headline.winfo_width()
             if header_width > 40:
                 max_width = max(120, header_width - 4)
         clamped_height = target_height
@@ -364,16 +408,36 @@ class ChessHome(ScrollPane):
     def _build_play_card(self, context):
         app = self.app
         card = self._cards["play"]
+        self.header = self._frame(card.body)
+        self.header.pack(fill="x", pady=(0, context.tokens.gap_default))
+        self.eyebrow = self._label(self.header, "home.eyebrow", "text_muted", 9, "bold", "card_bg")
+        self.eyebrow.pack(anchor="w", fill="x")
+        # The brand headline leads the hero. The semantic Bento title stays
+        # intact immediately beneath it; both remain inside the card.
+        self.headline = self._label(card.inner, "home.headline", "text_primary", 34, "bold", "card_bg")
+        self.headline.pack(anchor="w", fill="x", before=card.header,
+                           pady=(0, context.tokens.gap_compact))
+        self.intro = self._label(self.header, "home.intro", "text_muted", 11, "normal", "card_bg")
+        self.intro.pack(anchor="w", fill="x", pady=(3, 0))
+        self.trust = tk.Label(
+            self.header, text="", justify="left", anchor="w",
+            bg=context.resolve_color("card_bg"), fg=context.resolve_color("text_muted"),
+            font=("TkFixedFont", 9),
+        )
+        self.trust.pack(anchor="w", fill="x", pady=(context.tokens.gap_compact, 0))
+        self.trust.bind("<Configure>", self._fit_wrap, add="+")
+        self._headline_size = 34
+        self._headline_photo = None
+        self._headline_render_key = None
+        self._render_headline()
+        self.headline.bind("<Configure>", self._fit_header, add="+")
+
         row = self._frame(card.body)
         row.pack(fill="x")
         row.columnconfigure(0, weight=1)
         copy = self._frame(row)
-        copy.grid(row=0, column=0, sticky="nsew", padx=(0, 12))
-        self.hero_description = self._label(copy, "home.hero.description", "text_muted", 11)
-        self.hero_description.pack(fill="x", pady=(0, 8))
+        copy.grid(row=0, column=0, sticky="nsew")
         self.hero_meta = self._plain(copy, "text_primary", 10, "bold")
-        self.hero_status = self._label(copy, "home.hero.starting_position", "text_muted", 9, "bold")
-        self.hero_status.pack(fill="x", pady=(0, 10))
         self.action_row = self._frame(copy)
         self.action_row.pack(fill="x", pady=(0, 8))
         self.primary_action = self._button(self.action_row, "home.hero.start_bot", app.open_home_bot_game, "accent")
@@ -387,14 +451,32 @@ class ChessHome(ScrollPane):
         self.level_action = self._button(self.secondary_row, "home.hero.bot_level", self._open_bot_level)
         self.level_action.pack(side="left")
 
-        self.preview = BoardPreview(row, app)
-        self.preview.grid(row=0, column=1, sticky="e")
+        # Decoration belongs to the card surface, not its padded content row.
+        self._mascot_color = app.theme.view_title
+        self._mascot_dark = app.theme.is_dark
+        self._mascot_photos = {size: branding.dashboard_mascot_photo(
+            card, size, color=self._mascot_color, dark=self._mascot_dark)
+            for size in branding.DASHBOARD_MASCOT_SIZES}
+        self._mascot_photo = self._mascot_photos[max(branding.DASHBOARD_MASCOT_SIZES)]
+        self.hero_mascot = tk.Label(card, image=self._mascot_photo,
+                                    bg=context.resolve_color("card_bg"),
+                                    bd=0, highlightthickness=0, padx=0, pady=0, takefocus=0)
+        self._hero_body = card.body
         self._hero_row = row
         self._hero_stacked = None
-        row.bind("<Configure>", lambda event: self._layout_hero(event.width), add="+")
+        self._hero_mascot_visible = False
+        self._hero_reserve = None
+        self._hero_inset = None
+        self._hero_min_height = None
+        card.body.bind("<Configure>", lambda event: self._layout_hero(event.width), add="+")
+        self.header.bind("<Configure>", lambda _event: self._layout_hero(card.body.winfo_width()), add="+")
 
     def _layout_hero(self, width):
-        preview_size = 240 if width >= 620 else 220
+        # The available width comes from the full body, never the reduced row.
+        card = self._cards["play"]
+        gap = self._theme_context.tokens.gap_default
+        inset = max(card.pad_x, card.radius + 2)
+        artwork_gap = gap + max(0, inset - card.pad_x)
         action_width = max(
             first.winfo_reqwidth() + second.winfo_reqwidth() + 8
             for first, second in (
@@ -402,18 +484,40 @@ class ChessHome(ScrollPane):
                 (self.open_board, self.level_action),
             )
         )
-        copy_width = width - preview_size - 12
-        narrow = width < 560 or copy_width < action_width
-        if narrow:
-            preview_size = min(200, max(144, width - 44))
-        self.preview.configure(width=preview_size, height=preview_size)
+        # Preserve legible text and every real action at small widths or large fonts.
+        # Prefer the large artwork; fall back to the smaller 130% variant.
+        size = next((candidate for candidate in reversed(branding.DASHBOARD_MASCOT_SIZES)
+                     if width >= candidate + artwork_gap + max(340, action_width)), 0)
+        show_mascot = size > 0
+        right_pad = size + artwork_gap if show_mascot else 0
+        if show_mascot and self._mascot_photo is not self._mascot_photos[size]:
+            self._mascot_photo = self._mascot_photos[size]
+            self.hero_mascot.configure(image=self._mascot_photo)
+        narrow = width < 560 or width - right_pad < action_width
+        if self._hero_reserve != right_pad:
+            self._hero_reserve = right_pad
+            card.header.pack_configure(padx=(0, right_pad))
+            self.header.pack_configure(padx=(0, right_pad))
+            self._hero_row.pack_configure(padx=(0, right_pad))
+        # Reserve enough total height for the artwork without a separate board row.
+        # The headline is now full width: reserve artwork height BELOW it.
+        upper_height = card.header.winfo_reqheight() + self.header.winfo_reqheight()
+        minimum = max(0, size - upper_height + gap) if show_mascot else 0
+        if self._hero_min_height != minimum:
+            self._hero_min_height = minimum
+            self._hero_row.rowconfigure(0, minsize=minimum)
+        if show_mascot:
+            if not self._hero_mascot_visible or self._hero_inset != inset:
+                # One pixel preserves the card outline; no content padding below artwork.
+                self.hero_mascot.place(relx=1.0, rely=1.0, x=-inset, y=-1, anchor="se")
+                self.hero_mascot.lift()
+        elif self._hero_mascot_visible:
+            self.hero_mascot.place_forget()
+        self._hero_mascot_visible = show_mascot
+        self._hero_inset = inset
         if self._hero_stacked == narrow:
             return
         self._hero_stacked = narrow
-        if narrow:
-            self.preview.grid_configure(row=1, column=0, sticky="ew", pady=(12, 0))
-        else:
-            self.preview.grid_configure(row=0, column=1, sticky="e", pady=0)
         for first, second in (
             (self.primary_action, self.local_action),
             (self.open_board, self.level_action),
@@ -447,7 +551,7 @@ class ChessHome(ScrollPane):
             text = app.t("home.play.meta_local", move=summary.move_number, turn=side)
         self.hero_meta.configure(text=text)
         if not self.hero_meta.winfo_manager():
-            self.hero_meta.pack(fill="x", pady=(0, 4), before=self.hero_status)
+            self.hero_meta.pack(fill="x", pady=(0, 4), before=self.action_row)
 
     # ----- 2 · new today ------------------------------------------------------------
     def _build_daily_card(self, context):
@@ -458,6 +562,9 @@ class ChessHome(ScrollPane):
         self.daily_preview.pack(side="left", anchor="n", padx=(0, 12))
         facts = self._frame(row)
         facts.pack(side="left", fill="both", expand=True)
+        self._daily_row = row
+        self._daily_facts = facts
+        self._daily_stacked = None
         self.daily_task = self._label(facts, "home.daily.loading", "text_primary", 11, "bold")
         self.daily_task.pack(fill="x")
         self.daily_themes = self._label(facts, "home.daily.loading", "text_muted", 9)
@@ -467,11 +574,39 @@ class ChessHome(ScrollPane):
         self.daily_action = self._theme_context.make_button(
             body, self.app.t("home.daily.solve"), self._daily_action, "accent",
         )
-        self.daily_action.pack(anchor="w", pady=(10, 6))
+        self.daily_action.pack(fill="x", pady=(context.tokens.gap_default, context.tokens.gap_compact))
         self.daily_footer = self._label(body, "home.daily.loading", "text_muted", 9)
         self.daily_footer.pack(fill="x")
         self.daily = None
         self._daily_available = False
+        row.bind("<Configure>", lambda event: self._layout_daily(event.width), add="+")
+
+    def _layout_daily(self, width, *, force=False):
+        # Preserve a readable fact column. Stack when accessibility scaling
+        # or narrow cards cannot accommodate both the board and its facts.
+        if width <= 1:
+            return
+        gap = self._theme_context.tokens.gap_default
+        font = tkfont.Font(root=self, font=self.daily_task.cget("font"))
+        # Account for the real translated task, including nonbreaking spaces
+        # and Tk's label insets, before choosing side-by-side or stacked layout.
+        title = str(self.daily_task.cget("text"))
+        insets = 2 * sum(
+            self.daily_task.winfo_pixels(str(self.daily_task.cget(option)))
+            for option in ("padx", "borderwidth", "highlightthickness")
+        )
+        title_width = max((font.measure(line) for line in title.splitlines()), default=0) + insets
+        min_facts = max(112, 8 * font.measure("M"), title_width)
+        stacked = width < self.daily_preview.winfo_reqwidth() + gap + min_facts
+        if self._daily_stacked == stacked and not force:
+            return
+        self._daily_stacked = stacked
+        if self.daily_preview.winfo_manager():
+            self.daily_preview.pack_configure(
+                side="top" if stacked else "left", anchor="w" if stacked else "n",
+                padx=0 if stacked else (0, gap), pady=(0, gap) if stacked else 0,
+            )
+        self._daily_facts.pack_configure(side="top" if stacked else "left", fill="both", expand=True)
 
     def _daily_action(self):
         if self._daily_available and self.daily is not None:
@@ -493,7 +628,8 @@ class ChessHome(ScrollPane):
             if loading:
                 self.daily_action.pack_forget()
             elif not self.daily_action.winfo_manager():
-                self.daily_action.pack(anchor="w", pady=(10, 6), before=self.daily_footer)
+                self.daily_action.pack(fill="x", pady=(self._theme_context.tokens.gap_default,
+                                                      self._theme_context.tokens.gap_compact), before=self.daily_footer)
             return
         solved, review = set(), set()
         if app.db is not None:
@@ -527,12 +663,14 @@ class ChessHome(ScrollPane):
             "home.daily.again" if daily.state is DailyPuzzleState.SOLVED else "home.daily.solve",
         ))
         if not self.daily_action.winfo_manager():
-            self.daily_action.pack(anchor="w", pady=(10, 6), before=self.daily_footer)
+            self.daily_action.pack(fill="x", pady=(self._theme_context.tokens.gap_default,
+                                                      self._theme_context.tokens.gap_compact), before=self.daily_footer)
         footer_count = pack.manifest.count if isinstance(pack, IndexedPuzzlePack) else count
         footer_key = "home.daily.footer_demo" if self.catalogue_state is CatalogueState.DEMO else "home.daily.footer"
         self.daily_footer.configure(text=app.t(footer_key, count=self._format_count(footer_count)))
         if not self.daily_preview.winfo_manager():
             self.daily_preview.pack(side="left", anchor="n", padx=(0, 12), before=self.daily_task.master)
+        self._layout_daily(self._daily_row.winfo_width(), force=True)
         try:
             position = daily.puzzle.start_state()
         except (ChessError, ValueError):
@@ -1009,6 +1147,10 @@ class ChessHome(ScrollPane):
             header = card.set_header(card.spec.title, card.spec.icon, card.spec.subtitle, card.spec.heading_action)
             # Bento 0.5.2 re-packs a replaced header after the body; keep title -> content order (C4).
             header.pack_configure(before=card.body)
+            if key == "play":
+                # Relabelling may rebuild BentoHeader; preserve hero order and inset.
+                self.headline.pack_configure(before=header)
+                header.pack_configure(padx=(0, self._hero_reserve or 0))
         for label, key, _color, _size, _emphasis, _bg in self._themed_labels:
             if key is None:
                 continue
@@ -1024,6 +1166,7 @@ class ChessHome(ScrollPane):
             metric.label_str = app.t(key)
             metric._text_label.configure(text=metric.label_str)
         self._render_headline()
+        self._layout_hero(self._hero_body.winfo_width())
 
     def _apply_theme(self, context, roles):
         card_bg = context.resolve_color("card_bg")
@@ -1066,11 +1209,21 @@ class ChessHome(ScrollPane):
             if metric._text_label is not None:
                 metric._text_label.configure(text=metric.label_str, fg=context.resolve_color("text_muted"))
         theme = self.app.theme
-        self.preview.set_theme(theme)
         self.daily_preview.set_theme(theme)
+        self._layout_daily(self._daily_row.winfo_width())
         self.route_canvas.set_theme(theme)
         self.heatmap.set_theme(theme)
-        self.trust.configure(bg=context.resolve_color("canvas_bg"), fg=context.resolve_color("text_muted"))
+        self.trust.configure(bg=card_bg, fg=context.resolve_color("text_muted"))
+        if (theme.view_title, theme.is_dark) != (self._mascot_color, self._mascot_dark):
+            size = self._mascot_photo.width()
+            self._mascot_photos = {px: branding.dashboard_mascot_photo(
+                self._cards["play"], px, color=theme.view_title, dark=theme.is_dark)
+                for px in branding.DASHBOARD_MASCOT_SIZES}
+            self._mascot_photo = self._mascot_photos[size]
+            self.hero_mascot.configure(image=self._mascot_photo)
+            self._mascot_color = theme.view_title
+            self._mascot_dark = theme.is_dark
+        self.hero_mascot.configure(bg=card_bg)
         self._render_headline()
         for _key, (dot, detail, status, state) in self.device_rows.items():
             dot.configure(bg=card_bg)
@@ -1097,7 +1250,18 @@ class ChessHome(ScrollPane):
             "home.hero.configure_engine"
         )
         self.primary_action.set_text(app.t(action_key))
-        self._layout_hero(self._hero_row.winfo_width())
+        # Title describes the real session, including local play without an engine.
+        title_key = "home.hero.continue" if active else "home.hero.title"
+        card = self._cards["play"]
+        self._card_title_keys["play"] = title_key
+        title = app.t(title_key)
+        if card.spec.title != title:
+            card.spec.title = title
+            header = card.set_header(title, card.spec.icon, card.spec.subtitle, card.spec.heading_action)
+            self.headline.pack_configure(before=header)
+            header.pack_configure(before=card.body, padx=(0, self._hero_reserve or 0))
+        self._layout_hero(self._hero_body.winfo_width())
+        self._schedule_band_alignment()
         intro_key = (
             "home.hero.active_intro" if active else
             "home.hero.ready_intro" if engine_ready else
@@ -1112,11 +1276,7 @@ class ChessHome(ScrollPane):
         game_view = app.controller.view()
         active = self._has_active_game(game_view)
         self.refresh_resources(active=active, refresh_daily=True)
-        self.hero_status.configure(
-            text=app.t("home.hero.current_position" if active else "home.hero.starting_position"),
-        )
         self._refresh_resume(game_view, active)
-        self.preview.set_position(game_view.state, self.hero_status.cget("text"))
 
         self.library_description.configure(text=app.t("home.recent.empty"))
         self.training_description.configure(text=app.t("home.training.description"))

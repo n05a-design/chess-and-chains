@@ -1,8 +1,47 @@
 # Chess & Chains – Agentenübergabe
 
+## UI02 – Gemeinsame lokale Windows-Qualifikation (14.12.2026)
+
+Brettfokus und UCI-Testfixture lokal konsolidiert; [gemeinsamer Prüfnachweis](../reports/2026-12-14_UI02-combined-qualification.md), Coverage 82%. Ältere Nachweise darunter bleiben getrennt. Owner-Sichtabnahme und lokale Git-Sicherung, anschließend autorisierter Push und CI für den neuen Commit offen. Kein Framework-Wechsel.
+
+## UI02 – Spielorientierte Brettansicht (14.12.2026)
+
+Separater Host-Kandidat auf `31f2bb2`: redundante Brettdesignleiste entfernt; die bestehenden Schachbrett-Einstellungen sind der zentrale Bearbeitungsort. [Native Größenmessung und gezielte Prüfungen](../reports/2026-12-14_UI02-board-focus.md). Sichtabnahme, Gesamtmatrix und Übernahme in PR #104 offen. UCI-Nachtrag getrennt erhalten; kein neuer Framework-Pin.
+
+## UI02 – UCI-Testfixture und Windows-Vollqualifikation (14.12.2026)
+
+Separater lokaler Nachtrag auf `31f2bb2`: Windows-Venv-Redirector nur in der stdlib-Testfixture umgangen. Windows-Vollqualifikation: 1101 Produkt-Tests bestanden, ein Aqua-Skip, 82 % Coverage (Mindestgrenze 78 %), 32/32 Framework-Selbsttests. [Prüfbericht](../reports/2026-12-14_UI02-uci-windows-qualification.md). Brettfokus-Kandidat bleibt getrennt; nach dessen Prüfung Änderungen kontrolliert zusammenführen und Gesamtstand neu qualifizieren. Kein neuer Framework-Pin, keine macOS-, Merge-, Release- oder OneDrive-Cloud-Freigabe.
+
+## UI01 – Dashboard-Springer (14.12.2026)
+
+Lokaler Host-Nachtrag auf `04798e80`: dynamische Kontur (`view_title`), Hell-/Dunkelfüllung, Schatten, 208/312 px und Anker unten rechts. Der [Prüfbericht](../reports/2026-12-14_UI01-mascot-theme.md) dokumentiert den bereitgestellten Windows-Nachweis (124/124 GUI-Tests, sechs weitere Prüfbereiche). Keine Änderung des E07B-Pins, keine Freigabe zur Migration. Owner-Sichtabnahme und vollständige Produktmatrix separat; GitHub- und OneDrive-Persistenz erst nach Nachweis. Die bisherige UI01/UI02-Übergabe darunter bleibt historisch erhalten. Als Nächstes den lokalen Nachtrag prüfen und nach gesonderter Freigabe auf PR #104 übertragen; Glide-FW09 unabhängig qualifizieren.
+
+UI01-CI-Nachlauf: Springer-Groessenasserts lokal korrigiert, alle drei GUI-Gruppen und Headless bestanden (1090/1 Skip); SHA-256-geschuetzte Quelldateien gegen Checkout-Konvertierung gesichert. Neuer Remote-Lauf und Freigabe offen. Details im [Springer-Pruefbericht](../reports/2026-12-14_UI01-mascot-theme.md).
+
+## Transferable UI01/UI02 source branch (14.12.2026)
+
+`feature/ui01-ui02-dashboard` contains the actual UI01/UI02 source, tests, documentation and all seven previously withheld source/runtime assets. The owner explicitly authorized public source-branch publication of these assets when running the transfer script; product redistribution and release approval remain separate and open. The original source SHA-256 inventory remains in the recovery branch.
+
+The runtime framework remains the E07B pin: Shell 0.18.0 / Bento 0.9.1. No FW01–FW07 source is vendored here. The separate host adapter is available in recovery commit `1ecc0cb2721ba4bf78efcf403809be6132f22378` at `development-recovery/2026-12-14/Chess-host-adapter-and-polish.patch`. Apply only after a qualified upstream checkpoint has been authorized and adopted.
+
+Historical local evidence: 16 checks passed (1,101 product tests passed, one skipped, 32 framework selfchecks). The current commit adds source-branch publication metadata; actual commit checkout checks are recorded locally. Main CI requalification, native visual approval, installer and full post-migration tests remain open. No merge or release authorization. No OneDrive cloud verification.
+
+Next: finish Glide gallery diagnosis on `feature/fw01-fw07-unified-surfaces`, version/register/manifests and full upstream CI; then adopt an approved checkpoint, integrate the Chess adapter and perform product QA. AI-assisted implementation and transfer; human review required.
+
 **Stand 14.12.2026 · Interner Entwicklungsstand V.0.4.1.** V.0.5.0 ist der
 Zielmeilenstein. Für die Einrichtung gilt die [Entwicklungsanleitung](../development/DEVELOPMENT_SETUP.md).
 Jede Sitzung beginnt mit `python3 scripts/dev_environment.py check`.
+
+## Lokaler UI01/UI02-Kandidat (14.12.2026)
+
+Auf Basis des gemergten E07B-Main `47b67a45e761959cd3b8ab4ce0cba905462060f6`
+liegt ein separater lokaler UI01/UI02-Entwicklungsstand vor. PR #103 bestand
+34/34 Pflichtjobs; die Main-Nachqualifikation war zuletzt nicht erfolgreich
+abgeschlossen. Sie bleibt Integrationsgate. Der lokale Designkandidat ist
+nicht mit Main gleichzusetzen. Der [UI01/UI02-Prüfbericht](../reports/2026-12-14_UI01-UI02-local-design-candidate.md)
+führt Änderungen, Nachweise und Grenzen. Nächster eigener Quellauftrag:
+gemeinsame Glide-Button- und Sidebar-Oberflächen nach M3-Gate und Freigabe.
+Kein direkter Patch an den gepinnten Lieferkopien; keine neue Pin-Freigabe.
 
 ## Integrierter Stand
 

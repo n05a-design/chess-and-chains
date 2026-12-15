@@ -53,3 +53,13 @@ stehen im [Integrationsmanifest](GLIDE_INTEGRATION_MANIFEST.json) und in den
 Teilmanifesten. Die freigegebenen Ökosystem-Markendateien behalten ihre
 Produktidentität und werden im gemeinsamen Katalog unverändert geführt.
 Der externe Design-Skill-Referenztext führt seine eigene MIT-Lizenz.
+
+## UI01 dashboard artwork (2026-12-14, local candidate)
+
+Rubik Bold (700), version 2.300, is used as static DE/EN SVG text outlines
+from the owner-supplied prototype's embedded WOFF2 subset. The font itself
+is not shipped as a runtime binary. The original source reports OFL-1.1;
+see [OFL text](design/source/rubik-OFL.txt) and the [asset register](docs/design/ASSET_REGISTER.csv).
+The owner-supplied Springer SVG and derived raster artwork are local brand
+assets, not a third-party trademark license. Final distribution, exact
+installer inventory and trademark clearance remain open.

@@ -70,7 +70,11 @@ MACOS_BODY_RATIO = 824.0 / 1024.0
 
 # Wordmark and Manufacturing Consent display headline path outlines (ADR-008 E1)
 # in brand_assets are not derived from the three logo masters.
-RUNTIME_UNMANAGED = {"wordmark.svg", "wordmark.png", "home-headline-de.svg", "home-headline-en.svg"}
+RUNTIME_UNMANAGED = {
+    "wordmark.svg", "wordmark.png", "home-headline-de.svg", "home-headline-en.svg",
+    "home-headline-rubik-de.svg", "home-headline-rubik-en.svg",
+    "dashboard-mascot.svg", "dashboard-mascot-160.png", "dashboard-mascot-240.png",
+}
 PUBLIC_MANAGED_DIRS = ("icons", "favicon", "emblem", "signet")
 
 

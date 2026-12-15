@@ -42,7 +42,6 @@ from glide_shell import (
 from glide_bento.tokens import BentoTokens
 from glide_shell.controls import HeaderCard
 from glide_shell.custom_controls import (
-    GlideCheckbutton,
     GlideListbox,
     GlideRadiobutton,
     ThemedAutoScrollbar,
@@ -305,26 +304,6 @@ class TabRail(tk.Frame):
         self.set_active(tab)
         return "break"
 
-
-
-def flow_cells(widths: Sequence[int], available: int, gap: int) -> tuple[tuple[int, int], ...]:
-    """Place items left to right and wrap before an item would exceed ``available``.
-
-    Returns ``(row, column)`` per item. An item wider than the row starts its own
-    row; nothing is clipped, the text stays complete (B15).
-    """
-    cells: list[tuple[int, int]] = []
-    row = column = 0
-    used = 0
-    for width in widths:
-        needed = width if column == 0 else used + gap + width
-        if column > 0 and needed > available:
-            row, column, used = row + 1, 0, width
-        else:
-            used = needed
-        cells.append((row, column))
-        column += 1
-    return tuple(cells)
 
 
 def board_title_key(design: str, perspective: str, piece_set: str) -> str:
@@ -881,20 +860,7 @@ class ChessApp:
                 (chk(t("view.sidebar_narrow"), self.sidebar_narrow() and self.sidebar_visible), self.toggle_sidebar_narrow, "", "toggle_sidebar_narrow"),
                 None,
                 (t("button.flip"), self._flip_board, "", "flip_board"),
-                (t("board.design.label"), [
-                    (chk(t("board.design.standard"), self.board.board_design == "standard"), lambda: self.set_board_design("standard"), "", "design_standard"),
-                    (chk(t("board.design.marble"), self.board.board_design == "marble"), lambda: self.set_board_design("marble"), "", "design_marble"),
-                    *([(chk(t("board.design.custom"), self.board.board_design == "custom"), lambda: self.set_board_design("custom"), "", "design_custom")] if self._custom_board_artwork is not None else []),
-                ]),
-                (t("board.perspective.label"), [
-                    (chk(t("board.perspective.2d"), self.board.perspective == "2d"), lambda: self.set_board_perspective("2d"), "", "persp_2d"),
-                    (chk(t("board.perspective.3d"), self.board.perspective == "3d"), lambda: self.set_board_perspective("3d"), "", "persp_3d"),
-                ]),
-                (t("board.piece_set.label"), [
-                    (chk(t("board.piece_set.original"), getattr(self.board, "piece_set", "original") == "original"), lambda: self.set_piece_set("original"), "", "piece_set_original"),
-                    (chk(t("board.piece_set.top"), getattr(self.board, "piece_set", "original") == "top"), lambda: self.set_piece_set("top"), "", "piece_set_top"),
-                    (chk(t("board.piece_set.classic"), getattr(self.board, "piece_set", "original") == "classic"), lambda: self.set_piece_set("classic"), "", "piece_set_classic"),
-                ]),
+                (t("board.design.label") + "…", lambda: self.open_settings("board"), "", "board_settings"),
                 (t("text_board.button"), self._open_text_board, "", "text_board"),
                 None,
                 (chk(t("tab.play"), self.active_panel == "play"), lambda: self.tab_rail.set_active("play"), "", "tab_play"),
@@ -1098,82 +1064,8 @@ class ChessApp:
         self.text_board_button = self._button(board_header, t("text_board.button"), self._open_text_board, stretch=False)
         self.text_board_button.grid(row=0, column=1, padx=(0, 12), pady=4)
         board_title.bind("<Configure>", lambda event: board_title.configure(wraplength=max(1, event.width - 28)))
-        self.marble_view = tk.BooleanVar(self.root, value=False)
-        board_controls = tk.Frame(board_header, background=theme.acetate)
-        board_controls.grid(row=1, column=0, columnspan=2, sticky="ew", padx=14, pady=(0, 6))
-        # P1.4-C: checkbox and selectors share one wrapping row instead of two fixed rows.
-        selector_row = tk.Frame(board_controls, background=theme.acetate)
-        selector_row.grid(row=0, column=0, sticky="ew")
-        # Row frames exist before the controls: Tk orders keyboard traversal by
-        # stacking order, so controls created afterwards keep their Tab sequence.
-        selector_lines = [tk.Frame(selector_row, background=theme.acetate) for _ in range(4)]
-        self.marble_button = GlideCheckbutton(
-            selector_row, text=t("board.marble"), variable=self.marble_view, command=self._toggle_marble_view,
-            bg=theme.acetate, fg=theme.ink, selectcolor=theme.paper,
-            disabledforeground=theme.disabled_ink,
-            highlightthickness=0, highlightbackground=theme.acetate, highlightcolor=theme.focus_ink,
-            font=font_spec("body", scale_choice=self.settings.font_scale_choice, weight_choice=self.settings.font_weight_choice),
-        )
-        self.marble_button.grid(row=0, column=0, sticky="w", padx=(0, SPACING[8]))
-        _bind_button_enter(self.marble_button)
-
-        def make_selector_btn(command, col: int) -> RoundedButton:
-            btn = RoundedButton(
-                selector_row,
-                text="",
-                command=command,
-                background=theme.tab_idle,
-                foreground=theme.ink,
-                activebackground=theme.ink,
-                activeforeground=theme.acetate,
-                disabledforeground=theme.disabled_ink,
-                hover_bg=theme.hover,
-                border_color=theme.line,
-                focus_color=theme.focus_ink,
-                carrier_bg=theme.acetate,
-                padx=SPACING[8],
-                pady=SPACING[3],
-                takefocus=True,
-                cursor="hand2",
-                font=font_spec("caption", "bold", scale_choice=self.settings.font_scale_choice, weight_choice=self.settings.font_weight_choice),
-                radius=min(self._field_radius(), 10),
-            )
-            btn.grid(row=0, column=col, sticky="w", padx=(0, SPACING[6]))
-            _bind_button_enter(btn)
-            self._register_theme(lambda p, b=btn: b.configure(
-                background=p.tab_idle,
-                foreground=p.ink,
-                activebackground=p.ink,
-                activeforeground=p.acetate,
-                disabledforeground=p.disabled_ink,
-                hover_bg=p.hover,
-                border_color=p.line,
-                focus_color=p.focus_ink,
-                carrier_bg=p.acetate,
-                radius=min(self._field_radius(), 10),
-                font=font_spec("caption", "bold", scale_choice=self.settings.font_scale_choice, weight_choice=self.settings.font_weight_choice),
-            ))
-            return btn
-
-        self.board_design_button = make_selector_btn(self._cycle_board_design, 1)
-        self.perspective_button = make_selector_btn(self._cycle_board_perspective, 2)
-        self.piece_view_button = make_selector_btn(self._cycle_piece_view, 3)
-        self._board_selector_row = selector_row
-        self._board_selector_cells: tuple[tuple[int, int], ...] = ()
-        self._board_selector_lines = selector_lines
-        for line in selector_lines:
-            self._register_theme(lambda p, frame=line: frame.configure(background=p.acetate))
-        board_controls.bind("<Configure>", lambda _event: self._reflow_board_selectors(), add="+")
-
-        self._register_theme(lambda p: (
-            board_controls.configure(background=p.acetate),
-            selector_row.configure(background=p.acetate),
-            self.marble_button.configure(
-                bg=p.acetate, fg=p.ink, selectcolor=p.paper,
-                disabledforeground=p.disabled_ink, highlightcolor=p.focus_ink,
-                font=font_spec("body", scale_choice=self.settings.font_scale_choice, weight_choice=self.settings.font_weight_choice),
-            ),
-        ))
+        # Board design is edited transactionally in Settings > Chessboard.
+        # The flexible canvas receives the height formerly occupied by the selectors.
         top_color = Color.BLACK if self.orientation == "white" else Color.WHITE
         self.top_material_bar = CapturedMaterialBar(
             board_sheet,
@@ -3413,74 +3305,12 @@ class ChessApp:
         self.bottom_material_bar.set_material(bottom_color, material.for_color(bottom_color), theme=theme)
 
     def _sync_board_controls(self) -> None:
+        """Keep the board title in sync with the effective appearance."""
         if not hasattr(self, "board") or not hasattr(self, "board_title"):
             return
-        t = self.t
-        design = self.board.board_design
-        perspective = self.board.perspective
-        self.marble_view.set(self.board.marble)
-        title_key = board_title_key(design, perspective, getattr(self.board, "piece_set", self.settings.piece_set))
-        self.board_title.configure(text=t(title_key))
-        self.marble_button.configure(text=t("board.marble"))
-        if hasattr(self, "board_design_button"):
-            design_text = t(f"board.design.{design}")
-            self.board_design_button.configure(
-                text=clip_button_text(f"{t('board.design.label')}: {design_text}"),
-            )
-        if hasattr(self, "perspective_button"):
-            persp_short = "3D" if perspective == "3d" else "2D"
-            self.perspective_button.configure(
-                text=clip_button_text(f"{t('board.perspective.label')}: {persp_short}"),
-                state=tk.NORMAL if self.board.supports_3d() else tk.DISABLED,
-            )
-        cur_piece_set = getattr(self.board, "piece_set", self.settings.piece_set)
-        if hasattr(self, "piece_view_button"):
-            if perspective == "3d" and design == "marble":
-                piece_label = t("board.marble_pieces")
-                piece_state = tk.DISABLED
-            else:
-                piece_label = t(f"board.piece_set.{cur_piece_set}")
-                piece_state = tk.NORMAL
-            self.piece_view_button.configure(
-                text=clip_button_text(f"{t('board.piece_set.label')}: {piece_label}"),
-                state=piece_state,
-            )
-            self._board_selector_cells = ()
-            self._reflow_board_selectors()
-
-    def _reflow_board_selectors(self) -> None:
-        """Wrap the three board selectors instead of clipping them (B15, P1.4-C)."""
-        row = getattr(self, "_board_selector_row", None)
-        # Tk 9 on Windows still delivers <Configure> while the root is torn down;
-        # grid on a half-destroyed hierarchy raises "can't determine container window".
-        if self._closed or row is None or not row.winfo_exists():
-            return
-        buttons = (self.marble_button, self.board_design_button, self.perspective_button, self.piece_view_button)
-        if not all(widget.winfo_exists() for widget in (*buttons, *self._board_selector_lines)):
-            return
-        available = row.master.winfo_width()
-        if available <= 1:
-            return
-        widths = [button.winfo_reqwidth() for button in buttons]
-        widths[0] += SPACING[8] - SPACING[6]
-        cells = flow_cells(widths, available, SPACING[6])
-        if not cells:
-            return
-        if cells == self._board_selector_cells:
-            return
-        self._board_selector_cells = cells
-        # One frame per visual row keeps a true flow: wrapped items start at the
-        # left edge with their own widths instead of sharing grid columns.
-        lines = self._board_selector_lines
-        for index, line in enumerate(lines):
-            if index <= cells[-1][0]:
-                line.grid(row=index, column=0, sticky="w", pady=(0 if index == 0 else SPACING[4], 0))
-            else:
-                line.grid_remove()
-        for index, (button, (line_index, column)) in enumerate(zip(buttons, cells, strict=True)):
-            gap = 0 if column == 0 else (SPACING[8] if index == 1 else SPACING[6])
-            button.grid_forget()
-            button.pack(in_=lines[line_index], side="left", padx=(gap, 0))
+        title_key = board_title_key(self.board.board_design, self.board.perspective,
+                                    getattr(self.board, "piece_set", self.settings.piece_set))
+        self.board_title.configure(text=self.t(title_key))
 
     def set_board_design(self, design: str, *, persist: bool = True) -> None:
         """Switch board design/material without resetting or altering game state."""
@@ -3536,48 +3366,6 @@ class ChessApp:
         """Switch piece depiction between front and top views without altering game state."""
         target = "top" if view == "top" else "original"
         self.set_piece_set(target, persist=persist)
-
-    def _cycle_board_design(self) -> None:
-        order: tuple[str, ...] = ("standard", "marble", "custom") if self._custom_board_artwork is not None else ("standard", "marble")
-        current = self.board.board_design
-        nxt = order[(order.index(current) + 1) % len(order)] if current in order else "standard"
-        self.set_board_design(nxt)
-
-    def _cycle_board_perspective(self) -> None:
-        if not self.board.supports_3d():
-            return
-        nxt = "2d" if self.board.perspective == "3d" else "3d"
-        self.set_board_perspective(nxt)
-
-    def _cycle_piece_set(self) -> None:
-        order = ("original", "top", "classic")
-        current = getattr(self.board, "piece_set", self.settings.piece_set)
-        try:
-            idx = order.index(current)
-            nxt = order[(idx + 1) % len(order)]
-        except ValueError:
-            nxt = "original"
-        self.set_piece_set(nxt)
-
-    def _cycle_piece_view(self) -> None:
-        self._cycle_piece_set()
-
-    def _toggle_marble_view(self) -> None:
-        enabled = self.marble_view.get()
-        try:
-            self.board.set_marble(enabled)
-        except (OSError, tk.TclError):
-            self.marble_view.set(False)
-            self.board.set_marble(False)
-            self.interaction_text.set(self.t("board.marble_unavailable"))
-        self._sync_board_controls()
-        if self.board.board_design in ("standard", "marble"):
-            self._store_settings(
-                board_design_choice=self.board.board_design,
-                board_perspective=self.board.perspective,
-            )
-        if hasattr(self, "menubar"):
-            self._build_menubar()
 
     def _pgn_headers(self) -> dict[str, str]:
         view = self.controller.view()

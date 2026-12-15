@@ -236,6 +236,71 @@ def _retitle_cards(cards, titles, translator):
             _wrap_to_widget(card.set_header(title)._title_label)
 
 
+class _WorkspaceBandAlignment:
+    """Equalize single-card lanes in three-column workspace bands.
+
+    Use the pinned planner and each card's natural content height. Local
+    spacers preserve the framework's auto-height and native widgets, and
+    disappear on narrow layouts. No geometry changes to the shared framework.
+    """
+
+    def __init__(self, grid, cards):
+        self.grid = grid
+        self.cards = cards
+        self.scope = window_lifetime.scope_for(grid)
+        self.job = None
+        self.spacers = {}
+        for key, card in cards.items():
+            spacer = tk.Frame(card.inner, bg=card.fill_color, height=1,
+                              bd=0, highlightthickness=0, takefocus=0)
+            self.spacers[key] = spacer
+            card.inner.bind("<Configure>", self.schedule, add="+")
+            card.bind("<Map>", self.schedule, add="+")
+        grid.bind("<Configure>", self.schedule, add="+")
+        self.schedule()
+
+    def schedule(self, _event=None):
+        if self.job is None and not self.scope.closed:
+            self.job = self.scope.after_idle(self.align)
+
+    def align(self):
+        self.job = None
+        grid = self.grid
+        width = grid.winfo_width()
+        if not grid.winfo_ismapped() or width <= 1:
+            return
+        plan = grid.planner.plan(width, [card.spec for card in self.cards.values()],
+                                 grid.grid_spec)
+        desired = dict.fromkeys(self.cards, 0)
+        if plan.column_count == 3:
+            for band in plan.bands:
+                if len(band.lanes) < 2 or any(len(lane.cards) != 1 for lane in band.lanes):
+                    continue
+                keys = [lane.cards[0].key for lane in band.lanes]
+                natural = {}
+                for key in keys:
+                    card = self.cards[key]
+                    spacer = self.spacers[key]
+                    extra = spacer.winfo_reqheight() if spacer.winfo_manager() else 0
+                    natural[key] = card.inner.winfo_reqheight() + 2 * card.pad_y - extra
+                tallest = max(natural.values())
+                for key in keys:
+                    desired[key] = max(0, tallest - natural[key])
+        for key, extra in desired.items():
+            spacer = self.spacers[key]
+            card = self.cards[key]
+            if str(spacer.cget("bg")) != card.fill_color:
+                spacer.configure(bg=card.fill_color)
+            if extra <= 0:
+                if spacer.winfo_manager():
+                    spacer.pack_forget()
+                continue
+            if spacer.winfo_pixels(str(spacer.cget("height"))) != extra:
+                spacer.configure(height=extra)
+            if not spacer.winfo_manager():
+                spacer.pack(fill="x")
+
+
 class ConnectedLearningWorkspace(ScrollPane):
     """Real local training overview backed by the existing learning aggregates."""
 
@@ -362,6 +427,7 @@ class ConnectedLearningWorkspace(ScrollPane):
         activity_body = self._cards["activity"].body
         self.activity_label = self._label(activity_body, "learning.workspace.activity_empty")
 
+        self._band_alignment = _WorkspaceBandAlignment(grid, self._cards)
         self.refresh()
 
     def _label(self, master, key):
@@ -409,6 +475,7 @@ class ConnectedLearningWorkspace(ScrollPane):
         self._action_font.config(**tkfont.Font(root=self, font=context.resolve_font(10)).actual())
         self.context = context
         self._grid.update_theme(context)
+        self._band_alignment.schedule()
         self.explore_toolbar.configure(bg=context.resolve_color("card_bg"))
         self.header.configure(bg=context.resolve_color("canvas_bg"))
         card_bg = context.resolve_color("card_bg")
@@ -1176,12 +1243,14 @@ class AnalysisStudio(ScrollPane):
             self.track_actions(widget)
         for widget in (self.board, self.move_list, self.variant_choice, self.coach_output):
             widget.bind("<FocusIn>", self._reveal_focus, add="+")
+        self._band_alignment = _WorkspaceBandAlignment(grid, self.cards)
         self.refresh()
 
     def set_theme(self, roles):
         context = bento_context(self.app, self)
         self.context = context
         self._grid.update_theme(context)
+        self._band_alignment.schedule()
         self._header_font.config(**tkfont.Font(root=self, font=context.resolve_font(10)).actual())
         canvas_bg = context.resolve_color("canvas_bg")
         self.header.configure(bg=canvas_bg)

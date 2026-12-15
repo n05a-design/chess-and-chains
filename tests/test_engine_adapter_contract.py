@@ -84,7 +84,11 @@ class ScriptedEngineCase(unittest.TestCase):
         self.legal = tuple(ChessRules().legal_moves(parse_fen(INITIAL_FEN)))
 
     def engine(self, mode="normal", **kwargs):
-        engine = UCIEngine([sys.executable, "-u", str(self.script), mode, str(self.log)],
+        # Windows venv redirectors can leave the actual fixture child alive
+        # after Popen.terminate()/wait(); this stdlib-only script needs no venv.
+        executable = (sys._base_executable if sys.platform == "win32"
+                      and sys.prefix != sys.base_prefix else sys.executable)
+        engine = UCIEngine([executable, "-u", str(self.script), mode, str(self.log)],
                            startup_timeout=10, command_timeout=10, **kwargs)
         self.addCleanup(engine.close)
         return engine
