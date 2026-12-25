@@ -5,6 +5,7 @@
 - Freigegebener Checkpoint `c4f322ae26da1d21` aus Glide 1.4.1 übernommen: Glide Shell 0.23.2, Glide Bento 0.11.0, Glide-System V1.141.21.
 - Sichtbar durch das Framework: linksbündige Navigation, abgerundete Seitenleiste, Einstellungen als Bento-Karten, nach innen gesetzter Fokusrahmen.
 - Dialoge bleiben auf kleinen Bildschirmen samt Aktionszeile oberhalb der Taskleiste. Das gilt auch für die Komponentengalerie, die bisher eine feste Größe setzte.
+- Das Einstellungsfenster bleibt mindestens so breit wie seine Aktionszeile, „Schließen“ ist damit in jeder Sprache und Schriftgröße sichtbar.
 - Einstellungen, Partien, Studien, Rätsel und Datenformate unverändert. [Integrationsbericht](docs/reports/2026-12-25_E07B-etappe-a-checkpoint-c4f322ae.md).
 
 ## Unveröffentlicht – UI01/UI02 (14.12.2026, lokaler Kandidat)

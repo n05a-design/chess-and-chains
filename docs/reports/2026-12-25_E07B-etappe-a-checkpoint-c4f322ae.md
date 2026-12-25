@@ -26,8 +26,13 @@ Quelllauf führt das [Integrationsmanifest](../../GLIDE_INTEGRATION_MANIFEST.jso
   `window_geometry.place_over`. Dialoge in natürlicher Größe erhalten weiterhin nur eine Position und
   können nachwachsen. Liegt das Hauptfenster auf einem anderen Monitor, gelten wie bisher Tks eigene Grenzen.
 - Die Komponentengalerie nutzt denselben Weg statt einer festen Größe.
-- Drei Testerwartungen an den neuen Framework-Stand angepasst: Dateizahl des Checkpoints und zwei
-  Scrolltests, deren Überlauf der neue Aufbau an dieser Stelle nicht mehr erzeugt.
+- Das Einstellungsfenster lässt sich nicht mehr schmaler ziehen als seine Aktionszeile. Bento 0.11.0 setzt
+  die Aktionen in eine Karte mit eigenem Rand; bei 560 px, Deutsch und großer Schrift verschwand dadurch
+  „Schließen“. Der erste CI-Lauf hat das mit den Schriften der Linux-Runner aufgedeckt. Die Mindestbreite
+  folgt jetzt dem tatsächlichen Bedarf der Zeile und beträgt weiterhin mindestens 560 px.
+- Testerwartungen an den neuen Framework-Stand angepasst: Dateizahl des Checkpoints und
+  Mausradtests. Die Shell bewegt eine Fläche nur noch bei Überlauf; ob eine Kategorie überläuft, hängt von der
+  Schrift ab. Die Tests erzeugen den Überlauf deshalb selbst. Die Assertions sind unverändert.
 - Regeln, Engine, Partien, Studien, Rätsel, Einstellungsschlüssel und Datenformate sind unverändert.
 
 Gemessen bei 1280×720 (Unterkante des Dialoginhalts, Hauptfenster 1000×600 an 100/40):
@@ -50,6 +55,7 @@ Linux/Tk 8.6, Python 3.12, Xvfb, künstliche Daten.
 | `ci_tests.py gui`, Gruppen `shell` und `integration` | 247 Tests, bestanden, ein erwarteter Aqua-Skip |
 | `ci_tests.py gui --group workflows` | 118 Tests, ein Skip, eine Abweichung, siehe unten |
 | Einstellungen und Shell-Integration bei 1280×720 und 1920×1080 | je 84 bestanden |
+| Einstellungen und Dialogplatzierung nach der CI-Korrektur, Tk 8.6 mit zwei Schriftbeständen und Tk 9.0 | je 56 bestanden |
 | Selbsttests, auch mit `-O` | Shell 16/16, Bento 16/16 |
 | `verify_glide_integration.py` | konform, 113 Hostmodule |
 | `verify_starter.py`, `verify_document_links.py`, `check_policy.py`, `ruff`, `mypy` | bestanden |
@@ -70,7 +76,7 @@ In einer Vorabmessung unter Linux startete die Anwendung mit dem neuen Framework
 - Sichtabnahme der Framework-Änderungen: linksbündige Navigation, abgerundete Seitenleiste, Einstellungen
   als Bento-Karten, nach innen gesetzter Fokusrahmen.
 - An Glide gemeldet: nutzbare Bildschirmfläche ohne Taskleiste als Shell-Baustein. Er löst danach die
-  Berechnung in `place_dialog` ab.
+  Berechnung in `place_dialog` ab. Neu gemeldet: Die Aktionszeile der `SettingsView` soll bei wenig Platz umbrechen.
 
 ## Rückweg
 

@@ -115,6 +115,16 @@ class SettingsWindowTkTest(unittest.TestCase):
         self.root.geometry("1280x800")
         self.pump()
 
+    def overflow(self, area):
+        """Give a scroll area something to scroll: Shell 0.20+ moves it only while it overflows.
+
+        Whether a category fits depends on the platform fonts, so the wheel tests set it themselves.
+        """
+        import tkinter as tk
+
+        tk.Frame(area, height=4000).pack()
+        self.pump()
+
     def pump(self):
         for _ in range(4):
             self.root.update()
@@ -202,6 +212,7 @@ class SettingsWindowTkTest(unittest.TestCase):
         router = window.dialog._shell_scroll_router
         self.assertCountEqual(router.areas(), [str(canvas), str(window.view.nav_canvas)])
         # One wheel turn is routed once (no second handler scrolls the same canvas again).
+        self.overflow(window.view.content)
         with patch.object(canvas, "yview_scroll") as scroll:
             self.assertEqual(router.route(window.view.content, 1), "break")
         self.assertEqual(scroll.call_count, 1)
@@ -288,7 +299,6 @@ class SettingsWindowTkTest(unittest.TestCase):
             self.assertEqual(self.root.bind_all(sequence), before[sequence], sequence)
 
     def test_s01_routed_events_preserve_shared_foreign_handlers(self):
-        import tkinter as tk
         from unittest.mock import patch
 
         from glide_shell.workspaces import ScrollRouter
@@ -301,9 +311,8 @@ class SettingsWindowTkTest(unittest.TestCase):
             view = window.view
             self.assertIs(ScrollRouter.for_widget(view.canvas), router)
             self.assertIs(ScrollRouter.for_widget(view.nav_canvas), router)
-            # Shell 0.20+ moves an area only while it has overflow in that direction.
-            tk.Frame(view.nav_main, height=4000).pack()
-            self.pump()
+            self.overflow(view.nav_main)
+            self.overflow(view.content)
             with patch.object(view.canvas, "yview_scroll") as content_scroll, \
                     patch.object(view.nav_canvas, "yview_scroll") as nav_scroll:
                 legacy = router.windowing == "x11" and router.tk_major < 9
@@ -433,6 +442,22 @@ class SettingsWindowTkTest(unittest.TestCase):
                     self.pump()
                     self.assertEqual([bounds(widget) for widget in widgets], geometry)
 
+    def test_actions_stay_visible_at_the_minimum_width(self):
+        """The window cannot become narrower than its action row in any language or font scale."""
+        window = self.app.open_settings("appearance")
+        self.addCleanup(window.close)
+        for locale, scale in (("en", "standard"), ("de", "large"), ("en", "standard")):
+            with self.subTest(locale=locale, scale=scale):
+                window.draft.set("locale", locale)
+                window.draft.set("font_scale_choice", scale)
+                ok, problems = window.view.save()
+                self.assertTrue(ok, problems)
+                window.dialog.geometry("300x480")
+                self.pump()
+                row = window.view.action_buttons
+                self.assertGreaterEqual(row.winfo_width(), row.winfo_reqwidth())
+                self.assertTrue(window.view.close_button.winfo_ismapped())
+
     # -- scroll binding identity (PR #88 P0) ---------------------------------
     def _bind_foreign_owner(self, owner, add=None):
         for sequence in WHEEL_SEQUENCES:
@@ -533,6 +558,7 @@ class SettingsWindowTkTest(unittest.TestCase):
         canvas = window.view.canvas
         router = window.dialog._shell_scroll_router
         legacy_x11 = router.windowing == "x11" and router.tk_major < 9  # Button-4/5 notches
+        self.overflow(window.view.content)
         with patch.object(canvas, "yview_scroll") as scroll:
             if legacy_x11:
                 window.view.content.event_generate("<Button-5>", x=2, y=2)
