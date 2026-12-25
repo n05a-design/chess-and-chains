@@ -9,7 +9,7 @@ import tkinter as tk
 from typing import Any, Callable
 
 from glide_shell import window_lifetime
-from glide_shell.custom_controls import bind_resize, rounded_rect_points
+from glide_shell.custom_controls import bind_resize, card_surface_geometry
 from .context import BentoContext
 from .specs import BentoCardSpec
 from .tokens import DEFAULT_TOKENS
@@ -201,6 +201,7 @@ class BentoCard(tk.Canvas):
         self.pad_y = kwargs.pop("inner_pad_y", tokens.card_padding_y if self.spec.variant != "compact" else tokens.card_compact_padding_y)
         self.inner_pad_x = self.pad_x
         self.inner_pad_y = self.pad_y
+        self._radius_from_context = "radius" not in kwargs
         self.radius = kwargs.pop("radius", tokens.card_radius)
         self.fill_key = kwargs.pop("fill_key", "card")
         self.outline_key = kwargs.pop("outline_key", "line")
@@ -386,29 +387,22 @@ class BentoCard(tk.Canvas):
         elif self._hovered and self.command:
             card_bg = self.context.resolve_color("hover", card_bg)
 
-        # Optionaler Glass-Modus
-        if self.context.glass_mode and self.context.glass_shadow:
-            self.create_polygon(
-                rounded_rect_points(1, 2, w - 1, h, self.radius),
-                smooth=True,
-                splinesteps=24,
-                fill="",
-                outline=self.context.glass_shadow,
-                width=2,
-                tags=("surface",),
-            )
-
-        # Hauptpolygon (Füllung und Kontur)
+        # Flat themes remain flat. The existing glass role or an explicit
+        # shared host card_shadow role enables the same bounded silhouette.
+        shadow = self.context.theme.get("card_shadow") or (
+            self.context.glass_shadow if self.context.glass_mode else None)
         outline_width = tokens.focus_width if self._focused else tokens.border_width
-        self.create_polygon(
-            rounded_rect_points(1, 1, w - 1, h - 1, self.radius),
-            smooth=True,
-            splinesteps=24,
-            fill=card_bg,
-            outline=border,
-            width=outline_width,
-            tags=("surface",),
-        )
+        main, lower = card_surface_geometry(w, h, self.radius, outline_width, bool(shadow))
+        if main is None:
+            return
+        if lower is not None:
+            points, radius = lower
+            self.create_polygon(points, smooth=bool(radius), splinesteps=24,
+                                fill=shadow, outline="", tags=("surface", "surface_shadow"))
+        points, radius = main
+        self.create_polygon(points, smooth=bool(radius), splinesteps=24,
+                            fill=card_bg, outline=border if outline_width else "",
+                            width=outline_width, tags=("surface",))
 
     def _bind_interactions(self) -> None:
         """Verknüpft Maus- und Tastaturinteraktionen für anklickbare Karten."""
@@ -460,6 +454,8 @@ class BentoCard(tk.Canvas):
         """
         if isinstance(context_or_bg, BentoContext):
             self.context = context_or_bg
+            if self._radius_from_context:
+                self.radius = self.context.tokens.card_radius
             self.bg_color = self.context.resolve_color("canvas_bg")
             self.fill_color = self.context.resolve_color(
                 self.fill_key, self.context.resolve_color("card_bg")

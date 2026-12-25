@@ -21,7 +21,7 @@ Softwarekatalog der Shell), explizit zu importieren wie `glide_bento.showcase`. 
 from glide_shell.compat import ShellVersionError, require_shell
 
 # Kleinste Shell-Fassung, gegen die Bento gebaut und geprüft ist.
-SHELL_MIN_VERSION = "0.18.0"
+SHELL_MIN_VERSION = "0.19.1"
 require_shell(SHELL_MIN_VERSION, "glide_bento")
 
 from .tokens import BentoTokens, DEFAULT_TOKENS
@@ -32,7 +32,7 @@ from .card import BentoCard, BentoHeader
 from .grid import BentoGrid
 from .components import BentoMetric, BentoActions, BentoEmptyState, BentoDivider
 
-BENTO_VERSION = "0.9.1"
+BENTO_VERSION = "0.11.0"
 __version__ = BENTO_VERSION
 
 __all__ = [

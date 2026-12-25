@@ -56,8 +56,10 @@ from __future__ import annotations
 import tkinter as tk
 from tkinter import font as tkfont
 
+from glide_shell import color_roles, custom_controls
 from glide_shell.custom_controls import GlideCheckbutton, GlideRadiobutton, ThemedAutoScrollbar
 from glide_shell.settings_registry import SettingsNavigation
+from glide_shell.controls import SidebarSurface, padded_entry
 from glide_shell.workspaces import ScrollRouter
 
 from .card import BentoCard
@@ -115,6 +117,174 @@ def default_texts(language="en"):
     return dict(TEXTS.get(code, TEXTS["en"]))
 
 
+class _SettingsCategoryRow(tk.Canvas):
+    """A selection row, not a command button: wrapped caption and bounded focus."""
+
+    def __init__(self, master, context, text):
+        self.context = context
+        tokens = context.tokens
+        self._text = text
+        self._font = context.resolve_font(tokens.font_size_small)
+        self._wraplength = 0
+        self._justify = "left"
+        self._fill = context.resolve_color("card_bg")
+        self._ink = context.resolve_color("text_secondary")
+        self._focus_color = context.resolve_color("focus", context.resolve_color("ui_accent", context.resolve_color("accent")))
+        self._focused = False
+        self._text_pad = 12
+        self._vertical_pad = 7
+        self._radius = min(tokens.button_radius, tokens.card_radius)
+        font = tkfont.Font(root=master, font=self._font)
+        height = max(28, font.metrics("linespace") + 2 * self._vertical_pad + 4)
+        super().__init__(master, width=1, height=height, bg=self._fill, bd=0,
+                         highlightthickness=0, cursor="hand2", takefocus=True)
+        self.bind("<Configure>", self._redraw, add="+")
+        self.bind("<FocusIn>", lambda _e: self._set_focus(True), add="+")
+        self.bind("<FocusOut>", lambda _e: self._set_focus(False), add="+")
+
+    def cget(self, key):
+        if key == "text":
+            return self._text
+        if key == "font":
+            return self._font
+        if key == "wraplength":
+            return self._wraplength
+        if key in ("bg", "background", "highlightbackground"):
+            return self._fill
+        if key in ("fg", "foreground"):
+            return self._ink
+        return super().cget(key)
+
+    def configure(self, cnf=None, **kw):
+        if cnf is None and not kw:
+            return super().configure()
+        if isinstance(cnf, str) and not kw:
+            return super().configure(cnf)
+        options = dict(cnf or {}, **kw)
+        changed = False
+        for key, attr in (("text", "_text"), ("font", "_font"), ("wraplength", "_wraplength"),
+                          ("justify", "_justify"), ("bg", "_fill"), ("background", "_fill"),
+                          ("fg", "_ink"), ("foreground", "_ink")):
+            if key in options:
+                value = options.pop(key)
+                if key == "wraplength":
+                    value = self.winfo_pixels(str(value))
+                if value != getattr(self, attr):
+                    setattr(self, attr, value)
+                    changed = True
+        # Native rectangular focus border is replaced by the canvas ring.
+        options.pop("highlightbackground", None)
+        if options:
+            super().configure(**options)
+        if changed:
+            self._redraw()
+
+    config = configure
+    __getitem__ = cget
+
+    def _set_focus(self, focused):
+        self._focused = focused
+        self._redraw()
+
+    def _redraw(self, _event=None):
+        w, h = self.winfo_width(), self.winfo_height()
+        if w <= 2 or h <= 2:
+            return
+        self.delete("all")
+        # The wrap request is retained for the existing SettingsView contract;
+        # the painted text always stays within the actual allocated row width.
+        pad = min(self._text_pad + 2, max(1, (w - 4) // 2))
+        available = max(1, w - 2 * pad)
+        width = min(available, self._wraplength) if self._wraplength > 0 else available
+        text = self.create_text(pad, h // 2, anchor="w", text=self._text,
+                                font=self._font, fill=self._ink, width=width,
+                                justify=self._justify, tags=("category_text",))
+        bbox = self.bbox(text)
+        if bbox:
+            desired = max(28, bbox[3] - bbox[1] + 2 * self._vertical_pad + 4)
+            if int(super().cget("height")) != desired:
+                super().configure(height=desired)
+        main, _ = custom_controls.card_surface_geometry(w, h, self._radius)
+        if main is not None:
+            points, radius = main
+            surface = self.create_polygon(points, smooth=bool(radius), splinesteps=24,
+                                          fill=self._fill, outline="", tags=("category_surface",))
+            self.tag_lower(surface, text)
+        if self._focused and min(w, h) >= 9:
+            def as_hex(value):
+                return "#" + "".join(f"{v // 257:02x}" for v in self.winfo_rgb(value))
+            def ratio(value):
+                return color_roles.contrast_ratio(as_hex(value), as_hex(self._fill))
+            focus = self._focus_color
+            if ratio(focus) < 3:
+                focus = max((self._ink, "#000000", "#FFFFFF"), key=ratio)
+            inset = 3
+            radius = max(0, min(self._radius - inset + 1, (min(w, h) - 1 - 2 * inset) // 2))
+            ring = self.create_polygon(custom_controls.rounded_rect_points(
+                inset, inset, w - 1 - inset, h - 1 - inset, radius),
+                smooth=bool(radius), fill="", outline=focus, width=2, tags=("focus",))
+            self.tag_lower(ring, text)
+
+
+def _fit_scroll_region(canvas, window):
+    """Keep the scrollable extent at least as large as the viewport."""
+    bounds = canvas.bbox(window) or (0, 0, 0, 0)
+    viewport = max(1, canvas.winfo_height())
+    extent = max(viewport, bounds[3])
+    canvas.configure(scrollregion=(0, 0, max(1, canvas.winfo_width()), extent))
+    if bounds[3] <= viewport:
+        canvas.yview_moveto(0.0)
+
+
+def _bind_scroll_region(canvas, content, window):
+    """Coalesce geometry updates, including offscreen child destruction."""
+    pending = None
+    top = canvas.winfo_toplevel()
+
+    def refresh():
+        nonlocal pending
+        pending = None
+        if canvas.winfo_exists():
+            _fit_scroll_region(canvas, window)
+
+    def schedule(_event=None):
+        nonlocal pending
+        if pending is None and canvas.winfo_exists():
+            pending = canvas.after_idle(refresh)
+
+    def resize(event):
+        canvas.itemconfigure(window, width=max(1, event.width))
+        schedule()
+
+    def removed(event):
+        nonlocal pending
+        if event.widget is canvas:
+            if pending is not None:
+                canvas.after_cancel(pending)
+                pending = None
+            # Tk dispatches a snapshot of the event's bindtag scripts. Removing
+            # the toplevel command in an earlier canvas binding leaves that
+            # snapshot pointing to a deleted command. Unbind here instead.
+            top.unbind("<Destroy>", destroy_id)
+        elif str(event.widget).startswith(str(content) + "."):
+            schedule()
+
+    content.bind("<Configure>", schedule, add="+")
+    content.bind("<Map>", schedule, add="+")
+    canvas.bind("<Configure>", resize, add="+")
+    destroy_id = top.bind("<Destroy>", removed, add="+")
+    schedule()
+
+    def scroll(steps):
+        _fit_scroll_region(canvas, window)
+        first, last = canvas.yview()
+        if (steps < 0 and first > 0) or (steps > 0 and last < 1):
+            canvas.yview_scroll(steps, "units")
+
+    return scroll
+
+
+
 class SettingsView(tk.Frame):
     """Categorised settings surface; see module docstring."""
 
@@ -152,6 +322,19 @@ class SettingsView(tk.Frame):
 
     # -- helpers ---------------------------------------------------------
     def _c(self, role, fallback=None):
+        # Prefer the host's actual selection and field roles, not its fixed palette accent.
+        roles = {"focus": ("focus", "ui_accent", "selection"),
+                 "selection": ("selection", "ui_accent", "accent"),
+                 "selection_text": ("selection_text", "on_accent"),
+                 "input_border": ("input_border", "line"),
+                 "warning": ("warning", "due_today"), "danger": ("danger", "delete")}
+        for candidate in roles.get(role, (role,)):
+            if candidate in self.context.theme:
+                return self.context.theme[candidate]
+        if role == "selection":
+            return self.context.resolve_color("accent", fallback)
+        if role == "input_border":
+            return self.context.resolve_color("line", fallback)
         return self.context.resolve_color(role, fallback)
 
     def _f(self, size, weight="normal"):
@@ -171,34 +354,42 @@ class SettingsView(tk.Frame):
     def _build(self):
         tokens = self.context.tokens
         bg = self._c("canvas_bg")
-        self.header = tk.Frame(self, bg=bg)
-        self.header.pack(side="top", fill="x", padx=tokens.grid_margin, pady=(tokens.grid_margin, tokens.gap_compact))
-        self.title_label = tk.Label(self.header, text=self._title or self._t("title"), bg=bg, fg=self._c("text_primary"),
+        self.header_card = BentoCard(self, self.context, key="settings.header", fill_key="card_bg")
+        self.header_card.pack(side="top", fill="x", padx=tokens.grid_margin,
+                              pady=(tokens.grid_margin, tokens.gap_compact))
+        self.header = self.header_card.body
+        fill = self.header_card.fill_color
+        self.title_label = tk.Label(self.header, text=self._title or self._t("title"), bg=fill, fg=self._c("text_primary"),
                                     font=self._f(tokens.font_size_headline, "bold"), anchor="w")
         self.title_label.pack(side="top", fill="x")
         self.search_var = tk.StringVar(master=self)
-        search = tk.Frame(self.header, bg=bg)
+        search = self._search_row = tk.Frame(self.header, bg=fill)
+        search.columnconfigure(1, weight=1)
         search.pack(fill="x", pady=(tokens.gap_compact, 0))
-        self.search_entry = tk.Entry(search, textvariable=self.search_var, width=28, relief="flat",
+        self.search_entry = padded_entry(search, textvariable=self.search_var, width=28, relief="flat",
                                      bg=self._c("input", self._c("card_bg")), fg=self._c("text_primary"),
                                      insertbackground=self._c("text_primary"), highlightthickness=1,
-                                     highlightbackground=self._c("line"), highlightcolor=self._c("focus"),
-                                     font=self._f(tokens.font_size_small))
-        self.search_entry.pack(side="right", fill="x", expand=True, ipady=4)
-        self._search_placeholder = tk.Label(search, text=self._t("search"), bg=bg, fg=self._c("text_muted"),
+                                     highlightbackground=self._c("input_border"), highlightcolor=self._c("focus"),
+                                     font=self._f(tokens.font_size_body))
+        self.search_entry.field_frame.grid(row=0, column=1, sticky="ew")
+        self._search_placeholder = tk.Label(search, text=self._t("search"), bg=fill, fg=self._c("text_muted"), anchor="w",
                                             font=self._f(tokens.font_size_caption))
-        self._search_placeholder.pack(side="right", padx=(0, tokens.gap_compact))
+        self._search_placeholder.grid(row=0, column=0, sticky="ew", padx=(0, tokens.gap_compact))
+        self._search_placeholder.configure(justify="left")
         self._search_trace = self.search_var.trace_add("write", lambda *_a: self.search(self.search_var.get()))
         self.search_entry.bind("<Escape>", self._clear_search)
         self.search_entry.bind("<Return>", self._search_enter)
         self.search_entry.bind("<Down>", self._search_enter)
 
-        self.actions = tk.Frame(self, bg=bg)
-        self.actions.pack(side="bottom", fill="x", padx=tokens.grid_margin, pady=(tokens.gap_compact, tokens.grid_margin))
-        self.status_label = tk.Label(self.actions, text="", bg=bg, fg=self._c("text_muted"),
+        self.actions_card = BentoCard(self, self.context, key="settings.actions", fill_key="card_bg")
+        self.actions_card.pack(side="bottom", fill="x", padx=tokens.grid_margin,
+                               pady=(tokens.gap_compact, tokens.grid_margin))
+        self.actions = self.actions_card.body
+        action_fill = self.actions_card.fill_color
+        self.status_label = tk.Label(self.actions, text="", bg=action_fill, fg=self._c("text_muted"),
                                      font=self._f(tokens.font_size_small), anchor="w")
         self._wrap(self.status_label)
-        buttons = self.action_buttons = tk.Frame(self.actions, bg=bg)
+        buttons = self.action_buttons = tk.Frame(self.actions, bg=action_fill)
         buttons.pack(side="top", fill="x")
         self.save_button = self.context.make_button(buttons, self._t("save"), self.save, "accent")
         self.save_button.pack(side="right")
@@ -214,21 +405,22 @@ class SettingsView(tk.Frame):
 
         body = tk.Frame(self, bg=bg)
         body.pack(side="top", fill="both", expand=True, padx=(tokens.grid_margin, 0))
-        self.nav = tk.Frame(body, bg=self._c("card_bg"), width=self.nav_width, highlightthickness=1,
-                            highlightbackground=self._c("card_border"))
+        self.nav = SidebarSurface(body, background=bg, fill=self._c("card_bg"),
+                                  outline=self._c("card_border"), radius=tokens.card_radius, width=self.nav_width,
+                                  border_width=tokens.border_width, minimum_pad_y=tokens.gap_compact,
+                                  shadow=self.context.theme.get("card_shadow") or
+                                  (self.context.glass_shadow if self.context.glass_mode else None))
         self.nav.pack(side="left", fill="y")
         self.nav.pack_propagate(False)
         nav_fill = self._c("card_bg")
         self.nav_footer = tk.Frame(self.nav, bg=nav_fill)
-        self.nav_footer.pack(side="bottom", fill="x", pady=(0, tokens.gap_compact))
+        self.nav_footer.pack(side="bottom", fill="x")
         self.nav_canvas = tk.Canvas(self.nav, bg=nav_fill, width=1, height=1, bd=0, highlightthickness=0)
-        self.nav_canvas.pack(fill="both", expand=True, pady=(tokens.gap_compact, 0))
+        self.nav_canvas.pack(fill="both", expand=True)
         self.nav_main = tk.Frame(self.nav_canvas, bg=nav_fill)
         nav_window = self.nav_canvas.create_window(0, 0, window=self.nav_main, anchor="nw")
-        self.nav_main.bind("<Configure>", lambda _event: self.nav_canvas.configure(
-            scrollregion=self.nav_canvas.bbox("all")))
-        self.nav_canvas.bind("<Configure>", lambda event: self.nav_canvas.itemconfigure(nav_window, width=event.width))
-        ScrollRouter.for_widget(self.nav_canvas).register(self.nav_canvas)
+        nav_scroll = _bind_scroll_region(self.nav_canvas, self.nav_main, nav_window)
+        ScrollRouter.for_widget(self.nav_canvas).register(self.nav_canvas, scroll=nav_scroll)
         body.bind("<Configure>", lambda event: self._resize_navigation(event.width))
         self._build_nav()
 
@@ -242,9 +434,8 @@ class SettingsView(tk.Frame):
         self.canvas.pack(side="left", fill="both", expand=True)
         self.content = tk.Frame(self.canvas, bg=bg)
         self._content_window = self.canvas.create_window(0, 0, window=self.content, anchor="nw")
-        self.content.bind("<Configure>", lambda _e: self.canvas.configure(scrollregion=self.canvas.bbox("all")))
-        self.canvas.bind("<Configure>", lambda e: self.canvas.itemconfigure(self._content_window, width=e.width))
-        ScrollRouter.for_widget(self.canvas).register(self.canvas)
+        content_scroll = _bind_scroll_region(self.canvas, self.content, self._content_window)
+        ScrollRouter.for_widget(self.canvas).register(self.canvas, scroll=content_scroll)
 
     @staticmethod
     def _wrap(label, reserve=4):
@@ -258,6 +449,12 @@ class SettingsView(tk.Frame):
         width = min(self._wanted_nav_width, max(self.nav_width, int(available * 0.42)))
         if self.nav.winfo_pixels(str(self.nav.cget("width"))) != width:
             self.nav.configure(width=width)
+        # Both cards already carry the same horizontal inset.
+        tokens = self.context.tokens
+        axis = width + tokens.gap_relaxed
+        self._search_row.columnconfigure(0, minsize=axis)
+        wrap = max(1, axis - 2 * tokens.gap_compact)
+        self._search_placeholder.configure(wraplength=wrap)
 
     def _reveal_category(self, item):
         if item.master is not self.nav_main:
@@ -288,10 +485,7 @@ class SettingsView(tk.Frame):
             label = self.registry.label(category, self.language)
             symbol = self.context.resolve_icon(category.symbol) if category.symbol else ""
             text = f"{symbol}  {label}" if symbol and symbol != category.symbol else label
-            item = tk.Label(parent, text=text, anchor="w", padx=12, pady=7, cursor="hand2", takefocus=True,
-                            bg=self._c("card_bg"), fg=self._c("text_secondary"), font=self._f(tokens.font_size_small),
-                            highlightthickness=tokens.focus_width, highlightbackground=self._c("card_bg"),
-                            highlightcolor=self._c("focus"))
+            item = _SettingsCategoryRow(parent, self.context, text)
             item.pack(fill="x", padx=4, pady=1)
             self._wrap(item, reserve=30)
             item.category_id = category.id
@@ -326,9 +520,9 @@ class SettingsView(tk.Frame):
             base = item.cget("text").rstrip(" •")
             dirty = self.draft.is_dirty(cid)
             item.configure(text=base + (" •" if dirty else ""),
-                           bg=self._c("accent") if selected else self._c("card_bg"),
-                           fg=self._c("on_accent", "#FFFFFF") if selected else self._c("text_secondary"),
-                           highlightbackground=self._c("accent") if selected else self._c("card_bg"),
+                           bg=self._c("selection") if selected else self._c("card_bg"),
+                           fg=self._c("selection_text", "#FFFFFF") if selected else self._c("text_secondary"),
+                           highlightbackground=self._c("selection") if selected else self._c("card_bg"),
                            font=self._f(tokens.font_size_small, "bold" if selected else "normal"))
 
     def _step_focus(self, delta):
@@ -368,19 +562,20 @@ class SettingsView(tk.Frame):
     def _render_category(self, cid):
         self._clear_content()
         tokens = self.context.tokens
-        bg = self._c("canvas_bg")
         if not self.nav_items:
             return
         category = self.registry.category(cid)
-        head = tk.Frame(self.content, bg=bg)
-        head.pack(fill="x", padx=(0, tokens.grid_margin), pady=(0, tokens.gap_compact))
-        tk.Label(head, text=self.registry.label(category, self.language), bg=bg, fg=self._c("text_primary"),
+        self.category_card = BentoCard(self.content, self.context, key="settings.category", fill_key="card_bg")
+        self.category_card.pack(fill="x", padx=(0, tokens.grid_margin), pady=(0, tokens.gap_default))
+        head = self.category_card.body
+        fill = self.category_card.fill_color
+        tk.Label(head, text=self.registry.label(category, self.language), bg=fill, fg=self._c("text_primary"),
                  font=self._f(tokens.font_size_title, "bold"), anchor="w").pack(fill="x")
         description = self.registry.description(category, self.language)
         if description:
-            detail = tk.Label(head, text=description, bg=bg, fg=self._c("text_muted"),
+            detail = tk.Label(head, text=description, bg=fill, fg=self._c("text_muted"),
                               font=self._f(tokens.font_size_small), anchor="w", justify="left")
-            detail.pack(fill="x")
+            detail.pack(fill="x", pady=(tokens.gap_compact, 0))
             self._wrap(detail)
         if cid in self.pages:
             page = self.pages[cid](self.content, self.context, self.language)
@@ -389,8 +584,8 @@ class SettingsView(tk.Frame):
         cards = self.registry.cards(cid, self.draft.values())
         self._set_enabled(self.defaults_button, bool(cards))
         if not cards and cid not in self.pages:
-            tk.Label(self.content, text=self._t("empty"), bg=bg, fg=self._c("text_muted"),
-                     font=self._f(tokens.font_size_body)).pack(fill="x", padx=tokens.grid_margin, pady=tokens.gap_relaxed)
+            tk.Label(head, text=self._t("empty"), bg=fill, fg=self._c("text_muted"), anchor="w",
+                     font=self._f(tokens.font_size_body)).pack(fill="x", pady=(tokens.gap_compact, 0))
             return
         if cards:
             self.grid = BentoGrid(self.content, self.context, BentoGridSpec(card_min_width=320))
@@ -404,8 +599,10 @@ class SettingsView(tk.Frame):
         subtitle = self.registry.description(card, self.language) or None
         spec = BentoCardSpec(key=f"settings.{card.category}.{card.id}", title=title, subtitle=subtitle, order=index,
                              span="auto")
-        widget = BentoCard(self.grid, self.context, spec)
+        widget = BentoCard(self.grid, self.context, spec, fill_key="card_bg")
         body = widget.body
+        # Keep the canonical outer card inset; give the final form row breathing room.
+        body.pack_configure(pady=(tokens.header_gap if widget.header else 0, tokens.gap_compact))
         fill = widget.fill_color
         for position, setting in enumerate(settings):
             row = tk.Frame(body, bg=fill)
@@ -507,16 +704,17 @@ class SettingsView(tk.Frame):
         var = tk.StringVar(master=row, value=display)
         entry_opts = dict(textvariable=var, relief="flat", bg=self._c("input", fill), fg=self._c("text_primary"),
                           insertbackground=self._c("text_primary"), highlightthickness=1,
-                          highlightbackground=self._c("line"), highlightcolor=self._c("focus"),
-                          font=self._f(tokens.font_size_small))
+                          highlightbackground=self._c("input_border"), highlightcolor=self._c("focus"),
+                          font=self._f(tokens.font_size_body))
         if setting.kind in ("int", "float"):
             low = setting.minimum if setting.minimum is not None else -1e9
             high = setting.maximum if setting.maximum is not None else 1e9
             step = 1 if setting.kind == "int" else 0.05
-            widget = tk.Spinbox(row, from_=low, to=high, increment=step, width=10, **entry_opts)
+            widget = padded_entry(row, widget_type=tk.Spinbox, from_=low, to=high, increment=step, width=10, **entry_opts)
             var.set(display)
         else:
-            widget = tk.Entry(row, width=32, **entry_opts)
+            widget = padded_entry(row, width=32, **entry_opts)
+        widget.field_frame.pack(fill="x")
         widget.variable = var
         trace = var.trace_add("write", lambda *_a: self._write_text(setting, var.get()))
         widget.bind("<Destroy>", lambda e, v=var, t=trace: self._untrace(e, widget, v, t), add="+")
@@ -634,18 +832,21 @@ class SettingsView(tk.Frame):
         self._last_hits = hits
         self._clear_content()
         tokens = self.context.tokens
-        bg = self._c("canvas_bg")
-        tk.Label(self.content, text=self._t("results") if hits else self._t("no_results"), bg=bg,
+        self.results_card = BentoCard(self.content, self.context, key="settings.results", fill_key="card_bg")
+        self.results_card.pack(fill="x", padx=(0, tokens.grid_margin), pady=(0, tokens.gap_default))
+        results_body = self.results_card.body
+        fill = self.results_card.fill_color
+        tk.Label(results_body, text=self._t("results") if hits else self._t("no_results"), bg=fill,
                  fg=self._c("text_primary"), font=self._f(tokens.font_size_title, "bold"),
-                 anchor="w").pack(fill="x", padx=tokens.grid_margin, pady=(0, tokens.gap_compact))
+                 anchor="w").pack(fill="x", pady=(0, tokens.gap_compact if hits else 0))
         self.result_items = []
         for hit in hits:
             category = self.registry.label(self.registry.category(hit.category), self.language)
-            item = tk.Label(self.content, text=f"{hit.label}  ·  {category}", anchor="w", padx=12, pady=6,
+            item = tk.Label(results_body, text=f"{hit.label}  ·  {category}", anchor="w", padx=12, pady=6,
                             cursor="hand2", takefocus=True, bg=self._c("card_bg"), fg=self._c("text_primary"),
                             font=self._f(tokens.font_size_small), highlightthickness=tokens.focus_width,
                             highlightbackground=self._c("card_bg"), highlightcolor=self._c("focus"))
-            item.pack(fill="x", padx=tokens.grid_margin, pady=1)
+            item.pack(fill="x", pady=1)
             self._wrap(item, reserve=30)
             for seq in ("<Button-1>", "<Return>", "<space>"):
                 item.bind(seq, lambda _e, h=hit: (self._open_hit(h), "break")[1])

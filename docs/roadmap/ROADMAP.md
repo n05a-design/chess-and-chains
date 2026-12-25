@@ -44,6 +44,10 @@ Diese Owner-Entscheidungen geben die meiste blockierte Arbeit frei. Antwortforma
 
 ## Nächste Aufgaben
 
+**E07B Etappe A (25.12.2026):** Checkpoint aus Glide 1.4.1 freigegeben und im Branch
+umgesetzt; Merge und native Abnahme offen. Nachweise führt der
+[Bericht](../reports/2026-12-25_E07B-etappe-a-checkpoint-c4f322ae.md).
+
 E07B-Recovery ist auf dem Integrationsbranch zu PR #103 implementiert
 und lokal unter Windows qualifiziert. Pflichtmatrix, Merge-Freigabe
 und Main-Nachqualifikation stehen aus. Den Branch-Pin führt das
@@ -62,7 +66,7 @@ Nur offene Arbeit. Erledigte Punkte stehen unten unter „Abgeschlossen“.
 | 4 | W09 · Native Dialoge | FEN-, PGN- und Ordnerdialoge auf macOS und Linux nativ prüfen. Profile nach Q-012. [FEN-Austausch](../reports/2026-11-21_W05-W09-fen-austausch.md) |
 | Nach lokaler IV-A-Abnahme | W02/W07 · Plattformen und Kalibrierung | Native Engine-Abnahme auf weiteren Zielplattformen. Kalibrierumfang nach ADR-007 und Q-023 festlegen. |
 | Offene Prüfung in Auftrag V/VII+ | Native Sonderfälle | Separate Bedienproben für einzelne Zugarten, Zeitzonenwechsel und zurückgestellte Systemuhr sowie Remote-CI-Matrix (Windows/Linux/Python 3.11). [Integrationsgate](../reports/2026-11-29_V-final-integration-gate.md) |
-| W03 · Glide-Integration | Owner-Prüfung der aktiven Shell-/Bento-Pins und der Bedienabnahme; keine neue Framework-Migration | Inhaber |
+| W03 · Glide-Integration | Owner-Prüfung der aktiven Shell-/Bento-Pins und der Bedienabnahme; keine Framework-Migration über E07B Etappe A hinaus | Inhaber |
 | Separat | Komfort und Darstellung | Freiwillige Ketten-Teilersetzung separat planen. |
 | Danach | W12 · Distribution | Interne Build-Pipeline steht seit Paket 4.1 ([Bericht](../reports/2026-12-05_P41-native-builds.md)). Offen: Installer-Abnahme, Lizenz- und Quellenbelege, Signaturen, Upgrade- und Offline-Tests, Inhaberfreigabe. Danach GitHub Releases und Software-Katalog. [Vertriebsstrategie](../release/RELEASE_STRATEGY.md) |
 

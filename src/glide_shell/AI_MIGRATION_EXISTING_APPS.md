@@ -1,6 +1,6 @@
 # Glide Shell – moving an existing application onto the shell (guide and start prompt for AI agents)
 
-Status as of 14.12.2026 · Glide 1.3.1 (local development candidate; latest published prerelease v1.2.1) · Glide-System V1.133.2 · Glide Shell 0.18.0 · Glide Bento 0.9.1 · [Deutsche Fassung](KI_MIGRATION_BESTEHENDE_ANWENDUNG.md)
+Status as of 24.12.2026 · Glide 1.4.1 (local development candidate; latest published prerelease v1.2.1) · Glide-System V1.141.21 · Glide Shell 0.23.2 · Glide Bento 0.11.0 · [Deutsche Fassung](KI_MIGRATION_BESTEHENDE_ANWENDUNG.md)
 
 This file is for applications that **already exist** with their own interface, such as STEPS or Chess & Chains. For a new project, use [AI_GUIDE_NEW_PROJECTS.md](AI_GUIDE_NEW_PROJECTS.md). Both files are part of the shell package and arrive with every takeover. The German version is authoritative.
 

@@ -78,3 +78,25 @@ def keep_visible(x, y, width, bounds, margin=VISIBLE_MARGIN):
     x = max(left - (width - margin), min(x, left + screen_width - margin))
     y = max(top, min(y, top + screen_height - margin))
     return x, y
+
+
+def place_over(width, height, parent, area, title=0, anchor=None):
+    """(Breite, Höhe, x, y) eines Dialogs, der samt Titelleiste vollständig in `area` liegt.
+
+    `parent` ist das Fenster darunter, `area` die nutzbare Bildschirmfläche,
+    jeweils (links, oben, Breite, Höhe). Maßgeblich ist allein die Fläche: Ein
+    Hauptfenster, das größer ist als der Bildschirm oder über seinen Rand ragt,
+    zog den Dialog sonst samt Schaltflächen unter den sichtbaren Rand. Ohne
+    `anchor` (Punkt für die obere linke Ecke) steht der Dialog waagerecht
+    mittig und im oberen Drittel über `parent`.
+    """
+    left, top, area_width, area_height = area
+    width, height = min(width, area_width), min(height, area_height - title)
+    if anchor is None:
+        x = parent[0] + max((parent[2] - width) // 2, 0)
+        y = parent[1] + max((parent[3] - height) // 3, 0)
+    else:
+        x, y = anchor
+    x = max(left, min(x, left + area_width - width))
+    y = max(top, min(y, top + area_height - title - height))
+    return width, height, x, y

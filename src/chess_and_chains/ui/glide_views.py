@@ -1910,7 +1910,7 @@ def component_gallery(app):
     t = app.t
     dialog = modal_session.create_dialog(app.root, t("home.gallery"), background=app.theme.window,
                                          transient=True)
-    dialog.geometry("900x650")
+    place_dialog(dialog, app.root, (900, 650))
     context = bento_context(app, dialog)
     environment = ShowcaseEnv(dict(context.theme), context.resolve_font, {"bento_context": context})
     registry = ShowcaseRegistry(shell_entries()).extend(bento_entries())

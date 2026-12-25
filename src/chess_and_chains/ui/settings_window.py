@@ -63,6 +63,7 @@ PRODUCT_ID = "chess-and-chains"
 LANGUAGES = ("de", "en")
 # Chess & Chains has no premium feature. Free functions are never listed here.
 PREMIUM_FEATURES: frozenset[str] = frozenset()
+MIN_SIZE = (560, 460)
 DROPDOWN_ABOVE = 3
 
 # Settings shown in the window, in category order. Keys are storage.settings.Settings fields.
@@ -285,7 +286,7 @@ class SettingsWindow:
                                                   transient=True, withdrawn=True)
         self._return_focus_to = modal_session.remember_focus(app.root, self.dialog)
         place_dialog(self.dialog, app.root, (980, 680))
-        self.dialog.minsize(560, 460)
+        self.dialog.minsize(*MIN_SIZE)
         self.context = bento_context(app, self.dialog)
         self.view = SettingsView(
             self.dialog, self.context, self.registry, self.draft, language=t.locale,
@@ -294,9 +295,26 @@ class SettingsWindow:
         )
         self._stop_draft = self.draft.subscribe(self._on_draft)
         self.view.pack(fill="both", expand=True)
+        self._keep_actions_visible()
         self.dialog.protocol("WM_DELETE_WINDOW", self.close)
         self.dialog.bind("<Escape>", lambda _e: self.close(), add="+")
         self.dialog.bind("<Destroy>", self._on_destroy, add="+")
+
+    def _keep_actions_visible(self) -> None:
+        """Raise the minimum width to what the action row needs.
+
+        Bento packs the actions in one row; Tk unmaps the last one (Close) when
+        the row is too narrow. The need depends on language, font and font scale,
+        so it is read from every freshly built row. Only requested sizes count: a
+        minimum derived from live widths inside ``<Configure>`` feeds back into the
+        next ``<Configure>``.
+        """
+        self.dialog.update_idletasks()
+        view = self.view
+        around = 2 * (view.actions_card.pad_x + view.context.tokens.grid_margin)
+        size = (max(MIN_SIZE[0], view.action_buttons.winfo_reqwidth() + around), MIN_SIZE[1])
+        if self.dialog.minsize() != size:
+            self.dialog.minsize(*size)
 
     # -- renderers ---------------------------------------------------------
     def _renderers(self) -> dict[str, Callable]:
@@ -473,6 +491,7 @@ class SettingsWindow:
             view.set_language(self.app.t.locale)
         else:
             view.update_theme(self.context)
+        self._keep_actions_visible()
         self.dialog.update_idletasks()
         view.canvas.yview_moveto(top)
         view.nav_canvas.yview_moveto(nav_top)

@@ -45,7 +45,7 @@ Beispiel ohne Glide ist `python -m glide_shell.demo`; die Anleitung für
 Folgeprojekte steht in `README.md` (Englisch) und `README.de.md` (Deutsch).
 """
 
-SHELL_VERSION = "0.18.0"
+SHELL_VERSION = "0.23.2"
 # Älteste Fassung mit unveränderter öffentlicher Schnittstelle; ein inkompatibler
 # Schnitt hebt sie auf die neue Version (Prüfung in `compat.require_shell`).
 SHELL_COMPAT_SINCE = "0.6.2"
@@ -53,5 +53,5 @@ SHELL_COMPAT_SINCE = "0.6.2"
 __all__ = ["SHELL_VERSION", "SHELL_COMPAT_SINCE", "modal_session", "window_lifetime", "custom_controls", "desktop_adapter", "motion",
            "window_geometry", "system_appearance", "redo_history", "text_fit", "action_picker",
            "runtime_paths", "command_history", "app_host", "compat", "conformance", "showcase", "spellcheck",
-           "color_roles", "settings_registry", "licensing", "controls", "workspaces", "software_catalog", "symbols",
+           "color_roles", "design_contract", "settings_registry", "licensing", "controls", "workspaces", "software_catalog", "symbols",
            "symbol_picker", "resources", "background", "selftest", "demo"]

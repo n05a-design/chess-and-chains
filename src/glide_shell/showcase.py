@@ -131,7 +131,7 @@ SHELL_COMPONENTS = ("shell.canvas_label", "shell.checkbutton", "shell.radiobutto
                     "shell.scale", "shell.auto_scrollbar", "shell.text_fit", "shell.spellcheck",
                     "shell.action_handle", "shell.drop_indicator",
                     "shell.button", "shell.search_field", "shell.tooltip", "shell.toolbar", "shell.workspaces",
-                    "shell.header_card", "shell.theme_provider")
+                    "shell.header_card", "shell.sidebar_surface", "shell.theme_provider")
 
 
 def _theme(env):
@@ -218,6 +218,23 @@ def _build_header_card(master, env):
              fg=roles["muted"], anchor="w").pack(fill="x")
     card.tools.pack(fill="x")
     return card
+
+
+def _build_sidebar_surface(master, env):
+    import tkinter as tk
+    from glide_shell.controls import ShellButton, SidebarSurface
+    roles = _theme(env)
+    panel = SidebarSurface(master, background=roles["bg"], fill=roles["card"],
+                           outline=roles["line"], radius=18, width=200,
+                           shadow=roles.get("card_shadow"))
+    panel.configure(height=156)
+    panel.pack_propagate(False)
+    tk.Label(panel, text="Navigation", anchor="w", bg=roles["card"],
+             fg=roles["muted"]).pack(fill="x", padx=8, pady=(0, 4))
+    for caption, radius in (("Flat · 0", 0), ("Standard · 12", 12), ("Large · 18", 18)):
+        ShellButton(panel, caption, lambda value=radius: panel.set_radius(value), roles,
+                    variant="quiet", size="small", text_anchor="w").pack(fill="x", padx=4, pady=1)
+    return panel
 
 
 def _build_workspaces(master, env):
@@ -449,6 +466,10 @@ def shell_entries(version=None):
                       states=("identity only", "identity + tools", "compact identity"),
                       sizes=("fills host width",), theming="card, bg, line",
                       build=_build_header_card, **gemeinsam),
+        ShowcaseEntry("shell.sidebar_surface", "SidebarSurface", module="glide_shell.controls",
+                      summary="Shared rounded carrier surface for navigation and settings.",
+                      states=("flat", "rounded", "optional shadow"), sizes=("host width and radius",),
+                      theming="bg, card, line, optional card_shadow", build=_build_sidebar_surface, **gemeinsam),
         ShowcaseEntry("shell.workspaces", "WorkspaceHost", module="glide_shell.workspaces",
                       summary="Product areas as workspaces: sidebar navigation, lazy views, actions, status, teardown.",
                       states=("selected", "keep_alive", "rebuilt"), sizes=("sidebar 200 px",),
