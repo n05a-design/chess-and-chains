@@ -42,7 +42,7 @@ TEXTS = {
         "feature_column": "Feature", "state_column": "Status",
         "included": "Included", "not_included": "Not included",
         "no_premium": "This app has no premium features yet.",
-        "import": "Import licence file…", "remove": "Remove licence",
+        "import": "Import licence file", "remove": "Remove licence",
         "limits": "Checked offline on this device. No account, no network connection.",
     },
     "de": {
@@ -62,7 +62,7 @@ TEXTS = {
         "feature_column": "Funktion", "state_column": "Status",
         "included": "Enthalten", "not_included": "Nicht enthalten",
         "no_premium": "Diese App hat noch keine Premium-Funktionen.",
-        "import": "Lizenzdatei importieren …", "remove": "Lizenz entfernen",
+        "import": "Lizenzdatei importieren", "remove": "Lizenz entfernen",
         "limits": "Geprüft offline auf diesem Gerät. Kein Konto, keine Netzverbindung.",
     },
 }

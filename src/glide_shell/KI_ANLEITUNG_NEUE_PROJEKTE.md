@@ -1,6 +1,6 @@
 # Glide Shell – Anleitung für KI-Agenten in neuen Projekten
 
-Stand 14.12.2026 · Glide 1.3.1 · Glide-System V1.133.2 · Glide Shell 0.18.0 (kompatibel seit 0.6.2) · Glide Bento 0.9.1 · [English version](AI_GUIDE_NEW_PROJECTS.md)
+Stand 24.12.2026 · Glide 1.4.1 · Glide-System V1.141.21 · Glide Shell 0.23.2 (kompatibel seit 0.6.2) · Glide Bento 0.11.0 · [English version](AI_GUIDE_NEW_PROJECTS.md)
 
 Diese Anleitung richtet sich an KI-Agenten (Claude Code, Codex, Cursor, Gemini und andere), die mit der Glide Shell eine **neue** Tk-Desktopanwendung bauen. Sie erklärt den Aufbau von Glide, Glide-System und Glide Shell, den Start eines Projekts, die Architekturregeln, die Design-Richtlinien, die Arbeitsprozesse und die Prüfungen. Sie liegt im Paket `glide_shell` und wird bei jeder Übernahme mitkopiert. Einen fertigen Prompt für die erste Sitzung samt Übersicht, was wo liegt, enthält [`STARTPROMPT_KI.md`](STARTPROMPT_KI.md).
 
@@ -56,11 +56,12 @@ Seit Shell 0.13.0 stellt `controls.HeaderCard` optionale neutrale Slots für Ide
 | `conformance` | Schichten- und Host-API-Prüfung (0.7.0) | `check_project`, `python -m glide_shell.conformance` | Quellordner |
 | `showcase` | Galerie-Register für Komponenten (0.7.0) | `ShowcaseRegistry`, `ShowcaseEntry`, `shell_entries` | eigene Host-Beispiele |
 | `spellcheck` | Portabler Rechtschreibvertrag (0.8.0; keine feste Engine) | `SpellChecker`, `WordListChecker`, `LayeredChecker`, `probe_backends` | eigene Wortlisten/Backends |
+| `design_contract` | Neutraler semantischer Gestaltungsvertrag (0.22.1, D115) | `role`, `value`, `names`, `scaled_font_size`, `validate`, `ROLES`, `EXCLUDED` | eigene Maße nur über dokumentierte Rollen; Nullabstände, Canvas- und native Geometrie bleiben Hostsache |
 | `color_roles` | Farbrollen, Kontrast und Theme-Provider (0.10.0) | `ThemeProvider`, `with_accent`, `neutral_theme`, `validate` | eigene Markenakzentfarbe |
 | `settings_registry` | Deklaratives Einstellungsregister (0.10.0); Kategorien, Karten, `SettingsDraft` und Suche für `glide_bento.settings_view` (0.16.0) | `Setting`, `SettingsRegistry`, `shell_settings`, `framework_info` | bestehender Speicheradapter |
 | `licensing` | Offline-Lizenzen und Berechtigungen (0.17.0); `Entitlements` als einzige Entscheidungsstelle, geschützte Aktionen rufen `require`; Prüfer injiziert der Host, nie ein privater Schlüssel in der App |
 | `controls` | Allgemeine Bedienelemente; `HeaderCard` seit 0.13.0 | `ShellButton`, `SearchField`, `Tooltip`, `ToolGroup`, `Toolbar`, `HeaderCard` | Theme-Rollen und Rückrufe; Host-Inhalte und Kartenmaße |
-| `workspaces` | Arbeitsbereiche, Navigation und Ansichts-Host (0.10.0) | `Workspace`, `WorkspaceRegistry`, `WorkspaceHost` | Fachbereichs-Fabriken |
+| `workspaces` | Arbeitsbereiche, Navigation und Ansichts-Host (0.10.0, host-neutral 0.20.0–0.21.2) | `Workspace`, `WorkspaceRegistry`, `WorkspaceHost` (`navigation_factory`, `set_labels`, `set_sidebar_suppressed`) | Fachbereichs-Fabriken oder langlebiger Navigationsadapter |
 | `software_catalog` | Offline-Softwarekatalog & Systeminfos (0.11.0) | `load_ecosystem`, `Catalog`, `Product`, `system_info`, `open_link` | `ECOSYSTEM_CATALOG.json` / eigenes Produktmanifest |
 | `symbols` | Symbolvertrag, Anbieter & sichere PNG-/SVG-Prüfung (0.11.0) | `Symbol`, `SymbolRegistry`, `SymbolState`, `inspect_svg`, `inspect_png` | eigene Symbolanbieter mit Lizenzangabe |
 | `symbol_picker` | Symbolauswahl-Dialog mit Favoriten/Suche (0.11.0) | `SymbolPicker` | `SymbolRegistry`, `SymbolState`, Auswahl-Rückruf |

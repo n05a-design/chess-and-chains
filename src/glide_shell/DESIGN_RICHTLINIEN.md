@@ -1,6 +1,6 @@
 # Portabler Designvertrag für Folgeprojekte der Glide Shell
 
-Stand 11.12.2026 · Glide 1.3.1 · Glide Shell 0.18.0 · Lizenz MPL-2.0
+Stand 24.12.2026 · Glide 1.4.1 · Glide Shell 0.23.2 · Lizenz MPL-2.0
 
 Dieses Dokument definiert den verbindlichen, transportablen Gestaltungs- und Interaktionsvertrag für alle Anwendungen, die die **Glide Shell** als UI-Fundament einsetzen. Es ist offline-fähig und unabhängig vom Glide-Hauptrepository nutzbar.
 
@@ -62,6 +62,10 @@ Regular UI text is left-aligned with consistent leading text axes within related
 
 D112 padding is applied once, with a single 10-unit gap to the content card. D113 sidebar measurements retain their own roles. A responsive variant has its own documented role. The table records the agreed contract. The runtime token source and further roles are decided in M3.
 
+### D115 – Architecture decision on the token source (owner decision 19 Dec 2026)
+
+Variant A is binding: Glide Shell owns the neutral, Tk-free design contract `glide_shell/design_contract.py` as the canonical source of the roles products share (spacing, insets, type, component metrics, icon size, radii, borders, scaling rules, a reasoned exclusion list). Bento projects the roles onto its token names through `glide_bento/design_projection.py`. Limits: the Shell imports no Bento; the contract imports only the standard library, creates no widgets and knows no Glide domain logic or user data; there is no third separately distributed component and no competing definition of a role (drift test T409). Introducing the contract changes no surface by itself: hosts adopt roles explicitly, view by view, with before/after measurement. Zero spacings, canvas and board coordinates, native platform geometry and computed widths stay outside the contract.
+
 ### Kontrast & Typografie (WCAG 2.2 AA)
 - **Mindestkontrast:** Normaler Text muss ein Kontrastverhältnis von mindestens 4,5:1 zum Hintergrund aufweisen; große Schriften (ab 18 pt bzw. 14 pt fett) mindestens 3:1.
 - **Farbunabhängigkeit:** Informationen dürfen nicht ausschließlich über Farbnuancen transportiert werden; stets Form, Text oder Symbole zur Verstärkung einsetzen.
@@ -98,7 +102,7 @@ Die Glide Shell stellt neutrale Mechanismen bereit, die der Host mit seinen spez
 | `SettingsRegistry` / `shell_settings` | `settings_registry` | Einstellungen beschreiben, prüfen, gruppieren; Speicherformat bleibt beim Host (seit 0.10.0). Kategorien, Karten, Entwurf, Navigation und Suche seit 0.16.0 (D114); Oberfläche `glide_bento.settings_view.SettingsView`. |
 | `ShellButton` / `SearchField` / `Tooltip` / `Toolbar` | `controls` | Allgemeine Knöpfe (feste Größen 28/34/42 px, sichtbarer Fokus), Suchfeld, Tooltip, gruppierte Werkzeugleiste mit Umbruch (seit 0.10.0). |
 | `HeaderCard` | `controls` | Gemeinsame, neutrale Kartenfläche mit Slots für Identität, vorhandene Kompaktidentität und optionale Werkzeuge; dynamische Höhe, semantische Karten-/Konturrollen, Host-Geometrie und Inhalte (seit 0.13.0). |
-| `WorkspaceHost` / `Workspace` | `workspaces` | Arbeitsbereiche des Hosts mit Navigation, Statuszeile, Kürzeln und Abbau; kein Datenmodell (seit 0.10.0). |
+| `WorkspaceHost` / `Workspace` | `workspaces` | Arbeitsbereiche des Hosts mit Navigation, Statuszeile, Kürzeln, langlebiger optionaler `navigation_factory` (seit 0.20.0) und Abbau; kein Datenmodell (seit 0.10.0). |
 | `add_shutdown` / `shutdown` | `app_host` | Geordnetes Beenden: Aufräumschritte rückwärts, danach Zeitgeber und Fenster (seit 0.10.0). |
 | `load_ecosystem` / `AppInfo` / `system_info` | `software_catalog` | Produktkatalog des Ökosystems und Laufzeitangaben für „Über“ und „Weitere Programme“; nur bekannte Angaben, keine Netzabfrage, Links nur über den Host-Öffner (seit 0.11.0). |
 | `SymbolRegistry` / `SymbolPicker` | `symbols`, `symbol_picker` | Gemeinsame Symbolauswahl; fachliche Sammlungen (Notation, Figuren, Pixelzeichnungen) kommen als Anbieter des Hosts; SVG/PNG sind nicht vertrauenswürdige Eingaben (seit 0.11.0). |
@@ -180,6 +184,16 @@ Die Shell besitzt weder Bento-Komponenten noch Produktlogik. Eine Bento-Karte is
 
 Abnahme umfasst Themewechsel, dynamisches Ein-/Ausblenden vorhandener Zeilen, mindestens breite und schmale Größen, Tastatur-/Fokuszugänglichkeit, Fluchten mit dem Inhaltsbereich, keine Restflächen sowie Erhalt der Host-Such- und Aktionssemantik. Das komponentenspezifische Glide-Verhalten und dessen Messwerte stehen im [D112-Entscheidungsnachweis](../../../docs/ARBEITSRICHTUNG.md#d112--unified-header-card-inhaberauftrag-04122026); portable Implementierungs- und Plattformstände stehen im [Systemregister und QA-Bericht](../../../src/glide/README.md#framework-komponenten-und-showcase-abdeckung).
 
+### Gemeinsame Karten- und Seitenleistenflächen (FW01–FW07, Entwicklungskandidat)
+
+Die Shell stellt `custom_controls.card_surface_geometry` und `update_card_surface` als fachlogikfreie gemeinsame Geometrie bereit. Konturen bleiben innerhalb der Zeichenfläche; Radius 0 bleibt eckig, größere Radien werden auf die tatsächliche Fläche begrenzt. Ein optionaler `card_shadow`-Farbwert des Hosts aktiviert eine um 2 px versetzte Silhouette innerhalb der Fläche; ohne diese Rolle bleibt die Oberfläche flach. Keine Unschärfe, kein zusätzlicher Außenrand, keine erzwungene Schattenfarbe. Bento kann dieselbe Geometrie verwenden, ohne eine Rückabhängigkeit der Shell zu erzeugen.
+
+`HeaderCard` erhält den optionalen Schlüsselwortparameter `border_width=1`. `SidebarSurface(master, *, background, fill, outline, radius=12, width=200, shadow=None, border_width=1, minimum_pad_y=2)` trägt echte Kindwidgets auf einer abgerundeten Fläche; `set_radius` und `set_surface` aktualisieren ihre Darstellung. `WorkspaceHost` erhält `sidebar_radius=12` und `sidebar_minimum_pad_y=2` als optionale Schlüsselwortargumente. `set_sidebar_radius(radius)` bindet den aktuellen Host-Radius ohne Aufbau einer neuen Navigation. Expanded, Compact, Hidden, Scroll-Routing und fester Einstellungsfuß bleiben erhalten. Die Fußtrennlinie liegt oberhalb der Einstellungsaktion.
+
+`ShellButton` ergänzt `text_anchor="center"` und `text_inset=10` als optionale Schlüsselwortargumente. Mit `text_anchor="w"` werden Navigationsbeschriftungen linksbündig und bei Platzmangel visuell gekürzt; der vollständige logische Text bleibt erhalten und ist in der Navigation per Tooltip erreichbar. Symbolknöpfe bleiben zentriert. Der Tastaturfokus wird vollständig innerhalb der Zeichenfläche gezeichnet und bei Bedarf kontrastabhängig angepasst. Bestehende Aufrufe, Zustände und Aktionen bleiben kompatibel.
+
+Dieser Abschnitt dokumentiert den lokalen Kandidaten, keine Freigabe für einen neuen Framework-Pin. Versions-, Galerie-/Systemregisterpflege und plattformübergreifende Freigabe folgen dem bestehenden D104-Vertrag.
+
 ### Einstellungen (Shell 0.16.0, Bento 0.6.0, D114)
 
 Verbindlich für jede Glide-Anwendung. Die Einstellungen sind eine kategorisierte Oberfläche, keine lange Einzelseite. Die Shell beschreibt (`settings_registry`), Bento zeigt (`glide_bento.settings_view.SettingsView`), der Host registriert nur seine tatsächlichen Einstellungen und speichert selbst.
@@ -233,3 +247,27 @@ Noch nicht vorhanden: segmentierte Auswahl, Inline-Eingabe, aufklappbare Abschni
 `DropIndicator` zeichnet über dem vorhandenen Ziel und belegt keinen Platz im Layout. Vor und nach einer Zeile steht eine horizontale Linie, im Zielcontainer und bei einem ungültigen Ziel eine Seitenmarkierung. Der Host liefert Zielrechteck, Einrückung, Themenfarbe und Gültigkeit.
 
 Vergleichbare Symbolknöpfe erhalten feste quadratische Außenmaße und sichtbaren Tastaturfokus. `symbol_ink_offset` berechnet den Versatz aus Glyphenbegrenzung, Vorschub und Zeilenmetriken. Die App liefert die tatsächliche Schrift und ihre Skalierung.
+
+
+### Owner-Nachtrag 15.12.2026 – sichtbare Aktionstexte
+
+Statische sichtbare Button-, Menü- und Dialogbeschriftungen enden nicht mit `...` oder `…`.
+Aktionen klar benennen, auch wenn sie ein weiteres Fenster öffnen. Das gilt für Deutsch
+und Englisch in Glide, Chess & Chains und STEPS. Ein eigenständiges Mehr-Symbol,
+semantische Auslassungen in Inhalten, Benutzerdaten und tatsächlich notwendige dynamische
+Textkürzung sind keine Aktionssuffixe und werden nicht pauschal ersetzt. Frühere Beispiele
+mit Aktionssuffix sind insoweit durch diese Owner-Klarstellung abgelöst.
+
+### Inhaberabnahme M3.3 (19.12.2026)
+
+Persönliche Inhaberabnahme am 19.12.2026 (macOS, visuell): Der lokale Integrationskandidat `881ef70a` (damals System V1.140.9, Shell 0.22.1, Bento 0.11.0, App 1.3.1, Formate 27/2/2/2) wurde ohne weitere Beanstandung abgenommen und zur technischen Integration freigegeben; sie umfasst VIS-01 bis VIS-06, UX-01 bis UX-03, den 8-px-Abstand der Kopfkachel, den 12-px-Abstand über dem Einstellungsfuß, die Auffindbarkeit der Sicherungsaktionen, die zusammengeführte Herzzeile und die macOS-Symbolkorrektur. Übertragbarkeit: Die Neubasierung auf den gepushten Windows-Teststand `5d978254` (Versionsfolge V1.140.6 bis V1.140.10, dann V1.141.1 für diese Dokumentation) ändert gegenüber `881ef70a` ausschließlich Versionsdatei, Testdatei `test_eingabe3333.py` und Dokumente (geprüft mit `git diff --name-only`, kein Produktcode, keine Ressource); die visuelle Freigabe bleibt damit übertragbar. Nicht abgedeckt und weiter offen: persönliche Windows-DPI-Abnahme (A10), Screenreader-Abnahme, Windows-Vollprüfung, native macOS-Qualifizierung des zusammengeführten Trees, Paketierungen, CodeQL, Merge-Gate; die heutige Freigabe ersetzt keine davon.
+
+### Visuelle Produktabnahme VIS-01 bis VIS-05 (Inhaberabnahme 19.12.2026, V1.140.14, Shell 0.22.1)
+
+Fünf Befunde aus dem macOS-Screenshot; jeder wird in der verantwortlichen Schicht gelöst und gilt für alle Verbraucher.
+
+- **VIS-01 Umschalter der Kopfkachel:** Rahmen und Flächen einer Werkzeuggruppe tragen die Rolle der umgebenden Fläche (`card`). Ein Frame mit Rolle `bg` in einer Kachel erzeugt einen grauen Streifen und färbt die Eckenfläche der Knöpfe falsch. Knopfränder, Radien und Zustände bleiben.
+- **VIS-02 Kopfkachel:** Die Kopfkachel (`HeaderCard`) behält ihre Rolle, trägt aber denselben Glasrand wie Inhaltskacheln (außen `glass_shadow`, innen `glass_highlight`, 2 px und 1 px), solange das Design Glas führt (`set_glass`). Rahmenfarbe, Radius und Innenabstände bleiben Rollenwerte des Vertrags.
+- **VIS-03 Seitenleistenende:** Die letzte Navigationsgruppe steht nicht am Trenner über dem Einstellungsfuß. `WorkspaceHost(sidebar_end_gap=…)` legt einen eigenen Endabstand fest (Rolle `space.group`, 12 px). Er ist weder Zeilenpolster (D112) noch Fußabstand (D113); der Fuß bleibt unten fest, die Navigation scrollt bei niedriger Höhe weiter.
+- **VIS-04 Lupe:** Das Suchsymbol wird nicht mehr als Systemglyphe gesetzt, sondern aus `symbol_policy.search_icon_geometry` gezeichnet: gleichmäßiger Ring, Griff im 45°-Winkel außen am Ring, gleiche Strichstärke, optisch zentrierte Hüllbox. Schriftglyphen unterscheiden sich je System (Apple Symbols mit eindringendem Griff, DejaVu zu schwer).
+- **VIS-05 Titelgruppe:** Titel und Unterzeile bilden eine Gruppe; zwischen ihr und der Eingabe-/Werkzeugzeile steht der Steuerabstand (`space.control`, 8 px, `ui_design.header_layout()["tools_gap"]`; Inhaberentscheidung 19.12.2026, Kartenhöhe 134 px, das globale `space.group` bleibt 12), nie eine leere Zeile oder ein freier Pixelwert.

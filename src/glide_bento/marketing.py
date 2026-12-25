@@ -251,7 +251,9 @@ class CatalogLogoProvider:
                 return None
             # Tk's built-in nanosvg does not apply CSS <style> rules (renders class-styled paths solid black).
             # When a verified sibling PNG exists, prefer it for accurate brand colours.
-            if b"<style" in raw.lower():
+            if (b"<style" in raw.lower() or
+                    (b"matrix(" in raw and b"fill-rule:" in raw)):
+                # Preserve brand pixels for complex inherited SVG styles too.
                 png_path = (
                     self.catalog.logo_path(product, prefer_png=True)
                     if self.catalog is not None

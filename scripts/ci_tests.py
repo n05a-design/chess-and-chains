@@ -31,6 +31,7 @@ SUITES = {
         "test_daily_puzzle",
         "test_database_recovery",
         "test_dev_environment",
+        "test_dialog_placement",
         "test_endgames",
         "test_engine_adapter_contract",
         "test_engine_analysis",

@@ -1,4 +1,4 @@
-"""Chess & Chains settings window on the shared Glide SettingsView (Bento 0.9.1).
+"""Chess & Chains settings window on the shared Glide SettingsView (Bento 0.11.0).
 
 Linux/Tk 8.6 and native CI; artificial data only.
 SPDX-License-Identifier: MPL-2.0
@@ -288,6 +288,7 @@ class SettingsWindowTkTest(unittest.TestCase):
             self.assertEqual(self.root.bind_all(sequence), before[sequence], sequence)
 
     def test_s01_routed_events_preserve_shared_foreign_handlers(self):
+        import tkinter as tk
         from unittest.mock import patch
 
         from glide_shell.workspaces import ScrollRouter
@@ -300,6 +301,9 @@ class SettingsWindowTkTest(unittest.TestCase):
             view = window.view
             self.assertIs(ScrollRouter.for_widget(view.canvas), router)
             self.assertIs(ScrollRouter.for_widget(view.nav_canvas), router)
+            # Shell 0.20+ moves an area only while it has overflow in that direction.
+            tk.Frame(view.nav_main, height=4000).pack()
+            self.pump()
             with patch.object(view.canvas, "yview_scroll") as content_scroll, \
                     patch.object(view.nav_canvas, "yview_scroll") as nav_scroll:
                 legacy = router.windowing == "x11" and router.tk_major < 9
@@ -512,6 +516,7 @@ class SettingsWindowTkTest(unittest.TestCase):
         inner_child = tk.Frame(inner)
         inner.create_window(0, 0, window=inner_child)
         router = window.dialog._shell_scroll_router
+        inner.configure(scrollregion=(0, 0, 10, 400))
         router.register(inner)
         self.pump()
         with patch.object(inner, "yview_scroll") as inner_scroll, patch.object(outer, "yview_scroll") as outer_scroll:

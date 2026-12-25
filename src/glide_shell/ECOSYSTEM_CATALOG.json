@@ -1,8 +1,8 @@
 {
   "format": "glide-software-catalog",
   "version": 1,
-  "catalog_version": "2026.12.07",
-  "_note": "Verified offline snapshot of the three official GitHub repositories verified on 2026-12-07. Original brand logos live under brand_assets/ (sanitized SVG + 256px transparent PNG fallback). Missing fields remain unknown. No network access at runtime.",
+  "catalog_version": "2026.12.15",
+  "_note": "Verified offline snapshot of the three official GitHub repositories verified on 2026-12-07. Original brand logos live under brand_assets/ (sanitized SVG + 256px transparent PNG fallback). Missing fields remain unknown. No network access at runtime. Catalog revision 2026-12-15 updates the Chess & Chains logo only; repository facts retain their individual 2026-12-07 provenance.",
   "products": [
     {
       "id": "glide",
@@ -174,8 +174,8 @@
       "_sources": "GitHub repository n05a-design/chess-and-chains verified 2026-12-07 (main 71a8c21d, V.0.4.1 development snapshot, MPL-2.0 licence, no published release)",
       "_logo_provenance": {
         "master": "Logo_Chess-&-Chains-03.svg",
-        "master_sha256": "228a289fade583e92206aa9b69cd9f7b329640809f593a250373192fbb637618",
-        "svg_derived": "external SVG 1.1 DOCTYPE declaration removed for strict inspect_svg safety; geometry and colours unchanged",
+        "master_sha256": "cf0603b2df50a71e58288496ff041bd4ce7728911b0debb89dba22e30eed325b",
+        "svg_derived": "External SVG 1.1 DOCTYPE removed; otherwise byte-identical to the V.03-03 master at Chess & Chains commit 2c2c48c0bc05f63bec9eb61b23d18848dd8919af.",
         "png_fallback": "brand_assets/chess-and-chains.png"
       }
     }

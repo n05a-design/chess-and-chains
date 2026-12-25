@@ -30,7 +30,7 @@ MIN_SIZE = (360, 220)
 TEXTS = {
     "title": "Glide Shell demo",
     "menu_file": "File",
-    "menu_dialog": "Open dialog …",
+    "menu_dialog": "Open dialog",
     "menu_quit": "Quit",
     "hint": "Built only from glide_shell and tkinter.",
     "toggle": "Show seconds",

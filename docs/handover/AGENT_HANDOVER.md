@@ -1,5 +1,9 @@
 # Chess & Chains – Agentenübergabe
 
+## E07B Etappe A – Checkpoint aus Glide 1.4.1 (25.12.2026)
+
+OWNER APPROVED am 25.12.2026, IMPLEMENTED auf `claude/project-thread-gslksn`, nicht INTEGRATED. Aktiver Pin im Branch: `c4f322ae26da1d21` (Shell 0.23.2, Bento 0.11.0, System V1.141.21). `place_dialog` und die Komponentengalerie halten die Aktionszeile oberhalb der Taskleiste. [Prüfnachweis und Rückweg](../reports/2026-12-25_E07B-etappe-a-checkpoint-c4f322ae.md). Offen: Merge-Freigabe, native Sicht- und Bedienabnahme unter Windows und macOS, DPI, Screenreader. Ältere Pin-Angaben darunter bleiben Historie.
+
 ## UI02 – Gemeinsame lokale Windows-Qualifikation (14.12.2026)
 
 Brettfokus und UCI-Testfixture lokal konsolidiert; [gemeinsamer Prüfnachweis](../reports/2026-12-14_UI02-combined-qualification.md), Coverage 82%. Ältere Nachweise darunter bleiben getrennt. Owner-Sichtabnahme und lokale Git-Sicherung, anschließend autorisierter Push und CI für den neuen Commit offen. Kein Framework-Wechsel.
@@ -54,6 +58,7 @@ Kein direkter Patch an den gepinnten Lieferkopien; keine neue Pin-Freigabe.
   implementiert; lokale Windows-Produktmatrix: 1095 bestanden,
   ein plattformbedingter Aqua-Skip. GitHub-CI und Merge-Status siehe PR.
   Historische Pakete behalten ihre ursprünglichen Bauquellen.
+  Nachfolger ist [E07B Etappe A](../reports/2026-12-25_E07B-etappe-a-checkpoint-c4f322ae.md) mit `c4f322ae26da1d21`.
 - Navigation und Einstellungen folgen [ADR-010](../decisions/ADR-010_NAVIGATION_WORKSPACE_ARCHITECTURE.md).
   Den aktiven Shell-/Bento-Pin führt das [Integrationsmanifest](../../GLIDE_INTEGRATION_MANIFEST.json).
 - Aufgaben und Abhängigkeiten stehen in den [Work Packages](../roadmap/WORK_PACKAGES.md).

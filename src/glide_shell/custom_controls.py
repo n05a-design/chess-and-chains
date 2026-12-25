@@ -79,6 +79,76 @@ def rounded_rect_points(x1, y1, x2, y2, radius):
     ]
 
 
+def card_surface_geometry(width, height, radius, border_width=1, shadow=False):
+    """Return bounded rounded paths (points, actual radius) for fill and shadow.
+
+    Border strokes stay inside the canvas. A shadow is opt-in and reserves two
+    bottom pixels; themes without a shadow keep their existing flat surface.
+    No dependency on Bento or host-specific design settings.
+    """
+    inset = max(1, (border_width + 1) // 2)
+    x1, y1 = inset, inset
+    x2, y2 = width - 1 - inset, height - 1 - inset
+    shadow_path = None
+    if shadow and y2 - y1 >= 4 and x2 - x1 >= 2:
+        shadow_path = True
+        y2 -= 2
+    if x2 <= x1 or y2 <= y1:
+        return None, None
+    actual_radius = max(0, min(radius, (x2-x1)//2, (y2-y1)//2))
+    if shadow_path is not None:
+        # Same radius on the offset silhouette and the main surface.
+        shadow_path = (rounded_rect_points(x1, y1+2, x2, y2+2, actual_radius), actual_radius)
+    return (rounded_rect_points(x1, y1, x2, y2, actual_radius), actual_radius), shadow_path
+
+
+def update_card_surface(canvas, surface_item, shadow_item, width, height, radius,
+                        fill, outline, border_width=1, shadow=None):
+    """Update retained surface items; keep a hidden shadow when not requested."""
+    main, lower = card_surface_geometry(width, height, radius, border_width, bool(shadow))
+    if main is None:
+        canvas.itemconfigure(surface_item, state="hidden")
+        canvas.itemconfigure(shadow_item, state="hidden")
+        return
+    points, actual_radius = main
+    canvas.coords(surface_item, *points)
+    canvas.itemconfigure(surface_item, state="normal", fill=fill,
+                         outline=outline if border_width else "", width=border_width,
+                         smooth=bool(actual_radius))
+    if lower is None:
+        canvas.itemconfigure(shadow_item, state="hidden")
+    else:
+        points, actual_radius = lower
+        canvas.coords(shadow_item, *points)
+        canvas.itemconfigure(shadow_item, state="normal", fill=shadow, outline="",
+                             smooth=bool(actual_radius))
+
+
+def update_glass_edges(canvas, edge_item, light_item, width, height, radius, border_width,
+                       edge_color, light_color):
+    """Glass depth of a card surface: darker outer edge below, lighter inner edge above.
+
+    Same construction as the Glide container surface (offset outer outline of two pixels,
+    inner highlight inset by one pixel), derived from the geometry of the main surface.
+    Pass ``None`` colours to hide both items.
+    """
+    main, _lower = card_surface_geometry(width, height, radius, border_width, False)
+    if main is None or not edge_color or not light_color:
+        canvas.itemconfigure(edge_item, state="hidden")
+        canvas.itemconfigure(light_item, state="hidden")
+        return
+    inset = max(1, (border_width + 1) // 2)
+    x1, y1, x2, y2 = inset, inset, width - 1 - inset, height - 1 - inset
+    actual = main[1]
+    canvas.coords(edge_item, *rounded_rect_points(x1, y1 + 1, x2, y2 + 1, actual))
+    canvas.itemconfigure(edge_item, state="normal", fill="", outline=edge_color, width=2, smooth=bool(actual))
+    if x2 - x1 > 4 and y2 - y1 > 4:
+        canvas.coords(light_item, *rounded_rect_points(x1 + 1, y1 + 1, x2 - 1, y2 - 1, max(1, actual - 1)))
+        canvas.itemconfigure(light_item, state="normal", fill="", outline=light_color, width=1, smooth=bool(actual))
+    else:
+        canvas.itemconfigure(light_item, state="hidden")
+
+
 def bind_resize(widget, callback, add=None):
     """Ruft callback(event) nur, wenn sich die Größe des Widgets geändert hat."""
     def bei_groesse(event):

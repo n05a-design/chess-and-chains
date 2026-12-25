@@ -1,6 +1,10 @@
 # Aktualisierung einer vorhandenen Shell-Kopie
 
-Stand 14.12.2026 · Glide 1.3.1 (lokaler Entwicklungskandidat; letzter veröffentlichter Prerelease v1.2.1) · Glide Shell 0.18.0 (Weg von 0.6.2) · Glide Bento 0.9.1 · Lizenz MPL-2.0 · [English version](UPDATING.md)
+Shell 0.21.2 / Bento 0.10.2: lokale G6.2-Erweiterung und Review-Härtung (R01–R10) von `WorkspaceHost` (`navigation_factory`, `show_actionbar`, `show_status` inkl. flacherem Aufbau ohne leeren `rechts`-Container bei `show_actionbar=False`/`show_status=False` sowie Schutz direkt zurückgegebener `host.area`, `set_labels()`, zentrale temporäre Unterdrückung über `set_sidebar_suppressed()`, `_nav_state`-Wiederherstellung, `_restore_nav_map()` bei `<Map>` auf `sidebar_canvas`, transaktionales `on_sidebar_state`) und bindtag-konformem `ScrollRouter`-Routing mit Pre-Class-Grenzprüfung gegen Doppel-Scrollen nativer Widgets (inkl. horizontalem `<TouchpadScroll>`), voll rückwärtskompatibel seit `0.6.2`. Übernahme nur aus qualifiziertem, freigegebenem Git-Blob-Checkpoint. Historische Checkpoints unverändert.
+
+Shell 0.19.1 / Bento 0.10.2: lokaler FW09/Ecosystem-Korrekturkandidat; Bento benötigt Shell 0.19.1. Übernahme nur aus qualifiziertem, freigegebenem Git-Blob-Checkpoint. Historische Checkpoints unverändert.
+
+Stand 24.12.2026 · Glide 1.4.1 (lokaler Entwicklungskandidat; letzter veröffentlichter Prerelease v1.2.1) · Glide Shell 0.23.2 (Weg von 0.6.2) · Glide Bento 0.11.0 · Lizenz MPL-2.0 · [English version](UPDATING.md)
 
 Dieser Vertrag gilt für Folgeprojekte, die `glide_shell` als verwaltete Kopie mit `SHELL_MANIFEST.json` führen (STEPS und Chess & Chains führen laut ihrem `SHELL_MANIFEST.json` Shell 0.6.2 aus Glide-Commit `7dcd8dc0`, geprüft am 28.11.2026). Er beschreibt, was sich ändert, wie aktualisiert wird und wie der vorherige Stand zurückkommt.
 
@@ -15,6 +19,15 @@ Dieser Vertrag gilt für Folgeprojekte, die `glide_shell` als verwaltete Kopie m
 
 | Fassung | Neu | Für Folgeprojekte |
 |---|---|---|
+| 0.23.2 | `modal_session.bring_to_front` setzt den Fokus auf das gemerkte Eingabefeld des Dialogs statt auf das Fenster und wartet kurz, bis das Feld angezeigt ist. Nimmt inzwischen ein drittes Fenster den Fokus, behält es ihn. Neu: `window_geometry.place_over` hält einen Dialog samt Titelleiste auf der nutzbaren Bildschirmfläche. | Keine Anpassung nötig. |
+| 0.23.1 | Ein Ergebnis der Einstellungen-Fabrik kann den Tooltip-Text über `tooltip_text()` liefern. Ein leerer Text blendet den Hinweis aus. | Optional. |
+| 0.23.0 | Optionales `settings_button_factory(parent, host)` in `WorkspaceHost` für Gestaltung und Anordnung der Einstellungszeile. | Shell verwaltet Trennlinie, Tooltip und Lebensdauer. Ohne Fabrik gilt die Standarddarstellung. |
+| 0.22.1 | Neues Modul `design_contract` (Shell-Paket 31, D115): Tk-freier semantischer Gestaltungsvertrag mit 26 Rollen (Abstände, Innenränder, Typografie, Komponentenmaße, Symbolgröße, Radien, Rahmen), Skalierungsregeln (`geometry`, `font`, `fixed`), `EXCLUDED`-Liste, `scaled_font_size`, `validate` | Rein additiv, rückwärtskompatibel. Hosts lesen Rollen über `design_contract.value(name)`; ohne Nutzung ändert sich nichts |
+| 0.21.2 | `WorkspaceHost._restore_nav_map()` bindet `<Map>` auf `sidebar_canvas` und konfiguriert `_nav_window` sowie `scrollregion` beim erneuten Mappen ohne Größenänderung neu (X11/Xvfb-Fix für Tk-Canvas ohne `MapNotify`-Handler) | Kompatible Bugfix-Erweiterung, rückwärtskompatibel seit `0.6.2` |
+| 0.21.1 | `WorkspaceHost._build_right_area()` verzichtet bei `show_actionbar=False`/`show_status=False` auf leeren `rechts`-Container; `show()`, `set_theme()`, `close()` schützen direkt zurückgegebenes `host.area` | Pure Optimierung & Lebenszyklusschutz, rückwärtskompatibel seit `0.6.2` |
+| 0.21.0 | `WorkspaceHost.set_sidebar_suppressed(suppressed)` zentral in `sidebar_applies()`/`_apply_sidebar()`; `ScrollRouter`: Pre-Class-Grenzprüfung per `_probe_tag` verhindert Doppel-Scrollen am Rand nativer `Text`/`Listbox`/`Treeview`-Widgets | Rein additiv, rückwärtskompatibel seit `0.6.2`; Standardaufrufer unverändert |
+| 0.20.1 | `WorkspaceHost`: `_nav_state`-Wiederherstellung nach `sidebar=False`/Kompaktmodus, transaktionales `on_sidebar_state` vor Zustandsmutation; `ScrollRouter`: tatsächliche `bindtags()`-Auswertung & horizontales `<TouchpadScroll>` | Bestehende Aufrufer (auch mit `None`-Rückgabe) bleiben voll rückwärtskompatibel |
+| 0.20.0 | `WorkspaceHost(..., navigation_factory=None, show_actionbar=True, show_status=True)`, `WorkspaceHost.set_labels()`, `ScrollRouter`-Vorfahren-Schutz | Optionaler langlebiger Navigationsadapter ohne Zerstörung beim Zustands- oder Themewechsel; Standardaufrufe und Bento 0.10.2 unverändert |
 | 0.7.0 | `compat`, `conformance`, `showcase` | Versionsprüfung, Architekturprüfung, Galerie-Register |
 | 0.8.0 | `spellcheck` | Rechtschreibvertrag ohne Engine |
 | 0.9.0 | `ActionHandle`, `DropIndicator`, `symbol_ink_offset` | Griffe, Ablageanzeige, optische Glyphenmitte |

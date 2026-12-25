@@ -1,6 +1,6 @@
 # Chess & Chains – Designvertrag (Connected System × Glide Shell)
 
-Stand 09.12.2026 · Chess & Chains V.0.4.1 · Glide Shell 0.18.0 und Bento 0.9.1
+Stand 25.12.2026 · Chess & Chains V.0.4.1 · Glide Shell 0.23.2 und Bento 0.11.0
 
 Dieses Dokument verbindet den portablen Gestaltungs- und Interaktionsvertrag der **Glide Shell** ([`src/glide_shell/DESIGN_RICHTLINIEN.md`](../../src/glide_shell/DESIGN_RICHTLINIEN.md)) mit der Marken- und Produktidentität von **Chess & Chains** ([`CONNECTED_SYSTEM.md`](CONNECTED_SYSTEM.md)).
 
@@ -124,7 +124,7 @@ des `DashboardDialog` erst nach nachgewiesener Funktionsparität und die
 kompakte Karte „Weitere Programme“ am Ende ohne Dominanz gegenüber den
 Schachfunktionen.
 
-## Globale Navigation, Brett-Seitenfeld und Einstellungen (Shell 0.18.0 / Bento 0.9.1, ADR-010)
+## Globale Navigation, Brett-Seitenfeld und Einstellungen (Shell 0.23.2 / Bento 0.11.0, ADR-010)
 
 Verbindlich nach [ADR-010](../decisions/ADR-010_NAVIGATION_WORKSPACE_ARCHITECTURE.md):
 

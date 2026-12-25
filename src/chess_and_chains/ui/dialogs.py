@@ -18,29 +18,59 @@ from ..i18n import Translator
 from ..storage.exchange import parse_fen_text, read_fen_file, write_fen_file
 from .theme import LIGHT_THEME, RoundedButton, ThemePalette
 
+# Title bar share of the shell's SCREEN_RESERVE at 96 dpi; the rest is the taskbar.
+TITLE_BAR = 32
+
+
+def _dialog_area(dialog: tk.Toplevel, parent: tk.Misc) -> tuple[tuple[int, int, int, int], int]:
+    """Usable area ``(left, top, width, height)`` for a dialog, and its title bar height.
+
+    Tk reports the whole screen on Windows and X11. The shell's
+    ``SCREEN_RESERVE`` (title bar plus taskbar at 96 dpi, scaled with the
+    display) keeps the action row above the taskbar. An owner whose centre lies
+    off the primary screen keeps Tk's own limits, because Tk does not report the
+    size of other monitors. A usable area in ``window_geometry`` is requested
+    from Glide and replaces this function.
+    """
+    left, top = parent.winfo_vrootx(), parent.winfo_vrooty()
+    max_width, max_height = dialog.maxsize()
+    screen_width, screen_height = parent.winfo_screenwidth(), parent.winfo_screenheight()
+    if parent.winfo_viewable():
+        centre_x = parent.winfo_rootx() + parent.winfo_width() // 2
+        centre_y = parent.winfo_rooty() + parent.winfo_height() // 2
+        if not (0 <= centre_x < screen_width and 0 <= centre_y < screen_height):
+            return (left, top, max_width, max_height), 0
+    scale = max(1.0, parent.winfo_fpixels("1i") / 96)
+    title = round(TITLE_BAR * scale)
+    reserve = round(window_geometry.SCREEN_RESERVE * scale)
+    content = min(max_height, max(1, screen_height - reserve))
+    return (left, top, max_width, content + title), title
+
 
 def place_dialog(
     dialog: tk.Toplevel,
     parent: tk.Misc,
     preferred_size: tuple[int, int] | None = None,
 ) -> None:
-    """Place an app-owned dialog over its owner before mapping it."""
+    """Place an app-owned dialog over its owner before mapping it.
+
+    The dialog stays inside the usable area, including its title bar.
+    """
     dialog.update_idletasks()
-    max_width, max_height = dialog.maxsize()
     requested = preferred_size or (dialog.winfo_reqwidth(), dialog.winfo_reqheight())
-    width, height = min(requested[0], max_width), min(requested[1], max_height)
+    area, title = _dialog_area(dialog, parent)
     if parent.winfo_viewable():
-        left, top = parent.winfo_vrootx(), parent.winfo_vrooty()
-        x = parent.winfo_rootx() + (parent.winfo_width() - width) // 2
-        y = parent.winfo_rooty() + (parent.winfo_height() - height) // 2
-        x = max(left, min(x, left + max_width - width))
-        y = max(top, min(y, top + max_height - height))
+        owner = (parent.winfo_rootx(), parent.winfo_rooty(), parent.winfo_width(), parent.winfo_height())
+        width, height = min(requested[0], area[2]), min(requested[1], area[3] - title)
+        centred = (owner[0] + (owner[2] - width) // 2, owner[1] + (owner[3] - height) // 2)
+        width, height, x, y = window_geometry.place_over(width, height, owner, area, title, centred)
         geometry = (window_geometry.format_geometry(width, height, x, y)
                     if preferred_size else f"+{x}+{y}")
         # Natural-size dialogs can grow later as more controls are revealed.
         dialog.geometry(geometry)
     elif preferred_size:
-        dialog.geometry(window_geometry.format_geometry(width, height))
+        dialog.geometry(window_geometry.format_geometry(
+            min(requested[0], area[2]), min(requested[1], area[3] - title)))
 
 
 def bind_button_enter(button: tk.Button | ttk.Button | ttk.Checkbutton | RoundedButton) -> None:
