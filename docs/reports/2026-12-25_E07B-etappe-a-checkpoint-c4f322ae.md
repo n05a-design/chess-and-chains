@@ -30,6 +30,10 @@ Quelllauf führt das [Integrationsmanifest](../../GLIDE_INTEGRATION_MANIFEST.jso
   die Aktionen in eine Karte mit eigenem Rand; bei 560 px, Deutsch und großer Schrift verschwand dadurch
   „Schließen“. Der erste CI-Lauf hat das mit den Schriften der Linux-Runner aufgedeckt. Die Mindestbreite
   folgt jetzt dem tatsächlichen Bedarf der Zeile und beträgt weiterhin mindestens 560 px.
+  Die erste Fassung las die Fensterbreite bei jeder Größenänderung und setzte darin die Mindestbreite neu;
+  auf dem macOS-Runner (Python 3.14) blieb der zugehörige Test in `update_idletasks` hängen. Jetzt
+  zählen nur Anforderungsbreiten, gesetzt wird einmal je Neuaufbau. Unter Linux war der Hänger nicht
+  nachstellbar; den Nachweis für macOS liefert erst der CI-Lauf.
 - Testerwartungen an den neuen Framework-Stand angepasst: Dateizahl des Checkpoints und
   Mausradtests. Die Shell bewegt eine Fläche nur noch bei Überlauf; ob eine Kategorie überläuft, hängt von der
   Schrift ab. Die Tests erzeugen den Überlauf deshalb selbst. Die Assertions sind unverändert.

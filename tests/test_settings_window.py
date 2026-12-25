@@ -458,6 +458,19 @@ class SettingsWindowTkTest(unittest.TestCase):
                 self.assertGreaterEqual(row.winfo_width(), row.winfo_reqwidth())
                 self.assertTrue(window.view.close_button.winfo_ismapped())
 
+    def test_resizing_never_touches_the_minimum_size(self):
+        """A minimum set while the window resizes can feed back into the next resize."""
+        from unittest.mock import patch
+
+        window = self.app.open_settings("appearance")
+        self.addCleanup(window.close)
+        self.pump()
+        with patch.object(window.dialog, "minsize", wraps=window.dialog.minsize) as minsize:
+            for geometry in ("300x480", "900x600", "700x500"):
+                window.dialog.geometry(geometry)
+                self.pump()
+        minsize.assert_not_called()
+
     # -- scroll binding identity (PR #88 P0) ---------------------------------
     def _bind_foreign_owner(self, owner, add=None):
         for sequence in WHEEL_SEQUENCES:

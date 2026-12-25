@@ -305,16 +305,16 @@ class SettingsWindow:
 
         Bento packs the actions in one row; Tk unmaps the last one (Close) when
         the row is too narrow. The need depends on language, font and font scale,
-        so it is read from every freshly built row.
+        so it is read from every freshly built row. Only requested sizes count: a
+        minimum derived from live widths inside ``<Configure>`` feeds back into the
+        next ``<Configure>``.
         """
-        row = self.view.action_buttons
-
-        def fit(event: tk.Event) -> None:
-            if event.widget is row and self.dialog.winfo_exists():
-                around = self.dialog.winfo_width() - event.width
-                self.dialog.minsize(max(MIN_SIZE[0], row.winfo_reqwidth() + around), MIN_SIZE[1])
-
-        row.bind("<Configure>", fit, add="+")
+        self.dialog.update_idletasks()
+        view = self.view
+        around = 2 * (view.actions_card.pad_x + view.context.tokens.grid_margin)
+        size = (max(MIN_SIZE[0], view.action_buttons.winfo_reqwidth() + around), MIN_SIZE[1])
+        if self.dialog.minsize() != size:
+            self.dialog.minsize(*size)
 
     # -- renderers ---------------------------------------------------------
     def _renderers(self) -> dict[str, Callable]:
