@@ -580,6 +580,21 @@ class SettingsWindowTkTest(unittest.TestCase):
             self.pump()
         self.assertEqual(scroll.call_count, 1)
 
+    def test_settings_keeps_action_focus_across_rebuild(self):
+        window = self.app.open_settings("appearance")
+        self.addCleanup(window.close)
+        self.pump()
+        for name, language in (("defaults_button", False), ("close_button", True)):
+            with self.subTest(target=name):
+                old = getattr(window.view, name)
+                old.focus_force()
+                self.pump()
+                self.assertIs(window.dialog.focus_get(), old)
+                window._retheme(language=language)
+                self.pump()
+                self.assertIsNot(old, getattr(window.view, name))
+                self.assertIs(window.dialog.focus_get(), getattr(window.view, name))
+
     def test_settings_keeps_category_and_search_focus_across_rebuild_and_returns_to_owner(self):
         import tkinter as tk
 

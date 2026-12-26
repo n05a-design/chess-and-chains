@@ -479,6 +479,8 @@ class SettingsWindow:
             focus = self.dialog.focus_get()
         except (KeyError, tk.TclError):
             focus = None
+        actions = ("save_button", "discard_button", "defaults_button", "close_button")
+        action = next((name for name in actions if focus is getattr(view, name)), None)
         search_focused = focus is view.search_entry
         category = next((key for key, widget in view.nav_items.items() if widget is focus), None)
         focused = self._focused_key(focus)
@@ -495,6 +497,9 @@ class SettingsWindow:
         self.dialog.update_idletasks()
         view.canvas.yview_moveto(top)
         view.nav_canvas.yview_moveto(nav_top)
+        if action is not None:
+            getattr(view, action).focus_set()
+            return
         if search_focused:
             view.focus_search()
             return
