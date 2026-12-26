@@ -1,6 +1,10 @@
 # Chess & Chains – Agentenübergabe
 
-## E07B Etappe A – Checkpoint aus Glide 1.4.1 (25.12.2026)
+## E07B · Einstellungen am 26.12.2026
+
+Etappe A ist mit #106 in Main c550a864 integriert. Der Host stellt beim Neuaufbau der Einstellungen den Fokus der Aktionsknöpfe wieder her. [Nachweis und Rückweg](../reports/2026-12-26_E07B-fokus.md). Die persönliche Abnahme und der Pin-Wechsel für Etappe B bleiben offen.
+
+## Historischer Stand der Etappe A vom 25.12.2026
 
 OWNER APPROVED am 25.12.2026, IMPLEMENTED auf `claude/project-thread-gslksn`, nicht INTEGRATED. Aktiver Pin im Branch: `c4f322ae26da1d21` (Shell 0.23.2, Bento 0.11.0, System V1.141.21). `place_dialog` und die Komponentengalerie halten die Aktionszeile oberhalb der Taskleiste. [Prüfnachweis und Rückweg](../reports/2026-12-25_E07B-etappe-a-checkpoint-c4f322ae.md). Offen: Merge-Freigabe, native Sicht- und Bedienabnahme unter Windows und macOS, DPI, Screenreader. Ältere Pin-Angaben darunter bleiben Historie.
 
