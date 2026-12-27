@@ -108,9 +108,9 @@ Kann eine erforderliche Persistenz nicht abgeschlossen werden, bleibt der
 | --- | --- | --- |
 | Entscheidung | DECIDED 2026-12-07 | dieses ADR |
 | Inventar Sitzungen, Worktrees, Branches (1–4) | PARTIAL (Windows-Bestand und Teil-Worktrees gesichert; macOS offen) | Teilbefunde: 05.12. sieben Worktrees; [Bestandsabgleich 06.12.](../reports/2026-12-06_A-bestandsabgleich-v05.md); [Reconciliation 08.12.](../reports/2026-12-08_V05-local-first-reconciliation.md) |
-| Git-Sicherung und Wiederherstellungsprobe (5–6) | PARTIAL (Windows-Recovery-Bundles & PR-#75-Kontinuitätsarchiv/-Bundle verifiziert; macOS offen) | `local-refs.bundle`, `brand-detached-HEAD.bundle` und PR-#75-Bundle mit `git bundle verify` / `fsck` geprüft |
-| Klone je Rechner (7–8) | PARTIAL (separater Windows-Klon verifiziert; macOS-Abnahme-Checkout offen) | Separater Windows-Klon außerhalb OneDrive aktiv; macOS-Abgleich ausstehend |
-| OneDrive-Bestandsnachweis (9) | PARTIAL (Windows-Übergabe, interner Build & Quellarchiv in OneDrive gesichert; Web-Sync-Nachweis & macOS offen) | `.integration-handover/V0.5.0-Local-first-2026-12-08/` mit SHA-256-Manifesten |
+| Git-Sicherung und Wiederherstellungsprobe (5–6) | PARTIAL (Windows-Recovery-Bundles, `Vor-GitHub-Abgleich-2026-12-25` 4/4 SHA-256 & 1+16 Bundles am 27.12.2026 verifiziert; macOS offen) | `local-refs.bundle`, `brand-detached-HEAD.bundle`, `chess-and-chains-alle-refs.bundle`, 16 `V0.5.0-Local-first`-Bundles (`git bundle verify` OK) und `Vor-GitHub-Abgleich-2026-12-25/SHA256SUMS.txt` (4/4 OK) |
+| Klone je Rechner (7–8) | PARTIAL (sauberer Windows-Klon `E:\dev\chess-and-chains` außerhalb OneDrive aktiv und am 27.12.2026 geprüft; macOS-Abnahme-Checkout offen) | Separater Windows-Klon außerhalb OneDrive aktiv; macOS-Abgleich ausstehend |
+| OneDrive-Bestandsnachweis (9) | PARTIAL (Windows-Übergabe, interner Build & Quellarchiv in OneDrive lokal verifiziert; Cloud-Sync-Nachweis & macOS offen) | `.integration-handover/V0.5.0-Local-first-2026-12-08/` mit SHA-256-Manifesten; OneDrive-Client aktiv (`ONEDRIVE_LOCAL_COPY_VERIFIED`) |
 | Stilllegung gemeinsames `.git` (10) | NOT STARTED | Historisches OneDrive-`.git` bleibt unverändert |
 
 Die Schritte 1–10 sind aus einer Cloud-Sitzung nicht prüfbar. Sie brauchen

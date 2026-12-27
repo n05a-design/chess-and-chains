@@ -6,6 +6,8 @@
 
 Neue Berichte bitte in der passenden Gruppe ergänzen. `scripts/verify_document_links.py` prüft die Verweise.
 
+- 2026-12-27 · [V.0.5.0 – Produktfinalisierung und technische Qualifikation (CC-01–CC-08, 22-Punkte-Prüfung)](2026-12-27_V050-product-finalization-qualification.md)
+- 2026-12-26 · [E07B – Fokus der Einstellungsaktionen (PR #107)](2026-12-26_E07B-fokus.md)
 - 2026-12-25 · [E07B Etappe A – Checkpoint aus Glide 1.4.1 und begrenzte Dialoge](2026-12-25_E07B-etappe-a-checkpoint-c4f322ae.md)
 - 2026-12-14 · [UI02 – Gemeinsame lokale Windows-Qualifikation](2026-12-14_UI02-combined-qualification.md)
 - 2026-12-14 · [UI02 – Spielorientierte Brettansicht](2026-12-14_UI02-board-focus.md)

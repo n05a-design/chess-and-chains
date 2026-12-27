@@ -46,6 +46,26 @@ class SpacingDesignComplianceTests(unittest.TestCase):
         width = tkfont.Font(root=tree, font=heading_font).measure(tree.heading("cat", "text"))
         self.assertGreaterEqual(tree.column("cat", "width"), width + 2 * WORKSPACE_MARGIN)
 
+    def test_opening_headings_fit_after_live_locale_and_font_scale_switches(self):
+        from tkinter import font as tkfont, ttk
+
+        self.app._desktop.show("openings")
+        self._settle()
+        tree = self.app._desktop.view("openings").lab.move_tree
+        for locale, scale in (("de", "standard"), ("de", "large"), ("en", "large"), ("de", "compact")):
+            with self.subTest(locale=locale, scale=scale):
+                self.app.apply_appearance(locale=locale, font_scale_choice=scale, persist=False)
+                self._settle()
+                heading_font = ttk.Style(tree).lookup("Treeview.Heading", "font") or "TkHeadingFont"
+                font = tkfont.Font(root=tree, font=heading_font)
+                for col_id in tree["columns"]:
+                    text_width = font.measure(tree.heading(col_id, "text"))
+                    self.assertGreaterEqual(
+                        int(tree.column(col_id, "width")),
+                        text_width + 2 * WORKSPACE_MARGIN + 12,
+                        f"{locale}/{scale}/{col_id}",
+                    )
+
     def test_d112_header_card_uses_canonical_single_padding_across_modes(self):
         app = self.app
         tokens = BentoTokens()

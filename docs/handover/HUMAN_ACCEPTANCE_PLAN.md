@@ -9,19 +9,11 @@ V.0.4.1 is a development-version and documentation alignment over V.0.4.0;
 the acceptance scenarios are unchanged. Passing CI does not count as owner
 product acceptance.
 
-## Safe start · internal V.0.5.0 milestone candidate
+## Historical PQ08/PQ09 candidates (pre-UI01/UI02/E07B-A)
 
-[PQ09 technical supplement](../reports/2026-12-13_V05-macos-technical-closeout.md) records the three installed
-Mac checks and the separate private Mac canvas-fix candidate with build SHA
-and checksum. Record which candidate is used. The existing Windows candidate
-represents the earlier shared PQ08 source.
+The packages below are **historical PQ08/PQ09 artifacts** from `daaf84d` / `b7c008e` (before PR #104 UI01/UI02, PR #106 E07B Etappe A, and PR #107). They are NOT current E07B / V0.5.0 product packages; keep them only for historical comparison and use a current V0.5.0-candidate build from the same clean source commit for final acceptance.
 
-The historical PQ08 packages both include the Opening Studio board fix. The E07B source candidate requires a later shared native package pair.
-Paths below are relative to the canonical Chess & Chains OneDrive project
-folder, under `.integration-handover/V0.5.0-Product-Qualification-2026-12-12/`.
-Verify the SHA-256 against the receipt and record the package in each session.
-
-| Platform | Private package path | Build commit | SHA-256 |
+| Platform | Historical private package path | Build commit | SHA-256 |
 |---|---|---|---|
 | Windows x64 | `PQ08-Final-Technical-Acceptance/paket/ChessAndChains-0.4.1-windows-x64-offline.exe` | `daaf84d643e94dea79342dc80ae549d019713cfc` | `b05bc88a1f9156f1d8cbc475db41875de8064153b708d89005dca6fa775e4f5e` |
 | macOS arm64 | `Final-Consolidation-and-MacOS-Acceptance/paket/Opening-Fix/ChessAndChains-0.4.1-macos-arm64-offline.dmg` | `b7c008ecfbf6ffa32758953bb20659817afed89a` | `4aeb8851f877f0e40f4a4e05d6358e4721c4da1a4105ffb38210153a94f793e6` |
@@ -93,7 +85,7 @@ NOT TESTED.
 | 16 | Settings: preview DE/EN while a studio or Puzzle Lab is open, verify selections and active work, discard and repeat with Save. Change theme and piece set and verify persistence after restart. Default language is open (Q-010). |  | NOT TESTED |
 | 17 | Offline: with network disabled at OS/device level, start, play, analyze with local engine, use full catalog, save and reopen. Capture a runtime network trace separately. |  | NOT TESTED |
 | 18 | Native accessibility: keyboard-only navigation, focus visibility/order, dialogs, scaling, high contrast/theme, screen reader and relevant physical keys. |  | NOT TESTED |
-| 19 | Dashboard headline (E1, [ADR-008](../decisions/ADR-008_DASHBOARD_OWNER_DECISIONS.md)): Manufacturing Consent “Dein nächster Zug.” / “Your next move.” in Light and Dark, at 100/150/200 % and the smallest window, no clipping, screen reader reads the text. Visual execution is the owner's personal acceptance. |  | NOT TESTED |
+| 19 | Dashboard headline (E1, [ADR-008](../decisions/ADR-008_DASHBOARD_OWNER_DECISIONS.md)): Rubik Bold (700) “Dein nächster Zug.” / “Your next move.” left-aligned in contrast-checked brand blue as the first element inside the Hero card, original knight bottom-right (no hero board preview), in Light and Dark, at 100/150/200 % and the smallest window, no clipping, screen reader reads the text. Visual execution is the owner's personal acceptance. |  | NOT TESTED |
 | 20 | Puzzle of the day (E2/E3): no catalogue rating on the card; same puzzle after restart on the same day; new puzzle after the date changes; solved state shown; empty state without catalogue; an active training chain is unchanged. Puzzle Lab still shows ratings and filters. |  | NOT TESTED |
 | 21 | Overview dialog parity (E4): every function of the former overview dialog is reachable from Home or a workspace by mouse and keyboard, per the parity matrix, before the dialog is removed. |  | NOT TESTED |
 | 22 | More software card (E5): compact card at the end of Home shows Glide, STEPS and Chess & Chains offline; external pages open only after a deliberate click; no network request at start. |  | NOT TESTED |

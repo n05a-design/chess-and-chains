@@ -99,18 +99,16 @@ entschieden.
 
 ## Statusmatrix
 
-Spalten nach dem Owner-Auftrag vom 07.12.2026. Ein Eintrag gilt erst mit Beleg.
-`–` heißt: nicht erreicht. Stand: `main` `5c69036` (nach PR #65). PR #65 hat
-die Startseite nach `ui/home.py` verlegt und die Headline an schmale Fenster
-angepasst, E1–E5 aber nicht entschieden.
+Spalten nach dem Owner-Auftrag vom 07.12.2026 (E1-Revision vom 14.12.2026). Ein Eintrag gilt erst mit Beleg.
+`–` heißt: nicht erreicht. Stand: `main` nach PR #104 (UI01/UI02 integriert).
 
 | ID | Owner approved | Implemented | Tested | Integrated (`main`) | Visuell abgenommen | Native Produktabnahme | Rechtliche Vertriebsfreigabe |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| E1 | 2026-12-14 (Revision) | Lokal: Rubik 700, Hero-Komposition, Springer | Lokal: 78 gezielte Windows-GUI-Tests; 47 Geometriemessungen | Nein (Revision) | Offen | Offen | Fontquelle OFL-1.1 dokumentiert; endgültiges Lieferinventar offen |
-| E2 | 2026-12-07 | Ja, seit PR #55: Karte zeigt Seite, Ziel, Motive, Status, keine Wertung | Ja (`tests/test_daily_puzzle.py`, `test_e2_daily_puzzle_card_never_shows_catalogue_rating`) | Ja (PR #55, `7511e53`; Test im Finalisierungs-PR) | – | – | nicht erforderlich |
-| E3 | 2026-12-07 | Ja, seit PR #55: `application/daily_puzzle.py` | Ja (inkl. Neustart, Katalog-Update, unveränderte aktive Kette) | Ja (PR #55, `7511e53`; Tests im Finalisierungs-PR) | – | – | nicht erforderlich |
-| E4 | 2026-12-07 (bedingt) | Ja (`DashboardDialog` entfernt, `retired_duplicates` aktualisiert, Paritätsmatrix in `docs/reports/2026-12-07_E1-E5-dashboard-finalisierung.md`) | Ja (`test_e4_dashboard_dialog_retired_and_e5_ecosystem_card_compact_at_end`, `verify_glide_integration.py`) | – (in Finalisierungs-PR) | – | – | nicht erforderlich |
-| E5 | 2026-12-07 | Ja: kompakte Karte `ecosystem` öffnet den gemeinsamen Produktkatalog (`show_software`) offline | Ja (`test_e4_dashboard_dialog_retired_and_e5_ecosystem_card_compact_at_end`) | Ja (Karte; Test im Finalisierungs-PR) | – | – | Markenexporte nach ADR-005 |
+| E1 | 2026-12-14 (Revision) | Ja: Rubik 700, Hero-Komposition, Springer | Ja: automatisierte Home-/Spacing-Tests + native Windows-Tk-9-Stichprobe | Ja (PR #104) | Offen | Offen | Fontquelle OFL-1.1 dokumentiert; endgültiges Lieferinventar offen |
+| E2 | 2026-12-07 | Ja, seit PR #55: Karte zeigt Seite, Ziel, Motive, Status, keine Wertung | Ja (`tests/test_daily_puzzle.py`, `test_e2_daily_puzzle_card_never_shows_catalogue_rating`) | Ja (PR #55 / PR #104) | – | – | nicht erforderlich |
+| E3 | 2026-12-07 | Ja, seit PR #55: `application/daily_puzzle.py` | Ja (inkl. Neustart, Katalog-Update, unveränderte aktive Kette) | Ja (PR #55 / PR #104) | – | – | nicht erforderlich |
+| E4 | 2026-12-07 (bedingt) | Ja (`DashboardDialog` entfernt, `retired_duplicates` aktualisiert, Paritätsmatrix in `docs/reports/2026-12-07_E1-E5-dashboard-finalisierung.md`) | Ja (`test_e4_dashboard_dialog_retired_and_e5_ecosystem_card_compact_at_end`, `verify_glide_integration.py`) | Ja (PR #104) | – | – | nicht erforderlich |
+| E5 | 2026-12-07 | Ja: kompakte Karte `ecosystem` öffnet den gemeinsamen Produktkatalog (`show_software`) offline | Ja (`test_e4_dashboard_dialog_retired_and_e5_ecosystem_card_compact_at_end`) | Ja (PR #104) | – | – | Markenexporte nach ADR-005 |
 
 ## Auswirkungen, Lizenzen, Risiken
 

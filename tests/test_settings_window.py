@@ -584,8 +584,17 @@ class SettingsWindowTkTest(unittest.TestCase):
         window = self.app.open_settings("appearance")
         self.addCleanup(window.close)
         self.pump()
-        for name, language in (("defaults_button", False), ("close_button", True)):
-            with self.subTest(target=name):
+        window.draft.set("theme_id", "dark")
+        self.pump()
+        for name, language in (
+            ("save_button", False),
+            ("save_button", True),
+            ("discard_button", False),
+            ("discard_button", True),
+            ("defaults_button", False),
+            ("close_button", True),
+        ):
+            with self.subTest(target=name, language=language):
                 old = getattr(window.view, name)
                 old.focus_force()
                 self.pump()
@@ -594,6 +603,46 @@ class SettingsWindowTkTest(unittest.TestCase):
                 self.pump()
                 self.assertIsNot(old, getattr(window.view, name))
                 self.assertIs(window.dialog.focus_get(), getattr(window.view, name))
+
+    def test_settings_disabled_action_falls_back_to_focusable_widget_on_rebuild(self):
+        from unittest.mock import patch
+
+        window = self.app.open_settings("appearance")
+        self.addCleanup(window.close)
+        self.pump()
+        for name in ("save_button", "discard_button"):
+            with self.subTest(target=name):
+                old = getattr(window.view, name)
+                old.focus_force()
+                self.pump()
+                self.assertIs(window.dialog.focus_get(), old)
+                orig_build = window.view._build
+
+                def _disable_target(orig=orig_build, btn_name=name):
+                    orig()
+                    btn = getattr(window.view, btn_name, None)
+                    if btn is not None and hasattr(btn, "set_enabled"):
+                        btn.set_enabled(False)
+
+                with patch.object(window.view, "_build", side_effect=_disable_target):
+                    window._retheme(language=False)
+                self.pump()
+                rebuilt = getattr(window.view, name)
+                self.assertFalse(rebuilt.enabled)
+                self.assertIsNot(window.dialog.focus_get(), rebuilt)
+                self.assertIs(window.dialog.focus_get(), window.view.close_button)
+
+        # Real footer page ("about") disables defaults_button via SettingsView._render_category.
+        window.view.select("appearance")
+        self.pump()
+        window.view.defaults_button.focus_force()
+        self.pump()
+        window.view.select("about")
+        self.pump()
+        self.assertFalse(window.view.defaults_button.enabled)
+        window._retheme(language=True)
+        self.pump()
+        self.assertIs(window.dialog.focus_get(), window.view.close_button)
 
     def test_settings_keeps_category_and_search_focus_across_rebuild_and_returns_to_owner(self):
         import tkinter as tk

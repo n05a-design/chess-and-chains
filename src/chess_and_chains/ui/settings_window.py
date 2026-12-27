@@ -213,6 +213,25 @@ def current_values(app: "ChessApp", registry: sr.SettingsRegistry) -> dict[str, 
     return values
 
 
+def _is_focusable_widget(widget: tk.Misc | None) -> bool:
+    """Return True when ``widget`` exists, is mapped/managed, enabled, and accepts keyboard focus."""
+    if widget is None:
+        return False
+    try:
+        if not widget.winfo_exists() or not widget.winfo_manager():
+            return False
+        if getattr(widget, "enabled", True) is False or getattr(widget, "_enabled", True) is False:
+            return False
+        try:
+            if str(widget.cget("state")) == "disabled":
+                return False
+        except tk.TclError:
+            pass
+        return str(widget.cget("takefocus")) not in ("0", "")
+    except tk.TclError:
+        return False
+
+
 def save_values(app: "ChessApp", before: dict[str, Any], values: dict[str, Any]) -> dict[str, Any]:
     """Write changed values through the existing host paths. Returns the applied changes.
 
@@ -498,8 +517,18 @@ class SettingsWindow:
         view.canvas.yview_moveto(top)
         view.nav_canvas.yview_moveto(nav_top)
         if action is not None:
-            getattr(view, action).focus_set()
-            return
+            target = getattr(view, action, None)
+            if _is_focusable_widget(target):
+                target.focus_set()
+                return
+            for fallback in (
+                getattr(view, "close_button", None),
+                view.nav_items.get(view.active),
+                view.search_entry,
+            ):
+                if _is_focusable_widget(fallback):
+                    fallback.focus_set()
+                    return
         if search_focused:
             view.focus_search()
             return

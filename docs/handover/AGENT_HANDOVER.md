@@ -1,6 +1,19 @@
 # Chess & Chains – Agentenübergabe
 
-## E07B · Einstellungen am 26.12.2026
+## V.0.5.0-Produktfinalisierung & technische Qualifikation (27.12.2026)
+
+- **Kanonischer Ausgangsstand (`main`):** `3198af7da935d50bc924d322be2b9b3a77b2e00a` (PR #104 UI01/UI02, PR #105 D104, PR #106 E07B Etappe A, PR #107 Fokuswiederherstellung integriert).
+- **Main-CI:** Lauf [`52023598046`](https://github.com/n05a-design/chess-and-chains/actions/runs/52023598046) auf `3198af7da935d50bc924d322be2b9b3a77b2e00a` **bestanden (34/34 Jobs)**; PR #106 Main-CI [`51804370112`](https://github.com/n05a-design/chess-and-chains/actions/runs/51804370112) (34/34) und PR #107 Branch-CI [`52013311670`](https://github.com/n05a-design/chess-and-chains/actions/runs/52013311670) (34/34) ebenfalls grün.
+- **Aktiver Framework-Pin (unverändert):** Glide 1.4.1 (`effa859ac649b7bea8a0a08b3ab7e3ef8f4ba643`), Shell 0.23.2, Bento 0.11.0, System V1.141.21, Checkpoint `c4f322ae26da1d21b410c47d52525995ed097c2180b85c2d8c5e2cf5adadb4dd`.
+- **Bearbeitungsbranch:** `feat/v050-product-finalization-qualification` im sauberen Checkout `E:\dev\chess-and-chains` (außerhalb OneDrive).
+- **Umgesetzte Produkt- und SSOT-Korrekturen:** Einstellungsfokus-Härtung für deaktivierte Aktionsknöpfe (`ui/settings_window.py` + Regressionstests), Behebung des PQ08-P2-Spaltenbeschnitts in der Eröffnungswerkstatt (`ui/opening_dialog.py`, `ui/studio_views.py`, `ui/endgame_dialog.py` + Regressionstest), vollständige UI01/UI02-, Stockfish-19-/20k-, D110-Shutdown-, Q-025- und E07B-Etappe-B-Prüfung sowie SSOT-Konsolidierung im [Abschlussbericht](<../reports/2026-12-27_V050-product-finalization-qualification.md>).
+- **Nächste ausführbare Schritte:**
+  1. Autorisierten Push / PR / Merge für `feat/v050-product-finalization-qualification` nach Owner-Freigabe ausführen.
+  2. Auf macOS arm64 aus demselben finalen Commit-SHA das interne macOS-DMG bauen und die drei offenen Mac-Fachproben (PQ08/PQ09) durchführen.
+  3. Persönliche Owner-Abnahme (22 Szenarien in [HUMAN_ACCEPTANCE_PLAN.md](HUMAN_ACCEPTANCE_PLAN.md)), systemseitig netzlosen Offlinelauf, 150/200-%-Skalierung und Screenreader-Stichprobe durchführen.
+  4. Rechts- und Lizenzprüfung (Stockfish 19 GPLv3 Corresponding Source, NNUE-Provenienz, OFL-1.1/Asset-Lieferinventar), Signierung/Notarisierung sowie Q-025-Restmigration (macOS-Bestand + Stilllegung gemeinsames `.git` nach [ADR-009](../decisions/ADR-009_GIT_ONEDRIVE_STORAGE.md)) abschließen.
+
+## Historischer Stand · E07B Einstellungen am 26.12.2026
 
 Etappe A ist mit #106 in Main c550a864 integriert. Der Host stellt beim Neuaufbau der Einstellungen den Fokus der Aktionsknöpfe wieder her. [Nachweis und Rückweg](../reports/2026-12-26_E07B-fokus.md). Die persönliche Abnahme und der Pin-Wechsel für Etappe B bleiben offen.
 
@@ -69,14 +82,9 @@ Kein direkter Patch an den gepinnten Lieferkopien; keine neue Pin-Freigabe.
   [Berichtsindex](../reports/README.md) und [Änderungsverlauf](../../CHANGELOG.md)
   führen technische Nachweise und abgeschlossene Implementierungen.
 
-## Nächste Schritte
+## Historische Nächste Schritte (Stand 14.12.2026)
 
-1. Die vollständige E07B-Pflichtmatrix auf dem neuen Branch-HEAD
-   qualifizieren, insbesondere Aqua-Settings, Studienknotenauswahl
-   und Bot-Timing. Nach separater Merge-Freigabe Main nachqualifizieren.
-   Erst anschließend UI01 auf eigenem Branch beginnen. Die Rubik-Headline
-   in der Hero-Kachel ist entschieden. Der nächste gemeinsame native
-   Paketstand folgt nach den erforderlichen Designkorrekturen.
+1. Die vollständige E07B-Pflichtmatrix auf dem damaligen Branch-HEAD qualifizieren (zwischenzeitlich mit PR #106/#107 und Main-CI `52023598046` abgeschlossen; siehe aktuellen Abschnitt oben).
 2. Den [persönlichen Abnahmeplan](HUMAN_ACCEPTANCE_PLAN.md) je Plattform
    durchführen. Physisch getrennten Offlinelauf, DPI und Screenreader belegen.
 3. Konkrete Lieferinventare, Corresponding Source, Lizenzfreigabe,

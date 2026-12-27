@@ -1,6 +1,16 @@
 # Changelog
 
-## Unveröffentlicht – E07B Etappe A (25.12.2026)
+## Unveröffentlicht – V.0.4.1 · Produktfinalisierung & Qualifikation für V0.5.0 (27.12.2026)
+
+- Einstellungsfokus (`ui/settings_window.py`): Fokuswiederherstellung beim Neuaufbau prüft jetzt auf aktivierte, fokussierbare Aktionsknöpfe und fällt bei deaktivierten Aktionen deterministisch auf einen gültigen Fokuszieleintrag zurück.
+- Eröffnungswerkstatt (`ui/opening_dialog.py`, `ui/studio_views.py`): Spaltenbreiten („Gespielt“ etc.) werden beim Live-Wechsel von Sprache und Schriftgröße neu berechnet und mit `minwidth` abgesichert (behebt PQ08-P2-Befund); `EndgameLabDialog.fit_columns()` analog gehärtet.
+- SSOT-Dokumentation, Berichtsindex und [V.0.5.0-Qualifikationsbericht](docs/reports/2026-12-27_V050-product-finalization-qualification.md) konsolidiert.
+
+## Unveröffentlicht – E07B Fokuswiederherstellung (26.12.2026, integriert in PR #107)
+
+- Fokuswiederherstellung für Aktionsknöpfe (`defaults_button`, `close_button`, `save_button`, `discard_button`) nach Design- oder Sprachwechsel in `ui/settings_window.py`. [Fokusbericht](docs/reports/2026-12-26_E07B-fokus.md).
+
+## Unveröffentlicht – E07B Etappe A (25.12.2026, integriert in PR #106)
 
 - Freigegebener Checkpoint `c4f322ae26da1d21` aus Glide 1.4.1 übernommen: Glide Shell 0.23.2, Glide Bento 0.11.0, Glide-System V1.141.21.
 - Sichtbar durch das Framework: linksbündige Navigation, abgerundete Seitenleiste, Einstellungen als Bento-Karten, nach innen gesetzter Fokusrahmen.
@@ -8,7 +18,7 @@
 - Das Einstellungsfenster bleibt mindestens so breit wie seine Aktionszeile, „Schließen“ ist damit in jeder Sprache und Schriftgröße sichtbar.
 - Einstellungen, Partien, Studien, Rätsel und Datenformate unverändert. [Integrationsbericht](docs/reports/2026-12-25_E07B-etappe-a-checkpoint-c4f322ae.md).
 
-## Unveröffentlicht – UI01/UI02 (14.12.2026, lokaler Kandidat)
+## Unveröffentlicht – UI01/UI02 (14.12.2026, integriert in PR #104)
 
 - Brettansicht: redundante Designleiste entfernt; Design, Perspektive und Figurenset zentral im bestehenden Einstellungsbereich Schachbrett. Das Brett nutzt die freigewordene Höhe; native Messwerte im [UI02-Prüfbericht](docs/reports/2026-12-14_UI02-board-focus.md).
 - Rubik-Headline und originaler Springer innerhalb der Hero-Kachel; keine Hero-Brettvorschau, Spielaktionen erhalten.

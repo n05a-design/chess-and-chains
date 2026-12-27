@@ -165,9 +165,9 @@ class EndgameLabDialog:
         heading_font = tkfont.Font(root=self.tree, font=style.lookup("Treeview.Heading", "font") or "TkHeadingFont")
         for column, key, minimum in self._columns:
             text = self.t(key)
+            width = max(minimum, heading_font.measure(text) + 2 * WORKSPACE_MARGIN + 12)
             self.tree.heading(column, text=text, anchor="w")
-            self.tree.column(column, width=max(minimum, heading_font.measure(text) + 2 * WORKSPACE_MARGIN),
-                             anchor="w", stretch=False)
+            self.tree.column(column, width=width, minwidth=width, anchor="w", stretch=False)
 
     def relabel(self) -> None:
         self.t = self.app.t
