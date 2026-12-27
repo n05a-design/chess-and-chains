@@ -1,5 +1,10 @@
 # Changelog
 
+## Unveröffentlicht – V.0.4.1 · Konsolidierter Main (`16dc0375`) & macOS-Paketqualifikation (27.12.2026)
+
+- Integration von PR #109 (`e33fe393`, CC09–CC12) und PR #110 (`5f278e33`, E07B Etappe B auf Glide `1.4.4`, Shell `0.24.1`, Bento `0.12.0`, Checkpoint `93c5cccf56c69cf0a`) in `main` `16dc03750d82465a297503ef8081986f79dbceb4`.
+- Vollständige native macOS-arm64-Qualifikation auf `16dc0375` (`1.125/1.125` Tests, `3/3` Shutdown-Probe, offizielles internes macOS-arm64-Offline-DMG inkl. Mount/Install/Erststart/Neustart/Deinstallationscheck) im [konsolidierten Qualifikationsbericht](docs/reports/2026-12-27_V050-consolidated-main-16dc0375-qualification.md).
+
 ## Unveröffentlicht – V.0.4.1 · Packaging Hardening & macOS-Qualifikation (27.12.2026)
 
 - Laufzeit-Lizenzermittlung (`packaging/license_notices.py`, `packaging/build_native.py`): versionsunabhängige Suche über `sysconfig.get_path("stdlib")`, `base_prefix/lib/pythonX.Y`, macOS-Framework-Doku, Homebrew-Formelwurzel und Linux-Doku; Fail-Closed-Inhaltsprüfung; Behebung des Tcl-überschreibt-Tk-Fehlers auf macOS (`Tk-license.terms` wieder eigenständig); Herkunft und SHA-256 als `license_notices_provenance` im Build-Receipt. 25/25 Tests in `tests/test_native_packaging.py`.
