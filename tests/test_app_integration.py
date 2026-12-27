@@ -185,6 +185,24 @@ class AppTestCase(unittest.TestCase):
         deadline = time.monotonic() + seconds
         self.pump_until(lambda: time.monotonic() >= deadline, timeout=seconds + 1)
 
+    def pump_idle(self, timeout=2.0):
+        """Drain queued startup/redraw idle callbacks inside a bounded mainloop."""
+        settled = False
+
+        def mark_settled():
+            nonlocal settled
+            settled = True
+
+        idle_job = self.root.after_idle(mark_settled)
+        try:
+            self.pump_until(lambda: settled, timeout=timeout)
+        finally:
+            if not settled:
+                try:
+                    self.root.after_cancel(idle_job)
+                except tk.TclError:
+                    pass
+
 
 class NativeShutdownTests(AppTestCase):
     def test_incomplete_worker_preserves_profile_until_retry(self):
@@ -535,25 +553,32 @@ class BotVerticalSliceTests(AppTestCase):
     def test_tk_event_loop_keeps_running_while_bot_thinks(self):
         app = self.make_app(provider_factory=mock_factory(delay_ms=600))
         app.start_game("human-vs-bot-white")
-        # Flush startup idle callbacks (initial layout / button draw) so this test
-        # measures event-loop responsiveness during bot thinking rather than startup.
-        self.root.update()
+        # Drain queued startup idle callbacks (initial layout / button draw) inside
+        # the bounded mainloop rather than calling unbounded root.update(), which can
+        # stall indefinitely on macOS Aqua Tk 8.6 with a withdrawn root.
+        self.pump_idle(timeout=2.0)
+        self.assertEqual(app.board._state, app.game.state)
+        self.assertTrue(app.controller.view().human_to_move)
+
         start = time.monotonic()
         app._play_move(Move.from_uci("d2d4"))
         self.assertLess(time.monotonic() - start, 0.3, "human move must return before the bot answers")
         self.assertEqual(app.controller.view().bot_status, BotStatus.THINKING)
         self.assertIn("thinking", app.bot_text.get())
         self.assertEqual(app.board._legal_moves, (), "board is locked while the bot thinks")
-        all_gaps, thinking_gaps, last = [], [], time.monotonic()
+        thinking_gaps: list[float] = []
+        reply_gap: float | None = None
+        last = time.monotonic()
 
         def bot_replied():
-            nonlocal last
+            nonlocal last, reply_gap
             now = time.monotonic()
             gap = now - last
             last = now
-            all_gaps.append(gap)
             done = len(app.game.moves) == 2
-            if not done:
+            if done:
+                reply_gap = gap
+            else:
                 thinking_gaps.append(gap)
             return done
 
@@ -563,8 +588,30 @@ class BotVerticalSliceTests(AppTestCase):
             max(thinking_gaps),
             0.25,
             f"Tk loop stalled while engine computed (max_thinking={max(thinking_gaps):.3f}s, "
-            f"max_all={max(all_gaps):.3f}s, ticks={len(thinking_gaps)})",
+            f"reply_gap={reply_gap:.3f}s, ticks={len(thinking_gaps)})",
         )
+        self.assertIsNotNone(reply_gap)
+        assert reply_gap is not None
+        self.assertLess(
+            reply_gap,
+            0.25,
+            f"Tk loop stalled while adopting bot reply (reply_gap={reply_gap:.3f}s, "
+            f"max_thinking={max(thinking_gaps):.3f}s, ticks={len(thinking_gaps)})",
+        )
+
+        redraw_start = time.monotonic()
+        self.pump_idle(timeout=2.0)
+        redraw_elapsed = time.monotonic() - redraw_start
+        self.assertLess(
+            redraw_elapsed,
+            0.25,
+            f"Post-reply redraw stalled Tk idle settlement (redraw={redraw_elapsed:.3f}s)",
+        )
+        view = app.controller.view()
+        self.assertEqual(view.bot_status, BotStatus.IDLE)
+        self.assertTrue(view.human_to_move)
+        self.assertEqual(app.board._state, app.game.state)
+        self.assertTrue(bool(app.board._legal_moves), "board must be unlocked after bot reply")
 
     def test_bot_plays_white_and_board_orients_for_black(self):
         app = self.make_app(provider_factory=mock_factory())
