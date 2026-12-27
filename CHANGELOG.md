@@ -1,5 +1,11 @@
 # Changelog
 
+## Unveröffentlicht – V.0.4.1 · Packaging Hardening & macOS-Qualifikation (27.12.2026)
+
+- Laufzeit-Lizenzermittlung (`packaging/license_notices.py`, `packaging/build_native.py`): versionsunabhängige Suche über `sysconfig.get_path("stdlib")`, `base_prefix/lib/pythonX.Y`, macOS-Framework-Doku, Homebrew-Formelwurzel und Linux-Doku; Fail-Closed-Inhaltsprüfung; Behebung des Tcl-überschreibt-Tk-Fehlers auf macOS (`Tk-license.terms` wieder eigenständig); Herkunft und SHA-256 als `license_notices_provenance` im Build-Receipt. 25/25 Tests in `tests/test_native_packaging.py`.
+- D110-Shutdown-Harness (`scripts/probe_native_shutdown.py`): `cancel`- und `restart`-Phasen laufen in isolierten OS-Kindprozessen (behebt Aqua-Tk-`9.0.3`-`SIGTRAP` bei zweitem `tk.Tk()` im selben Prozess); 3/3 macOS-Läufe Exit `0`.
+- Nachweise, III/IV-B-Gate-PASS, Q-025-Mac-Inventar und D2B-Reconciliation-Sicherung im [Packaging-Hardening-Bericht](docs/reports/2026-12-27_V050-macos-packaging-hardening-and-qualification.md).
+
 ## Unveröffentlicht – V.0.4.1 · Produktfinalisierung & Qualifikation für V0.5.0 (27.12.2026)
 
 - Einstellungsfokus (`ui/settings_window.py`): Fokuswiederherstellung beim Neuaufbau prüft jetzt auf aktivierte, fokussierbare Aktionsknöpfe und fällt bei deaktivierten Aktionen deterministisch auf einen gültigen Fokuszieleintrag zurück.

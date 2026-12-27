@@ -1,5 +1,18 @@
 # Chess & Chains – Agentenübergabe
 
+## V.0.5.0-Packaging-Hardening & macOS-Qualifikation (27.12.2026)
+
+- **Integrierter Ausgangsstand (`main`):** `8b4a0a12abad98a18edeb70948429ead082602c2` (PR #108 gemergt). Aktiver Glide-Pin unverändert: Shell `0.23.2`, Bento `0.11.0`, System `V1.141.21`, Checkpoint `c4f322ae26da1d21`. Projektversion bleibt `V.0.4.1`.
+- **Packaging-Branch (PR offen, kein Merge):** `fix/packaging-runtime-license-discovery` (Commits `d8d1b65` und `aae931b`, plus Dokumentations-Commit). Behebt Python-Lizenzermittlung (`sysconfig` stdlib / Homebrew / Linux) **und** die Tcl/Tk-Verwechslung auf macOS, ergänzt `license_notices_provenance` im Receipt und stellt `scripts/probe_native_shutdown.py` auf isolierte Kindprozesse um (`3/3` Exit `0` auf Aqua Tk `9.0.3`). Details im [Abschlussbericht](../reports/2026-12-27_V050-macos-packaging-hardening-and-qualification.md).
+- **Erhaltene Qualifikationsnachweise (`a9c1b026`):** macOS arm64 `1.114/1.114` Tests (`0` Skips), `11/11` Produktproben (PQ09.1–PQ09.3, PR #108, Canvas `860×700`), `176/176` WCAG-`view_title`-Kontraste, `8/8` Retina-PNGs, **`verify_integration_gate.py` Schema 8 PASS** (aus echtem OneDrive-Archiv `IV-B` + `IV-A/stockfish-19/test-profile/learning/`). Windows-`.exe` (`a9c1b026`) und lokaler Mac-Diagnose-DMG (`aae931b`) sind **historische/diagnostische** Artefakte.
+- **Offene Main-CI `52115789076` (Versuch 2):** `31/33` Jobs grün; `workflows` wegen Runner-Kapazität fehlgeschlagen, `integration` queued. Kein Codefehler.
+- **Separater Arbeitspunkt – D2B-Reconciliation:** Im lokalen Mac-Checkout `~/Developer/chess-and-chains/` (`feat/v05-d2b-storage-app-typing`, `cef0dca4`) liegen 12 geänderte Dateien und der nicht in `main` enthaltene Bericht `docs/reports/2026-12-07_D2B-storage-application-typisierung.md`. Unverändert erhalten und nach ADR-009 gesichert unter `OneDrive/Github/Sicherungen/Chess-and-Chains/D2B-Reconciliation-2026-12-27/` (`5/5` SHA-256 OK, Bundle verifiziert).
+- **Nächste ausführbare Schritte:**
+  1. PR `fix/packaging-runtime-license-discovery` prüfen und nach gesonderter Owner-Freigabe mergen.
+  2. Neuen gemeinsamen sauberen Bau-Commit festlegen und **beide** offiziellen V.0.5.0-Kandidaten (Windows x64 `.exe`, macOS arm64 `.dmg`) daraus neu bauen und risikobasiert qualifizieren.
+  3. Persönliche 22-Szenarien-Abnahme je Plattform (`NOT TESTED`), Live-Install/Uninstall, netzgetrennten OS-Lauf, VoiceOver-/Display-Skalierung, Rechts-/Lizenzprüfung (ADR-001/ADR-006) sowie unabhängige OneDrive-Cloud-Prüfung durchführen.
+  4. D2B-Reconciliation separat bewerten; historisches OneDrive-`.git` nicht eigenmächtig stilllegen.
+
 ## V.0.5.0-Produktfinalisierung & technische Qualifikation (27.12.2026)
 
 - **Kanonischer Ausgangsstand (`main`):** `3198af7da935d50bc924d322be2b9b3a77b2e00a` (PR #104 UI01/UI02, PR #105 D104, PR #106 E07B Etappe A, PR #107 Fokuswiederherstellung integriert).

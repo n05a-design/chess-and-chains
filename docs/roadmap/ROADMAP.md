@@ -44,7 +44,7 @@ Diese Owner-Entscheidungen geben die meiste blockierte Arbeit frei. Antwortforma
 
 ## Nächste Aufgaben
 
-**Integrierter Ausgangsstand (27.12.2026):** `main` (`3198af7da935d50bc924d322be2b9b3a77b2e00a`) integriert UI01/UI02 (PR #104), D104-Host-Anpassungen (PR #105), E07B Etappe A mit Shell 0.23.2 / Bento 0.11.0 (PR #106, Main-CI `51804370112`: 34/34) sowie die Fokuswiederherstellung in `ui/settings_window.py` (PR #107, Branch-CI `52013311670`: 34/34; Main-CI `52023598046`: 34/34). Den aktiven Pin führt das [Integrationsmanifest](../../GLIDE_INTEGRATION_MANIFEST.json).
+**Integrierter Ausgangsstand (27.12.2026):** `main` (`8b4a0a12abad98a18edeb70948429ead082602c2`) integriert PR #104–#108. Der offene Packaging-PR (`fix/packaging-runtime-license-discovery`) härtet die Python-/Tcl-/Tk-Lizenzermittlung und den nativen D110-Shutdown-Harness; auf macOS arm64 sind `1.114/1.114` Tests, PQ09.1–PQ09.3, das historische III/IV-B-Integrations-Gate (Schema 8) und der Q-025-Bestandsabgleich (inkl. D2B-Backup) nachgewiesen. Den aktiven Pin führt das [Integrationsmanifest](../../GLIDE_INTEGRATION_MANIFEST.json). [Packaging-Hardening-Bericht](../reports/2026-12-27_V050-macos-packaging-hardening-and-qualification.md)
 
 Nur offene Arbeit. Erledigte Punkte stehen unten unter „Abgeschlossen“.
 
