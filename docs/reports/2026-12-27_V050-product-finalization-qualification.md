@@ -101,6 +101,7 @@ PR #107 (`3198af7da935d50bc924d322be2b9b3a77b2e00a`) integrierte die Fokuswieder
 | `python -B scripts/probe_native_shutdown.py ... --runs 3` | 0 | 3/3 Läufe `remaining []`, `integrity ok` |
 | `python -B scripts/verify_offline_resources.py F:\ChessChains-Qualification-2026-12-12\resources` | 0 | 6/6 Assets + 2 `local-only` + 20.000 Rätsel verifiziert |
 | `python -B scripts/verify_integration_gate.py <dir>` | – | **UNVERIFIED** (kein vorbereiteter Alt-Datenordner mit `reproduction.log` vorhanden) |
+| **Windows x64 Offline-Installer** (`build_native.py --require-offline --require-installer`) | 0 | `ChessAndChains-0.4.1-windows-x64-offline.exe` (`172.084.099` Bytes, SHA-256 `903670f492d9472d37db3db9aa955556275040861004819a61b8a7fe6ea15efe`), Baucommit `8b5828192a8093d11161a9d9b1a0e903a10b1b17` (`dirty: false`), CPython `3.14.7`, Tk `9.0.4`, PyInstaller `6.22.3`, Inno Setup `6.7.4`, `173` Paketdatendateien, Stockfish 19 + NNUE + `lichess-core-20k` (20.000), `--headless-check` & `--offline-check` Exit 0 (nur dieser Dokumentationsnachtrag liegt einen Doc-Commit nach `8b582819` ohne Code-/Asset-Änderung) |
 | **macOS arm64** Kandidat | – | **BLOCKED** auf Windows-Host (PyInstaller unterstützt keinen Cross-Build; separater Bau auf macOS arm64 vom identischen Commit-SHA erforderlich) |
 
 ---
