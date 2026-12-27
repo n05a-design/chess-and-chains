@@ -40,6 +40,12 @@ _TCLTK_REQUIRED_ANY = (
     "apple",
 )
 _TCLTK_KEYWORDS_ANY = ("license", "copyright", "permission", "redistribution")
+_PYTHON_SYSTEM_DOC_ROOTS: tuple[Path, ...] = (Path("/usr/share/doc"),)
+_TCLTK_SYSTEM_DOC_ROOTS: tuple[tuple[Path, str], ...] = (
+    (Path("/usr/share/tcltk"), "license.terms"),
+    (Path("/usr/lib"), "license.terms"),
+    (Path("/usr/share/doc"), "copyright"),
+)
 
 
 def _digest(path: Path) -> str:
@@ -142,9 +148,12 @@ def _python_license_candidates() -> list[tuple[Path, str]]:
             (formula_root / "LICENSE", "python:homebrew-formula"),
             (formula_root / "LICENSE.txt", "python:homebrew-formula"),
         ])
+    for doc_root in _PYTHON_SYSTEM_DOC_ROOTS:
+        candidates.extend([
+            (doc_root / f"python{major}.{minor}/copyright", "python:system-doc"),
+            (doc_root / f"libpython{major}.{minor}/copyright", "python:system-doc"),
+        ])
     candidates.extend([
-        (Path(f"/usr/share/doc/python{major}.{minor}/copyright"), "python:system-doc"),
-        (Path(f"/usr/share/doc/libpython{major}.{minor}/copyright"), "python:system-doc"),
         (base / f"share/doc/python{major}.{minor}/copyright", "python:prefix-doc"),
         (base / "share/licenses/python/LICENSE", "python:prefix-license"),
     ])
@@ -174,6 +183,26 @@ def _infer_framework_library(framework: str, tcl_library: Path, tcl_version: str
     return None
 
 
+def _scoped_tcltk_rglob(root: Path, fw_lower: str) -> list[Path]:
+    """Return ``license.terms`` files under ``root``, preferring component-matching paths."""
+    if not root.is_dir():
+        return []
+    found: list[Path] = []
+    for path in sorted(root.rglob("license.terms")):
+        if any(part in ("site-packages", "dist-packages") for part in path.parts):
+            continue
+        found.append(path)
+    preferred: list[Path] = []
+    fallback: list[Path] = []
+    for path in found:
+        rel_parts = tuple(part.lower() for part in path.relative_to(root).parts)
+        if any(fw_lower in part for part in rel_parts):
+            preferred.append(path)
+        else:
+            fallback.append(path)
+    return preferred + fallback
+
+
 def _framework_license_candidates(framework: str) -> list[tuple[Path, str]]:
     """Return component-specific candidates before any shared Tcl/Tk fallback.
 
@@ -182,12 +211,14 @@ def _framework_license_candidates(framework: str) -> list[tuple[Path, str]]:
     ``Tk-license.terms`` to receive Tcl's license file instead of Tk's.
     """
     base = Path(sys.base_prefix)
+    base_resolved = base.resolve(strict=False)
     fw_lower = framework.lower()
     origin_fw = f"{fw_lower}:framework"
     origin_lib = f"{fw_lower}:runtime-library"
     origin_sub = f"{fw_lower}:base-subpath"
-    origin_sys = f"{fw_lower}:system-doc"
     origin_shared = f"{fw_lower}:shared-tcltk-root"
+    origin_runtime_tree = f"{fw_lower}:base-runtime-tree"
+    origin_sys = f"{fw_lower}:system-doc"
 
     candidates: list[tuple[Path, str]] = []
     # 1. Explicit macOS framework bundles (Tcl.framework / Tk.framework)
@@ -228,27 +259,40 @@ def _framework_license_candidates(framework: str) -> list[tuple[Path, str]]:
             for path in sorted((base / root_name).glob(f"{fw_lower}*/license.terms"))
         )
 
-    # 4. Linux system documentation paths
-    for doc_root, filename in (
-        (Path("/usr/share/tcltk"), "license.terms"),
-        (Path("/usr/lib"), "license.terms"),
-        (Path("/usr/share/doc"), "copyright"),
-    ):
-        candidates.extend(
-            (path, origin_sys)
-            for path in sorted(doc_root.glob(f"{fw_lower}*/{filename}"))
-        )
-    candidates.extend(
-        (path, origin_sys)
-        for path in sorted(Path("/usr/share/doc").glob(f"lib{fw_lower}*/copyright"))
-    )
-
-    # 5. Combined Tcl/Tk distribution fallback (Windows tcl/ or Homebrew tcl-tk root)
+    # 4. Combined Tcl/Tk distribution tied to the active runtime (Windows tcl/ or Homebrew tcl-tk)
     candidates.extend([
         (base / "tcl" / "license.terms", origin_shared),
         (tcl_library.parent.parent / "license.terms", origin_shared),
         (tcl_library.parent / "license.terms", origin_shared),
     ])
+    for search_root in (tcl_library.parent, base / "tcl"):
+        if not search_root.is_dir():
+            continue
+        root_resolved = search_root.resolve(strict=False)
+        if root_resolved.is_relative_to(base_resolved) or search_root.name.lower().startswith("tcl"):
+            candidates.extend(
+                (path, origin_shared)
+                for path in _scoped_tcltk_rglob(search_root, fw_lower)
+            )
+
+    # 5. Scoped runtime subdirectories under base_prefix (e.g. Windows DLLs/Doc/include/share)
+    for sub_name in ("DLLs", "Doc", "include", "share"):
+        candidates.extend(
+            (path, origin_runtime_tree)
+            for path in _scoped_tcltk_rglob(base / sub_name, fw_lower)
+        )
+
+    # 6. Linux system documentation paths (last, so host packages never shadow active runtime)
+    for doc_root, filename in _TCLTK_SYSTEM_DOC_ROOTS:
+        candidates.extend(
+            (path, origin_sys)
+            for path in sorted(doc_root.glob(f"{fw_lower}*/{filename}"))
+        )
+        if filename == "copyright":
+            candidates.extend(
+                (path, origin_sys)
+                for path in sorted(doc_root.glob(f"lib{fw_lower}*/copyright"))
+            )
     return candidates
 
 

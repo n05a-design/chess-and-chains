@@ -212,6 +212,8 @@ class LicenseNoticeTests(unittest.TestCase):
         tcl_library: Path | None = None,
         tcl_version: str = "9.0",
         project_files: tuple[Path, ...] = (),
+        python_system_doc_roots: tuple[Path, ...] = (),
+        tcltk_system_doc_roots: tuple[tuple[Path, str], ...] = (),
     ):
         import types
         from unittest.mock import patch
@@ -225,6 +227,8 @@ class LicenseNoticeTests(unittest.TestCase):
         with patch.object(sys, "base_prefix", str(base)), \
                 patch.object(sys, "prefix", str(prefix or base)), \
                 patch.object(sys, "version_info", ver), \
+                patch.object(license_notices, "_PYTHON_SYSTEM_DOC_ROOTS", python_system_doc_roots), \
+                patch.object(license_notices, "_TCLTK_SYSTEM_DOC_ROOTS", tcltk_system_doc_roots), \
                 patch.object(
                     license_notices.sysconfig,
                     "get_path",
@@ -410,6 +414,72 @@ class LicenseNoticeTests(unittest.TestCase):
             )
             self.assertEqual(receipt["license_notices_sha256"], hashes)
             self.assertEqual(receipt["license_notices_provenance"], prov)
+
+    def test_windows_tcl_shared_nested_license_discovery(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            base = root / "hostedtoolcache/windows/Python/3.14.11/x64"
+            base.mkdir(parents=True)
+            (base / "LICENSE.txt").write_text(self.PYTHON_LICENSE_TEXT, encoding="utf-8")
+            tcl_lib = base / "tcl/tcl9.0"
+            tk_lib = base / "tcl/tk9.0"
+            tcl_lib.mkdir(parents=True)
+            tk_lib.mkdir(parents=True)
+            # Only tk9.0/license.terms exists (no tcl/license.terms, no tcl9.0/license.terms)
+            (tk_lib / "license.terms").write_text(self.TK_LICENSE_TEXT, encoding="utf-8")
+
+            dest, hashes, prov = self._run_copy(root, base, tcl_library=tcl_lib, tcl_version="9.0")
+            self.assertEqual(prov["Python-LICENSE.txt"]["origin"], "python:base_prefix")
+            self.assertEqual(prov["Tk-license.terms"]["origin"], "tk:runtime-library")
+            self.assertEqual(prov["Tcl-license.terms"]["origin"], "tcl:shared-tcltk-root")
+            self.assertEqual(hashes["Tcl-license.terms"], hashes["Tk-license.terms"])
+            self.assertTrue((dest / "Tcl-license.terms").is_file())
+
+    def test_linux_system_doc_fallback_isolated(self):
+        import types
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            base = root / "usr-python"
+            tcl_lib = root / "usr/share/tcltk/tcl8.6"
+            tcl_lib.mkdir(parents=True)
+            base.mkdir(parents=True)
+            sys_doc = root / "sys-doc"
+            (sys_doc / "python3.14").mkdir(parents=True)
+            (sys_doc / "tcl8.6").mkdir(parents=True)
+            (sys_doc / "tk8.6").mkdir(parents=True)
+            (sys_doc / "python3.14/copyright").write_text(self.PYTHON_LICENSE_TEXT, encoding="utf-8")
+            (sys_doc / "tcl8.6/copyright").write_text(self.TCL_LICENSE_TEXT, encoding="utf-8")
+            (sys_doc / "tk8.6/copyright").write_text(self.TK_LICENSE_TEXT, encoding="utf-8")
+
+            ver = types.SimpleNamespace(major=3, minor=14, micro=0)
+            _, _, prov = self._run_copy(
+                root,
+                base,
+                version_info=ver,
+                tcl_library=tcl_lib,
+                tcl_version="8.6",
+                python_system_doc_roots=(sys_doc,),
+                tcltk_system_doc_roots=((sys_doc, "copyright"),),
+            )
+            self.assertEqual(prov["Python-copyright"]["origin"], "python:system-doc")
+            self.assertEqual(prov["Tcl-license.terms"]["origin"], "tcl:system-doc")
+            self.assertEqual(prov["Tk-license.terms"]["origin"], "tk:system-doc")
+
+            # Active runtime shared root takes precedence over host system docs
+            (base / "tcl").mkdir(parents=True)
+            (base / "tcl/license.terms").write_text(self.TCL_LICENSE_TEXT, encoding="utf-8")
+            _, _, prov_runtime = self._run_copy(
+                root,
+                base,
+                version_info=ver,
+                tcl_library=tcl_lib,
+                tcl_version="8.6",
+                python_system_doc_roots=(sys_doc,),
+                tcltk_system_doc_roots=((sys_doc, "copyright"),),
+            )
+            self.assertEqual(prov_runtime["Tcl-license.terms"]["origin"], "tcl:shared-tcltk-root")
+            self.assertEqual(prov_runtime["Tk-license.terms"]["origin"], "tk:shared-tcltk-root")
 
 
 class WorkflowTests(unittest.TestCase):
