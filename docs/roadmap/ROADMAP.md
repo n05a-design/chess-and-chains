@@ -24,7 +24,7 @@ installierten macOS-Prüfungen.
 | Daten (W09) | SQLite mit versionierten [Migrationen](../../src/chess_and_chains/storage/database.py), archivierte Uhrdaten, automatische Restore-Recovery und eigenständige Trainingskandidaten | Profile (Q-012), ADR-004, native Dialoge macOS/Linux |
 | Bedienung (W10) | DE/EN, Tastaturwege, Brett als Text, Fokusrückgabe | Native Skalierung 150/200 %, Screenreader, Ziffernblock |
 | Studios (E12) | Suchbare Studienbibliothek und integrierter Varianteneditor; WorkspaceHost-Einstiege für Opening Explorer/Repertoire, Endgame Lab und gespeicherte Positionen. Bestehende Daten-, Analyse- und Lernverträge bleiben maßgeblich. | Native Sicht-/Barrierefreiheitsprüfung, Plattformabnahme und verbleibende PARTIAL/NOT TESTED-Szenarien (F04/F07/F11/F12 technisch integriert) |
-| Qualität (W11) | 26-Job-CI-Matrix inkl. `Checks gate` (PR #75 `48005261019`: 26/26), aktives `Main Branch Protection` Ruleset (`ID 28999036`), Policy-, Link-, Typ- (`mypy`), Lint- (`ruff`) und Manifestprüfung; reproduzierbare Entwicklungsumgebung mit `scripts/dev_environment.py` | Installations-, Offline- und Artefaktabnahme |
+| Qualität (W11) | 34-Job-CI-Matrix (PR #106 Main-CI `51804370112`, PR #107 Branch-CI `52013311670` und Main-CI `52023598046` am `3198af7d`: jeweils 34/34), aktives `Main Branch Protection` Ruleset (`ID 28999036`), Policy-, Link-, Typ- (`mypy`), Lint- (`ruff`) und Manifestprüfung; reproduzierbare Entwicklungsumgebung mit `scripts/dev_environment.py` | Installations-, Offline- und Artefaktabnahme |
 | Vertrieb (W12) | Offline-Komplettpaket beschlossen; interne native Builds für macOS arm64 und Windows x64 (PR #51) | Öffentliche Distribution wartet auf Lizenz-/Assetprüfung, native Abnahme und separate Erstfreigabe |
 
 ## Entscheidungen mit dem größten Hebel
@@ -44,22 +44,15 @@ Diese Owner-Entscheidungen geben die meiste blockierte Arbeit frei. Antwortforma
 
 ## Nächste Aufgaben
 
-**E07B Etappe A (25.12.2026):** Checkpoint aus Glide 1.4.1 freigegeben und im Branch
-umgesetzt; Merge und native Abnahme offen. Nachweise führt der
-[Bericht](../reports/2026-12-25_E07B-etappe-a-checkpoint-c4f322ae.md).
-
-E07B-Recovery ist auf dem Integrationsbranch zu PR #103 implementiert
-und lokal unter Windows qualifiziert. Pflichtmatrix, Merge-Freigabe
-und Main-Nachqualifikation stehen aus. Den Branch-Pin führt das
-[Integrationsmanifest](../../GLIDE_INTEGRATION_MANIFEST.json).
+**Integrierter Ausgangsstand (27.12.2026):** `main` (`3198af7da935d50bc924d322be2b9b3a77b2e00a`) integriert UI01/UI02 (PR #104), D104-Host-Anpassungen (PR #105), E07B Etappe A mit Shell 0.23.2 / Bento 0.11.0 (PR #106, Main-CI `51804370112`: 34/34) sowie die Fokuswiederherstellung in `ui/settings_window.py` (PR #107, Branch-CI `52013311670`: 34/34; Main-CI `52023598046`: 34/34). Den aktiven Pin führt das [Integrationsmanifest](../../GLIDE_INTEGRATION_MANIFEST.json).
 
 Nur offene Arbeit. Erledigte Punkte stehen unten unter „Abgeschlossen“.
 
 | Priorität | Arbeit | Nächster Nachweis |
 | --- | --- | --- |
 | 0 | D110 · Native Produktabnahme | Die Host-Übernahme ist über PR #87/#88 integriert. Die persönliche Plattformabnahme und der physisch getrennte Offlinelauf stehen aus. [Integrationsnachweis](../reports/2026-12-12_V05-final-integration-gate.md) |
-| 0 | Dashboard-Finalisierung UI01 ([ADR-008](../decisions/ADR-008_DASHBOARD_OWNER_DECISIONS.md)) | Nach E07B-Main-Nachqualifikation: freigegebene Rubik-Headline in der Hero-Kachel, Markenblau, Bento-Geometrie und Sichtnachweise; E2–E5 erhalten. |
-| 0 | Q-025-Migration ([ADR-009](../decisions/ADR-009_GIT_ONEDRIVE_STORAGE.md)) | Schritte 1–10 je Rechner mit Bericht; braucht Zugriff auf den Mac des Inhabers, Windows-PC derzeit nicht erreichbar. |
+| 0 | UI01/UI02 · Sicht- und Plattformabnahme ([ADR-008](../decisions/ADR-008_DASHBOARD_OWNER_DECISIONS.md)) | PR #104 ist integriert; native Windows-Tk-9-Stichprobe liegt vor. Offen: persönliche Sichtabnahme (Light/Dark, 100/150/200 %, macOS/Windows), E07B-Main-Nachqualifikation und gemeinsames V.0.5.0-Paketpaar. |
+| 0 | Q-025-Migration ([ADR-009](../decisions/ADR-009_GIT_ONEDRIVE_STORAGE.md)) | Separater Windows-Klon außerhalb OneDrive, `Vor-GitHub-Abgleich-2026-12-25` (4/4 SHA-256) und 1+16 Recovery-Bundles am 27.12.2026 verifiziert; macOS-Bestand und Stilllegung gemeinsames `.git` bleiben offen. |
 | 1 | W10/W11 · Native Bedienabnahme | Manuelle Prüfung auf Windows und macOS bei 100/150/200 %, Screenreader-Stichprobe und physischer Ziffernblock. Regression und Protokollvorlage stehen im [Bediennachweis](../reports/2026-11-22_W10-W11-bedienabnahme.md). |
 | 2 | W06 · Finale Brettgestaltung | Nach Lieferung der Inhaber-SVGs: Partie, Rätsel und beide Figurenansichten mit den Brettern prüfen, Assetregister mit Hashes ergänzen. |
 | 3 | W05 · Tote Stellungen allgemein | Weitere verblockte Materialkombinationen und längere oder verzweigte Zwangsfolgen. Golden-Fixtures mit Quelle. [Bauernsperren](../reports/2026-11-21_W05-bauernsperren.md) |

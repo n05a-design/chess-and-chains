@@ -202,8 +202,9 @@ class OpeningLabDialog:
         font = tkfont.Font(root=self.move_tree, font=heading_font)
         for column, key, minimum in self._columns:
             text = self.t(key)
+            width = max(minimum, font.measure(text) + 2 * WORKSPACE_MARGIN + 12)
             self.move_tree.heading(column, text=text, anchor="w")
-            self.move_tree.column(column, width=max(minimum, font.measure(text) + 2 * WORKSPACE_MARGIN),
+            self.move_tree.column(column, width=width, minwidth=width,
                                   anchor="e" if column in {"played", "share", "study"} else "w", stretch=False)
 
     def relabel(self) -> None:
