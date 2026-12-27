@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 from contextlib import closing
+import csv
 import json
 import os
 from pathlib import Path
@@ -37,19 +38,118 @@ def worker_names() -> list[str]:
     return [t.name for t in threading.enumerate() if t.name.startswith("glide-shell-task-")]
 
 
+def _parse_windows_cim_processes(stdout: str, resolved_lower: str, current_pid: int) -> list[str]:
+    """Extract matching Windows process entries from ``ConvertTo-Json`` output."""
+    text = stdout.strip()
+    if not text:
+        return []
+    raw = json.loads(text)
+    items = raw if isinstance(raw, list) else [raw]
+    matches: list[str] = []
+    for entry in items:
+        if not isinstance(entry, dict):
+            continue
+        pid = entry.get("ProcessId")
+        if pid == current_pid:
+            continue
+        exe_path = str(entry.get("ExecutablePath") or "")
+        cmdline = str(entry.get("CommandLine") or "")
+        if resolved_lower in exe_path.lower() or resolved_lower in cmdline.lower():
+            detail = cmdline or exe_path
+            matches.append(f"{pid} {detail}".strip())
+    return matches
+
+
+def _parse_tasklist_csv(stdout: str, exe_name_lower: str, current_pid: int) -> list[str]:
+    """Extract matching Windows process entries from ``tasklist /FO CSV /NH`` output."""
+    matches: list[str] = []
+    for row in csv.reader(stdout.splitlines()):
+        if len(row) < 2:
+            continue
+        image_name = row[0].strip()
+        pid_text = row[1].strip()
+        try:
+            pid = int(pid_text)
+        except ValueError:
+            pid = -1
+        if pid == current_pid:
+            continue
+        if image_name.lower() == exe_name_lower:
+            matches.append(f"{pid_text} {image_name}".strip())
+    return matches
+
+
 def lingering_bundle_engines(executable: Path) -> list[str]:
     """Return any running processes referencing the staged Stockfish executable."""
-    resolved = str(executable.resolve())
+    resolved_path = executable.resolve(strict=False)
+    resolved = str(resolved_path)
+    current_pid = os.getpid()
     if os.name == "nt":
-        return []
-    result = subprocess.run(["ps", "-axo", "pid,command"], capture_output=True, text=True, check=False)
+        resolved_lower = resolved.lower()
+        ps_script = (
+            "Get-CimInstance Win32_Process | "
+            "Select-Object ProcessId,ExecutablePath,CommandLine | "
+            "ConvertTo-Json -Compress"
+        )
+        for shell_exe in ("powershell.exe", "pwsh"):
+            try:
+                result = subprocess.run(
+                    [shell_exe, "-NoProfile", "-Command", ps_script],
+                    capture_output=True,
+                    text=True,
+                    timeout=15,
+                    check=False,
+                )
+            except OSError:
+                continue
+            if result.returncode == 0:
+                try:
+                    return _parse_windows_cim_processes(result.stdout, resolved_lower, current_pid)
+                except json.JSONDecodeError:
+                    pass
+        try:
+            tasklist = subprocess.run(
+                ["tasklist", "/FO", "CSV", "/NH"],
+                capture_output=True,
+                text=True,
+                timeout=15,
+                check=False,
+            )
+        except OSError as error:
+            raise RuntimeError(
+                f"Could not inspect running Windows processes for Stockfish cleanup: {error}"
+            ) from error
+        if tasklist.returncode != 0:
+            raise RuntimeError(
+                f"Could not inspect running Windows processes for Stockfish cleanup "
+                f"(tasklist exit {tasklist.returncode})"
+            )
+        return _parse_tasklist_csv(tasklist.stdout, resolved_path.name.lower(), current_pid)
+
+    result = subprocess.run(
+        ["ps", "-axo", "pid,command"],
+        capture_output=True,
+        text=True,
+        timeout=15,
+        check=False,
+    )
     if result.returncode != 0:
-        return []
-    return [
-        line.strip()
-        for line in result.stdout.splitlines()
-        if resolved in line
-    ]
+        raise RuntimeError(f"ps process check failed (exit {result.returncode})")
+    matches: list[str] = []
+    for line in result.stdout.splitlines():
+        stripped = line.strip()
+        if not stripped:
+            continue
+        parts = stripped.split(None, 1)
+        try:
+            pid = int(parts[0])
+        except ValueError:
+            pid = -1
+        if pid == current_pid:
+            continue
+        if resolved in stripped:
+            matches.append(stripped)
+    return matches
 
 
 def pump_until(app: ChessApp, ready: Callable[[ChessApp], bool], *, timeout: float) -> None:

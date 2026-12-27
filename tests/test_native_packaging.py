@@ -490,5 +490,108 @@ class WorkflowTests(unittest.TestCase):
         self.assertNotIn("contents: write", workflow)
 
 
+class ShutdownProbeProcessCheckTests(unittest.TestCase):
+    def test_posix_process_check_ignores_self_and_fails_closed(self):
+        import types
+        from unittest.mock import patch
+
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import probe_native_shutdown
+
+        with tempfile.TemporaryDirectory() as directory:
+            exe = Path(directory) / "stockfish"
+            exe.write_text("", encoding="utf-8")
+            resolved = str(exe.resolve())
+            current_pid = 4242
+            ps_stdout = (
+                f"  PID COMMAND\n"
+                f" {current_pid} {resolved} --self\n"
+                f" 9001 {resolved} --uci\n"
+                f" 9002 /usr/bin/python3 other.py\n"
+            )
+            fake_ok = types.SimpleNamespace(returncode=0, stdout=ps_stdout)
+            with patch.object(probe_native_shutdown.os, "name", "posix"), \
+                    patch.object(probe_native_shutdown.os, "getpid", return_value=current_pid), \
+                    patch.object(probe_native_shutdown.subprocess, "run", return_value=fake_ok):
+                self.assertEqual(
+                    probe_native_shutdown.lingering_bundle_engines(exe),
+                    [f"9001 {resolved} --uci"],
+                )
+
+            fake_fail = types.SimpleNamespace(returncode=1, stdout="")
+            with patch.object(probe_native_shutdown.os, "name", "posix"), \
+                    patch.object(probe_native_shutdown.subprocess, "run", return_value=fake_fail):
+                with self.assertRaises(RuntimeError):
+                    probe_native_shutdown.lingering_bundle_engines(exe)
+
+    def test_windows_cim_and_tasklist_fallback_fail_closed(self):
+        import json
+        import types
+        from unittest.mock import patch
+
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import probe_native_shutdown
+
+        with tempfile.TemporaryDirectory() as directory:
+            exe = Path(directory) / "stockfish-windows-x86-64.exe"
+            exe.write_text("", encoding="utf-8")
+            resolved = str(exe.resolve())
+            current_pid = 5150
+
+            # List JSON from PowerShell Get-CimInstance
+            cim_list = json.dumps([
+                {"ProcessId": current_pid, "ExecutablePath": resolved, "CommandLine": resolved},
+                {"ProcessId": 7777, "ExecutablePath": resolved.upper(), "CommandLine": f'"{resolved}"'},
+                {"ProcessId": 8888, "ExecutablePath": "C:\\Windows\\notepad.exe", "CommandLine": "notepad"},
+            ])
+            with patch.object(probe_native_shutdown.os, "name", "nt"), \
+                    patch.object(probe_native_shutdown.os, "getpid", return_value=current_pid), \
+                    patch.object(
+                        probe_native_shutdown.subprocess,
+                        "run",
+                        return_value=types.SimpleNamespace(returncode=0, stdout=cim_list),
+                    ):
+                matches = probe_native_shutdown.lingering_bundle_engines(exe)
+                self.assertEqual(len(matches), 1)
+                self.assertTrue(matches[0].startswith("7777 "))
+
+            # Single-object JSON from PowerShell ConvertTo-Json
+            cim_single = json.dumps(
+                {"ProcessId": 7778, "ExecutablePath": resolved, "CommandLine": None}
+            )
+            with patch.object(probe_native_shutdown.os, "name", "nt"), \
+                    patch.object(probe_native_shutdown.os, "getpid", return_value=current_pid), \
+                    patch.object(
+                        probe_native_shutdown.subprocess,
+                        "run",
+                        return_value=types.SimpleNamespace(returncode=0, stdout=cim_single),
+                    ):
+                matches = probe_native_shutdown.lingering_bundle_engines(exe)
+                self.assertEqual(matches, [f"7778 {resolved}"])
+
+            # Fallback to tasklist when PowerShell is unavailable
+            tasklist_csv = f'"{exe.name}","9999","Console","1","12,000 K"\n"cmd.exe","1234","Console","1","2,000 K"\n'
+            side_effects = [
+                OSError("no powershell"),
+                OSError("no pwsh"),
+                types.SimpleNamespace(returncode=0, stdout=tasklist_csv),
+            ]
+            with patch.object(probe_native_shutdown.os, "name", "nt"), \
+                    patch.object(probe_native_shutdown.os, "getpid", return_value=current_pid), \
+                    patch.object(probe_native_shutdown.subprocess, "run", side_effect=side_effects):
+                matches = probe_native_shutdown.lingering_bundle_engines(exe)
+                self.assertEqual(matches, [f"9999 {exe.name}"])
+
+            # Fail-closed when both PowerShell and tasklist fail
+            with patch.object(probe_native_shutdown.os, "name", "nt"), \
+                    patch.object(
+                        probe_native_shutdown.subprocess,
+                        "run",
+                        side_effect=[OSError("no powershell"), OSError("no pwsh"), OSError("no tasklist")],
+                    ):
+                with self.assertRaises(RuntimeError):
+                    probe_native_shutdown.lingering_bundle_engines(exe)
+
+
 if __name__ == "__main__":
     unittest.main()
