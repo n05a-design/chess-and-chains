@@ -3,11 +3,21 @@
 SPDX-License-Identifier: MPL-2.0
 Provide a new scratch directory and CHESS_AND_CHAINS_OFFLINE_BUNDLE_DIR.
 The scratch profiles remain available for investigating a failed run.
+
+Each cycle executes its ``cancel`` and ``restart`` phases in separate OS child
+processes so that each run owns exactly one ``tk.Tk`` root (matching the real
+application lifecycle and avoiding Aqua Tk 9.0.3 SIGTRAP crashes when creating
+a second root inside the same process).
 """
+from __future__ import annotations
+
 import argparse
 from contextlib import closing
+import json
+import os
 from pathlib import Path
 import sqlite3
+import subprocess
 import sys
 import threading
 import time
@@ -27,6 +37,21 @@ def worker_names() -> list[str]:
     return [t.name for t in threading.enumerate() if t.name.startswith("glide-shell-task-")]
 
 
+def lingering_bundle_engines(executable: Path) -> list[str]:
+    """Return any running processes referencing the staged Stockfish executable."""
+    resolved = str(executable.resolve())
+    if os.name == "nt":
+        return []
+    result = subprocess.run(["ps", "-axo", "pid,command"], capture_output=True, text=True, check=False)
+    if result.returncode != 0:
+        return []
+    return [
+        line.strip()
+        for line in result.stdout.splitlines()
+        if resolved in line
+    ]
+
+
 def pump_until(app: ChessApp, ready: Callable[[ChessApp], bool], *, timeout: float) -> None:
     deadline = time.monotonic() + timeout
     while not ready(app) and time.monotonic() < deadline:
@@ -36,51 +61,42 @@ def pump_until(app: ChessApp, ready: Callable[[ChessApp], bool], *, timeout: flo
         raise RuntimeError(f"Condition not reached, remaining workers: {worker_names()}")
 
 
-def close_and_check(app: ChessApp, layout: DataLayout, label: str) -> None:
+def close_and_check(app: ChessApp, layout: DataLayout) -> tuple[float, list[str], str]:
     start = time.monotonic()
     app.close()
     pump_until(app, lambda current: current._resources_released, timeout=15)
     remaining = worker_names()
     with closing(sqlite3.connect(layout.database)) as db:
         integrity = db.execute("PRAGMA integrity_check").fetchone()[0]
-    print(label, "close_ms", round((time.monotonic() - start) * 1000, 2),
-          "remaining", remaining, "integrity", integrity, flush=True)
+    close_ms = round((time.monotonic() - start) * 1000, 2)
     if remaining or integrity != "ok":
-        raise RuntimeError(f"{label}: shutdown integrity check failed")
+        raise RuntimeError(
+            f"shutdown integrity check failed: remaining={remaining}, integrity={integrity}"
+        )
+    return close_ms, remaining, integrity
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("output", type=Path)
-    parser.add_argument("--runs", type=int, default=3)
-    args = parser.parse_args()
-    if not 1 <= args.runs <= 10:
-        parser.error("runs must be between 1 and 10")
+def _run_worker(phase: str, data_dir: Path, run_index: int) -> int:
     bundle = discover_bundle().bundle
-    if (bundle is None or bundle.engine is None or bundle.engine.version != "19" or
-            bundle.engine.nnue is None or bundle.puzzle_pack is None or
-            bundle.puzzle_pack.pack_id != "lichess-core-20k" or bundle.puzzle_pack.count != 20000):
-        parser.error("a real Stockfish 19 / NNUE / lichess-core-20k bundle is required")
-    problems = verify_bundle(bundle, deep=True)
-    if problems:
-        parser.error("; ".join(problems))
-
-    args.output.mkdir(parents=True, exist_ok=False)
+    if bundle is None or bundle.engine is None or bundle.puzzle_pack is None:
+        raise RuntimeError("a real Stockfish 19 / NNUE / lichess-core-20k bundle is required")
     executable = bundle.engine.executable.absolute()
     original_sha = provisioning.file_sha256
-    errors = []
+    layout = DataLayout(data_dir)
+    errors: list[str] = []
 
-    def unraisable(details):
-        errors.append(f"{threading.current_thread().name}: "
-                      f"{getattr(details.object, '__qualname__', type(details.object).__name__)}: "
-                      f"{details.exc_value}")
+    def unraisable(details) -> None:
+        errors.append(
+            f"{threading.current_thread().name}: "
+            f"{getattr(details.object, '__qualname__', type(details.object).__name__)}: "
+            f"{details.exc_value}"
+        )
 
-    def tk_error(error_type, error, _traceback):
+    def tk_error(error_type, error, _traceback) -> None:
         errors.append(f"{error_type.__name__}: {error}")
 
     with patch.object(sys, "unraisablehook", unraisable):
-        for index in range(1, args.runs + 1):
-            layout = DataLayout(args.output / str(index) / "data")
+        if phase == "cancel":
             hashing = threading.Event()
             cancellation_seen = threading.Event()
 
@@ -96,25 +112,148 @@ def main() -> int:
                 app = launch(mainloop=False, data_layout=layout)
                 app.root.report_callback_exception = tk_error
                 pump_until(app, lambda _: hashing.is_set(), timeout=15)
-                print(index, "active during Stockfish SHA-256", worker_names(),
-                      "Tk", app.root.tk.call("package", "provide", "Tk"), flush=True)
-                close_and_check(app, layout, f"{index} cancelled")
+                active = worker_names()
+                tk_ver = str(app.root.tk.call("package", "provide", "Tk"))
+                close_ms, remaining, integrity = close_and_check(app, layout)
                 if not cancellation_seen.is_set():
                     raise RuntimeError("Provisioning did not observe the cancellation signal")
-            del app
-
+            payload = {
+                "run": run_index,
+                "phase": "cancel",
+                "tk": tk_ver,
+                "active": active,
+                "close_ms": close_ms,
+                "remaining": remaining,
+                "integrity": integrity,
+                "cancelled": cancellation_seen.is_set(),
+            }
+        elif phase == "restart":
             app = launch(mainloop=False, data_layout=layout)
             app.root.report_callback_exception = tk_error
-            pump_until(app, lambda current: bool(current.offline_problems) or (
-                current.pack.manifest.pack_id == bundle.puzzle_pack.pack_id and
-                current.settings.engine_profile_id is not None
-            ), timeout=90)
+            pump_until(
+                app,
+                lambda current: bool(current.offline_problems)
+                or (
+                    current.pack.manifest.pack_id == bundle.puzzle_pack.pack_id
+                    and current.settings.engine_profile_id is not None
+                ),
+                timeout=90,
+            )
             if app.offline_problems or len(app.pack.puzzles) != bundle.puzzle_pack.count:
                 raise RuntimeError(f"Offline recovery failed: {app.offline_problems}")
-            close_and_check(app, layout, f"{index} restart")
-            del app
-            if errors:
-                raise RuntimeError(f"Tk callback or destructor errors: {errors}")
+            puzzles = len(app.pack.puzzles)
+            close_ms, remaining, integrity = close_and_check(app, layout)
+            payload = {
+                "run": run_index,
+                "phase": "restart",
+                "puzzles": puzzles,
+                "close_ms": close_ms,
+                "remaining": remaining,
+                "integrity": integrity,
+            }
+        else:
+            raise ValueError(f"Unknown worker phase: {phase}")
+
+    if errors:
+        raise RuntimeError(f"Tk callback or destructor errors: {errors}")
+    print(json.dumps(payload), flush=True)
+    return 0
+
+
+def _invoke_phase(phase: str, data_dir: Path, run_index: int) -> dict:
+    command = [
+        sys.executable,
+        "-B",
+        str(Path(__file__).resolve()),
+        "--worker-phase",
+        phase,
+        "--worker-data-dir",
+        str(data_dir),
+        "--worker-run-index",
+        str(run_index),
+        str(data_dir.parent),
+    ]
+    result = subprocess.run(command, capture_output=True, text=True, timeout=150, check=False)
+    if result.returncode != 0:
+        raise RuntimeError(
+            f"run {run_index} phase {phase} failed (exit {result.returncode}):\n"
+            f"stdout: {result.stdout.strip()}\nstderr: {result.stderr.strip()}"
+        )
+    lines = [line for line in result.stdout.splitlines() if line.strip()]
+    return json.loads(lines[-1])
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--runs", type=int, default=3)
+    parser.add_argument("--worker-phase", choices=("cancel", "restart"), help=argparse.SUPPRESS)
+    parser.add_argument("--worker-data-dir", type=Path, help=argparse.SUPPRESS)
+    parser.add_argument("--worker-run-index", type=int, default=0, help=argparse.SUPPRESS)
+    args = parser.parse_args()
+
+    if args.worker_phase is not None:
+        if args.worker_data_dir is None:
+            parser.error("--worker-data-dir is required with --worker-phase")
+        return _run_worker(args.worker_phase, args.worker_data_dir, args.worker_run_index)
+
+    if not 1 <= args.runs <= 10:
+        parser.error("runs must be between 1 and 10")
+    bundle = discover_bundle().bundle
+    if (
+        bundle is None
+        or bundle.engine is None
+        or bundle.engine.version != "19"
+        or bundle.engine.nnue is None
+        or bundle.puzzle_pack is None
+        or bundle.puzzle_pack.pack_id != "lichess-core-20k"
+        or bundle.puzzle_pack.count != 20000
+    ):
+        parser.error("a real Stockfish 19 / NNUE / lichess-core-20k bundle is required")
+    problems = verify_bundle(bundle, deep=True)
+    if problems:
+        parser.error("; ".join(problems))
+
+    args.output.mkdir(parents=True, exist_ok=False)
+    for index in range(1, args.runs + 1):
+        data_dir = args.output / str(index) / "data"
+        cancelled = _invoke_phase("cancel", data_dir, index)
+        print(
+            index,
+            "active during Stockfish SHA-256",
+            cancelled["active"],
+            "Tk",
+            cancelled["tk"],
+            flush=True,
+        )
+        print(
+            f"{index} cancelled",
+            "close_ms",
+            cancelled["close_ms"],
+            "remaining",
+            cancelled["remaining"],
+            "integrity",
+            cancelled["integrity"],
+            flush=True,
+        )
+        leftover = lingering_bundle_engines(bundle.engine.executable)
+        if leftover:
+            raise RuntimeError(f"{index} cancelled: lingering Stockfish processes: {leftover}")
+
+        restarted = _invoke_phase("restart", data_dir, index)
+        print(
+            f"{index} restart",
+            "close_ms",
+            restarted["close_ms"],
+            "remaining",
+            restarted["remaining"],
+            "integrity",
+            restarted["integrity"],
+            flush=True,
+        )
+        leftover = lingering_bundle_engines(bundle.engine.executable)
+        if leftover:
+            raise RuntimeError(f"{index} restart: lingering Stockfish processes: {leftover}")
     return 0
 
 
