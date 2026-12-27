@@ -1,6 +1,6 @@
 # Glide Shell – guide for follow-up projects
 
-Status as of 24.12.2026 · Glide 1.4.1 · Glide Shell 0.23.2 (compatible since 0.6.2) · Software catalog 2026.12.15
+Status as of 27.12.2026 · Glide 1.4.4 · Glide Shell 0.24.1 (compatible since 0.6.2) · Software catalog 2026.12.25
 
 **Software catalog & brand asset maintenance (since 0.12.0):** `ECOSYSTEM_CATALOG.json` and the shared brand logos under `glide_shell/brand_assets/<id>.{svg,png}` are maintained offline as versioned framework assets (no GitHub requests at runtime). Updates or new ecosystem products follow a four-step workflow in Glide: (1) fetch official GitHub description with fetch date and update EN + DE entries, (2) verify master SVG SHA-256, strip any external `<!DOCTYPE>` (`symbols.inspect_svg` must pass) and render a 256 px PNG fallback (`symbols.inspect_png` must pass), (3) bump `catalog_version`, (4) verify T375/T376/T378 and roll out via a new framework checkpoint.
 
@@ -64,10 +64,10 @@ Import the building blocks one by one, for example `from glide_shell import moda
 | `motion` | Short, interruptible transitions (at most 150 ms) | `Transitions`, `progress` |
 | `custom_controls` | Theme-aware canvas controls | `GlideCheckbutton`, `GlideRadiobutton`, `GlideListbox`, `GlideScale`, `ThemedAutoScrollbar` |
 | `desktop_adapter` | Menu bar, keyboard shortcuts, platform, clipboard | `build_menu_tree`, `format_accelerator`, `platform_name`, `launch_path` |
-| `window_geometry` | Geometry strings, keep windows on the work area | `parse`, `format_geometry`, `clamp`, `keep_visible` |
+| `window_geometry` | Geometry strings, keep windows on the work area | `parse`, `format_geometry`, `clamp`, `keep_visible`, `place_over`, `usable_area`, `window_rectangle` (0.24.0) |
 | `system_appearance` | Interpret the system's light/dark mode | `tk_is_dark`, `windows_is_dark`, `linux_is_dark`, `resolve` |
 | `redo_history` | Redo stack next to your undo stack | `RedoHistory` |
-| `text_fit` | Fit text to a character limit or pixel width, align marker widths | `clip`, `fit`, `settled_wrap_width`, `aligned_markers` |
+| `text_fit` | Fit text to a character limit or pixel width, align marker widths | `clip`, `fit`, `settled_wrap_width`, `follow_width` (0.24.0), `aligned_markers` |
 | `action_picker` | Searchable picker over the entries of an existing menu | `entries`, `search`, `grouped`, `first_enabled` |
 | `runtime_paths` | Data and cache folders by platform convention, environment variable and pointer file | `platform_data_dir`, `platform_cache_dir`, `resolve_base` |
 | `command_history` | Undo and redo for command objects or state snapshots, with a rollback path on failure | `Command`, `CommandHistory` (`execute`, `record`, `undo`, `redo_step`) |

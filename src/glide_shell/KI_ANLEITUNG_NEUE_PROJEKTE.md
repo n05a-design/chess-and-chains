@@ -1,6 +1,6 @@
 # Glide Shell – Anleitung für KI-Agenten in neuen Projekten
 
-Stand 24.12.2026 · Glide 1.4.1 · Glide-System V1.141.21 · Glide Shell 0.23.2 (kompatibel seit 0.6.2) · Glide Bento 0.11.0 · [English version](AI_GUIDE_NEW_PROJECTS.md)
+Stand 27.12.2026 · Glide 1.4.4 · Glide-System V1.141.43 · Glide Shell 0.24.1 (kompatibel seit 0.6.2) · Glide Bento 0.12.0 · [English version](AI_GUIDE_NEW_PROJECTS.md)
 
 Diese Anleitung richtet sich an KI-Agenten (Claude Code, Codex, Cursor, Gemini und andere), die mit der Glide Shell eine **neue** Tk-Desktopanwendung bauen. Sie erklärt den Aufbau von Glide, Glide-System und Glide Shell, den Start eines Projekts, die Architekturregeln, die Design-Richtlinien, die Arbeitsprozesse und die Prüfungen. Sie liegt im Paket `glide_shell` und wird bei jeder Übernahme mitkopiert. Einen fertigen Prompt für die erste Sitzung samt Übersicht, was wo liegt, enthält [`STARTPROMPT_KI.md`](STARTPROMPT_KI.md).
 
@@ -44,10 +44,10 @@ Seit Shell 0.13.0 stellt `controls.HeaderCard` optionale neutrale Slots für Ide
 | `motion` | kurze, unterbrechbare Übergänge (≤ 150 ms) | `Transitions`, `progress` | Zeitplanung aus dem Bereich |
 | `custom_controls` | thementaugliche Canvas-Bedienelemente | `GlideCheckbutton`, `GlideRadiobutton`, `GlideListbox`, `GlideScale`, `ThemedAutoScrollbar` | Schrift, Tinte, Hintergrund über `set_*_provider` |
 | `desktop_adapter` | Menübaum, Kürzeltexte, Plattform, Zwischenablage, Startweg | `build_menu_tree`, `format_accelerator`, `primary_modifier`, `launch_path` | Menüeinträge, Aktionskennungen, Beschriftungen |
-| `window_geometry` | Geometrietexte, Fenster auf der Arbeitsfläche halten | `parse`, `format_geometry`, `clamp`, `keep_visible` | Mindestmaß |
+| `window_geometry` | Geometrietexte, Fenster auf der Arbeitsfläche halten | `parse`, `format_geometry`, `clamp`, `keep_visible`, `place_over`, `usable_area`, `window_rectangle` (0.24.0) | Mindestmaß |
 | `system_appearance` | Hell/Dunkel des Systems | `tk_is_dark`, `windows_is_dark`, `linux_is_dark`, `resolve` | Designpaar |
 | `redo_history` | Gültigkeit des Wiederholen-Stapels | `RedoHistory` | – (nutzt `command_history` intern) |
-| `text_fit` | Text auf Zeichen-/Pixelbreite kürzen | `clip`, `fit`, `settled_wrap_width`, `aligned_markers` | Messfunktion |
+| `text_fit` | Text auf Zeichen-/Pixelbreite kürzen | `clip`, `fit`, `settled_wrap_width`, `follow_width` (0.24.0), `aligned_markers` | Messfunktion |
 | `action_picker` | durchsuchbare Aktionsauswahl aus einem Menü | `entries`, `search`, `grouped`, `first_enabled` | Menüzeilen, Platzhalter |
 | `runtime_paths` | Daten- und Cacheordner ohne Seiteneffekt | `platform_data_dir`, `platform_cache_dir`, `resolve_base` | Produktname, Variablen-/Dateinamen |
 | `selftest` | Prüfung der Kopie auf dem Zielrechner (16/16) | `python -m glide_shell.selftest` | – |

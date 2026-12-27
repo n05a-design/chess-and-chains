@@ -28,8 +28,9 @@ from __future__ import annotations
 
 import math
 import tkinter as tk
+from tkinter import font as tkfont
 
-from glide_shell import color_roles, window_lifetime
+from glide_shell import color_roles, text_fit, window_lifetime
 
 from . import data as bd
 from .context import BentoContext
@@ -94,6 +95,21 @@ class BentoChart(tk.Canvas):
 
     def font(self, size=9, weight="normal"):
         return self.context.resolve_font(size, weight)
+
+    def _metrics(self, size, weight="normal"):
+        return tkfont.Font(root=self, font=self.font(size, weight))
+
+    def line_height(self, size=8):
+        return self._metrics(size).metrics("linespace")
+
+    def label_space(self, texts, least, share, size=8):
+        """Pixels for a label column: `least`, with larger type what the texts need, at most `share`."""
+        measure = self._metrics(size).measure
+        return max(least, min(int(share), max((measure(str(text)) for text in texts), default=0)))
+
+    def fitted(self, text, width, size=8):
+        """`text` on one line within `width` pixels; the tooltip keeps the full text."""
+        return text_fit.fit(str(text), self._metrics(size).measure, width)
 
     def update_theme(self, context):
         self.context = context
@@ -227,6 +243,14 @@ class BentoChart(tk.Canvas):
         self.draw()
 
     # --- Achsen ----------------------------------------------------------------------
+    def plot_area(self, extent, x0, y0, x1, y1, unit=""):
+        """Drawing area beside the value labels and above the category labels, for any type size."""
+        labels = [bd.format_value(tick, unit) for tick in bd.nice_ticks(*extent, 5)]
+        line = self.line_height()
+        # The value axis centres its top label on the line; half of it needs room above.
+        return (x0 + 4 + self.label_space(labels, 36, (x1 - x0) / 2), y0 + max(0, line // 2 - 4),
+                x1, y1 - max(16, line + 2))
+
     def value_axis(self, low, high, x0, y0, x1, y1, horizontal=False, unit=""):
         ticks = bd.nice_ticks(low, high, 5)
         low, high = ticks[0], ticks[-1]
@@ -265,12 +289,12 @@ class BarChart(BentoChart):
         horizontal = self.orientation == "horizontal"
         labels = [p.label for p in reihen[0].points] if reihen else []
         if horizontal:
-            x0 += 90
-            y1 -= 14
+            raum = 6 + self.label_space(labels, 84, (x1 - x0) / 2)
+            x0 += raum
+            y1 -= max(14, self.line_height())
             low, high = self.value_axis(*ext, x0, y0, x1, y1, horizontal=True, unit=self.unit)
         else:
-            x0 += 40
-            y1 -= 16
+            x0, y0, x1, y1 = self.plot_area(ext, x0, y0, x1, y1, self.unit)
             low, high = self.value_axis(*ext, x0, y0, x1, y1, unit=self.unit)
         farben = self.palette(len(reihen))
         n = max(1, len(labels))
@@ -279,9 +303,9 @@ class BarChart(BentoChart):
         for i, label in enumerate(labels):
             start = (y0 if horizontal else x0) + i * band
             if horizontal:
-                self.create_text(x0 - 6, start + band / 2, text=_clip(label), anchor="e", fill=self.color("text_secondary"), font=self.font(8))
+                self.create_text(x0 - 6, start + band / 2, text=self.fitted(label, raum - 6), anchor="e", fill=self.color("text_secondary"), font=self.font(8))
             else:
-                self.create_text(start + band / 2, y1 + 2, text=_clip(label, max(4, int(band / 7))), anchor="n",
+                self.create_text(start + band / 2, y1 + 2, text=self.fitted(label, band - 4), anchor="n",
                                  fill=self.color("text_secondary"), font=self.font(8))
             plus = minus = 0.0
             for s_index, reihe in enumerate(reihen):
@@ -384,16 +408,16 @@ class LineChart(BentoChart):
         ext = bd.extent(sicht, include_zero=self.area)
         if ext is None:
             return self.empty(x0, y0, x1, y1)
-        x0 += 40
-        y1 -= 16
+        x0, y0, x1, y1 = self.plot_area(ext, x0, y0, x1, y1, self.unit)
         low, high = self.value_axis(*ext, x0, y0, x1, y1, unit=self.unit)
         farben = self.palette(len(sicht))
         n = max(2, max(len(s.points) for s in sicht))
         dx = (x1 - x0) / (n - 1)
         if sicht and sicht[0].points:
+            schritt = 1 if n <= 12 else max(1, n // 8)
             for i, p in enumerate(sicht[0].points):
-                if n <= 12 or i % max(1, n // 8) == 0:
-                    self.create_text(x0 + i * dx, y1 + 2, text=_clip(p.label, 8), anchor="n", fill=self.color("text_muted"), font=self.font(8))
+                if i % schritt == 0:
+                    self.create_text(x0 + i * dx, y1 + 2, text=self.fitted(p.label, schritt * dx - 4), anchor="n", fill=self.color("text_muted"), font=self.font(8))
         for s_index, reihe in enumerate(sicht):
             farbe = reihe.color or farben[s_index]
             abschnitt = []
@@ -434,8 +458,7 @@ class ScatterChart(BentoChart):
             return self.empty(x0, y0, x1, y1)
         xs = [p.time for _s, p in punkte]
         ext = bd.extent(self.series_list, include_zero=False)
-        x0 += 40
-        y1 -= 16
+        x0, y0, x1, y1 = self.plot_area(ext, x0, y0, x1, y1)
         low, high = self.value_axis(*ext, x0, y0, x1, y1)
         xl, xh = min(xs), max(xs)
         if xl == xh:
@@ -464,7 +487,9 @@ class PieChart(BentoChart):
         gesamt = sum(p.number for p in teile)
         if not gesamt:
             return self.empty(x0, y0, x1, y1)
-        d = min(x1 - x0 - 120, y1 - y0)
+        legende = self.label_space([p.label for p in teile], 92, (x1 - x0) / 2)
+        zeile = max(16, self.line_height())
+        d = min(x1 - x0 - 28 - legende, y1 - y0)
         cx, cy = x0 + d / 2, (y0 + y1) / 2
         farben = self.palette(len(teile))
         winkel = 90.0
@@ -474,10 +499,10 @@ class PieChart(BentoChart):
             item = self.create_arc(cx - d / 2, cy - d / 2, cx + d / 2, cy + d / 2, start=winkel, extent=-umfang,
                                    fill=farbe, outline=self.color("card_bg"), style="pieslice")
             self.element(item, p.id, f"{p.label}: {bd.format_value(p.number, self.unit)} ({p.number / gesamt:.0%})")
-            ly = y0 + 4 + i * 16
+            ly = y0 + zeile // 2 - 4 + i * zeile
             if ly < y1 - 8:
                 self.create_rectangle(x0 + d + 12, ly, x0 + d + 22, ly + 10, fill=farbe, outline="")
-                self.create_text(x0 + d + 28, ly + 5, text=_clip(p.label, 16), anchor="w", fill=self.color("text_secondary"), font=self.font(8))
+                self.create_text(x0 + d + 28, ly + 5, text=self.fitted(p.label, legende), anchor="w", fill=self.color("text_secondary"), font=self.font(8))
             winkel -= umfang
         if self.donut:
             r = d * 0.3
@@ -526,12 +551,17 @@ class Heatmap(BentoChart):
         if not werte or not self.rows or not self.columns:
             return self.empty(x0, y0, x1, y1)
         low, high = min(werte), max(werte)
-        links = x0 + 60
+        raum = self.label_space(self.rows, 56, (x1 - x0) / 3)
+        links = x0 + 4 + raum
         cw = (x1 - links) / len(self.columns)
-        ch = (y1 - y0 - 14) / len(self.rows)
+        fuss = self.line_height(7)
+        ch = (y1 - y0 - max(14, fuss + 2)) / len(self.rows)
+        # Rows lower than a line of text name every second or third row only.
+        jede = max(1, math.ceil(self.line_height() / max(1, ch)))
         akzent, leer = self.color("accent"), self.color("card_bg")
         for r, zeile in enumerate(self.rows):
-            self.create_text(links - 4, y0 + r * ch + ch / 2, text=_clip(zeile, 9), anchor="e", fill=self.color("text_muted"), font=self.font(8))
+            if r % jede == 0:
+                self.create_text(links - 4, y0 + r * ch + ch / 2, text=self.fitted(zeile, raum), anchor="e", fill=self.color("text_muted"), font=self.font(8))
             for c, spalte in enumerate(self.columns):
                 p = self.cells.get((zeile, spalte))
                 xa, ya = links + c * cw, y0 + r * ch
@@ -541,9 +571,11 @@ class Heatmap(BentoChart):
                 anteil = 0.15 + 0.85 * ((p.number - low) / (high - low) if high > low else 1.0)
                 item = self.create_rectangle(xa + 1, ya + 1, xa + cw - 1, ya + ch - 1, fill=_mix(leer, akzent, anteil), outline="")
                 self.element(item, p.id, f"{zeile} · {spalte}: {bd.format_value(p.number, self.unit)}")
+        breit = self.label_space(self.columns, 0, (x1 - links) / 2, 7) + 4
+        jede = max(1 if len(self.columns) <= 14 else len(self.columns) // 10, math.ceil(breit / max(1, cw)))
         for c, spalte in enumerate(self.columns):
-            if len(self.columns) <= 14 or c % max(1, len(self.columns) // 10) == 0:
-                self.create_text(links + c * cw + cw / 2, y1 - 2, text=_clip(spalte, 5), anchor="s", fill=self.color("text_muted"), font=self.font(7))
+            if c % jede == 0:
+                self.create_text(links + c * cw + cw / 2, y1 - 2, text=self.fitted(spalte, jede * cw, 7), anchor="s", fill=self.color("text_muted"), font=self.font(7))
 
 
 class CalendarHeatmap(Heatmap):
@@ -636,21 +668,25 @@ class MultiProgress(BentoChart):
         """`items`: (id, label, value, maximum) – parallel progress rows."""
         self.items = list(items)
         super().__init__(master, height=height or 26 * max(1, len(self.items)) + 10, **kwargs)
+        if height is None:
+            self.configure(height=max(26, self.line_height() + 6) * max(1, len(self.items)) + 10)
 
     def render(self, x0, y0, x1, y1):
         if not self.items:
             return self.empty(x0, y0, x1, y1)
+        raum = self.label_space([label for _eid, label, _value, _maximum in self.items], 112, (x1 - x0) * 0.45)
+        rechts = x1 - 8 - self.label_space(["100%"], 32, x1 - x0)
         zeile = (y1 - y0) / len(self.items)
         farben = self.palette(len(self.items))
         for i, (eid, label, wert, maximum) in enumerate(self.items):
             y = y0 + i * zeile + zeile / 2
-            self.create_text(x0, y, text=_clip(label, 18), anchor="w", fill=self.color("text_secondary"), font=self.font(8))
-            links = x0 + 120
-            self.create_rectangle(links, y - 4, x1 - 40, y + 4, fill=self.color("line"), outline="")
+            self.create_text(x0, y, text=self.fitted(label, raum), anchor="w", fill=self.color("text_secondary"), font=self.font(8))
+            links = x0 + 8 + raum
+            self.create_rectangle(links, y - 4, rechts, y + 4, fill=self.color("line"), outline="")
             zahl = bd._number(wert)
             if zahl is not None and maximum:
                 anteil = max(0.0, min(1.0, zahl / maximum))
-                item = self.create_rectangle(links, y - 4, links + (x1 - 40 - links) * anteil, y + 4, fill=farben[i], outline="")
+                item = self.create_rectangle(links, y - 4, links + (rechts - links) * anteil, y + 4, fill=farben[i], outline="")
                 self.element(item, eid, f"{label}: {bd.format_value(zahl)} / {bd.format_value(maximum)}")
                 self.create_text(x1, y, text=f"{anteil:.0%}", anchor="e", fill=self.color("text_muted"), font=self.font(8))
             else:
@@ -672,8 +708,9 @@ class Timeline(BentoChart):
         if low == high:
             low, high = low - 1, high + 1
         bahnen = list(dict.fromkeys(s.lane or "" for s in self.spans))
-        links = x0 + (80 if any(bahnen) else 0)
-        y1 -= 14
+        raum = self.label_space(bahnen, 74, (x1 - x0) / 3) if any(bahnen) else 0
+        links = x0 + raum + (6 if raum else 0)
+        y1 -= max(14, self.line_height())
         hoehe = (y1 - y0) / max(1, len(bahnen))
         for t in bd.nice_ticks(low, high, 6):
             if low <= t <= high:
@@ -687,7 +724,7 @@ class Timeline(BentoChart):
             y = y0 + b * hoehe + hoehe / 2
             if b == 0 or True:
                 if s.lane:
-                    self.create_text(x0, y, text=_clip(s.lane, 11), anchor="w", fill=self.color("text_secondary"), font=self.font(8))
+                    self.create_text(x0, y, text=self.fitted(s.lane, raum), anchor="w", fill=self.color("text_secondary"), font=self.font(8))
             xa = links + bd.scale(s.start, low, high, x1 - links)
             if s.end is None:
                 item = self.create_polygon(xa, y - 7, xa + 7, y, xa, y + 7, xa - 7, y, fill=self.color("warning"), outline="")
@@ -762,7 +799,13 @@ class RadarChart(BentoChart):
 
 
 class BentoTable(tk.Frame):
-    """Compact table: `columns` = [(key, title, kind)], `rows` = [{"id": ..., key: value}]; click a title to sort."""
+    """Compact table: `columns` = [(key, title, kind)], `rows` = [{"id": ..., key: value}]; click a title to sort.
+
+    In a narrow card the widest text columns give way first and end in an
+    ellipsis; numbers, short values and titles stay whole (`bd.fit_columns`).
+    """
+
+    CELL_PAD = 4
 
     def __init__(self, master, context, columns, rows, on_select=None, max_rows=None, **kwargs):
         self.context = context
@@ -770,7 +813,9 @@ class BentoTable(tk.Frame):
         self.columns, self.rows, self.on_select, self.max_rows = list(columns), list(rows), on_select, max_rows
         self.sort_key, self.descending, self.selected = None, False, None
         self.labels = {}
+        self._cells = []
         self.render()
+        self.bind("<Configure>", lambda event: self._fit(event.width), add="+")
 
     def sorted_rows(self):
         if self.sort_key is None:
@@ -798,10 +843,13 @@ class BentoTable(tk.Frame):
             kind.destroy()
         c = self.context
         bg, text, muted = c.resolve_color("card_bg"), c.resolve_color("text_primary"), c.resolve_color("text_muted")
-        for spalte, (key, titel, _kind) in enumerate(self.columns):
+        self._cells = [[] for _column in self.columns]
+        for spalte, (key, titel, kind) in enumerate(self.columns):
             pfeil = (" ▼" if self.descending else " ▲") if key == self.sort_key else ""
-            kopf = tk.Label(self, text=titel + pfeil, bg=bg, fg=muted, font=c.resolve_font(8, "bold"), anchor="w", cursor="hand2")
-            kopf.grid(row=0, column=spalte, sticky="we", padx=4, pady=(0, 2))
+            kopf = tk.Label(self, text=titel + pfeil, bg=bg, fg=muted, font=c.resolve_font(8, "bold"),
+                            anchor="e" if kind == "number" else "w", cursor="hand2")
+            self._cells[spalte].append((kopf, titel + pfeil))
+            kopf.grid(row=0, column=spalte, sticky="we", padx=self.CELL_PAD, pady=(0, 2))
             kopf.bind("<Button-1>", lambda _e, k=key: self.sort_by(k))
         zeilen = self.sorted_rows()
         if self.max_rows:
@@ -815,11 +863,39 @@ class BentoTable(tk.Frame):
                 anzeige = bd.format_value(wert) if kind == "number" else ("–" if wert is None else str(wert))
                 feld = tk.Label(self, text=anzeige, bg=fuell, fg=text, font=c.resolve_font(9),
                                 anchor="e" if kind == "number" else "w")
-                feld.grid(row=r, column=spalte, sticky="we", padx=4)
+                feld.grid(row=r, column=spalte, sticky="we", padx=self.CELL_PAD)
                 feld.bind("<Button-1>", lambda _e, i=zeile.get("id"): self.select(i))
                 self.labels.setdefault(zeile.get("id"), []).append(feld)
+                self._cells[spalte].append((feld, anzeige))
         for spalte in range(len(self.columns)):
-            self.columnconfigure(spalte, weight=1)
+            self.columnconfigure(spalte, weight=1, minsize=0)
+        self._fit(self.winfo_width())
+
+    def _fit(self, available):
+        """Fit the painted texts to `available` pixels; the values themselves stay complete."""
+        if available <= 1 or not self.columns:
+            return
+        fonts = {}
+
+        def width(label, value):
+            name = str(label.cget("font"))
+            if name not in fonts:
+                fonts[name] = tkfont.Font(root=self, font=label.cget("font"))
+            return fonts[name].measure(value)
+
+        head = self._cells[0][0][0]
+        margin = 2 * self.CELL_PAD + 2 * (head.winfo_pixels(str(head.cget("bd"))) + head.winfo_pixels(str(head.cget("padx"))))
+        natural = [max(width(label, value) for label, value in cells) + margin for cells in self._cells]
+        least = [size if kind == "number" else width(*cells[0]) + margin
+                 for size, cells, (_key, _title, kind) in zip(natural, self._cells, self.columns)]
+        fitted = bd.fit_columns(natural, least, available)
+        for column, (cells, size) in enumerate(zip(self._cells, fitted)):
+            # A shortened column keeps its share, otherwise the card could shrink step by step.
+            self.columnconfigure(column, minsize=size if size < natural[column] else 0)
+            for label, value in cells:
+                shown = text_fit.fit(value, lambda text, box=label: width(box, text), size - margin)
+                if label.cget("text") != shown:
+                    label.configure(text=shown)
 
 
 class Badge(tk.Label):
@@ -847,7 +923,10 @@ class MetricTrend(tk.Frame):
     def __init__(self, master, context, label, value, previous=None, target=None, unit="", trend=None, higher_is_better=True, **kwargs):
         bg = context.resolve_color("card_bg")
         super().__init__(master, bg=bg, **kwargs)
-        tk.Label(self, text=label, bg=bg, fg=context.resolve_color("text_muted"), font=context.resolve_font(9), anchor="w").pack(fill="x")
+        caption = tk.Label(self, text=label, bg=bg, fg=context.resolve_color("text_muted"), font=context.resolve_font(9),
+                           anchor="w", justify="left")
+        text_fit.follow_width(caption)
+        caption.pack(fill="x")
         zeile = tk.Frame(self, bg=bg)
         zeile.pack(fill="x")
         tk.Label(zeile, text=bd.format_value(bd._number(value), unit), bg=bg, fg=context.resolve_color("text_primary"),

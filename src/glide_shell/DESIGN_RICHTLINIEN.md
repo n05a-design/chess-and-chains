@@ -1,6 +1,6 @@
 # Portabler Designvertrag für Folgeprojekte der Glide Shell
 
-Stand 24.12.2026 · Glide 1.4.1 · Glide Shell 0.23.2 · Lizenz MPL-2.0
+Stand 27.12.2026 · Glide 1.4.4 · Glide Shell 0.24.1 · Lizenz MPL-2.0
 
 Dieses Dokument definiert den verbindlichen, transportablen Gestaltungs- und Interaktionsvertrag für alle Anwendungen, die die **Glide Shell** als UI-Fundament einsetzen. Es ist offline-fähig und unabhängig vom Glide-Hauptrepository nutzbar.
 

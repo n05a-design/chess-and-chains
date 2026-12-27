@@ -1,8 +1,8 @@
 {
   "format": "glide-software-catalog",
   "version": 1,
-  "catalog_version": "2026.12.15",
-  "_note": "Verified offline snapshot of the three official GitHub repositories verified on 2026-12-07. Original brand logos live under brand_assets/ (sanitized SVG + 256px transparent PNG fallback). Missing fields remain unknown. No network access at runtime. Catalog revision 2026-12-15 updates the Chess & Chains logo only; repository facts retain their individual 2026-12-07 provenance.",
+  "catalog_version": "2026.12.25",
+  "_note": "Verified offline snapshot of the three official GitHub repositories verified on 2026-12-07. Original brand logos live under brand_assets/ (sanitized SVG + 256px transparent PNG fallback). Missing fields remain unknown. No network access at runtime. Catalog revision 2026-12-15 updates the Chess & Chains logo only; repository facts retain their individual 2026-12-07 provenance. Catalog revision 2026-12-25 updates the published Glide version.",
   "products": [
     {
       "id": "glide",
@@ -53,13 +53,13 @@
         "macos",
         "linux"
       ],
-      "version": "1.2.1",
+      "version": "1.4.1",
       "status": "prerelease",
       "languages": [
         "de",
         "en"
       ],
-      "_sources": "GitHub repository n05a-design/glide-to-do verified 2026-12-07 (description, MPL-2.0 licence, latest published prerelease v1.2.1; development candidate version is reported by the running host)",
+      "_sources": "GitHub repository n05a-design/glide-to-do verified 2026-12-07 (description, MPL-2.0 licence) and 2026-12-25 (latest published prerelease v1.4.1; development candidate version is reported by the running host)",
       "_logo_provenance": {
         "master": "Logo_Glide-03.svg",
         "master_sha256": "3a9079b352a3596bafa09d527e336f79d8489e24d13a3db255c7a544eb338e4e",

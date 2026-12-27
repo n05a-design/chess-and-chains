@@ -19,6 +19,8 @@ from __future__ import annotations
 import datetime as _dt
 import tkinter as tk
 
+from glide_shell.text_fit import follow_width
+
 from .card import BentoCard
 from .charts import BentoTable
 from .components import BentoActions
@@ -117,8 +119,9 @@ class LicenseView(tk.Frame):
 
     # --- build --------------------------------------------------------------
     def _label(self, parent, text, role="text_primary", **kw):
-        lbl = tk.Label(parent, text=text, anchor="w", justify="left", wraplength=520,
+        lbl = tk.Label(parent, text=text, anchor="w", justify="left",
                        bg=self.context.resolve_color("card_bg"), fg=self.context.resolve_color(role), **kw)
+        follow_width(lbl)
         lbl.pack(fill="x", pady=(0, 4))
         return lbl
 

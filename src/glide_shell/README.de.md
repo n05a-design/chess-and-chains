@@ -1,6 +1,6 @@
 # Glide Shell – Anleitung für Folgeprojekte
 
-Stand 24.12.2026 · Glide 1.4.1 · Glide Shell 0.23.2 (kompatibel seit 0.6.2) · Softwarekatalog 2026.12.15
+Stand 27.12.2026 · Glide 1.4.4 · Glide Shell 0.24.1 (kompatibel seit 0.6.2) · Softwarekatalog 2026.12.25
 
 **Pflegeprozess Softwarekatalog & Markenressourcen (seit 0.12.0):** `ECOSYSTEM_CATALOG.json` und die zugehörigen Markenressourcen unter `glide_shell/brand_assets/<id>.{svg,png}` werden versioniert und vollständig offline im Framework gepflegt (keine Laufzeitabfrage von GitHub). Änderungen an Produktbeschreibungen, Logos oder neuen Ökosystem-Produkten erfolgen zentral in Glide: (1) offizielle GitHub-Beschreibung mit Abrufdatum prüfen und EN + DE aktualisieren, (2) freigegebenes Original-SVG per SHA-256 verifizieren, ggf. externe `<!DOCTYPE>`-Deklarationen entfernen (`symbols.inspect_svg` muss bestehen) und 256-px-PNG-Fallback erzeugen (`symbols.inspect_png` muss bestehen), (3) `catalog_version` anheben, (4) `test_ecosystem_bausteine.py`, `test_framework_checkpoint.py` und `test_framework_aktualisierung.py` prüfen und über einen neuen Framework-Checkpoint an Folgeprojekte ausrollen.
 
@@ -64,10 +64,10 @@ Importiere die Bausteine einzeln, etwa `from glide_shell import modal_session, w
 | `motion` | Kurze, unterbrechbare Übergänge (höchstens 150 ms) | `Transitions`, `progress` |
 | `custom_controls` | Thementaugliche Canvas-Bedienelemente | `GlideCheckbutton`, `GlideRadiobutton`, `GlideListbox`, `GlideScale`, `ThemedAutoScrollbar` |
 | `desktop_adapter` | Menüleiste, Tastaturkürzel, Plattform, Zwischenablage | `build_menu_tree`, `format_accelerator`, `platform_name`, `launch_path` |
-| `window_geometry` | Geometrietexte, Fenster auf der Arbeitsfläche halten | `parse`, `format_geometry`, `clamp`, `keep_visible` |
+| `window_geometry` | Geometrietexte, Fenster auf der Arbeitsfläche halten | `parse`, `format_geometry`, `clamp`, `keep_visible`, `place_over`, `usable_area`, `window_rectangle` (0.24.0) |
 | `system_appearance` | Hell/Dunkel des Systems deuten | `tk_is_dark`, `windows_is_dark`, `linux_is_dark`, `resolve` |
 | `redo_history` | Wiederholen-Stapel neben deinem Rückgängig-Stapel | `RedoHistory` |
-| `text_fit` | Text auf Zeichengrenze oder Pixelbreite kürzen, Zeichen auf gleiche Breite bringen | `clip`, `fit`, `settled_wrap_width`, `aligned_markers` |
+| `text_fit` | Text auf Zeichengrenze oder Pixelbreite kürzen, Zeichen auf gleiche Breite bringen | `clip`, `fit`, `settled_wrap_width`, `follow_width` (0.24.0), `aligned_markers` |
 | `action_picker` | Durchsuchbare Auswahl über die Einträge eines fertigen Menüs | `entries`, `search`, `grouped`, `first_enabled` |
 | `runtime_paths` | Daten- und Cacheordner nach Plattformkonvention, Umgebungsvariable und Zeigerdatei | `platform_data_dir`, `platform_cache_dir`, `resolve_base` |
 | `command_history` | Rückgängig und Wiederholen für Befehlsobjekte oder Zustandsabbilder, mit Rückweg bei Fehlern | `Command`, `CommandHistory` (`execute`, `record`, `undo`, `redo_step`) |

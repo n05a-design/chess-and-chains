@@ -10,6 +10,7 @@ from typing import Any, Callable
 
 from glide_shell import window_lifetime
 from glide_shell.custom_controls import bind_resize, card_surface_geometry
+from glide_shell.text_fit import follow_width
 from .context import BentoContext
 from .specs import BentoCardSpec
 from .tokens import DEFAULT_TOKENS
@@ -106,7 +107,9 @@ class BentoHeader(tk.Frame):
                 fg=fg,
                 font=self.context.resolve_font(tokens.font_size_subtitle, "bold"),
                 anchor="w",
+                justify="left",
             )
+            follow_width(self._title_label)
             self._title_label.pack(side="left", fill="x", expand=True)
 
         # 5. Optionaler Untertitel
@@ -118,7 +121,9 @@ class BentoHeader(tk.Frame):
                 fg=fg_muted,
                 font=self.context.resolve_font(tokens.font_size_caption),
                 anchor="w",
+                justify="left",
             )
+            follow_width(self._subtitle_label)
             self._subtitle_label.pack(side="top", fill="x", pady=(2, 0))
 
     def update_theme(self, context: BentoContext, background_color: str | None = None) -> None:
