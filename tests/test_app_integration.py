@@ -535,23 +535,36 @@ class BotVerticalSliceTests(AppTestCase):
     def test_tk_event_loop_keeps_running_while_bot_thinks(self):
         app = self.make_app(provider_factory=mock_factory(delay_ms=600))
         app.start_game("human-vs-bot-white")
+        # Flush startup idle callbacks (initial layout / button draw) so this test
+        # measures event-loop responsiveness during bot thinking rather than startup.
+        self.root.update()
         start = time.monotonic()
         app._play_move(Move.from_uci("d2d4"))
         self.assertLess(time.monotonic() - start, 0.3, "human move must return before the bot answers")
         self.assertEqual(app.controller.view().bot_status, BotStatus.THINKING)
         self.assertIn("thinking", app.bot_text.get())
         self.assertEqual(app.board._legal_moves, (), "board is locked while the bot thinks")
-        gaps, last = [], time.monotonic()
+        all_gaps, thinking_gaps, last = [], [], time.monotonic()
 
         def bot_replied():
             nonlocal last
             now = time.monotonic()
-            gaps.append(now - last)
+            gap = now - last
             last = now
-            return len(app.game.moves) == 2
+            all_gaps.append(gap)
+            done = len(app.game.moves) == 2
+            if not done:
+                thinking_gaps.append(gap)
+            return done
 
         self.pump_until(bot_replied)
-        self.assertLess(max(gaps), 0.25, "Tk loop stalled while engine computed")
+        self.assertGreaterEqual(len(thinking_gaps), 10, "Tk loop must keep ticking while bot thinks")
+        self.assertLess(
+            max(thinking_gaps),
+            0.25,
+            f"Tk loop stalled while engine computed (max_thinking={max(thinking_gaps):.3f}s, "
+            f"max_all={max(all_gaps):.3f}s, ticks={len(thinking_gaps)})",
+        )
 
     def test_bot_plays_white_and_board_orients_for_black(self):
         app = self.make_app(provider_factory=mock_factory())

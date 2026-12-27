@@ -585,6 +585,11 @@ class SettingsWindowTkTest(unittest.TestCase):
         self.addCleanup(window.close)
         self.pump()
         window.draft.set("theme_id", "dark")
+        # Settle the 60 ms deferred live-preview rebuild before capturing ``old``;
+        # otherwise a fast pump can leave ``_preview_job`` pending and destroy ``old``
+        # while the subtest holds a reference to it.
+        window.flush_preview()
+        self.assertIsNone(window._preview_job)
         self.pump()
         for name, language in (
             ("save_button", False),
