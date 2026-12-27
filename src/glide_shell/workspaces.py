@@ -10,9 +10,11 @@ product data model: a workspace is an id, a title and a factory.
 Public interface:
 
 - `Workspace(id, title, factory, group="", order=0, shortcut=None,
-  keep_alive=True, actions=())` – `factory(master, host)` returns the view
+  keep_alive=True, actions=(), listed=True)` – `factory(master, host)` returns the view
   widget; `actions` are `(label, callback)` pairs offered in the toolbar of
   the view area. A view may define `on_show()`, `on_hide()` and `on_close()`.
+  `listed=False` (Shell 0.24.0) keeps a workspace out of the navigation and of
+  Ctrl+Tab; `show(id)` still opens it, for example from a menu or a card.
 - `WorkspaceRegistry(workspaces=())` (Tk-free): `register`, `get`, `ordered()`
   (by group, order, registration), `groups()`, `ids()`, `neighbour(id, step)`.
 - `WorkspaceHost(master, registry, roles, on_change=None, font=None)` – frame
@@ -84,6 +86,8 @@ SIDEBAR_LABELS = {"collapse": "Collapse sidebar", "hide": "Hide sidebar", "show"
                   "settings": "Settings"}
 SETTINGS_GLYPH = "\u2699"
 TOGGLE_GLYPH = "\u25E7"
+NAV_PAD = 8          # navigation row to sidebar edge
+NAV_TEXT_INSET = 10  # row edge to its text; group headings share this axis (D115)
 
 
 def next_sidebar_state(state):
@@ -486,6 +490,7 @@ class Workspace:
     actions: tuple = field(default=())
     icon: str = ""
     sidebar: bool = True
+    listed: bool = True
 
     def __post_init__(self):
         if not str(self.id).strip() or not str(self.title).strip():
@@ -523,13 +528,18 @@ class WorkspaceRegistry:
         return [w.id for w in self.ordered()]
 
     def groups(self):
+        """Listed workspaces by group, as the navigation shows them."""
         ergebnis = {}
         for workspace in self.ordered():
-            ergebnis.setdefault(workspace.group, []).append(workspace)
+            if workspace.listed:
+                ergebnis.setdefault(workspace.group, []).append(workspace)
         return ergebnis
 
     def neighbour(self, workspace_id, step=1):
-        ids = self.ids()
+        """Next listed workspace; from an unlisted one, the first or last listed."""
+        ids = [w.id for w in self.ordered() if w.listed]
+        if workspace_id not in ids:
+            return (ids[0] if step > 0 else ids[-1]) if ids else workspace_id
         return ids[(ids.index(workspace_id) + step) % len(ids)]
 
     def __len__(self):
@@ -774,10 +784,14 @@ class WorkspaceHost(tk.Frame):
             sicht = self.sidebar_canvas.canvasy(0)
             hoehe = self.sidebar_canvas.winfo_height()
             gesamt = max(1, self.sidebar_nav.winfo_height())
+            # Canvas rounds to the nearest scroll increment. Round outwards
+            # so that the focused edge cannot land outside the viewport.
+            step = max(1, int(self.sidebar_canvas.cget("yscrollincrement")))
             if top < sicht:
-                self.sidebar_canvas.yview_moveto(top / gesamt)
+                self.sidebar_canvas.yview_moveto((top // step * step) / gesamt)
             elif bottom > sicht + hoehe:
-                self.sidebar_canvas.yview_moveto((bottom - hoehe) / gesamt)
+                target = (bottom - hoehe + step - 1) // step * step
+                self.sidebar_canvas.yview_moveto(target / gesamt)
         except tk.TclError:
             pass
 
@@ -841,7 +855,8 @@ class WorkspaceHost(tk.Frame):
         for gruppe, eintraege in self.registry.groups().items():
             if gruppe and not kompakt:
                 tk.Label(self.sidebar_nav, text=gruppe, anchor="w", bg=self.roles["card"], fg=self.roles["muted"],
-                         font=self.font, padx=10).pack(fill="x", pady=(10, 2))
+                         font=self.font, padx=0, bd=0).pack(fill="x", padx=(NAV_PAD + NAV_TEXT_INSET, NAV_PAD),
+                                                           pady=(10, 2))
             elif gruppe:
                 tk.Frame(self.sidebar_nav, bg=self.roles["line"], height=1).pack(fill="x", padx=12, pady=6)
             for workspace in eintraege:
@@ -853,9 +868,9 @@ class WorkspaceHost(tk.Frame):
                     self._tooltips.append(Tooltip(knopf, workspace.title, self.roles))
                 else:
                     knopf = ShellButton(self.sidebar_nav, workspace.title, lambda w=workspace.id: self.show(w),
-                                        self.roles, variant="quiet", width=self.sidebar_width - 16, font=self.font,
-                                        text_anchor="w")
-                    knopf.pack(fill="x", padx=8, pady=1, anchor="w")
+                                        self.roles, variant="quiet", width=self.sidebar_width - 2 * NAV_PAD,
+                                        font=self.font, text_anchor="w", text_inset=NAV_TEXT_INSET)
+                    knopf.pack(fill="x", padx=NAV_PAD, pady=1, anchor="w")
                     self._tooltips.append(Tooltip(knopf, workspace.title, self.roles))
                 knopf.bind("<Up>", lambda _e, w=workspace.id: self._focus_nav(w, -1))
                 knopf.bind("<Down>", lambda _e, w=workspace.id: self._focus_nav(w, 1))
@@ -920,8 +935,7 @@ class WorkspaceHost(tk.Frame):
     def next(self, step=1):
         if not len(self.registry):
             return None
-        start = self.current or self.registry.ids()[0]
-        return self.show(self.registry.neighbour(start, step) if self.current else start)
+        return self.show(self.registry.neighbour(self.current, step if self.current else 1))
 
     def _build_actions(self, workspace):
         for kind in self.actionbar.winfo_children():

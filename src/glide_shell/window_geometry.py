@@ -3,14 +3,21 @@
 
 Rechnet mit Tk-Geometrietexten („BxH+X+Y“) und Arbeitsflächen, auch mit
 negativen Koordinaten links oder über dem Hauptbildschirm. Mindestmaße und
-gemerkte Lagen liefert der Host; das Modul importiert kein `tkinter`.
+gemerkte Lagen liefert der Host. `usable_area` fragt ein vorhandenes Fenster
+nach seinem Bildschirm; das Modul selbst importiert `tkinter` erst dort.
 """
 
 import re
+import sys
 
 MAX_SIDE = 10000
 VISIBLE_MARGIN = 120
 SCREEN_RESERVE = 80
+TASKBAR_RESERVE = 40      # untere Systemleiste, wo das System die nutzbare Fläche nicht nennt
+MENU_BAR_RESERVE = 40     # Menüleiste von macOS: Höher gelegene Fenster schiebt das System darunter
+MENU_BAR_MIN = 24         # niedrigste Menüleiste von macOS
+MAX_TITLE_HEIGHT = 60     # größerer Abstand zwischen Rahmen und Inhalt ist keine Titelleiste
+MAX_SIDE_FRAME = 20       # ebenso für den seitlichen Fensterrahmen
 
 _GEOMETRY = re.compile(r"^(\d{2,5})x(\d{2,5})(?:([+-])(-?\d{1,5})([+-])(-?\d{1,5}))?$")
 
@@ -100,3 +107,100 @@ def place_over(width, height, parent, area, title=0, anchor=None):
     x = max(left, min(x, left + area_width - width))
     y = max(top, min(y, top + area_height - title - height))
     return width, height, x, y
+
+
+def _windows_monitor(window, rectangle=None):
+    """(nutzbare Fläche des Bildschirms unter `window` oder `rectangle`, Höhe einer Titelleiste) laut Windows."""
+    import ctypes
+    from ctypes import wintypes
+
+    class MonitorInfo(ctypes.Structure):
+        _fields_ = [("size", wintypes.DWORD), ("monitor", wintypes.RECT), ("work", wintypes.RECT),
+                    ("flags", wintypes.DWORD)]
+
+    user32 = ctypes.WinDLL("user32")
+    user32.MonitorFromWindow.argtypes = (wintypes.HWND, wintypes.DWORD)
+    user32.MonitorFromWindow.restype = wintypes.HMONITOR
+    user32.GetMonitorInfoW.argtypes = (wintypes.HMONITOR, ctypes.POINTER(MonitorInfo))
+    user32.MonitorFromRect.argtypes = (ctypes.POINTER(wintypes.RECT), wintypes.DWORD)
+    user32.MonitorFromRect.restype = wintypes.HMONITOR
+    info = MonitorInfo(size=ctypes.sizeof(MonitorInfo))
+    nearest = 2
+    if rectangle is None:
+        monitor = user32.MonitorFromWindow(window.winfo_id(), nearest)
+    else:
+        x, y, width, height = rectangle
+        monitor = user32.MonitorFromRect(ctypes.byref(wintypes.RECT(x, y, x + width, y + height)), nearest)
+    if not user32.GetMonitorInfoW(monitor, ctypes.byref(info)):
+        return None
+    work = info.work
+    # SM_CYCAPTION, SM_CYSIZEFRAME und SM_CXPADDEDBORDER ergeben den Rahmen über dem Inhalt,
+    # SM_CXSIZEFRAME und SM_CXPADDEDBORDER den Rahmen an jeder Seite.
+    title = sum(user32.GetSystemMetrics(index) for index in (4, 33, 92))
+    side = sum(user32.GetSystemMetrics(index) for index in (32, 92))
+    return (work.left, work.top, work.right - work.left - 2 * side, work.bottom - work.top), title
+
+
+def _mac_area(parent, title):
+    """Nutzbare Fläche unter macOS samt Dock oder None (mehrere Bildschirme, unbekannt).
+
+    Ohne eigene Vorgabe nennt Tk Aqua als größte Fenstergröße die sichtbare
+    Fläche ohne Menüleiste und Dock, vereinigt über alle Bildschirme und
+    abzüglich der Titelleiste. Auf welcher Seite ein seitliches Dock steht,
+    sagt sie nicht; dann bleiben beide Seiten frei.
+    """
+    import tkinter as tk
+
+    probe = tk.Toplevel(parent)
+    try:
+        probe.withdraw()
+        width, height = probe.maxsize()
+    finally:
+        probe.destroy()
+    screen_width, screen_height = parent.winfo_screenwidth(), parent.winfo_screenheight()
+    side = screen_width - width
+    height = min(height + title, screen_height - MENU_BAR_MIN) + MENU_BAR_MIN - MENU_BAR_RESERVE
+    if not (0 <= side < screen_width // 4 and screen_height // 2 < height < screen_height):
+        return None
+    return side, MENU_BAR_RESERVE, screen_width - 2 * side, height
+
+
+def usable_area(parent, rectangle=None):
+    """((links, oben, Breite, Höhe), Titelhöhe): Platz für einen Dialog über `parent`.
+
+    `rectangle` (links, oben, Breite, Höhe) fragt statt nach der jetzigen nach einer künftigen Lage.
+
+    Windows nennt die Fläche ohne Taskleiste für den Bildschirm, auf dem
+    `parent` steht. Sonst gilt Tks Bildschirm abzüglich der Systemleisten.
+    Steht `parent` mit der Mitte daneben, also auf einem weiteren Bildschirm,
+    den Tk nicht meldet, reicht die Fläche bis an dessen Ränder; der Dialog
+    spränge sonst auf den Hauptbildschirm.
+
+    Tk legt mit `geometry` die Außenkante fest, die Breite zählt aber nur den
+    Inhalt. Die Fläche ist deshalb um beide seitlichen Fensterrahmen schmaler.
+    """
+    if sys.platform == "win32":
+        try:
+            monitor = _windows_monitor(parent, rectangle)
+            if monitor is not None:
+                return monitor
+        except (AttributeError, OSError, ValueError):
+            pass
+    title = max(0, min(parent.winfo_rooty() - parent.winfo_y(), MAX_TITLE_HEIGHT))
+    side = max(0, min(parent.winfo_rootx() - parent.winfo_x(), MAX_SIDE_FRAME))
+    x, y, width, height = rectangle or window_rectangle(parent)
+    screen_width, screen_height = parent.winfo_screenwidth(), parent.winfo_screenheight()
+    if 0 <= x + width // 2 < screen_width and 0 <= y + height // 2 < screen_height:
+        if sys.platform == "darwin":
+            area = _mac_area(parent, title)
+            if area is not None:
+                return area, title
+        top = MENU_BAR_RESERVE if sys.platform == "darwin" else 0
+        return (0, top, screen_width - 2 * side, screen_height - TASKBAR_RESERVE - top), title
+    left, top = min(0, x), min(0, y - title)
+    return (left, top, max(screen_width, x + width) - left - 2 * side, max(screen_height, y + height) - top), title
+
+
+def window_rectangle(window):
+    """(links, oben, Breite, Höhe) des Fensterinhalts auf dem Bildschirm."""
+    return window.winfo_rootx(), window.winfo_rooty(), window.winfo_width(), window.winfo_height()

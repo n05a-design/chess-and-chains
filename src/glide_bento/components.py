@@ -8,6 +8,7 @@ from typing import Any, Callable, Sequence
 from glide_shell.color_roles import card_action_colors
 from glide_shell.controls import card_action_surface
 from .context import BentoContext
+from .data import button_rows
 
 
 class BentoMetric(tk.Frame):
@@ -106,6 +107,44 @@ class BentoMetric(tk.Frame):
         if trend is not None and self._trend_label:
             self.trend_str = trend
             self._trend_label.configure(text=trend)
+
+
+class ButtonRow:
+    """Places the buttons of `area` in one row, or in several where the width is short.
+
+    `buttons` run from the right edge inwards, main action first. `leading`
+    keeps the left edge of its row. All of them stay fully visible as long as
+    the widest one fits.
+    """
+
+    def __init__(self, area, buttons, leading=None, gap=8):
+        self.area, self.leading, self.gap = area, leading, gap
+        self.buttons = list(buttons) + ([leading] if leading is not None else [])
+        self._shown = None
+        area.bind("<Configure>", self.arrange, add="+")
+        for button in self.buttons:
+            button.bind("<Configure>", self.arrange, add="+")
+        self.arrange()
+
+    def arrange(self, _event=None):
+        sizes = [(button.winfo_reqwidth(), button.winfo_reqheight()) for button in self.buttons]
+        if not sizes:
+            return
+        natural = sum(width for width, _height in sizes) + self.gap * (len(sizes) - 1)
+        available = self.area.winfo_width() if self.area.winfo_width() > 1 else natural
+        if self._shown == (sizes, available):
+            return
+        self._shown = sizes, available
+        top = 0
+        for row in button_rows([width for width, _height in sizes], available, self.gap):
+            height, right = max(sizes[index][1] for index in row), available
+            for index in row:
+                button, width = self.buttons[index], sizes[index][0]
+                x = 0 if button is self.leading else right - width
+                button.place(x=max(0, x), y=top + (height - sizes[index][1]) // 2)
+                right -= width + self.gap
+            top += height + self.gap
+        self.area.configure(width=natural, height=top - self.gap)
 
 
 class BentoActions(tk.Frame):

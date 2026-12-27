@@ -2,7 +2,7 @@
 
 Shell 0.21.2 / Bento 0.10.2: local G6.2 extension and hardening (R01–R10) of `WorkspaceHost` (`navigation_factory`, `show_actionbar`, `show_status` omitting the unused `rechts` wrapper when both are false plus protecting a factory returning `host.area` directly, `set_labels()`, central temporary suppression via `set_sidebar_suppressed()`, external navigation restore via `_nav_state`, `_restore_nav_map()` on `sidebar_canvas` `<Map>`, transactional `on_sidebar_state`) and bindtag-compliant `ScrollRouter` routing with pre-class boundary ownership for native widgets (including horizontal `<TouchpadScroll>`), fully backward compatible since `0.6.2`. Adopt only from a qualified, approved Git-blob checkpoint. Historical checkpoints remain unchanged.
 
-Status as of 24.12.2026 · Glide 1.4.1 (local development candidate; latest published prerelease v1.2.1) · Glide Shell 0.23.2 (path from 0.6.2) · Glide Bento 0.11.0 · License MPL-2.0 · [Deutsche Fassung](AKTUALISIERUNG.md)
+Status as of 27.12.2026 · Glide 1.4.4 (development state; the published prerelease is 1.4.1) · Glide Shell 0.24.1 (path from 0.6.2) · Glide Bento 0.12.0 · License MPL-2.0 · [Deutsche Fassung](AKTUALISIERUNG.md)
 
 This contract applies to follow-up projects that keep `glide_shell` as a managed copy with `SHELL_MANIFEST.json` (STEPS and Chess & Chains record shell 0.6.2 from Glide commit `7dcd8dc0` in their `SHELL_MANIFEST.json`, checked on 28.11.2026). It describes what changes, how to update and how to return to the previous state.
 
@@ -17,6 +17,8 @@ This contract applies to follow-up projects that keep `glide_shell` as a managed
 
 | Version | New | For follow-up projects |
 |---|---|---|
+| 0.24.1 | Default navigation keeps the focused row fully visible even at the end of the scroll range. | No migration needed. External navigation is unchanged. |
+| 0.24.0 | `window_geometry.usable_area(parent)` returns the usable screen area without taskbar or Dock plus the title bar height, `window_rectangle(window)` the position of a window. `text_fit.follow_width(label)` wraps a label to its own width. `Workspace(listed=False)` opens an area without a navigation entry. Group headings in the navigation start on the text axis of the entries (D115). `shell_uebernehmen.py --host-auslassen PATH` skips folders without application code; files that Python cannot read become a finding instead of stopping the run. | Optional; hosts with their own screen area or wrapping code can drop it. Check the navigation once by eye: group headings move by a few pixels. |
 | 0.23.2 | `modal_session.bring_to_front` focuses the dialog's remembered input field instead of the window and waits briefly until the field is displayed. A third window that takes the focus meanwhile keeps it. New: `window_geometry.place_over` keeps a dialog including its title bar inside the usable screen area. | No change required. |
 | 0.23.1 | Settings button factories can supply tooltip text through `tooltip_text()`. Empty text suppresses the tooltip. | Optional. |
 | 0.23.0 | Optional `settings_button_factory(parent, host)` on `WorkspaceHost` for styling and laying out the Settings row. | The shell manages the divider, tooltip and widget lifetime. The factory defaults to the standard appearance. |

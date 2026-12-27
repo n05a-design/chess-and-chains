@@ -7,6 +7,7 @@ Reine Regeln, die jede Tk-Anwendung für Beschriftungen braucht:
   Host gelieferte Funktion (etwa `font.measure`),
 - `settled_wrap_width` beruhigt eine Umbruchbreite, die mit der
   Spaltenbreite schaukelt,
+- `follow_width` lässt den Umbruch einer Beschriftung ihrer Breite folgen,
 - `pad_to_width` und `aligned_markers` gleichen Zeichen wie „✓“ und „□“
   mit schmalen Leerzeichen auf eine Breite an.
 
@@ -58,6 +59,19 @@ def settled_wrap_width(width, seen):
         return min(seen)
     seen.add(width)
     return width
+
+
+def follow_width(label, least=1, margin=8):
+    """Der Umbruch einer Beschriftung folgt ihrer eigenen Breite, mindestens `least` Pixel.
+
+    `margin` deckt Rahmen und Innenabstand von `tk.Label`: 6 px unter Windows,
+    4 px unter X11. Ohne diese Reserve fehlt am Zeilenende ein Zeichen.
+    """
+    def wrap(event):
+        width = max(least, event.width - margin)
+        if label.winfo_pixels(str(label.cget("wraplength"))) != width:
+            label.configure(wraplength=width)
+    label.bind("<Configure>", wrap, add="+")
 
 
 def pad_to_width(text, target, measure, filler=HAIR_SPACE, limit=12):

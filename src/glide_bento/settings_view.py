@@ -60,9 +60,11 @@ from glide_shell import color_roles, custom_controls
 from glide_shell.custom_controls import GlideCheckbutton, GlideRadiobutton, ThemedAutoScrollbar
 from glide_shell.settings_registry import SettingsNavigation
 from glide_shell.controls import SidebarSurface, padded_entry
+from glide_shell.text_fit import follow_width
 from glide_shell.workspaces import ScrollRouter
 
 from .card import BentoCard
+from .components import ButtonRow
 from .grid import BentoGrid
 from .specs import BentoCardSpec, BentoGridSpec
 
@@ -392,16 +394,16 @@ class SettingsView(tk.Frame):
         buttons = self.action_buttons = tk.Frame(self.actions, bg=action_fill)
         buttons.pack(side="top", fill="x")
         self.save_button = self.context.make_button(buttons, self._t("save"), self.save, "accent")
-        self.save_button.pack(side="right")
+        row = [self.save_button]
         self.discard_button = self.context.make_button(buttons, self._t("discard"), self.discard, "button_bg")
         if not self.modal:
-            self.discard_button.pack(side="right", padx=(0, tokens.gap_compact))
+            row.append(self.discard_button)
         self.defaults_button = self.context.make_button(buttons, self._t("defaults"), self.restore_defaults,
                                                         "button_bg")
-        self.defaults_button.pack(side="right", padx=(0, tokens.gap_compact))
+        row.append(self.defaults_button)
         if self.on_close is not None:
             self.close_button = self.context.make_button(buttons, self._t("close"), self.on_close, "button_bg")
-            self.close_button.pack(side="left")
+        ButtonRow(buttons, row, getattr(self, "close_button", None), gap=tokens.gap_compact)
 
         body = tk.Frame(self, bg=bg)
         body.pack(side="top", fill="both", expand=True, padx=(tokens.grid_margin, 0))
@@ -438,12 +440,9 @@ class SettingsView(tk.Frame):
         ScrollRouter.for_widget(self.canvas).register(self.canvas, scroll=content_scroll)
 
     @staticmethod
-    def _wrap(label, reserve=4):
-        def resize(event):
-            width = max(1, event.width - reserve)
-            if label.winfo_pixels(str(label.cget("wraplength"))) != width:
-                label.configure(wraplength=width, justify="left")
-        label.bind("<Configure>", resize, add="+")
+    def _wrap(label, reserve=8):
+        label.configure(justify="left")
+        follow_width(label, margin=reserve)
 
     def _resize_navigation(self, available):
         width = min(self._wanted_nav_width, max(self.nav_width, int(available * 0.42)))
@@ -693,9 +692,23 @@ class SettingsView(tk.Frame):
                                    selectcolor=self._c("input", fill),
                                    command=lambda: self._write(setting.key, var.get()), **common).pack(side="left")
             else:
-                menu = tk.OptionMenu(frame, var, *setting.choices, command=lambda v: self._write(setting.key, v))
-                menu.configure(bg=self._c("input", fill), fg=self._c("text_primary"), relief="flat",
-                               highlightthickness=1, highlightbackground=self._c("line"), takefocus=True)
+                shown = tk.StringVar(master=row)
+                colors = dict(bg=self._c("input", fill), fg=self._c("text_primary"),
+                              font=self._f(tokens.font_size_small))
+                menu = tk.Menubutton(frame, textvariable=shown, relief="flat", indicatoron=True, anchor="w",
+                                     highlightthickness=1, highlightbackground=self._c("line"),
+                                     highlightcolor=self._c("focus"), takefocus=True, **colors)
+                entries = menu["menu"] = tk.Menu(menu, tearoff=False, **colors)
+                entries = menu.nametowidget(entries)
+                for choice in setting.choices:
+                    entries.add_radiobutton(label=names.get(choice, str(choice)), value=choice, variable=var,
+                                            command=lambda: self._write(setting.key, var.get()))
+
+                def show(*_args):
+                    shown.set(names.get(var.get(), var.get()))
+                var.trace_add("write", show)
+                show()
+                menu.shown = shown
                 menu.pack(side="left")
             frame.variable = var
             return frame

@@ -1,8 +1,8 @@
 # Bento Design Contract – Portabler Gestaltungsvertrag
 
-Bento 0.11.0 benötigt Glide Shell `0.19.1`.
+Bento 0.12.0 benötigt Glide Shell `0.24.0`.
 
-Stand 24.12.2026 · Glide 1.4.1 · Bento Version 0.11.0 · Glide Shell ≥ 0.19.1 · Glide-System V1.141.21 · Entscheidungen D100, D106, D110, D112
+Stand 27.12.2026 · Glide 1.4.4 · Bento Version 0.12.0 · Glide Shell ≥ 0.24.0 · Glide-System V1.141.43 · Entscheidungen D100, D106, D110, D112
 
 Ergänzend gilt der [Shell-First-Vertrag](../glide_shell/DESIGN_RICHTLINIEN.md#5-shell-first-vertrag-d105-d106): Bento nutzt nur öffentliche Shell-Module, deklariert `SHELL_MIN_VERSION` und beschreibt jede Komponente in `glide_bento.showcase`.
 
@@ -10,6 +10,10 @@ Dieser Gestaltungsvertrag definiert die verbindlichen visuellen und interaktiven
 
 ---
 
+
+## Verhalten bei wenig Platz (seit 0.12.0)
+
+Kein Baustein schneidet Text oder Aktionen am Kartenrand ab. Titel und Unterschriften brechen um. Tabellen kürzen zuerst die breitesten Textspalten sichtbar mit „…“, der vollständige Wert bleibt in den Daten. Aktionen wechseln in weitere Zeilen, die Hauptaktion steht unten rechts. Diagramme lassen eine Beschriftung eher weg, als sie über eine andere zu zeichnen.
 
 ## D115 – Alignment and semantic spacing
 

@@ -169,6 +169,44 @@ class Edge:
     label: str = ""
 
 
+def fit_columns(natural, least, available):
+    """Column widths within `available` pixels; the widest columns above `least` give way first.
+
+    `natural` holds the full widths, `least` the widths that keep titles and
+    numbers whole. Below the sum of `least` every column gives way in the same
+    order, so no single one disappears.
+    """
+    least = [min(floor, size) for floor, size in zip(least, natural)]
+    if sum(natural) <= available:
+        return list(natural)
+    if sum(least) > available:
+        natural, least = least, [0] * len(least)
+    low, high = 0, max(natural, default=0)
+    while low < high:
+        level = (low + high + 1) // 2
+        if sum(max(floor, min(size, level)) for floor, size in zip(least, natural)) <= available:
+            low = level
+        else:
+            high = level - 1
+    return [max(floor, min(size, low)) for floor, size in zip(least, natural)]
+
+
+def button_rows(widths, available, gap):
+    """Indices of buttons per row, top row first; `widths` starts with the main action.
+
+    The main action stays in the bottom row, further ones fill the rows above.
+    """
+    rows, used = [], 0
+    for index, width in enumerate(widths):
+        if rows and used + gap + width <= available:
+            rows[-1].append(index)
+            used += gap + width
+        else:
+            rows.append([index])
+            used = width
+    return rows[::-1]
+
+
 def layer_layout(nodes, edges=()):
     """{node id: (layer, order)} plus problems; parents and edge sources come first."""
     ids = [n.id for n in nodes]

@@ -11,12 +11,12 @@ import stat
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-SNAPSHOT = "c4f322ae26da1d21b410c47d52525995ed097c2180b85c2d8c5e2cf5adadb4dd"
-SOURCE = "effa859ac649b7bea8a0a08b3ab7e3ef8f4ba643"
+SNAPSHOT = "93c5cccf56c69cf0a5bd62692c0d57c1dd23e16766f86de4f9da68c1bfa50503"
+SOURCE = "e0ab6d03654093aa9934b214d33f8500b9125f95"
 EXCLUDED = {"__pycache__", "build", "dist", "venv", ".venv", ".git"}
 PACKAGES = {
-    "glide_shell": ("SHELL_MANIFEST.json", "shell_version", "0.23.2"),
-    "glide_bento": ("BENTO_MANIFEST.json", "bento_version", "0.11.0"),
+    "glide_shell": ("SHELL_MANIFEST.json", "shell_version", "0.24.1"),
+    "glide_bento": ("BENTO_MANIFEST.json", "bento_version", "0.12.0"),
 }
 DOMAIN = {"chess", "game", "engines", "puzzles", "application"}
 
@@ -62,7 +62,11 @@ def verify(root):
             or checkpoint["bento_version"] != PACKAGES["glide_bento"][2]
             or checkpoint["glide_system_version"] != contract["system_register_version"]
             or checkpoint["manifest_order"] != "posix-path-codepoint"
-            or main_workflow != {"run_id": 51710428660, "headSha": SOURCE, "conclusion": "success"}):
+            or main_workflow != {
+                "run_id": 52124558942,
+                "headSha": "f0c0b711e995337b3e7f0d6a55aac762635900c2",
+                "conclusion": "success",
+            }):
         raise ValueError("framework checkpoint provenance differs")
     checkpoint_hashes = {item["path"]: item["sha256"] for item in checkpoint["files"]}
     identity = hashlib.sha256(f"{SOURCE}\n{hashlib.sha256(b'').hexdigest()}\n".encode())

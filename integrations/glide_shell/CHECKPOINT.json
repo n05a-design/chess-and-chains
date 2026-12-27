@@ -2,14 +2,14 @@
   "format": "glide-framework-checkpoint",
   "version": 2,
   "manifest_order": "posix-path-codepoint",
-  "created": "2026-12-25T12:06:07+00:00",
-  "shell_version": "0.23.2",
+  "created": "2026-12-27T17:11:23+01:00",
+  "shell_version": "0.24.1",
   "shell_compat_since": "0.6.2",
-  "bento_version": "0.11.0",
-  "bento_shell_min_version": "0.19.1",
-  "glide_system_version": "1.141.21",
-  "glide_app_version": "1.4.1",
-  "source_commit": "effa859ac649b7bea8a0a08b3ab7e3ef8f4ba643",
+  "bento_version": "0.12.0",
+  "bento_shell_min_version": "0.24.0",
+  "glide_system_version": "1.141.43",
+  "glide_app_version": "1.4.4",
+  "source_commit": "e0ab6d03654093aa9934b214d33f8500b9125f95",
   "source_byte_contract": "git-blobs",
   "source_has_local_changes": false,
   "local_changes_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -17,43 +17,43 @@
   "files": [
     {
       "path": "src/glide_bento/BENTO_DESIGN_CONTRACT.md",
-      "size": 18456,
-      "sha256": "e113ec986428c1f38c8e845c447cba746bb227c253d8e93e8ede1bf96bc05afe"
+      "size": 18875,
+      "sha256": "1325f0d7fe6111c3bff2663a4e54b4b33f9799c79b36f42cad4964b7eda55c58"
     },
     {
       "path": "src/glide_bento/BENTO_MANIFEST.json",
       "size": 2028,
-      "sha256": "55f86ae499053ee2d830d7fcc5647a8720ef1496ad978b82f6e1d71e2ea6a3f7"
+      "sha256": "420bc2a64b928c85cc291ea4bdaa00df93b67ff86792c7c3b5476973ff50827c"
     },
     {
       "path": "src/glide_bento/README.de.md",
-      "size": 10681,
-      "sha256": "f3703e1a83d975a20105e7f9847a1654559d1ae5785086a657a69a1bd5385663"
+      "size": 11299,
+      "sha256": "649f6049d4554b753e2257718951b062ceac613bcbc2168007f5a80b5906053d"
     },
     {
       "path": "src/glide_bento/README.md",
-      "size": 10072,
-      "sha256": "2c46b13ed41cac7d9e25e9642268b23ba81e3d3e72a29a253a1ae09d35eb7cc9"
+      "size": 10634,
+      "sha256": "a159bac02ae959bd0af94232935a909c9620f741b577819047687bc9760f42f2"
     },
     {
       "path": "src/glide_bento/__init__.py",
       "size": 2255,
-      "sha256": "3d988c3629fcacfdfa7a7526facf2075faa09dd2addeadd7b1d19ac423b9e1a1"
+      "sha256": "b92898165b37062810cf6fecf3aa2a601b8de2cea2a6888377c8faf34b051c2b"
     },
     {
       "path": "src/glide_bento/card.py",
-      "size": 19456,
-      "sha256": "768195823ed58158be908aa3cc9c237f04b7b428da30841224c66c5c7bd1aa82"
+      "size": 19657,
+      "sha256": "113e5c470b1ab1d8852fc8015623799d724ab654dc3f24cb504d6c0d3a3839f7"
     },
     {
       "path": "src/glide_bento/charts.py",
-      "size": 40642,
-      "sha256": "0a0ce5d6527434443f931deffd210372b9a819ab52e04d95d48dd258341443b9"
+      "size": 45356,
+      "sha256": "c60d3387288af2dcbf69ed2ccca5e6dbf6720714c027c794cad51a1c526093d4"
     },
     {
       "path": "src/glide_bento/components.py",
-      "size": 12804,
-      "sha256": "87d710e30128a9fee1e22089272416fc2c6428e416c80839a9cb6101fe4b86b2"
+      "size": 14570,
+      "sha256": "44ee17aac8d709b3ea23203e9139cf20e5719fa8e11aa2f3db718ac0a15c8b49"
     },
     {
       "path": "src/glide_bento/context.py",
@@ -62,8 +62,8 @@
     },
     {
       "path": "src/glide_bento/data.py",
-      "size": 6891,
-      "sha256": "a8c602333359e733db6f8b7d0c18f5cf2bfc131390a0d993c4f3d78b9845dab4"
+      "size": 8298,
+      "sha256": "67710beb9114d0a7b3d8671c07648031a2ed595c70afb5e9aea6dc7f98c48bfe"
     },
     {
       "path": "src/glide_bento/demo.py",
@@ -92,8 +92,8 @@
     },
     {
       "path": "src/glide_bento/license_view.py",
-      "size": 9514,
-      "sha256": "2eb36e247d7d5a0046ec808a78ba64d83d838662441dcfdf5bf6a115918ceed9"
+      "size": 9571,
+      "sha256": "513d756c9d99918c2b15a9355f5f65fc9968df579c57ef299f3f34aee4f84c61"
     },
     {
       "path": "src/glide_bento/marketing.py",
@@ -103,12 +103,12 @@
     {
       "path": "src/glide_bento/selftest.py",
       "size": 12050,
-      "sha256": "23eb7981d93d312018b60ea887f4b42a04737c764bc4f44d83f77e9ca9eb76d3"
+      "sha256": "96b18a35460a79bf75f60694452ade6db7b5a5a16cfc21a81e9902141917712c"
     },
     {
       "path": "src/glide_bento/settings_view.py",
-      "size": 45959,
-      "sha256": "a163b51d31689bf7dc3f5033e0f2768ee2dd9b68ed2ef3beaedb59721aba1c11"
+      "size": 46584,
+      "sha256": "a87fce152828a637ca73d1c20db3667c500cc932175337b34fe9d23571f36a8d"
     },
     {
       "path": "src/glide_bento/showcase.py",
@@ -128,37 +128,37 @@
     {
       "path": "src/glide_shell/AI_GUIDE_NEW_PROJECTS.md",
       "size": 35762,
-      "sha256": "90b35eb5b90ecd5d596a0fc89dc6df71f6f46e282ff482ce7434f970d8ae9a9d"
+      "sha256": "342a2c935b8b7c805f25d508ee76e98e985102e6c5a8c756e0490c6aceea1a33"
     },
     {
       "path": "src/glide_shell/AI_MIGRATION_EXISTING_APPS.md",
-      "size": 6765,
-      "sha256": "8dd12005b97061beb4f256d7797308178980d4e830e5220c9272f8cf049d7b57"
+      "size": 6754,
+      "sha256": "27f4a86b775bafe28baf1c4a4e12423d6edfe94aba4f3b10489d0851b757a7bb"
     },
     {
       "path": "src/glide_shell/AKTUALISIERUNG.md",
-      "size": 12268,
-      "sha256": "d916a605f20c6819fad87dbb708f534e04225b97df5acf7614d121aa7df37545"
+      "size": 13181,
+      "sha256": "4bf9a39086ae4873e081e2329f110f83b01884a3a9e2d02d7afb8e2776e80830"
     },
     {
       "path": "src/glide_shell/DESIGN_RICHTLINIEN.md",
       "size": 34866,
-      "sha256": "b3900b1235af02ce99afda9e63dd2d225c552353cd461b2c1c3b6bdfeac31888"
+      "sha256": "1e16a3b517dd02938eb0907d2f950a03eda74e8eba27086d9172d12e090de068"
     },
     {
       "path": "src/glide_shell/ECOSYSTEM_CATALOG.json",
-      "size": 7340,
-      "sha256": "80eb1f5b03ffc7e303f495ad3158c0e5ee619a50146f7b912acf5633cd1a29a4"
+      "size": 7421,
+      "sha256": "b0c4c19d5c0d91f0f72b1f13c7083623dabda76303f3ac32b14b60331d2d8d64"
     },
     {
       "path": "src/glide_shell/KI_ANLEITUNG_NEUE_PROJEKTE.md",
-      "size": 37177,
-      "sha256": "739812212f5ae6a2c6d32258f9a507bf3138965617c63cf7c89fb8e5731cbcbf"
+      "size": 37260,
+      "sha256": "4a66322d7a688e865347b70a9254389e42c18c10867633ea2976518cb4ac6f4e"
     },
     {
       "path": "src/glide_shell/KI_MIGRATION_BESTEHENDE_ANWENDUNG.md",
-      "size": 7464,
-      "sha256": "c46744dfef6122c636c9c0b8984a0b8c29de4a51e78fc659f83dd1e8516f1a55"
+      "size": 7452,
+      "sha256": "df3f8fe77220a0d973ca157e63f96d1282047d1cf69756eff3145103a5cee904"
     },
     {
       "path": "src/glide_shell/LICENSE",
@@ -167,13 +167,13 @@
     },
     {
       "path": "src/glide_shell/README.de.md",
-      "size": 12262,
-      "sha256": "db7b9934e39c8c5e13a2651a30d872d2acf46ea254716e027931dc2558d40cef"
+      "size": 12345,
+      "sha256": "f77fd7e347091f9ce648a00b1901999f9d04afcb209ac43ecc30b0a65151ed6d"
     },
     {
       "path": "src/glide_shell/README.md",
-      "size": 11591,
-      "sha256": "e23e2f1aea27326cdbbfb15a4ad429c8a0f90c42589283840ad6b38130536a0e"
+      "size": 11674,
+      "sha256": "4e362af0fd2a48aefee30960262cb69fd38eae8c2764ec6ee9b9accf65ec393d"
     },
     {
       "path": "src/glide_shell/SETTINGS_TEXTS.json",
@@ -183,22 +183,22 @@
     {
       "path": "src/glide_shell/SHELL_MANIFEST.json",
       "size": 4876,
-      "sha256": "de692299f3eabb796fab94541a77d9d079f2e559402a2f61f889277c925f9e7f"
+      "sha256": "0b0da0e915c9148583472c93f8b956d407a02552f880ff78c9565d4c4bcd327b"
     },
     {
       "path": "src/glide_shell/STARTPROMPT_KI.md",
       "size": 11212,
-      "sha256": "24838ddf28c0af9ab23cf85241a8524f1a6ae13042a3249e74511f77343b24b2"
+      "sha256": "d92cd538262d5108a2fa3286c907e7f12f52517b52bd36953be449c1ca432ece"
     },
     {
       "path": "src/glide_shell/UPDATING.md",
-      "size": 11315,
-      "sha256": "cee62bee477d7a7c7d0047ca10c281a9b45a123515bc1478c1cbde2acb20c207"
+      "size": 12169,
+      "sha256": "d69ca9851609ec4ed231cd1220e626668dda922e4c368ca7c1e044406a9564fb"
     },
     {
       "path": "src/glide_shell/__init__.py",
       "size": 4494,
-      "sha256": "c268188a5173deeb01f213e67e1172182417335fb07bdcae093b28c3429fea87"
+      "sha256": "b608bcbb78cd43da201ff522d748b832979aea558807f73eab29a70fb112e7cd"
     },
     {
       "path": "src/glide_shell/action_picker.py",
@@ -362,13 +362,13 @@
     },
     {
       "path": "src/glide_shell/text_fit.py",
-      "size": 2962,
-      "sha256": "72f785d92c73c8b99551c35e1ad36ece266d898c556f038bdd0c5484760980c9"
+      "size": 3568,
+      "sha256": "a1042b7b7ca8c190073458b9cc75c0a986e1ec32fd1ccddeea390b1ffbcec396"
     },
     {
       "path": "src/glide_shell/window_geometry.py",
-      "size": 4676,
-      "sha256": "a40ca02da2b8d2d83f4bbc251c4317c2fd64027db893c3d0e4cc62821022cbac"
+      "size": 9890,
+      "sha256": "ce6ada7cd30823a95ef1713a0abcad52a3b028b4e5479b583e9ad8ee646aa526"
     },
     {
       "path": "src/glide_shell/window_lifetime.py",
@@ -377,18 +377,18 @@
     },
     {
       "path": "src/glide_shell/workspaces.py",
-      "size": 43422,
-      "sha256": "0d628f9923e40d8338d14fd326aba326e15a53d3ef5fdc01a946db8a4b4719d5"
+      "size": 44486,
+      "sha256": "f42861a5b4ed88404b7a68956d059fbd3121b91e79307589a29e8b75e070e3d4"
     },
     {
       "path": "tools/framework_checkpoint.py",
       "size": 16912,
-      "sha256": "d2ed7e8bca5ff9558675778b4f8c268d150836c141c107f3a59ac2e5c9090128"
+      "sha256": "3474625c6fa61c21bea71b14c862172c992c13c6fc01cf9b1a6936650549dbdd"
     },
     {
       "path": "tools/shell_uebernehmen.py",
-      "size": 68424,
-      "sha256": "25b66cb8426d253c0be3ccb406d53459c3117f4e4b824eaa390b9e130a446a0d"
+      "size": 82051,
+      "sha256": "e14fce259ce56cf5a0edbaeb5604c9e3af35aaa66356632eb654f082bc3b8e7d"
     }
   ],
   "public_interfaces": {
@@ -638,6 +638,7 @@
       "clip",
       "fit",
       "settled_wrap_width",
+      "follow_width",
       "pad_to_width",
       "aligned_markers"
     ],
@@ -646,7 +647,9 @@
       "format_geometry",
       "clamp",
       "keep_visible",
-      "place_over"
+      "place_over",
+      "usable_area",
+      "window_rectangle"
     ],
     "glide_shell.window_lifetime": [
       "AfterScope",
@@ -692,6 +695,7 @@
     ],
     "glide_bento.components": [
       "BentoMetric",
+      "ButtonRow",
       "BentoActions",
       "BentoEmptyState",
       "BentoDivider"
@@ -709,6 +713,8 @@
       "format_value",
       "Node",
       "Edge",
+      "fit_columns",
+      "button_rows",
       "layer_layout",
       "Span",
       "time_extent"
@@ -779,7 +785,7 @@
   ],
   "compatibility": {
     "shell_compat_since": "0.6.2",
-    "bento_requires_shell": "0.19.1",
+    "bento_requires_shell": "0.24.0",
     "data_formats_changed": false
   },
   "interface_changes": {
@@ -821,7 +827,10 @@
       "selftest.check_theme_and_settings",
       "selftest.check_workspaces",
       "selftest.settle",
-      "window_geometry.place_over"
+      "text_fit.follow_width",
+      "window_geometry.place_over",
+      "window_geometry.usable_area",
+      "window_geometry.window_rectangle"
     ],
     "removed": [],
     "changed": []
@@ -829,10 +838,10 @@
   "verification": null,
   "known_limitations": [
     "Lokaler Entwicklungscheckpoint, keine Veröffentlichung; Quelle kann ein uncommitteter Arbeitsbaum sein (siehe source_has_local_changes).",
-    "Geprüft unter Windows 11 mit Tk 9 und künstlichen Daten; macOS und Linux nativ offen.",
+    "Automatisch geprüft in Glide unter Linux, Windows und macOS mit künstlichen Daten; Windows-Skalierung und Bildschirmleser sind nicht persönlich abgenommen.",
     "Shell vor 1.0: öffentliche Schnittstellen können sich bis zur Stabilisierung nach E03 noch kompatibel erweitern.",
-    "In Glide produktiv: SearchField, Softwarekatalog/Weitere Programme, Symbolauswahl, begrenzter Symbol-Cache, Bento-Diagramme der Projektübersicht; nur Galerie/Referenzhosts: ShellButton, Tooltip, Toolbar, WorkspaceHost, ThemeProvider, TaskQueue und die meisten Bento-Kompositionen.",
-    "Leistung: gemessen nur in Glide und neutralen Hosts unter Windows; kein Nachweis für STEPS oder Chess & Chains."
+    "In Glide produktiv: WorkspaceHost, SearchField, Fenstergeometrie, Softwarekatalog, Symbolauswahl, SettingsView, Projektübersicht mit Bento-Diagrammen; nur Galerie und Referenzhosts: Toolbar, ThemeProvider, TaskQueue.",
+    "Leistung: gemessen nur in Glide und neutralen Hosts; kein Nachweis für STEPS oder Chess & Chains."
   ],
-  "snapshot_id": "c4f322ae26da1d21b410c47d52525995ed097c2180b85c2d8c5e2cf5adadb4dd"
+  "snapshot_id": "93c5cccf56c69cf0a5bd62692c0d57c1dd23e16766f86de4f9da68c1bfa50503"
 }
