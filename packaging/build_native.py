@@ -43,7 +43,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "packaging"))
 
-from license_notices import copy_notices  # noqa: E402
+from license_notices import copy_notices_with_provenance  # noqa: E402
 
 SRC = REPO / "src"
 ENTRY = REPO / "packaging" / "pyinstaller_entry.py"
@@ -368,7 +368,8 @@ def tcl_tk_version() -> str:
 
 
 def build_receipt(result: BuildResult, *, version: str, pyinstaller: str, offline: dict | None,
-                  notices: dict[str, str], signing: str) -> dict:
+                  notices: dict[str, str], signing: str,
+                  notice_provenance: dict[str, dict[str, str]] | None = None) -> dict:
     glide = json.loads((REPO / "GLIDE_INTEGRATION_MANIFEST.json").read_text(encoding="utf-8"))
     return {
         "schema": 1,
@@ -391,6 +392,7 @@ def build_receipt(result: BuildResult, *, version: str, pyinstaller: str, offlin
             "puzzle_pack": {k: offline["puzzle_pack"].get(k) for k in ("id", "version", "count", "puzzles_sha256")},
         },
         "license_notices_sha256": notices,
+        "license_notices_provenance": notice_provenance or {},
         "artifact": {"name": result.artifact.name, "bytes": result.artifact.stat().st_size,
                      "sha256": sha256(result.artifact)},
         "signing": signing,
@@ -444,7 +446,9 @@ def build(target_key: str, output: Path, *, offline_bundle: Path | None, require
     data_check = verify_package_data(target.contents_dir(dist))
     if offline_bundle is not None:
         copy_offline_bundle(offline_bundle, target.offline_dir(dist))
-    notices = copy_notices(target.licenses_dir(dist), project_files=[REPO / name for name in PROJECT_LICENSES])
+    notices, notice_provenance = copy_notices_with_provenance(
+        target.licenses_dir(dist), project_files=[REPO / name for name in PROJECT_LICENSES],
+    )
     signing = "unsigned-internal-build"
     if target_key == "macos":
         patch_macos_plist(app_root, version)
@@ -475,7 +479,7 @@ def build(target_key: str, output: Path, *, offline_bundle: Path | None, require
     shutil.move(str(app_root), final_root)
     result = BuildResult(target_key, final_root, artifact, output / f"{base_name}.receipt.json", smoke)
     receipt = build_receipt(result, version=version, pyinstaller=pyinstaller, offline=offline,
-                            notices=notices, signing=signing)
+                            notices=notices, signing=signing, notice_provenance=notice_provenance)
     result.receipt.write_text(json.dumps(receipt, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     shutil.rmtree(stage, ignore_errors=True)
     return result

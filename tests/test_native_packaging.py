@@ -151,6 +151,267 @@ class InstallerScriptTests(unittest.TestCase):
             self.assertIn(f"/D{define}=", source)
 
 
+class LicenseNoticeTests(unittest.TestCase):
+    PYTHON_LICENSE_TEXT = (
+        "PYTHON SOFTWARE FOUNDATION LICENSE VERSION 2\n"
+        "Copyright (c) 2001-2026 Python Software Foundation; All Rights Reserved.\n"
+        "Permission to use, copy, modify, and distribute Python is hereby granted.\n"
+    )
+    TCL_LICENSE_TEXT = (
+        "This software is copyrighted by the Regents of the University of California, "
+        "Sun Microsystems, Inc., Scriptics Corporation, ActiveState Corporation and other parties. "
+        "Tcl license terms and redistribution permission apply.\n"
+    )
+    TK_LICENSE_TEXT = (
+        "This software is copyrighted by the Regents of the University of California, "
+        "Sun Microsystems, Inc., Scriptics Corporation, ActiveState Corporation, Apple Inc. "
+        "and other parties. Tk DFARs 252.227-7013 (b) (3) license terms apply.\n"
+    )
+
+    def _fake_pyinstaller(self, root: Path):
+        import types
+
+        copying = root / "pyinstaller-6.22.3.dist-info" / "COPYING.txt"
+        copying.parent.mkdir(parents=True, exist_ok=True)
+        copying.write_text("PyInstaller GPL license notice text.\n" * 4, encoding="utf-8")
+        return types.SimpleNamespace(
+            files=[Path("pyinstaller-6.22.3.dist-info/COPYING.txt")],
+            locate_file=lambda item: root / item,
+        )
+
+    def _fake_tcl_cls(self, library: Path, version: str = "9.0"):
+        class _FakeTcl:
+            def eval(self, script: str) -> str:
+                if script == "info library":
+                    return str(library)
+                if script == "info tclversion":
+                    return version
+                raise AssertionError(f"Unexpected Tcl script: {script}")
+
+        return _FakeTcl
+
+    def _setup_tcltk_frameworks(self, base: Path, *, version: str = "9.0") -> Path:
+        tcl_terms = base / f"Frameworks/Tcl.framework/Versions/{version}/Resources/license.terms"
+        tk_terms = base / f"Frameworks/Tk.framework/Versions/{version}/Resources/license.terms"
+        tcl_terms.parent.mkdir(parents=True, exist_ok=True)
+        tk_terms.parent.mkdir(parents=True, exist_ok=True)
+        tcl_terms.write_text(self.TCL_LICENSE_TEXT, encoding="utf-8")
+        tk_terms.write_text(self.TK_LICENSE_TEXT, encoding="utf-8")
+        tcl_scripts = tcl_terms.parent / "Scripts"
+        tcl_scripts.mkdir(parents=True, exist_ok=True)
+        return tcl_scripts
+
+    def _run_copy(
+        self,
+        root: Path,
+        base: Path,
+        *,
+        stdlib: Path | None = None,
+        prefix: Path | None = None,
+        version_info=None,
+        tcl_library: Path | None = None,
+        tcl_version: str = "9.0",
+        project_files: tuple[Path, ...] = (),
+    ):
+        import types
+        from unittest.mock import patch
+
+        import license_notices
+
+        fake_dist = self._fake_pyinstaller(root)
+        destination = root / "out-licenses"
+        lib = tcl_library or (base / "Frameworks/Tcl.framework/Versions/9.0/Resources/Scripts")
+        ver = version_info or types.SimpleNamespace(major=3, minor=14, micro=5)
+        with patch.object(sys, "base_prefix", str(base)), \
+                patch.object(sys, "prefix", str(prefix or base)), \
+                patch.object(sys, "version_info", ver), \
+                patch.object(
+                    license_notices.sysconfig,
+                    "get_path",
+                    side_effect=lambda key: str(stdlib) if key == "stdlib" and stdlib else None,
+                ), \
+                patch.object(license_notices, "distribution", return_value=fake_dist), \
+                patch.object(license_notices.tkinter, "Tcl", self._fake_tcl_cls(lib, tcl_version)):
+            return destination, *license_notices.copy_notices_with_provenance(
+                destination, project_files=project_files,
+            )
+
+    def test_legacy_base_prefix_and_framework_docs_paths(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            # Case 1a: Windows / root LICENSE.txt
+            base_win = root / "win-python"
+            (base_win / "LICENSE.txt").parent.mkdir(parents=True)
+            (base_win / "LICENSE.txt").write_text(self.PYTHON_LICENSE_TEXT, encoding="utf-8")
+            tcl_win = base_win / "tcl/tcl9.0"
+            tcl_win.mkdir(parents=True)
+            (base_win / "tcl/license.terms").write_text(self.TCL_LICENSE_TEXT, encoding="utf-8")
+            dest, hashes, prov = self._run_copy(root, base_win, tcl_library=tcl_win)
+            self.assertIn("Python-LICENSE.txt", hashes)
+            self.assertEqual(prov["Python-LICENSE.txt"]["origin"], "python:base_prefix")
+            self.assertEqual(prov["Tcl-license.terms"]["origin"], "tcl:shared-tcltk-root")
+            self.assertEqual(prov["Tk-license.terms"]["origin"], "tk:shared-tcltk-root")
+            self.assertTrue((dest / "Python-LICENSE.txt").is_file())
+
+            # Case 1b: Legacy macOS Resources/English.lproj/Documentation/license.html
+            base_docs = root / "mac-docs-python"
+            html = base_docs / "Resources/English.lproj/Documentation/license.html"
+            html.parent.mkdir(parents=True)
+            html.write_text(f"<html><body>{self.PYTHON_LICENSE_TEXT}</body></html>", encoding="utf-8")
+            tcl_scripts = self._setup_tcltk_frameworks(base_docs)
+            _, hashes_docs, prov_docs = self._run_copy(root, base_docs, tcl_library=tcl_scripts)
+            self.assertIn("Python-license.html", hashes_docs)
+            self.assertEqual(prov_docs["Python-license.html"]["origin"], "python:framework-docs")
+
+    def test_sysconfig_stdlib_and_missing_framework_docs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            base = root / "Python.framework/Versions/3.14"
+            # Empty Resources/English.lproj simulates Python.org 3.14.5 without HTML docs
+            (base / "Resources/English.lproj").mkdir(parents=True)
+            stdlib = root / "custom-stdlib"
+            stdlib.mkdir(parents=True)
+            (stdlib / "LICENSE.txt").write_text(self.PYTHON_LICENSE_TEXT, encoding="utf-8")
+            tcl_scripts = self._setup_tcltk_frameworks(base)
+
+            dest, hashes, prov = self._run_copy(root, base, stdlib=stdlib, tcl_library=tcl_scripts)
+            self.assertEqual(prov["Python-LICENSE.txt"]["origin"], "python:sysconfig-stdlib")
+            self.assertEqual(
+                (dest / "Python-LICENSE.txt").read_text(encoding="utf-8"),
+                self.PYTHON_LICENSE_TEXT,
+            )
+            self.assertEqual(len(hashes["Python-LICENSE.txt"]), 64)
+
+    def test_version_independent_and_venv_resolution(self):
+        import types
+
+        for major, minor in ((3, 11), (3, 15)):
+            with self.subTest(version=f"{major}.{minor}"), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                base = root / f"Python.framework/Versions/{major}.{minor}"
+                venv = root / "build-venv"
+                venv.mkdir(parents=True)
+                stdlib = base / f"lib/python{major}.{minor}"
+                stdlib.mkdir(parents=True)
+                (stdlib / "LICENSE.txt").write_text(self.PYTHON_LICENSE_TEXT, encoding="utf-8")
+                tcl_scripts = self._setup_tcltk_frameworks(base)
+                ver = types.SimpleNamespace(major=major, minor=minor, micro=0)
+                _, hashes, prov = self._run_copy(
+                    root, base, prefix=venv, version_info=ver, tcl_library=tcl_scripts,
+                )
+                self.assertIn("Python-LICENSE.txt", hashes)
+                self.assertEqual(prov["Python-LICENSE.txt"]["origin"], "python:base-stdlib")
+
+    def test_homebrew_formula_license_discovery(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            formula = root / "Cellar/python@3.14/3.14.11"
+            base = formula / "Frameworks/Python.framework/Versions/3.14"
+            base.mkdir(parents=True)
+            (formula / "LICENSE").write_text(self.PYTHON_LICENSE_TEXT, encoding="utf-8")
+            tcl_root = root / "Cellar/tcl-tk/9.1.0"
+            tcl_lib = tcl_root / "lib/tcl9.1"
+            tk_lib = tcl_root / "lib/tk9.1"
+            tcl_lib.mkdir(parents=True)
+            tk_lib.mkdir(parents=True)
+            (tcl_root / "license.terms").write_text(self.TCL_LICENSE_TEXT, encoding="utf-8")
+
+            _, hashes, prov = self._run_copy(root, base, tcl_library=tcl_lib, tcl_version="9.1")
+            self.assertIn("Python-LICENSE", hashes)
+            self.assertEqual(prov["Python-LICENSE"]["origin"], "python:homebrew-formula")
+            self.assertEqual(prov["Tcl-license.terms"]["origin"], "tcl:shared-tcltk-root")
+            self.assertEqual(prov["Tk-license.terms"]["origin"], "tk:shared-tcltk-root")
+
+    def test_missing_license_fails_closed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            base = root / "empty-python"
+            base.mkdir(parents=True)
+            tcl_scripts = self._setup_tcltk_frameworks(base)
+            # Only fail if the host does not accidentally satisfy /usr/share/doc/pythonX.Y
+            import types
+
+            ver = types.SimpleNamespace(major=99, minor=99, micro=0)
+            with self.assertRaises(FileNotFoundError) as caught:
+                self._run_copy(root, base, version_info=ver, tcl_library=tcl_scripts)
+            self.assertIn("Python", str(caught.exception))
+
+    def test_empty_and_foreign_license_candidates_are_rejected(self):
+        import types
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            base = root / "bad-python"
+            stdlib = base / "lib/python99.98"
+            stdlib.mkdir(parents=True)
+            # Empty root LICENSE.txt and unrelated short/foreign stdlib LICENSE
+            (base / "LICENSE.txt").write_text("", encoding="utf-8")
+            (stdlib / "LICENSE").write_text(
+                "MIT License\nCopyright (c) 2026 Someone Else.\nPermission is hereby granted "
+                "to use this unrelated utility library without restriction.\n",
+                encoding="utf-8",
+            )
+            tcl_scripts = self._setup_tcltk_frameworks(base)
+            ver = types.SimpleNamespace(major=99, minor=98, micro=0)
+            with self.assertRaises(FileNotFoundError) as caught:
+                self._run_copy(root, base, stdlib=stdlib, version_info=ver, tcl_library=tcl_scripts)
+            self.assertIn("rejected invalid candidates", str(caught.exception))
+
+            # Adding a valid fallback succeeds after skipping invalid higher-priority files
+            (stdlib / "LICENSE.txt").write_text(self.PYTHON_LICENSE_TEXT, encoding="utf-8")
+            _, hashes, prov = self._run_copy(
+                root, base, stdlib=stdlib, version_info=ver, tcl_library=tcl_scripts,
+            )
+            self.assertIn("Python-LICENSE.txt", hashes)
+            self.assertEqual(prov["Python-LICENSE.txt"]["origin"], "python:sysconfig-stdlib")
+
+    def test_tcl_and_tk_framework_notices_stay_distinct_and_match_receipt(self):
+        import hashlib
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            base = root / "Python.framework/Versions/3.14"
+            stdlib = base / "lib/python3.14"
+            stdlib.mkdir(parents=True)
+            (stdlib / "LICENSE.txt").write_text(self.PYTHON_LICENSE_TEXT, encoding="utf-8")
+            tcl_scripts = self._setup_tcltk_frameworks(base)
+            project_license = root / "LICENSE"
+            project_license.write_text("Mozilla Public License Version 2.0", encoding="utf-8")
+
+            dest, hashes, prov = self._run_copy(
+                root, base, stdlib=stdlib, tcl_library=tcl_scripts, project_files=(project_license,),
+            )
+            tcl_text = (dest / "Tcl-license.terms").read_text(encoding="utf-8")
+            tk_text = (dest / "Tk-license.terms").read_text(encoding="utf-8")
+            self.assertIn("252.227-7013", tk_text)
+            self.assertIn("Apple Inc.", tk_text)
+            self.assertNotIn("Apple Inc.", tcl_text)
+            self.assertNotEqual(hashes["Tcl-license.terms"], hashes["Tk-license.terms"])
+            self.assertEqual(prov["Tcl-license.terms"]["origin"], "tcl:framework")
+            self.assertEqual(prov["Tk-license.terms"]["origin"], "tk:framework")
+
+            for name, expected_sha in hashes.items():
+                with (dest / name).open("rb") as stream:
+                    actual_sha = hashlib.file_digest(stream, "sha256").hexdigest()
+                self.assertEqual(actual_sha, expected_sha)
+                self.assertEqual(prov[name]["sha256"], expected_sha)
+
+            artifact = root / "dummy.dmg"
+            artifact.write_bytes(b"dmg")
+            result = build_native.BuildResult("macos", root, artifact, root / "r.json", {})
+            receipt = build_native.build_receipt(
+                result,
+                version="0.4.1",
+                pyinstaller="6.22.3",
+                offline=None,
+                notices=hashes,
+                signing="ad-hoc-internal-build",
+                notice_provenance=prov,
+            )
+            self.assertEqual(receipt["license_notices_sha256"], hashes)
+            self.assertEqual(receipt["license_notices_provenance"], prov)
+
+
 class WorkflowTests(unittest.TestCase):
     def test_public_ci_uploads_receipts_only(self):
         workflow = (ROOT / ".github" / "workflows" / "native-builds.yml").read_text(encoding="utf-8")
