@@ -114,11 +114,23 @@ class EndgameLabDialog:
 
         def layout(_event):
             nonlocal previous
-            # A single action must fit even after the action row has reflowed.
-            # Use natural widths so switching columns cannot feed back on itself.
-            widest = max(button.winfo_reqwidth() for button in actions.buttons)
-            required = 2 * (widest + 2 * self.catalog.pad_x) + WORKSPACE_MARGIN
-            stacked = pair.winfo_width() < max(self.catalog.context.tokens.two_column_min_width, required)
+            width = pair.winfo_width()
+            if width <= 1:
+                return
+            # Measure unwrapped labels independently of the current allocation.
+            # Leave space for a second action before showing two adjacent panes.
+            sizes = []
+            for button in actions.buttons:
+                inset = 2 * int(button.cget("padx")) + 8
+                text = int(button.tk.call("font", "measure", button.cget("font"), button.cget("text")))
+                sizes.append(text + inset)
+                available = max(1, width - 2 * self.catalog.pad_x - inset)
+                wrap = available if text > available else 0
+                if button.cget("wraplength") != wrap:
+                    button.configure(wraplength=wrap)
+            row = max(sizes) + min(sizes) + self.catalog.context.tokens.gap_compact
+            required = 2 * (row + 2 * self.catalog.pad_x) + WORKSPACE_MARGIN
+            stacked = width < max(self.catalog.context.tokens.two_column_min_width, required)
             if previous == stacked:
                 return
             previous = stacked
