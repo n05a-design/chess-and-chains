@@ -91,7 +91,7 @@ class StudyDialog:
             self.window = app.root
             self._lifecycle_widget = parent
             self.scope = window_lifetime.scope_for(parent)
-            frame = ttk.Frame(parent, padding=8, style="Glide.TFrame")
+            frame = ttk.Frame(parent, style="Glide.Paper.TFrame")
             frame.pack(fill="both", expand=True)
         else:
             w = self.window = modal_session.create_dialog(
@@ -102,7 +102,7 @@ class StudyDialog:
             self.scope = window_lifetime.scope_for(w)
             w.columnconfigure(0, weight=1)
             w.rowconfigure(0, weight=1)
-            frame = ttk.Frame(w, padding=10, style="Glide.TFrame")
+            frame = ttk.Frame(w, padding=10, style="Glide.Paper.TFrame")
             frame.grid(sticky="nsew")
         self.frame = frame
         editor_row = 2 if show_catalog else 0
@@ -118,7 +118,7 @@ class StudyDialog:
             frame, value=self.store.get(study_id).archived if study_id else False,
         )
         self.favorites = tk.BooleanVar(frame)
-        catalog = ttk.Frame(frame, style="Glide.TFrame")
+        catalog = ttk.Frame(frame, style="Glide.Paper.TFrame")
         if show_catalog:
             catalog.grid(row=0, column=0, columnspan=2, sticky="ew")
         entry = ttk.Entry(catalog, textvariable=self.query, width=24, style="Glide.TEntry")
@@ -134,7 +134,7 @@ class StudyDialog:
         self.study_picker.pack(side="left", fill="x", expand=True, padx=4)
         self.study_picker.bind("<<ComboboxSelected>>", lambda _: self._open_study())
 
-        library_actions = ttk.Frame(frame, style="Glide.TFrame")
+        library_actions = ttk.Frame(frame, style="Glide.Paper.TFrame")
         if show_catalog:
             library_actions.grid(row=1, column=0, columnspan=2, sticky="ew", pady=4)
         self._buttons(library_actions, (
@@ -149,21 +149,21 @@ class StudyDialog:
         self.board.set_orientation(app.orientation)
         self.board.set_mark_handler(self._on_board_mark)
         self.board.grid(row=editor_row, column=0, sticky="new" if embedded else "nsew", padx=(0, 8))
-        sidebar = ttk.Frame(frame, style="Glide.TFrame")
+        sidebar = ttk.Frame(frame, style="Glide.Paper.TFrame")
         sidebar.grid(row=editor_row, column=1, sticky="nsew")
         sidebar.columnconfigure(0, weight=1)
         sidebar.rowconfigure(3, weight=1)
         self.game_picker = ttk.Combobox(sidebar, state="readonly", width=38, style="Glide.TCombobox")
         self.game_picker.grid(row=0, column=0, sticky="ew")
         self.game_picker.bind("<<ComboboxSelected>>", lambda _: self._open_game())
-        feedback = ttk.Frame(sidebar, style="Glide.TFrame")
+        feedback = ttk.Frame(sidebar, style="Glide.Paper.TFrame")
         feedback.grid(row=1, column=0, sticky="ew")
-        self.status = ttk.Label(feedback, style="Glide.TLabel", wraplength=340)
+        self.status = ttk.Label(feedback, style="Glide.Paper.TLabel", wraplength=340)
         self.status.grid(row=0, column=0, sticky="w")
         self.cancel_load_button = app._button(feedback, self.t("study.load_cancel"), self._cancel_load_action, stretch=False)
         self.cancel_load_button.grid(row=1, column=0, sticky="w", pady=(2, 4))
         self.cancel_load_button.grid_remove()
-        navigation = ttk.Frame(sidebar, style="Glide.TFrame")
+        navigation = ttk.Frame(sidebar, style="Glide.Paper.TFrame")
         navigation.grid(row=2, column=0, sticky="ew")
         self._buttons(navigation, (
             ("root", lambda: self._go("root")), ("back", lambda: self._go("back")),
@@ -175,7 +175,7 @@ class StudyDialog:
         self.tree = ttk.Treeview(sidebar, show="tree", selectmode="browse", height=8)
         self.tree.grid(row=3, column=0, sticky="nsew", pady=5)
         self.tree.bind("<<TreeviewSelect>>", self._tree_selected)
-        self.notes = ttk.Label(sidebar, style="Glide.TLabel", wraplength=340)
+        self.notes = ttk.Label(sidebar, style="Glide.Paper.TLabel", wraplength=340)
         self.notes.grid(row=4, column=0, sticky="ew")
 
         def wrap_sidebar(event):
@@ -185,7 +185,7 @@ class StudyDialog:
 
         if embedded:
             sidebar.bind("<Configure>", wrap_sidebar, add="+")
-        tools = ttk.Frame(frame, style="Glide.TFrame")
+        tools = ttk.Frame(frame, style="Glide.Paper.TFrame")
         tools.grid(row=editor_row + 1, column=0, columnspan=2, sticky="ew")
         self._buttons(tools, (
             ("main", self._promote), ("branch_delete", self._delete_branch), ("undo", self._recover_edit),
@@ -194,7 +194,7 @@ class StudyDialog:
             ("analysis_open", self._saved_analysis), ("analysis_cancel", self._cancel_analysis),
             ("use_pv", self._use_pv), ("learn", self._learn),
         ), columns=4, game_controls=True)
-        marks_bar = ttk.Frame(frame, style="Glide.TFrame")
+        marks_bar = ttk.Frame(frame, style="Glide.Paper.TFrame")
         marks_bar.grid(row=editor_row + 2, column=0, columnspan=2, sticky="ew", pady=(4, 0))
         self.mark_color_var = tk.StringVar(frame, value=MarkColor.GREEN.value)
         self.mark_color_picker = ttk.Combobox(

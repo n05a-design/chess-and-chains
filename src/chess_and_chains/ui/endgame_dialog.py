@@ -24,7 +24,7 @@ from ..chess.position_identity import PositionPath
 from ..chess.studies import StudyGame
 from ..engines.analysis import AnalysisMode
 from .board import BoardCanvas
-from .glide_views import WORKSPACE_MARGIN
+from .glide_views import WORKSPACE_MARGIN, workspace_card
 from .pieces import OwnerSvgPieces
 from .studio_actions import StudioActionRows, fit_studio_label
 from .tk_compat import combobox_index, relabel_combobox
@@ -53,7 +53,7 @@ class EndgameLabDialog:
             if parent is None:
                 raise ValueError("An embedded Endgame Lab requires a parent widget.")
             w = parent
-            container = ttk.Frame(parent, style="Glide.TFrame")
+            container = ttk.Frame(parent, padding=(WORKSPACE_MARGIN, 0, WORKSPACE_MARGIN, WORKSPACE_MARGIN), style="Glide.Window.TFrame")
             container.grid(sticky="nsew")
             self.window = container
             self.scope = window_lifetime.scope_for(container)
@@ -68,50 +68,67 @@ class EndgameLabDialog:
             container = w
         self.frame = container
         container.columnconfigure(0, weight=1)
-        container.rowconfigure(1, weight=1)
-
-        top = ttk.Frame(container, padding=(WORKSPACE_MARGIN, WORKSPACE_MARGIN, WORKSPACE_MARGIN, 4), style="Glide.TFrame")
-        top.grid(row=0, column=0, sticky="ew")
-        self.category_label = ttk.Label(top, text=self.t("endgame.category"), style="Glide.TLabel")
-        self.category_label.pack(side="left", padx=(0, 6))
+        self.controls = workspace_card(container, app, "endgame-controls", compact=True)
+        self.controls.grid(row=0, column=0, sticky="ew", pady=(0, WORKSPACE_MARGIN))
+        tools = self.controls.body
+        tools.columnconfigure(0, weight=1)
+        self.title = ttk.Label(tools, text=self.t("endgame.title"), style="Workspace.Title.TLabel")
+        self.title.grid(row=0, column=0, sticky="w", pady=(0, 8))
+        top = ttk.Frame(tools, style="Glide.Paper.TFrame")
+        top.grid(row=1, column=0, sticky="ew")
+        top.columnconfigure(1, weight=1)
+        self.category_label = ttk.Label(top, text=self.t("endgame.category"), style="Glide.Paper.TLabel")
+        self.category_label.grid(row=0, column=0, sticky="ew", padx=(0, 6))
         self._category_ids = ("all", *(category.value for category in EndgameCategory))
         self.category_var = tk.StringVar(w, value=self.t("endgame.category_all"))
         self.category_box = ttk.Combobox(
-            top, state="readonly", width=22, textvariable=self.category_var,
+            top, state="readonly", width=10, textvariable=self.category_var,
             values=self._category_labels(), style="Glide.TCombobox",
         )
-        self.category_box.pack(side="left")
+        self.category_box.grid(row=0, column=1, sticky="ew", padx=(0, 6))
         self.category_box.current(0)
         self.category_box.bind("<<ComboboxSelected>>", lambda _: self._refresh())
-        self.theme_label = ttk.Label(top, text=self.t("endgame.theme_filter"), style="Glide.TLabel")
-        self.theme_label.pack(side="left", padx=(12, 6))
+        self.theme_label = ttk.Label(top, text=self.t("endgame.theme_filter"), style="Glide.Paper.TLabel")
+        self.theme_label.grid(row=0, column=2, sticky="ew", padx=(0, 6))
         self._theme_ids = ("all",)
         self.theme_var = tk.StringVar(w, value=self.t("endgame.theme_all"))
         self.theme_box = ttk.Combobox(
-            top, state="readonly", width=22, textvariable=self.theme_var,
+            top, state="readonly", width=10, textvariable=self.theme_var,
             values=(self.t("endgame.theme_all"),), style="Glide.TCombobox",
         )
-        self.theme_box.pack(side="left")
+        self.theme_box.grid(row=0, column=3, sticky="ew", padx=(0, 6))
         self.theme_box.bind("<<ComboboxSelected>>", lambda _: self._refresh())
+        top.columnconfigure(3, weight=1)
         self._update_theme_options()
 
-        body = ttk.Frame(container, padding=WORKSPACE_MARGIN, style="Glide.TFrame")
-        body.grid(row=1, column=0, sticky="nsew")
-        body.columnconfigure(0, weight=1, uniform="endgame-panes")
-        body.columnconfigure(1, weight=1, uniform="endgame-panes")
-        body.rowconfigure(0, weight=1)
+        pair = ttk.Frame(container, style="Glide.Window.TFrame")
+        pair.grid(row=1, column=0, sticky="ew")
+        pair.columnconfigure((0, 1), weight=1, uniform="panes")
+        self.board_card = workspace_card(pair, app, "endgame-board", compact=True)
+        self.catalog = workspace_card(pair, app, "endgame-catalog", compact=True)
+        self.surfaces = (self.controls, self.board_card, self.catalog)
+        self.board_card.grid(row=0, column=0, sticky="new", padx=(0, WORKSPACE_MARGIN // 2))
+        self.catalog.grid(row=0, column=1, sticky="new", padx=(WORKSPACE_MARGIN // 2, 0))
 
+        def layout(event):
+            stacked = event.width < self.catalog.context.tokens.two_column_min_width
+            self.board_card.grid_configure(columnspan=2 if stacked else 1,
+                                           padx=0 if stacked else (0, WORKSPACE_MARGIN // 2))
+            self.catalog.grid_configure(row=int(stacked), column=0 if stacked else 1,
+                                        columnspan=2 if stacked else 1,
+                                        pady=(WORKSPACE_MARGIN if stacked else 0, 0),
+                                        padx=0 if stacked else (WORKSPACE_MARGIN // 2, 0))
+
+        pair.bind("<Configure>", layout, add="+")
         self.board = BoardCanvas(
-            body, lambda _move: None, renderer=OwnerSvgPieces(piece_set=app.board.piece_set),
+            self.board_card.body, lambda _move: None, renderer=OwnerSvgPieces(piece_set=app.board.piece_set),
             artwork=app.board._artwork, translator=self.t, theme=app.theme,
         )
         self.board.configure(width=1, height=280)
-        body.bind("<Configure>", self._size_board, add="+")
         self.board.set_orientation(app.orientation)
-        self.board.grid(row=0, column=0, sticky="new", padx=(0, 8))
-
-        right = ttk.Frame(body, style="Glide.TFrame")
-        right.grid(row=0, column=1, sticky="nsew")
+        self.board.pack(fill="x")
+        self.board.bind("<Configure>", self._size_board, add="+")
+        right = self.catalog.body
         right.columnconfigure(0, weight=1)
         right.rowconfigure(0, weight=1)
 
@@ -129,25 +146,28 @@ class EndgameLabDialog:
         self.tree.grid(row=0, column=0, sticky="nsew")
         tree_scroll = ttk.Scrollbar(right, orient="horizontal", command=self.tree.xview)
         tree_scroll.grid(row=1, column=0, sticky="ew")
-        self.tree.configure(xscrollcommand=tree_scroll.set)
+        vertical = ttk.Scrollbar(right, orient="vertical", command=self.tree.yview)
+        vertical.grid(row=0, column=1, sticky="ns")
+        self.tree.configure(xscrollcommand=tree_scroll.set, yscrollcommand=vertical.set)
         self.tree.bind("<<TreeviewSelect>>", lambda _: self._on_select())
 
-        self.detail = ttk.Label(right, style="Glide.TLabel", wraplength=400)
-        self.detail.grid(row=2, column=0, sticky="ew", pady=4)
+        self.detail = ttk.Label(right, style="Glide.Paper.TLabel", wraplength=400)
+        self.detail.grid(row=2, column=0, columnspan=2, sticky="ew", pady=4)
         fit_studio_label(self.detail, right)
 
-        self.actions = actions = StudioActionRows(body, self.t, (
+        self.actions = actions = StudioActionRows(right, self.t, (
             ("endgame.play", self._play_selected),
             ("endgame.analyze", self._analyze_selected),
             ("endgame.editor", self._open_in_editor),
             ("endgame.study", self._add_to_study),
             ("endgame.train", self._create_exercise),
         ))
-        actions.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(8, 0))
+        actions.grid(row=3, column=0, columnspan=2, sticky="ew", pady=(8, 0))
         self.train_button = actions.buttons[-1]
 
-        self.status = ttk.Label(container, padding=(WORKSPACE_MARGIN, 0, WORKSPACE_MARGIN, WORKSPACE_MARGIN), style="Glide.TLabel", wraplength=720)
-        self.status.grid(row=2, column=0, sticky="w")
+        self.status = ttk.Label(right, style="Glide.Paper.TLabel", wraplength=240)
+        self.status.grid(row=4, column=0, sticky="ew", pady=(8, 0))
+        fit_studio_label(self.status, right)
 
         self._selecting = False
         self._refresh()
@@ -155,8 +175,7 @@ class EndgameLabDialog:
             modal_session.remember_focus(w, app.root)
 
     def _size_board(self, event) -> None:
-        available = event.width - 3 * WORKSPACE_MARGIN
-        height = max(220, min(520, available // 2))
+        height = max(220, min(520, event.width))
         if int(self.board["height"]) != height:
             self.board.configure(height=height)
 

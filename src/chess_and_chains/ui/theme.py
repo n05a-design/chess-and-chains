@@ -1039,6 +1039,7 @@ def install_ttk_theme(
     style.configure("Glide.Muted.TLabel",        background=p.acetate, foreground=p.muted_ink,  font=caption_font)
     style.configure("Glide.Section.TLabel",      background=p.acetate, foreground=p.ink,        font=section_font)
     style.configure("Glide.Title.TLabel",        background=p.paper,   foreground=p.view_title, font=title_font)
+    style.configure("Workspace.Title.TLabel", background=p.paper, foreground=p.ink, font=caption_bold)
     style.configure("Glide.Paper.TLabel",        background=p.paper,   foreground=p.ink,        font=body_font)
 
     for btn_style in ("TButton", "Glide.TButton"):

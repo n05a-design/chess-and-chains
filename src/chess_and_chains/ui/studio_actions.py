@@ -13,7 +13,7 @@ class StudioActionRows(ttk.Frame):
     """Keep translated action labels and their existing tab order on resize."""
 
     def __init__(self, master, translate, actions):
-        super().__init__(master, style="Glide.TFrame")
+        super().__init__(master, style="Glide.Paper.TFrame")
         self._keys = tuple(key for key, _ in actions)
         self.buttons = tuple(
             StyledButton(self, text=translate(key), command=command) for key, command in actions
@@ -41,7 +41,7 @@ class StudioActionRows(ttk.Frame):
         self._columns = columns
         for index, button in enumerate(self.buttons):
             row, column = divmod(index, columns)
-            button.grid(row=row, column=column, sticky="w",
+            button.grid(row=row, column=column, sticky="ew",
                         padx=(0, gap if column < columns - 1 else 0),
                         pady=(gap if row else 0, 0))
 
