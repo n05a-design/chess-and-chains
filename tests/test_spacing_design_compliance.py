@@ -4,17 +4,21 @@ from __future__ import annotations
 
 from pathlib import Path
 import sys
+import tkinter as tk
+from tkinter import ttk
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "tests"))
 
+from glide_bento.card import BentoCard  # noqa: E402
 from glide_bento.tokens import BentoTokens  # noqa: E402
 
 from chess_and_chains.storage import DataLayout  # noqa: E402
-from chess_and_chains.ui.app import PANEL_GAP, ChessApp  # noqa: E402
+from chess_and_chains.ui.app import PANEL_GAP, ChessApp, EngineDialog  # noqa: E402
 from chess_and_chains.ui.glide_views import WORKSPACE_MARGIN, software_view  # noqa: E402
 from chess_and_chains.ui.studio_actions import StudioActionRows  # noqa: E402
 from tk_support import create_root  # noqa: E402
@@ -142,29 +146,101 @@ class SpacingDesignComplianceTests(unittest.TestCase):
 
     def test_all_productive_workspaces_keep_consistent_outer_alignment_and_no_double_padding(self):
         app = self.app
-        area_left = app._desktop.area.winfo_rootx()
-        hc_right = app.header_card.winfo_rootx() + app.header_card.winfo_width()
+        desktop = app._desktop
+        for geometry, nav in (("1280x800", "expanded"), ("860x700", "compact"), ("860x700", "hidden")):
+            self.root.geometry(geometry)
+            for key in ("home", "training", "analysis", "studies", "openings", "endgames", "positions"):
+                with self.subTest(view=key, geometry=geometry, nav=nav):
+                    view = desktop.show(key)
+                    desktop.set_sidebar_state(nav, persist=False)
+                    self._settle()
+                    self._check_surfaces(view)
+                    self.assertFalse(desktop.actionbar.winfo_ismapped())
 
-        for ws_id in ("training", "analysis"):
-            app._desktop.show(ws_id)
-            self._settle()
-            view = app._desktop.view(ws_id)
-            grid = next(c for c in view.content.winfo_children() if c.__class__.__name__ == "BentoGrid")
-            grid.reflow()
-            self._settle()
-            self.assertEqual(grid.winfo_rootx() - area_left, WORKSPACE_MARGIN, ws_id)
+    def _check_surfaces(self, view):
+        desktop = self.app._desktop
+        header = self.app.header_card
+        cards = []
+        functional = (tk.Label, tk.Entry, tk.Text, tk.Button, tk.Listbox, ttk.Label, ttk.Entry,
+                      ttk.Button, ttk.Checkbutton, ttk.Treeview, ttk.Combobox)
 
-        for ws_id in ("studies", "openings", "endgames", "positions"):
-            app._desktop.show(ws_id)
-            self._settle()
-            view = app._desktop.view(ws_id)
-            self.assertIsNotNone(view, ws_id)
-            self.assertGreater(view.winfo_width(), 200, ws_id)
+        def visit(w, owner=None):
+            if not w.winfo_ismapped():
+                return
+            if isinstance(w, BentoCard):
+                self.assertIsNone(owner, str(w))
+                cards.append(w)
+                owner = w
+            # Frames, viewport canvases, scrollbars and navigation are structural.
+            if isinstance(w, functional) or hasattr(w, "invoke"):
+                self.assertIsNotNone(owner, str(w))
+                self.assertGreaterEqual(w.winfo_rootx(), owner.winfo_rootx(), str(w))
+                self.assertLessEqual(w.winfo_rootx() + w.winfo_width(),
+                                     owner.winfo_rootx() + owner.winfo_width(), str(w))
+            for child in w.winfo_children():
+                visit(child, owner)
 
-        app.show_board()
-        self._settle()
-        board_right = app._board_slot.winfo_rootx() + app._board_slot.winfo_width()
-        self.assertEqual(board_right, hc_right)
+        visit(view)
+        self.assertTrue(cards)
+        left = min(w.winfo_rootx() for w in cards)
+        right = max(w.winfo_rootx() + w.winfo_width() for w in cards)
+        self.assertEqual(right, header.winfo_rootx() + header.winfo_width())
+        if desktop.sidebar.winfo_ismapped():
+            self.assertEqual(desktop.sidebar.winfo_rootx(), header.winfo_rootx())
+            self.assertEqual(left, desktop.sidebar.winfo_rootx() + desktop.sidebar.winfo_width() + WORKSPACE_MARGIN)
+        else:
+            self.assertEqual(left, header.winfo_rootx())
+        self.assertEqual(desktop.area.winfo_rooty(), header.winfo_rooty() + header.winfo_height() + PANEL_GAP)
+        for card in cards:
+            self.assertEqual(card.inner.winfo_rootx() - card.winfo_rootx(), card.pad_x)
+            self.assertEqual(card.inner.winfo_rooty() - card.winfo_rooty(), card.pad_y)
+
+    def test_board_edges_at_minimum_both_directions(self):
+        self.app.show_board()
+        for width in (864, 863, 862, 861, 860, 861, 862, 863, 864, 1280):
+            self.root.geometry(f"{width}x700")
+            self._settle()
+            header = self.app.header_card
+            board = self.app._board_slot
+            self.assertEqual(board.winfo_rootx() + board.winfo_width(),
+                             header.winfo_rootx() + header.winfo_width(), width)
+
+    def test_bundled_engine_confirms_only_after_successful_save(self):
+        app = self.app
+        app._bundled_engine_id = "fixture"
+        dialog = EngineDialog(app)
+        with patch.object(app, "_store_settings") as save, \
+                patch("tkinter.messagebox.showinfo") as info, \
+                patch("tkinter.messagebox.showerror") as error:
+            app._offline_pending = True
+            dialog._use_bundled()
+            save.assert_not_called()
+            app._offline_pending = False
+            save.side_effect = OSError("test")
+            dialog._use_bundled()
+            error.assert_called_once()
+            info.assert_not_called()
+            self.assertTrue(dialog.window.winfo_exists())
+            save.side_effect = None
+            app._provider_stale = False
+            dialog._use_bundled()
+            save.assert_called_with(engine_profile_id="fixture", engine_path=None, development_mock=False)
+            info.assert_called_once_with(app.t("engine.title"), app.t("offline.engine_selected"),
+                                         parent=dialog.window)
+            self.assertTrue(app._provider_stale)
+            self.assertFalse(dialog.window.winfo_exists())
+
+    def test_wrap_excludes_native_insets(self):
+        home = self.app._desktop.view("home")
+        for locale, geom in (("de", "480x560"), ("en", "860x700"), ("en", "480x560")):
+            self.app.apply_appearance(locale=locale, persist=False)
+            self.root.geometry(geom)
+            self._settle()
+            for label in (home.intro, home.trust):
+                inset = sum(label.winfo_pixels(str(label.cget(k)))
+                            for k in ("padx", "borderwidth", "highlightthickness"))
+                self.assertLessEqual(int(label.cget("wraplength")), label.winfo_width() - 2 * inset)
+                self.assertLessEqual(label.winfo_reqheight(), label.winfo_height())
 
     def test_global_navigation_has_workspace_inset_at_top_and_footer(self):
         desktop = self.app._desktop
@@ -299,7 +375,7 @@ class SpacingDesignComplianceTests(unittest.TestCase):
         self.assertTrue(view.new_button.winfo_ismapped())
         self.assertEqual(
             view.subtitle.winfo_rootx() - view.winfo_rootx(),
-            WORKSPACE_MARGIN,
+            WORKSPACE_MARGIN + view.library.pad_x,
         )
 
         # Verify actual table geometry with saved content.
@@ -317,7 +393,7 @@ class SpacingDesignComplianceTests(unittest.TestCase):
         self.assertIn(saved.position_id, view.tree.get_children())
         self.assertEqual(
             view.tree.winfo_rootx() - view.winfo_rootx(),
-            WORKSPACE_MARGIN,
+            WORKSPACE_MARGIN + view.library.pad_x,
         )
 
     def test_d32_total_top_chrome_above_content_stays_within_fifteen_percent(self):
