@@ -223,7 +223,7 @@ class ChessHome(ScrollPane):
         self._locale = app.t.locale
 
         self.dashboard = BentoGrid(self.content, context)
-        self.dashboard.pack(fill="x", padx=WORKSPACE_MARGIN, pady=WORKSPACE_MARGIN)
+        self.dashboard.pack(fill="x", padx=WORKSPACE_MARGIN, pady=(0, WORKSPACE_MARGIN))
         self.training_progress = None
         self.training_empty = None
         self.progress_empty = None

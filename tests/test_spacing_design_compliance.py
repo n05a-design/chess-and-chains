@@ -185,6 +185,14 @@ class SpacingDesignComplianceTests(unittest.TestCase):
         left = min(w.winfo_rootx() for w in cards)
         right = max(w.winfo_rootx() + w.winfo_width() for w in cards)
         self.assertEqual(right, header.winfo_rootx() + header.winfo_width())
+        top = min(card.winfo_rooty() for card in cards)
+        if hasattr(view, "dashboard"):
+            # Bento 0.12.0 packs an empty compatibility header ahead of its
+            # first band. Check the host boundary separately from that frame.
+            self.assertEqual(view.dashboard.winfo_rooty(), desktop.area.winfo_rooty())
+            self.assertIn(top - view.dashboard.winfo_rooty(), (0, 1))
+        else:
+            self.assertEqual(top, desktop.area.winfo_rooty())
         if desktop.sidebar.winfo_ismapped():
             self.assertEqual(desktop.sidebar.winfo_rootx(), header.winfo_rootx())
             self.assertEqual(left, desktop.sidebar.winfo_rootx() + desktop.sidebar.winfo_width() + WORKSPACE_MARGIN)
