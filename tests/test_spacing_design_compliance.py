@@ -315,6 +315,24 @@ class SpacingDesignComplianceTests(unittest.TestCase):
                 self.assertEqual(sum(lane.span for lane in band.lanes if lane.cards),
                                  plan.column_count, (geometry, plan.placements()))
 
+    def test_endgame_catalog_stacks_for_a_wide_native_action(self):
+        view = self.app._desktop.show("endgames")
+        self.root.geometry("860x700")
+        self._settle()
+        lab = view.lab
+        button = lab.actions.buttons[0]
+        original = button.cget("text")
+        button.configure(text="W" * 36)
+        self._settle()
+        self.assertGreaterEqual(lab.catalog.winfo_rooty(),
+                                lab.board_card.winfo_rooty() + lab.board_card.winfo_height())
+        self.assertLessEqual(button.winfo_rootx() + button.winfo_width(),
+                             lab.catalog.winfo_rootx() + lab.catalog.winfo_width())
+        button.configure(text=original)
+        self.root.geometry("1280x800")
+        self._settle()
+        self.assertEqual(lab.catalog.winfo_rooty(), lab.board_card.winfo_rooty())
+
     def test_german_studio_actions_remain_reachable(self):
         self._check_studio_actions("de", ("standard", "large"))
 

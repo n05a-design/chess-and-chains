@@ -110,8 +110,18 @@ class EndgameLabDialog:
         self.board_card.grid(row=0, column=0, sticky="new", padx=(0, WORKSPACE_MARGIN // 2))
         self.catalog.grid(row=0, column=1, sticky="new", padx=(WORKSPACE_MARGIN // 2, 0))
 
-        def layout(event):
-            stacked = event.width < self.catalog.context.tokens.two_column_min_width
+        previous = None
+
+        def layout(_event):
+            nonlocal previous
+            # A single action must fit even after the action row has reflowed.
+            # Use natural widths so switching columns cannot feed back on itself.
+            widest = max(button.winfo_reqwidth() for button in actions.buttons)
+            required = 2 * (widest + 2 * self.catalog.pad_x) + WORKSPACE_MARGIN
+            stacked = pair.winfo_width() < max(self.catalog.context.tokens.two_column_min_width, required)
+            if previous == stacked:
+                return
+            previous = stacked
             self.board_card.grid_configure(columnspan=2 if stacked else 1,
                                            padx=0 if stacked else (0, WORKSPACE_MARGIN // 2))
             self.catalog.grid_configure(row=int(stacked), column=0 if stacked else 1,
@@ -119,7 +129,6 @@ class EndgameLabDialog:
                                         pady=(WORKSPACE_MARGIN if stacked else 0, 0),
                                         padx=0 if stacked else (WORKSPACE_MARGIN // 2, 0))
 
-        pair.bind("<Configure>", layout, add="+")
         self.board = BoardCanvas(
             self.board_card.body, lambda _move: None, renderer=OwnerSvgPieces(piece_set=app.board.piece_set),
             artwork=app.board._artwork, translator=self.t, theme=app.theme,
@@ -164,6 +173,10 @@ class EndgameLabDialog:
         ))
         actions.grid(row=3, column=0, columnspan=2, sticky="ew", pady=(8, 0))
         self.train_button = actions.buttons[-1]
+        pair.bind("<Configure>", layout, add="+")
+        for button in actions.buttons:
+            button.bind("<Configure>", layout, add="+")
+        actions.bind("<<ThemeChanged>>", layout, add="+")
 
         self.status = ttk.Label(right, style="Glide.Paper.TLabel", wraplength=240)
         self.status.grid(row=4, column=0, sticky="ew", pady=(8, 0))
