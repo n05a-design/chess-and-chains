@@ -1,18 +1,27 @@
 # Chess & Chains – Agentenübergabe
 
+## V.0.4.1 · Korrekturphase für V.0.5.0 (28.12.2026)
+
+PR #111 führte zum Dokumentationsstand `b8ba5cb1`. Beide internen Pakete stammen
+aus `16dc0375`. Die persönliche Abnahme ist nach den visuellen Befunden unterbrochen.
+[CC31–CC40](../reports/2026-12-28_CC31-40.md) bündelt Außenfluchten, Fachkarten, Engine-Bestätigung und
+Regressionstests. Nächste Schritte sind die native Gegenprüfung auf beiden Plattformen
+und die gesonderte Integrationsentscheidung. Erst danach die gemeinsame neue Baubasis festlegen.
+Frühere Bauaufträge und CI-Zwischenstände gelten für den jeweils datierten Stand.
+
 ## V.0.5.0 – Konsolidierter Main `16dc0375` & macOS-Paketqualifikation (27.12.2026)
 
-- **Kanonischer Main-Stand (`16dc0375`):** `16dc03750d82465a297503ef8081986f79dbceb4` (Tree `b1b7caacfa5b3f2a2e810f3ae05b85e8eb5b570a`). Integriert **PR #109** (`e33fe393`, CC09–CC12: `52158390442` 34/34 SUCCESS, `52158390443` 2/2 SUCCESS) und **PR #110** (`5f278e33`, E07B Etappe B: `52136877582` 34/34 SUCCESS). Die qualifizierte Vorgängerbasis `e33fe393` (Shell `0.23.2` / Bento `0.11.0`) bleibt als Vergleichsstand erhalten.
+- **Paketbasis (`16dc0375`):** `16dc03750d82465a297503ef8081986f79dbceb4` (Tree `b1b7caacfa5b3f2a2e810f3ae05b85e8eb5b570a`). Integriert **PR #109** (`e33fe393`, CC09–CC12: `52158390442` 34/34 SUCCESS, `52158390443` 2/2 SUCCESS) und **PR #110** (`5f278e33`, E07B Etappe B: `52136877582` 34/34 SUCCESS). Die qualifizierte Vorgängerbasis `e33fe393` (Shell `0.23.2` / Bento `0.11.0`) bleibt als Vergleichsstand erhalten.
 - **Aktiver Glide-Pin (`GLIDE_INTEGRATION_MANIFEST.json`):** Glide `1.4.4` (`e0ab6d03654093aa9934b214d33f8500b9125f95`), Shell `0.24.1`, Bento `0.12.0`, System `V1.141.43`, Checkpoint `93c5cccf56c69cf0a5bd62692c0d57c1dd23e16766f86de4f9da68c1bfa50503`. Projektversion bleibt `V.0.4.1`.
 - **macOS-arm64-Qualifikation auf exakt `16dc0375`:** `1.125/1.125` Tests (`744` Headless, `11` Pytest, `129` Shell, `118` Workflows, `123` Integration), `3/3` Shutdown-Probe mit Stockfish 19 + NNUE + 20k, Etappe-B-UI-/PQ09-/Canvas-Proben + 4 Retina-PNGs sowie offizielles internes macOS-arm64-Offline-DMG (`ChessAndChains-0.4.1-macos-arm64-offline.dmg`, SHA-256 `e86352ae866d64003b246185e3eab0a5e88d76a76e06dc043eecb7c31ff272c5`) inkl. Mount/Install/Erststart/Neustart/Deinstallationscheck bestanden. Details im [konsolidierten Qualifikationsbericht](../reports/2026-12-27_V050-consolidated-main-16dc0375-qualification.md).
-- **Nächste ausführbare Schritte:**
+- **Damals vorgesehene Schritte (durch CC31–CC40 überholt):**
   1. Auf nativem Windows-x64-Host exakt auf `16dc03750d82465a297503ef8081986f79dbceb4` das Gegenstück `ChessAndChains-0.4.1-windows-x64-offline.exe` bauen und nach `OneDrive/.integration-handover/V0.5.0-Consolidated-16dc0375/windows-x64/` sichern (Folgeauftrag dort hinterlegt).
   2. Post-Merge-Main-CI [`52173431526`](https://github.com/n05a-design/chess-and-chains/actions/runs/52173431526) nach macOS-Runner-Freigabe abschließen.
   3. Persönliche 22-Szenarien-Abnahme auf Windows und macOS, netzgetrennten OS-Lauf, Rechts-/Lizenzprüfung (ADR-001/ADR-006), Signierung/Notarisierung sowie D2B-Reconciliation und V.0.5.0 Technical Freeze getrennt entscheiden.
 
 ## V.0.5.0-Packaging-Hardening & macOS-Qualifikation (27.12.2026)
 
-- **Integrierter Ausgangsstand (`main`):** `8b4a0a12abad98a18edeb70948429ead082602c2` (PR #108 gemergt). Aktiver Glide-Pin unverändert: Shell `0.23.2`, Bento `0.11.0`, System `V1.141.21`, Checkpoint `c4f322ae26da1d21`. Projektversion bleibt `V.0.4.1`.
+- **Historischer Ausgangsstand:** `8b4a0a12abad98a18edeb70948429ead082602c2` (PR #108 gemergt). Aktiver Glide-Pin unverändert: Shell `0.23.2`, Bento `0.11.0`, System `V1.141.21`, Checkpoint `c4f322ae26da1d21`. Projektversion bleibt `V.0.4.1`.
 - **Packaging-Branch (PR offen, kein Merge):** `fix/packaging-runtime-license-discovery` (Commits `d8d1b65` und `aae931b`, plus Dokumentations-Commit). Behebt Python-Lizenzermittlung (`sysconfig` stdlib / Homebrew / Linux) **und** die Tcl/Tk-Verwechslung auf macOS, ergänzt `license_notices_provenance` im Receipt und stellt `scripts/probe_native_shutdown.py` auf isolierte Kindprozesse um (`3/3` Exit `0` auf Aqua Tk `9.0.3`). Details im [Abschlussbericht](../reports/2026-12-27_V050-macos-packaging-hardening-and-qualification.md).
 - **Erhaltene Qualifikationsnachweise (`a9c1b026`):** macOS arm64 `1.114/1.114` Tests (`0` Skips), `11/11` Produktproben (PQ09.1–PQ09.3, PR #108, Canvas `860×700`), `176/176` WCAG-`view_title`-Kontraste, `8/8` Retina-PNGs, **`verify_integration_gate.py` Schema 8 PASS** (aus echtem OneDrive-Archiv `IV-B` + `IV-A/stockfish-19/test-profile/learning/`). Windows-`.exe` (`a9c1b026`) und lokaler Mac-Diagnose-DMG (`aae931b`) sind **historische/diagnostische** Artefakte.
 - **Offene Main-CI `52115789076` (Versuch 2):** `31/33` Jobs grün; `workflows` wegen Runner-Kapazität fehlgeschlagen, `integration` queued. Kein Codefehler.
@@ -27,7 +36,7 @@
 
 - **Kanonischer Ausgangsstand (`main`):** `3198af7da935d50bc924d322be2b9b3a77b2e00a` (PR #104 UI01/UI02, PR #105 D104, PR #106 E07B Etappe A, PR #107 Fokuswiederherstellung integriert).
 - **Main-CI:** Lauf [`52023598046`](https://github.com/n05a-design/chess-and-chains/actions/runs/52023598046) auf `3198af7da935d50bc924d322be2b9b3a77b2e00a` **bestanden (34/34 Jobs)**; PR #106 Main-CI [`51804370112`](https://github.com/n05a-design/chess-and-chains/actions/runs/51804370112) (34/34) und PR #107 Branch-CI [`52013311670`](https://github.com/n05a-design/chess-and-chains/actions/runs/52013311670) (34/34) ebenfalls grün.
-- **Aktiver Framework-Pin (unverändert):** Glide 1.4.1 (`effa859ac649b7bea8a0a08b3ab7e3ef8f4ba643`), Shell 0.23.2, Bento 0.11.0, System V1.141.21, Checkpoint `c4f322ae26da1d21b410c47d52525995ed097c2180b85c2d8c5e2cf5adadb4dd`.
+- **Damals aktiver Framework-Pin:** Glide 1.4.1 (`effa859ac649b7bea8a0a08b3ab7e3ef8f4ba643`), Shell 0.23.2, Bento 0.11.0, System V1.141.21, Checkpoint `c4f322ae26da1d21b410c47d52525995ed097c2180b85c2d8c5e2cf5adadb4dd`.
 - **Bearbeitungsbranch:** `feat/v050-product-finalization-qualification` im separaten Windows-Klon außerhalb OneDrive.
 - **Umgesetzte Produkt- und SSOT-Korrekturen:** Einstellungsfokus-Härtung für deaktivierte Aktionsknöpfe (`ui/settings_window.py` + Regressionstests), Behebung des PQ08-P2-Spaltenbeschnitts in der Eröffnungswerkstatt (`ui/opening_dialog.py`, `ui/studio_views.py`, `ui/endgame_dialog.py` + Regressionstest), vollständige UI01/UI02-, Stockfish-19-/20k-, D110-Shutdown-, Q-025- und E07B-Etappe-B-Prüfung sowie SSOT-Konsolidierung im [Abschlussbericht](<../reports/2026-12-27_V050-product-finalization-qualification.md>).
 - **Nächste ausführbare Schritte:**

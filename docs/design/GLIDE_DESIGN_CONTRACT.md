@@ -1,6 +1,6 @@
 # Chess & Chains – Designvertrag (Connected System × Glide Shell)
 
-Stand 25.12.2026 · Chess & Chains V.0.4.1 · Glide Shell 0.23.2 und Bento 0.11.0
+Stand 28.12.2026 · Chess & Chains V.0.4.1 · Glide Shell 0.24.1 und Bento 0.12.0
 
 Dieses Dokument verbindet den portablen Gestaltungs- und Interaktionsvertrag der **Glide Shell** ([`src/glide_shell/DESIGN_RICHTLINIEN.md`](../../src/glide_shell/DESIGN_RICHTLINIEN.md)) mit der Marken- und Produktidentität von **Chess & Chains** ([`CONNECTED_SYSTEM.md`](CONNECTED_SYSTEM.md)).
 
@@ -105,7 +105,7 @@ Im Brettbereich (`board_sheet`) befinden sich oberhalb und unterhalb des Schachb
 - **Themenfarbe-Vorteilspille (`+N`):** Zeigt ausschließlich beim führenden Spieler die relative Punktedifferenz (`+N`) in der aktiven Themenfarbe (WCAG >= 3:1) an; bei Gleichstand entfällt die Zahl.
 - **Orientierung & Wiedergabe:** Schläge erscheinen immer auf der Seite des schlagenden Spielers (Normalorientierung: Schwarz oben, Weiß unten; bei Brettdrehung vertauscht); dieselbe Logik synchronisiert Zug für Zug in der Partiewiedergabe ([`ReplayDialog`](../../src/chess_and_chains/ui/replay.py)).
 
-## Kopfkarte und Bento-Flächen (Shell 0.13.3 / Bento 0.9.1, D112)
+## Kopfkarte und Bento-Flächen (eingeführt mit Shell 0.13.3 / Bento 0.9.1, D112)
 
 Der Kopfbereich nutzt seit P1.3 die neutrale `glide_shell.controls.HeaderCard`.
 Logo, Titel, Modusanzeige und Kopfaktionen bleiben Chess-&-Chains-Inhalt im
@@ -124,7 +124,7 @@ des `DashboardDialog` erst nach nachgewiesener Funktionsparität und die
 kompakte Karte „Weitere Programme“ am Ende ohne Dominanz gegenüber den
 Schachfunktionen.
 
-## Globale Navigation, Brett-Seitenfeld und Einstellungen (Shell 0.23.2 / Bento 0.11.0, ADR-010)
+## Globale Navigation, Brett-Seitenfeld und Einstellungen (Shell 0.24.1 / Bento 0.12.0, ADR-010)
 
 Verbindlich nach [ADR-010](../decisions/ADR-010_NAVIGATION_WORKSPACE_ARCHITECTURE.md):
 
@@ -156,3 +156,21 @@ und Englisch in Glide, Chess & Chains und STEPS. Ein eigenständiges Mehr-Symbol
 semantische Auslassungen in Inhalten, Benutzerdaten und tatsächlich notwendige dynamische
 Textkürzung sind keine Aktionssuffixe und werden nicht pauschal ersetzt. Frühere Beispiele
 mit Aktionssuffix sind insoweit durch diese Owner-Klarstellung abgelöst.
+
+## Workspace-Flächen und Außenfluchten (Inhaberentscheid vom 28.12.2026)
+
+Die sichtbaren Außenkanten von Navigation und fachlicher Kartenfläche bilden zusammen
+die Flucht der HeaderCard. Ohne Navigation übernimmt die Kartenfläche beide Kanten.
+Die Scrollleiste bleibt bedienbar und erhält eine freie Spur im vorhandenen Rand.
+Der Host zieht diese Fläche kein zweites Mal von der Inhaltsbreite ab. Leere
+Aktionsleisten beanspruchen keinen Platz. D32, D112 und D115 gelten unverändert.
+
+Fachliche Überschriften, Auswahl, Leerzustände, Daten und passende Aktionen bilden
+zusammenhängende Karten auf Basis der öffentlichen Shell- und Bento-Komponenten.
+Keine Karte allein als zusätzliche Umrandung einer anderen Karte einsetzen.
+Navigation, native Dialogelemente, Scrollmechanik und funktionale Canvas-Koordinaten
+sind strukturelle Ausnahmen. Sie nehmen keine lose platzierten Fachinhalte auf.
+
+Am gerenderten Fenster beide Kanten, Kartenzugehörigkeit, Umbruch und Erreichbarkeit
+in beiden Größenrichtungen prüfen. Tatsächliche Inhaltsbreiten und Fenstergrenzen
+getrennt protokollieren. Native Aufnahmen und persönliche Beurteilung bleiben erforderlich.

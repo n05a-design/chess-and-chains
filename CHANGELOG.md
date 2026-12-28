@@ -1,5 +1,14 @@
 # Changelog
 
+## V.0.4.1 · Korrekturphase für V.0.5.0 (28.12.2026)
+
+PR #111 führte zum Dokumentationsstand `b8ba5cb1`. Beide internen Pakete stammen
+aus `16dc0375`. Die persönliche Abnahme ist nach den visuellen Befunden unterbrochen.
+[CC31–CC40](docs/reports/2026-12-28_CC31-40.md) bündelt Außenfluchten, Fachkarten, Engine-Bestätigung und
+Regressionstests. Nächste Schritte sind die native Gegenprüfung auf beiden Plattformen
+und die gesonderte Integrationsentscheidung. Erst danach die gemeinsame neue Baubasis festlegen.
+Frühere Bauaufträge und CI-Zwischenstände gelten für den jeweils datierten Stand.
+
 ## Unveröffentlicht – V.0.4.1 · Konsolidierter Main (`16dc0375`) & macOS-Paketqualifikation (27.12.2026)
 
 - Integration von PR #109 (`e33fe393`, CC09–CC12) und PR #110 (`5f278e33`, E07B Etappe B auf Glide `1.4.4`, Shell `0.24.1`, Bento `0.12.0`, Checkpoint `93c5cccf56c69cf0a`) in `main` `16dc03750d82465a297503ef8081986f79dbceb4`.
