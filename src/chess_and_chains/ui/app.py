@@ -492,7 +492,16 @@ class ChessApp:
         if self._host is not None:
             self._host.add_shutdown(self._release_resources)
         self._bind_shortcuts()
-        app_host.install_close(self.root, self.close, self.platform, scope=self.scope)
+        self._mac_quit_installed = app_host.install_close(
+            self.root, self.close, self.platform, scope=self.scope,
+        )
+        if self._mac_quit_installed:
+            # A later owner can replace the Tcl command before this host shuts down.
+            def lost_quit_command(*_args: str) -> None:
+                self._mac_quit_installed = False
+
+            self.root.tk.call("trace", "add", "command", "::tk::mac::Quit",
+                              "delete", self.root.register(lost_quit_command))
         self._refresh()
         self._poll_job = self.scope.after(POLL_MS, self._poll)
         if self.db is not None and self.db.recovered_from is not None:
@@ -6390,6 +6399,11 @@ class ChessApp:
             self.db.close()
         if self._profile_lock is not None:
             self._profile_lock.close()
+        # The macOS Tcl command retains the close callback beyond Tk.destroy().
+        if getattr(self, "_mac_quit_installed", False):
+            if self.root.tk.call("info", "commands", "::tk::mac::Quit"):
+                self.root.tk.deletecommand("::tk::mac::Quit")
+            self._mac_quit_installed = False
         self._resources_released = True
         try:
             flush_legacy_ttk_events(self.root)
