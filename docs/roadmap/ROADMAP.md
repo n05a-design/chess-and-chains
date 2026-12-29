@@ -1,5 +1,14 @@
 # Chess & Chains – Roadmap
 
+## V.0.4.1 · Korrekturphase für V.0.5.0 (28.12.2026)
+
+PR #111 führte zum Dokumentationsstand `b8ba5cb1`. Beide internen Pakete stammen
+aus `16dc0375`. Die persönliche Abnahme ist nach den visuellen Befunden unterbrochen.
+[CC31–CC40](../reports/2026-12-28_CC31-40.md) bündelt Außenfluchten, Fachkarten, Engine-Bestätigung und
+Regressionstests. Nächste Schritte sind die native Gegenprüfung auf beiden Plattformen
+und die gesonderte Integrationsentscheidung. Erst danach die gemeinsame neue Baubasis festlegen.
+Frühere Bauaufträge und CI-Zwischenstände gelten für den jeweils datierten Stand.
+
 **Interner Entwicklungsstand V.0.4.1 · Zielmeilenstein V.0.5.0.**
 Die [Agentenübergabe](../handover/AGENT_HANDOVER.md) führt den verifizierten
 Integrationsstand. Die [Work Packages](WORK_PACKAGES.md) führen die

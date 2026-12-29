@@ -1032,7 +1032,7 @@ class ChessApp:
             sidebar_state=self._initial_nav_state(), on_sidebar_state=self._store_nav_state,
             on_settings=self.open_settings, labels=self._nav_labels(),
             compact_below=SIDEBAR_AUTO_NARROW_WIDTH,
-            toggle_in_actionbar=False,
+            toggle_in_actionbar=False, show_actionbar=False,
         )
         sidebar = self._desktop.sidebar
         sidebar.configure(pady=PANEL_GAP)
@@ -1044,7 +1044,9 @@ class ChessApp:
         self._desktop.show("board")
         body.grid_rowconfigure(0, weight=1)
         body.grid_columnconfigure(0, weight=0, minsize=SIDEBAR_WIDTH)
-        body.grid_columnconfigure(1, weight=1, minsize=450)
+        # The side sheet and its gutter keep their requested size. The board
+        # consumes the remainder, including the last four units at 860.
+        body.grid_columnconfigure(1, weight=1)
         self._register_theme(lambda p: body.configure(background=p.window))
 
         # Instantiate the board workspace first so native Tab moves from board -> left tab_rail["play"].
@@ -5572,7 +5574,7 @@ class ChessApp:
         entries = tuple(entry for entry in self.db.personal_exercises(include_archived=True) if not entry.removed)
         labels = [f"{'★ ' if entry.favorite else ''}{entry.title or self.t(f'learning.goal.{entry.exercise.goal.value}')} "
                   f"· {self._exercise_origin(entry.exercise)} · r{entry.exercise.revision} "
-                  f"· {', '.join(entry.exercise.themes)}"
+                  f"· {', '.join(self.t.puzzle_theme_label(key) for key in entry.exercise.themes)}"
                   f"{' · ' + self.t('learning.archived') if entry.archived else ''}" for entry in entries]
 
         def change(which: str, index: int | None) -> None:
@@ -6435,7 +6437,9 @@ class EngineDialog:
             bundled_status.grid(row=1, column=0, columnspan=3, sticky="ew", pady=(6, 12))
             bundle_actions = tk.Frame(self.window, background=theme.acetate)
             bundle_actions.grid(row=2, column=0, columnspan=3, sticky="w")
-            use = app._button(bundle_actions, t("offline.engine_use"), self._use_bundled, stretch=False)
+            use = self.use_button = app._button(
+                bundle_actions, t("offline.engine_use"), self._use_bundled, role="new", stretch=False,
+            )
             use.pack(side="left", padx=(0, 6))
             check = app._button(bundle_actions, t("button.test_engine"), self._check_bundled, stretch=False)
             check.pack(side="left")
@@ -6505,7 +6509,9 @@ class EngineDialog:
         self.window.bind("<Destroy>", self._cancel_probe_poll)
         place_dialog(self.window, app.root)
         self.window.deiconify()
-        if not is_product_package():
+        if hasattr(self, "use_button") and app._bundled_engine_id and not app._offline_pending:
+            self.use_button.focus_set()
+        elif not is_product_package():
             self.entry.focus_set()
 
     def _use_bundled(self) -> None:
@@ -6518,6 +6524,8 @@ class EngineDialog:
                 return
             app._provider_stale = True
             app._refresh_home_status()
+            messagebox.showinfo(app.t("engine.title"), app.t("offline.engine_selected"), parent=self.window)
+            self.window.destroy()
 
     def _check_bundled(self) -> None:
         app = self.app

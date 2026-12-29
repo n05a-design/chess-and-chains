@@ -1,10 +1,19 @@
 # Work Packages – aktive Abhängigkeitsmatrix
 
+## V.0.4.1 · Korrekturphase für V.0.5.0 (28.12.2026)
+
+PR #111 führte zum Dokumentationsstand `b8ba5cb1`. Beide internen Pakete stammen
+aus `16dc0375`. Die persönliche Abnahme ist nach den visuellen Befunden unterbrochen.
+[CC31–CC40](../reports/2026-12-28_CC31-40.md) bündelt Außenfluchten, Fachkarten, Engine-Bestätigung und
+Regressionstests. Nächste Schritte sind die native Gegenprüfung auf beiden Plattformen
+und die gesonderte Integrationsentscheidung. Erst danach die gemeinsame neue Baubasis festlegen.
+Frühere Bauaufträge und CI-Zwischenstände gelten für den jeweils datierten Stand.
+
 **Entwicklungsstand V.0.4.1 · Zielmeilenstein V0.5.0.** Den verifizierten Main-Stand führt die [Agentenübergabe](../handover/AGENT_HANDOVER.md). Diese Matrix führt die Arbeitspakete und ihre offenen Abnahmen.
 
 **Historischer E07B-Recovery-Stand (13./14.12.2026):** Der [PQ13-Nachweis](../reports/2026-12-13_V05-m2-readiness-host-compliance.md) und der [E07B-Bericht](../reports/2026-12-13_E07B-glide-m2-integration.md) dokumentieren die frühere M2-Übernahme (Bento 0.9.1) und den F03/W05-Folgeauftrag. Diese Zwischenstufe ist durch PR #104 (UI01/UI02), PR #105 (D104), PR #106 (E07B Etappe A) und PR #107 (Einstellungsfokus) überholt.
 
-**Aktueller Integrationsstand (27.12.2026):** `main` (`16dc03750d82465a297503ef8081986f79dbceb4`) integriert PR #109 (`e33fe393`, CC09–CC12, Checks `52158390442` 34/34 + Native Builds `52158390443` 2/2) und PR #110 (`5f278e33`, E07B Etappe B, Checks `52136877582` 34/34) auf Glide `1.4.4` (Shell `0.24.1`, Bento `0.12.0`, System `V1.141.43`, Checkpoint `93c5cccf56c69cf0a5bd62692c0d57c1dd23e16766f86de4f9da68c1bfa50503`). Auf macOS arm64 sind `1.125/1.125` Tests, das offizielle interne macOS-arm64-Offline-DMG aus exakt `16dc0375`, das historische III/IV-B-Integrations-Gate (Schema 8 **PASS**) und der Q-025-Bestandsabgleich nachgewiesen. Für Windows x64 steht der korrespondierende native Offline-Installer-Build auf `16dc0375` noch aus. [Konsolidierter Bericht](../reports/2026-12-27_V050-consolidated-main-16dc0375-qualification.md) · [Packaging-Hardening-Bericht](../reports/2026-12-27_V050-macos-packaging-hardening-and-qualification.md)
+**Historischer Integrationsstand (27.12.2026):** `main` (`16dc03750d82465a297503ef8081986f79dbceb4`) integriert PR #109 (`e33fe393`, CC09–CC12, Checks `52158390442` 34/34 + Native Builds `52158390443` 2/2) und PR #110 (`5f278e33`, E07B Etappe B, Checks `52136877582` 34/34) auf Glide `1.4.4` (Shell `0.24.1`, Bento `0.12.0`, System `V1.141.43`, Checkpoint `93c5cccf56c69cf0a5bd62692c0d57c1dd23e16766f86de4f9da68c1bfa50503`). Auf macOS arm64 sind `1.125/1.125` Tests, das offizielle interne macOS-arm64-Offline-DMG aus exakt `16dc0375`, das historische III/IV-B-Integrations-Gate (Schema 8 **PASS**) und der Q-025-Bestandsabgleich nachgewiesen. Für Windows x64 steht der korrespondierende native Offline-Installer-Build auf `16dc0375` noch aus. [Konsolidierter Bericht](../reports/2026-12-27_V050-consolidated-main-16dc0375-qualification.md) · [Packaging-Hardening-Bericht](../reports/2026-12-27_V050-macos-packaging-hardening-and-qualification.md)
 
 **Historische Baseline (F0, 2026-11-19):** alle W00–W12 NOT_STARTED (in `project-manifest.json` als `foundation_baseline` erhalten).
 

@@ -1,5 +1,14 @@
 # Audit und Übergaben
 
+## V.0.4.1 · Korrekturphase für V.0.5.0 (28.12.2026)
+
+PR #111 führte zum Dokumentationsstand `b8ba5cb1`. Beide internen Pakete stammen
+aus `16dc0375`. Die persönliche Abnahme ist nach den visuellen Befunden unterbrochen.
+[CC31–CC40](2026-12-28_CC31-40.md) bündelt Außenfluchten, Fachkarten, Engine-Bestätigung und
+Regressionstests. Nächste Schritte sind die native Gegenprüfung auf beiden Plattformen
+und die gesonderte Integrationsentscheidung. Erst danach die gemeinsame neue Baubasis festlegen.
+Frühere Bauaufträge und CI-Zwischenstände gelten für den jeweils datierten Stand.
+
 **V.0.4.1 · Stand 04.12.2026.** Hier stehen nur tatsächlich ausgeführte Prüfberichte und Agentenübergaben unter `JJJJ-MM-TT_Wxx-kurz.md`. **Keine fiktiven grünen Testprotokolle.** Vorlage: [Agent-Handover](../governance/AGENT_HANDOFF_TEMPLATE.md). Ein Bericht, der mehrere Pakete betrifft, steht beim ersten genannten Paket.
 
 **Aktuell maßgeblich:** [Dokumentations- und Ablageaudit](2026-11-21_W11-dokumentations-und-ablageaudit.md) · [Paketabgleich W00–W12](2026-11-21_W00-W12-paketabgleich.md) · [Roadmap](../roadmap/ROADMAP.md)

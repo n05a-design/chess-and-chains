@@ -26,7 +26,7 @@ from ..storage import StorageError
 from ..storage.exchange import write_atomic_export
 from .board import BoardCanvas
 from .pieces import OwnerSvgPieces
-from .glide_views import WORKSPACE_MARGIN
+from .glide_views import WORKSPACE_MARGIN, workspace_card
 from .studio_actions import StudioActionRows, fit_studio_label
 from .theme import StyledButton
 from .tk_compat import combobox_index, relabel_combobox
@@ -60,7 +60,7 @@ class OpeningLabDialog:
             if parent is None:
                 raise ValueError("An embedded Opening Lab requires a parent widget.")
             w = parent
-            frame = ttk.Frame(parent, padding=WORKSPACE_MARGIN, style="Glide.TFrame")
+            frame = ttk.Frame(parent, padding=(WORKSPACE_MARGIN, 0, WORKSPACE_MARGIN, WORKSPACE_MARGIN), style="Glide.Window.TFrame")
             frame.grid(sticky="nsew")
             self.window = frame
             self.scope = window_lifetime.scope_for(frame)
@@ -72,15 +72,19 @@ class OpeningLabDialog:
             self.scope = window_lifetime.scope_for(w)
             w.columnconfigure(0, weight=1)
             w.rowconfigure(0, weight=1)
-            frame = ttk.Frame(w, padding=WORKSPACE_MARGIN, style="Glide.TFrame")
+            frame = ttk.Frame(w, padding=(WORKSPACE_MARGIN, 0, WORKSPACE_MARGIN, WORKSPACE_MARGIN), style="Glide.Window.TFrame")
             frame.grid(sticky="nsew")
         self.frame = frame
-        frame.rowconfigure(2, weight=1)
-        frame.columnconfigure(0, weight=5, uniform="opening-panes")
-        frame.columnconfigure(1, weight=4, uniform="opening-panes")
-
-        top = ttk.Frame(frame, style="Glide.TFrame")
-        top.grid(row=0, column=0, columnspan=2, sticky="ew")
+        frame.columnconfigure(0, weight=1)
+        self.controls = workspace_card(frame, app, "opening-controls", compact=True)
+        self.controls.grid(row=0, column=0, sticky="ew", pady=(0, WORKSPACE_MARGIN))
+        tools = self.controls.body
+        tools.columnconfigure(0, weight=1)
+        self.title = ttk.Label(tools, text=self.t("opening.title"), style="Workspace.Title.TLabel")
+        self.title.grid(row=0, column=0, sticky="w", pady=(0, 8))
+        top = ttk.Frame(tools, style="Glide.Paper.TFrame")
+        top.grid(row=1, column=0, sticky="ew")
+        top.columnconfigure(1, weight=1)
         self._source_filter_ids = ("all", "played", "studies", "repertoire")
         self.source_var = tk.StringVar(w, value=self.t("opening.source_all"))
         self.source_box = ttk.Combobox(
@@ -88,18 +92,18 @@ class OpeningLabDialog:
             values=tuple(self.t(f"opening.source_{key}") for key in self._source_filter_ids),
             style="Glide.TCombobox",
         )
-        self.source_box.pack(side="left", padx=(0, 6))
+        self.source_box.grid(row=0, column=0, sticky="ew", padx=(0, 8))
         self.source_box.bind("<<ComboboxSelected>>", lambda _: self._refresh())
         self.root_button = StyledButton(top, text=self.t("opening.root"), command=self._go_root)
-        self.root_button.pack(side="left", padx=2)
+        self.root_button.grid(row=0, column=2, padx=4)
         self.back_button = StyledButton(top, text=self.t("opening.back"), command=self._go_back)
-        self.back_button.pack(side="left", padx=2)
+        self.back_button.grid(row=0, column=3)
 
-        self.rep_picker = ttk.Combobox(top, state="readonly", width=26, style="Glide.TCombobox")
-        self.rep_picker.pack(side="left", fill="x", expand=True, padx=6)
+        self.rep_picker = ttk.Combobox(top, state="readonly", width=8, style="Glide.TCombobox")
+        self.rep_picker.grid(row=0, column=1, sticky="ew")
         self.rep_picker.bind("<<ComboboxSelected>>", lambda _: self._select_repertoire())
 
-        self.rep_bar = rep_bar = StudioActionRows(frame, self.t, (
+        self.rep_bar = rep_bar = StudioActionRows(tools, self.t, (
             ("opening.rep_new", self._new_repertoire),
             ("opening.rep_dup", self._duplicate_repertoire),
             ("opening.rep_del", self._delete_repertoire),
@@ -108,24 +112,41 @@ class OpeningLabDialog:
             ("opening.priority_up", lambda: self._set_selected_priority(-1)),
             ("opening.priority_down", lambda: self._set_selected_priority(1)),
         ))
-        rep_bar.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(8, 8))
+        rep_bar.grid(row=2, column=0, sticky="ew", pady=(8, 0))
 
+        pair = ttk.Frame(frame, style="Glide.Window.TFrame")
+        pair.grid(row=1, column=0, sticky="ew")
+        pair.columnconfigure((0, 1), weight=1, uniform="panes")
+        self.board_card = workspace_card(pair, app, "opening-board", compact=True)
+        self.catalog = workspace_card(pair, app, "opening-catalog", compact=True)
+        self.surfaces = (self.controls, self.board_card, self.catalog)
+        self.board_card.grid(row=0, column=0, sticky="new", padx=(0, WORKSPACE_MARGIN // 2))
+        self.catalog.grid(row=0, column=1, sticky="new", padx=(WORKSPACE_MARGIN // 2, 0))
+
+        def layout(event):
+            stacked = event.width < self.catalog.context.tokens.two_column_min_width
+            self.board_card.grid_configure(columnspan=2 if stacked else 1,
+                                           padx=0 if stacked else (0, WORKSPACE_MARGIN // 2))
+            self.catalog.grid_configure(row=int(stacked), column=0 if stacked else 1,
+                                        columnspan=2 if stacked else 1,
+                                        pady=(WORKSPACE_MARGIN if stacked else 0, 0),
+                                        padx=0 if stacked else (WORKSPACE_MARGIN // 2, 0))
+
+        pair.bind("<Configure>", layout, add="+")
         self.board = BoardCanvas(
-            frame, self._on_board_move_requested, renderer=OwnerSvgPieces(piece_set=app.board.piece_set),
+            self.board_card.body, self._on_board_move_requested, renderer=OwnerSvgPieces(piece_set=app.board.piece_set),
             artwork=app.board._artwork, translator=self.t, theme=app.theme,
         )
         self.board.configure(width=1, height=280)
-        frame.bind("<Configure>", self._size_board, add="+")
         self.board.set_orientation(app.orientation)
-        self.board.grid(row=2, column=0, sticky="new", padx=(0, 8))
-
-        right = ttk.Frame(frame, style="Glide.TFrame")
-        right.grid(row=2, column=1, sticky="nsew")
+        self.board.pack(fill="x")
+        self.board.bind("<Configure>", self._size_board, add="+")
+        right = self.catalog.body
         right.columnconfigure(0, weight=1)
         right.rowconfigure(1, weight=1)
 
-        self.header_label = ttk.Label(right, style="Glide.TLabel", wraplength=400)
-        self.header_label.grid(row=0, column=0, sticky="ew", pady=(0, 4))
+        self.header_label = ttk.Label(right, style="Glide.Paper.TLabel", wraplength=400)
+        self.header_label.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 4))
         fit_studio_label(self.header_label, right)
 
         self.move_tree = ttk.Treeview(
@@ -144,26 +165,28 @@ class OpeningLabDialog:
         self.move_tree.grid(row=1, column=0, sticky="nsew")
         tree_scroll = ttk.Scrollbar(right, orient="horizontal", command=self.move_tree.xview)
         tree_scroll.grid(row=2, column=0, sticky="ew")
-        self.move_tree.configure(xscrollcommand=tree_scroll.set)
+        vertical = ttk.Scrollbar(right, orient="vertical", command=self.move_tree.yview)
+        vertical.grid(row=1, column=1, sticky="ns")
+        self.move_tree.configure(xscrollcommand=tree_scroll.set, yscrollcommand=vertical.set)
         self.move_tree.bind("<Double-1>", lambda _: self._follow_selected_move())
         self.move_tree.bind("<<TreeviewSelect>>", lambda _: self._show_move_sources())
 
-        self.repertoire_actions = repertoire_actions = StudioActionRows(frame, self.t, (
+        self.repertoire_actions = repertoire_actions = StudioActionRows(right, self.t, (
             ("opening.rep_add_main", lambda: self._add_selected_to_rep(RepertoireRole.OWN_MAIN)),
             ("opening.rep_add_alt", lambda: self._add_selected_to_rep(RepertoireRole.OWN_ALT)),
             ("opening.rep_add_opp", lambda: self._add_selected_to_rep(RepertoireRole.OPPONENT_EXPECTED)),
             ("opening.rep_remove_edge", self._remove_selected_edge),
             ("opening.open_source", self._open_selected_source),
         ))
-        repertoire_actions.grid(row=3, column=0, columnspan=2, sticky="ew", pady=(8, 0))
+        repertoire_actions.grid(row=4, column=0, columnspan=2, sticky="ew", pady=(8, 0))
         self.open_source_button = repertoire_actions.buttons[-1]
         self.open_source_button.state(("disabled",))
 
-        source_picker = ttk.Frame(right, style="Glide.TFrame")
+        source_picker = ttk.Frame(right, style="Glide.Paper.TFrame")
         source_picker.grid(row=3, column=0, sticky="ew", pady=(8, 0))
         source_picker.columnconfigure(0, weight=1)
         self.related_source_label = ttk.Label(
-            source_picker, text=self.t("opening.related_source"), style="Glide.TLabel",
+            source_picker, text=self.t("opening.related_source"), style="Glide.Paper.TLabel",
         )
         self.related_source_label.grid(row=0, column=0, sticky="w")
         self.related_source_var = tk.StringVar(w)
@@ -173,9 +196,9 @@ class OpeningLabDialog:
         )
         self.related_source_box.grid(row=1, column=0, sticky="ew")
 
-        self.status = ttk.Label(frame, style="Glide.TLabel", wraplength=720)
-        self.status.grid(row=4, column=0, columnspan=2, sticky="ew", pady=(4, 0))
-        fit_studio_label(self.status, frame)
+        self.status = ttk.Label(right, style="Glide.Paper.TLabel", wraplength=240)
+        self.status.grid(row=5, column=0, columnspan=2, sticky="ew", pady=(4, 0))
+        fit_studio_label(self.status, right)
 
         self._load_repertoires(repertoire_id=repertoire_id)
         if repertoire_id is not None:
@@ -191,11 +214,9 @@ class OpeningLabDialog:
             modal_session.remember_focus(w, app.root)
 
     def _size_board(self, event) -> None:
-        if event.widget is self.frame:
-            available = event.width - 3 * WORKSPACE_MARGIN
-            height = max(220, min(520, available * 5 // 9))
-            if int(self.board["height"]) != height:
-                self.board.configure(height=height)
+        height = max(220, min(520, event.width))
+        if int(self.board["height"]) != height:
+            self.board.configure(height=height)
 
     def _size_columns(self) -> None:
         heading_font = ttk.Style(self.move_tree).lookup("Treeview.Heading", "font") or "TkHeadingFont"
@@ -312,6 +333,17 @@ class OpeningLabDialog:
         previous = combobox_index(self.related_source_box) if preserve_selection else 0
         selection = self.move_tree.selection()
         stat = self._move_stats.get(selection[0]) if selection else None
+        # Selection, not widget existence, determines which actions are available.
+        active = self.repertoire is not None
+        edge = active and stat is not None and any(
+            item.move_uci == stat.uci for item in self.repertoire.edges_from(self._view.position_key)
+        )
+        for button in self.rep_bar.buttons[1:5]:
+            button.state(("!disabled" if active else "disabled",))
+        for button in self.rep_bar.buttons[5:] + self.repertoire_actions.buttons[3:4]:
+            button.state(("!disabled" if edge else "disabled",))
+        for button in self.repertoire_actions.buttons[:3]:
+            button.state(("!disabled" if active and stat is not None else "disabled",))
         self._source_refs = stat.source_refs if stat is not None else ()
         labels = tuple(
             f"{self.t(f'opening.kind.{ref.kind.value}')}: {ref.label[:120]}"

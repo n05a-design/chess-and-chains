@@ -223,7 +223,7 @@ class ChessHome(ScrollPane):
         self._locale = app.t.locale
 
         self.dashboard = BentoGrid(self.content, context)
-        self.dashboard.pack(fill="x", padx=WORKSPACE_MARGIN, pady=WORKSPACE_MARGIN)
+        self.dashboard.pack(fill="x", padx=WORKSPACE_MARGIN, pady=(0, WORKSPACE_MARGIN))
         self.training_progress = None
         self.training_empty = None
         self.progress_empty = None
@@ -346,9 +346,13 @@ class ChessHome(ScrollPane):
     @staticmethod
     def _fit_wrap(event):
         """Wrap copy at the width the layout actually grants (B11), cards and header alike."""
-        width = max(80, event.width)
+        inset = sum(event.widget.winfo_pixels(str(event.widget.cget(key)))
+                    for key in ("padx", "borderwidth", "highlightthickness"))
+        width = max(1, event.width - 2 * inset)
         current = event.widget.winfo_pixels(str(event.widget.cget("wraplength")))
-        if abs(current - width) > 2:
+        # Keep a conservative wrap when geometry rounds up by a pixel.
+        # Always shrink to the available text area.
+        if current > width or width - current > 2:
             event.widget.configure(wraplength=width)
 
     def _fit_header(self, event):
