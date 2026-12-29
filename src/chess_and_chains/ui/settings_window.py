@@ -512,8 +512,11 @@ class SettingsWindow:
             view.set_language(self.app.t.locale)
         else:
             view.update_theme(self.context)
+        previous_minimum = self.dialog.minsize()
         self._keep_actions_visible()
-        self.dialog.update_idletasks()
+        # The measurement already flushed layout. Only a new constraint can resize it.
+        if self.dialog.minsize() != previous_minimum:
+            self.dialog.update_idletasks()
         view.canvas.yview_moveto(top)
         view.nav_canvas.yview_moveto(nav_top)
         if action is not None:
@@ -565,15 +568,19 @@ class SettingsWindow:
     # -- actions -------------------------------------------------------------
     def _save(self, values: dict[str, Any]) -> None:
         self._cancel_preview_job()
+        shown = current_values(self.app, self.registry)
         try:
-            changes = save_values(self.app, self.before, values)
+            save_values(self.app, self.before, values)
         except (OSError, ValueError) as error:
             raise RuntimeError(f"{self._text('save_failed')} ({error})") from error
         self.before = {key: values.get(key, self.before.get(key)) for key in SETTING_KEYS}
         if not self.dialog.winfo_exists():
             return
-        if THEME_KEYS & set(changes):
-            self._retheme(language="locale" in changes)
+        # A committed preview already has the right widgets, scroll and focus.
+        effective = current_values(self.app, self.registry)
+        changed = {key for key in THEME_KEYS if shown[key] != effective[key]}
+        if changed:
+            self._retheme(language="locale" in changed)
 
     def open(self, category: str | None = None) -> None:
         if category:

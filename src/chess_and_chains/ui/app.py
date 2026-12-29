@@ -662,9 +662,17 @@ class ChessApp:
             }
             if requested & {"piece_set", "piece_view"}:
                 requested |= {"piece_set", "piece_view"}
+            # Saving an already rendered draft only commits its stored baseline.
+            preview_only = (
+                bool(requested) and requested.issubset(self._preview_baseline)
+                and not changes and not locale_changed and not sidebar_changed
+                and not requested.intersection({"piece_set", "piece_view", "board_design_choice", "board_perspective"})
+            )
             for key in requested & set(self._preview_baseline):
                 changes[key] = effective[key]
             self._store_settings(**changes)
+            if preview_only:
+                return self.theme
         elif changes:
             for key in changes:
                 self._preview_baseline.setdefault(key, getattr(self.settings, key))
