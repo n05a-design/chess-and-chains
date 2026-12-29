@@ -371,6 +371,48 @@ class GlideShellIntegrationTests(unittest.TestCase):
             self.assertTrue(app.transitions.closed)
             self.assertEqual(window_lifetime.pending_jobs(root), frozenset())
 
+    def test_quit_releases_root_after_repeated_close(self):
+        import gc
+        import weakref
+
+        def cycle(path):
+            root = tk.Tk()
+            root.withdraw()
+            app = ChessApp(root, data_layout=DataLayout(path))
+            try:
+                if root.tk.call("tk", "windowingsystem") == "aqua":
+                    root.tk.call("::tk::mac::Quit")
+                    root.update()
+                else:
+                    root.tk.call(root.protocol("WM_DELETE_WINDOW"))
+                self.assertTrue(app._resources_released)
+                app.close()
+                self.assertTrue(app.scope.closed)
+                return weakref.ref(root)
+            finally:
+                app.close()
+
+        with tempfile.TemporaryDirectory() as tmp:
+            refs = [cycle(Path(tmp) / "data") for _ in range(3)]
+            gc.collect()
+            self.assertEqual(sum(ref() is not None for ref in refs), 0)
+
+    def test_close_preserves_replacement_quit_command(self):
+        root = create_root(self)
+        app = ChessApp(root, locale="en")
+        self.addCleanup(app.close)
+        name = "::tk::mac::Quit"
+        if root.tk.call("tk", "windowingsystem") == "aqua":
+            root.tk.createcommand(name, lambda: "replacement")
+            try:
+                app.close()
+                self.assertEqual(root.tk.call(name), "replacement")
+            finally:
+                root.tk.deletecommand(name)
+        else:
+            app.close()
+            self.assertTrue(app._resources_released)
+
     def test_close_never_delivers_a_theme_error_to_the_next_tk_root(self):
         root = create_root(self)
         interpreter = root.tk

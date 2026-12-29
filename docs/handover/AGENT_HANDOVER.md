@@ -1,5 +1,9 @@
 # Chess & Chains – Agentenübergabe
 
+## 29.12.2026 · Nach PR #112
+
+[CC41–47](../reports/CC41-47.md) auf Main e54893cd. Nächste Schritte sind die Windows-Prüfung von CC41, die native Stabilitätsprüfung und das getrennte Review vor einem Push. Designentscheidungen bleiben offen.
+
 ## V.0.4.1 · Korrekturphase für V.0.5.0 (28.12.2026)
 
 PR #111 führte zum Dokumentationsstand `b8ba5cb1`. Beide internen Pakete stammen

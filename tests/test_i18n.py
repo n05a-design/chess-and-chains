@@ -73,6 +73,33 @@ class CatalogTests(unittest.TestCase):
                     self.assertEqual(label, t(f"puzzle.theme.{theme}"))
                     self.assertNotEqual(label, theme)
 
+    def test_offline_theme_coverage(self):
+        # Distinct theme IDs from lichess-core-20k, puzzles.jsonl SHA-256 2ebc99d8…
+        themes = """
+            advancedPawn advantage anastasiaMate arabianMate attackingF2F7 attraction backRankMate
+            balestraMate bishopEndgame blindSwineMate bodenMate capturingDefender castling clearance
+            collinearMove cornerMate crushing defensiveMove deflection discoveredAttack discoveredCheck
+            doubleBishopMate doubleCheck dovetailMate enPassant endgame epauletteMate equality exposedKing
+            fork hangingPiece hookMate interference intermezzo killBoxMate kingsideAttack knightEndgame long
+            master masterVsMaster mate mateIn1 mateIn2 mateIn3 mateIn4 mateIn5 middlegame morphysMate
+            oneMove opening operaMate pawnEndgame pillsburysMate pin promotion queenEndgame queenRookEndgame
+            queensideAttack quietMove rookEndgame sacrifice short skewer smotheredMate superGM
+            swallowstailMate trappedPiece triangleMate underPromotion veryLong vukovicMate xRayAttack
+            zugzwang
+        """.split()
+        self.assertEqual(len(set(themes)), 73)
+        for locale in ("de", "en"):
+            t = Translator(locale)
+            labels = [t.puzzle_theme_label(key) for key in themes]
+            self.assertEqual(len(set(labels)), len(themes))
+            for key, label in zip(themes, labels, strict=True):
+                self.assertEqual(label, CATALOGS[locale][f"puzzle.theme.{key}"])
+
+    def test_unknown_theme_is_preserved_verbatim(self):
+        for locale, prefix in (("de", "Kennung"), ("en", "Tag")):
+            for key in ("futureTheme2027", "my-pack/{custom}", "AdvancedPawn"):
+                self.assertEqual(Translator(locale).puzzle_theme_label(key), f"{prefix}: {key}")
+
     def test_custom_puzzle_theme_keeps_its_identifier_in_the_label(self):
         self.assertEqual(Translator("de").puzzle_theme_label("localStudy"), "Kennung: localStudy")
         self.assertEqual(Translator("en").puzzle_theme_label("localStudy"), "Tag: localStudy")
