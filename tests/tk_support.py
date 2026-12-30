@@ -88,7 +88,7 @@ def _destroy_root(root: tk.Tk) -> None:
 
 
 def create_root(testcase) -> tk.Tk:
-    global TK_RUNTIME
+    global TK_RUNTIME, _AQUA_TK86_EVENT_INTERP
     try:
         root = tk.Tk()
     except tk.TclError as error:

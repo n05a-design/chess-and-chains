@@ -1,0 +1,45 @@
+name: Diag CC42 Aqua Crash Isolation
+
+on:
+  push:
+    branches:
+      - diag/cc42-aqua-crash-isolation
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diag-macos-stage2a:
+    name: Diag macOS Aqua Stage 2a (fix proof + repro)
+    runs-on: macos-latest
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: src
+      PYTHONFAULTHANDLER: "1"
+      CHESS_AND_CHAINS_REQUIRE_DISPLAY: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Cold-first exact CI shell (WITH fix)
+        run: |
+          mkdir -p diag_out/stage2a
+          python diag_cc42/cold_ips_capture.py --out-dir diag_out/stage2a/cold_first
+
+      - name: Deterministic negative & positive proof + CC42 edge cases
+        run: |
+          python diag_cc42/repro_tk86_event_interp.py --out-dir diag_out/stage2a/repro
+
+      - name: Upload Stage 2a diagnostic artifacts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: cc42-aqua-diag-2a-${{ github.run_id }}
+          path: diag_out/stage2a
+          retention-days: 14
