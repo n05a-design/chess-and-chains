@@ -7,6 +7,11 @@ mkdir -p "$OUT_DIR/crash_reports"
 PY_BIN="$(command -v python)"
 echo "Using Python: $PY_BIN"
 
+export PYTHONPATH="src"
+export PYTHONWARNINGS="error::ResourceWarning"
+export CHESS_AND_CHAINS_REQUIRE_DISPLAY="1"
+export PYTHONFAULTHANDLER="1"
+
 snapshot_reports() {
   local out_file="$1"
   : > "$out_file"
@@ -34,7 +39,7 @@ run_with_timeout() {
   local secs="$1"
   local logfile="$2"
   shift 2
-  "$PY_BIN" - "$@" <<'PYEOF' > "$logfile" 2>&1
+  "$PY_BIN" - "$secs" "$@" <<'PYEOF' > "$logfile" 2>&1
 import subprocess, sys
 secs = int(sys.argv[1])
 cmd = sys.argv[2:]
@@ -47,54 +52,59 @@ except subprocess.TimeoutExpired:
 PYEOF
 }
 
-# 1. Normal crash + .ips harvest
-snapshot_reports "$OUT_DIR/ips_before_1.txt"
-"$PY_BIN" -X faulthandler -u -m unittest tests.test_glide_shell_integration -v > "$OUT_DIR/normal_crash.log" 2>&1
-RC1=$?
-echo "Capture 1 (normal) exit code: $RC1"
-sleep 3
-snapshot_reports "$OUT_DIR/ips_after_1.txt"
-harvest_new_reports "$OUT_DIR/ips_before_1.txt" "$OUT_DIR/ips_after_1.txt" "normal"
+# 1. NSZombieEnabled + MallocScribble (up to 3 attempts, stop on crash)
+for attempt in 1 2 3; do
+  snapshot_reports "$OUT_DIR/ips_before_nsz_${attempt}.txt"
+  NSZombieEnabled=YES NSDebugEnabled=YES MallocScribble=1 OBJC_DEBUG_MISSING_POOLS=YES \
+    run_with_timeout 200 "$OUT_DIR/nszombie_run_attempt${attempt}.log" \
+    "$PY_BIN" scripts/ci_tests.py gui --group shell
+  RC_NSZ=$?
+  echo "NSZombie attempt ${attempt} exit code: $RC_NSZ"
+  cp -f "$OUT_DIR/nszombie_run_attempt${attempt}.log" "$OUT_DIR/nszombie_run.log" || true
+  if [ "$RC_NSZ" -ne 0 ] && [ "$RC_NSZ" -ne 124 ]; then
+    sleep 3
+    snapshot_reports "$OUT_DIR/ips_after_nsz_${attempt}.txt"
+    harvest_new_reports "$OUT_DIR/ips_before_nsz_${attempt}.txt" "$OUT_DIR/ips_after_nsz_${attempt}.txt" "nszombie_a${attempt}"
+    break
+  fi
+done
 
-# 2. NSZombieEnabled + MallocScribble
-snapshot_reports "$OUT_DIR/ips_before_2.txt"
-NSZombieEnabled=YES NSDebugEnabled=YES MallocScribble=1 OBJC_DEBUG_MISSING_POOLS=YES \
-  run_with_timeout 60 "$OUT_DIR/nszombie_run.log" \
-  "$PY_BIN" -X faulthandler -u -m unittest tests.test_glide_shell_integration -v
-RC2=$?
-echo "Capture 2 (NSZombie) exit code: $RC2"
-sleep 3
-snapshot_reports "$OUT_DIR/ips_after_2.txt"
-harvest_new_reports "$OUT_DIR/ips_before_2.txt" "$OUT_DIR/ips_after_2.txt" "nszombie"
-
-# 3. LLDB batch capture
+# 2. LLDB batch capture (up to 3 attempts, stop on crash)
 if command -v lldb >/dev/null 2>&1; then
-  run_with_timeout 60 "$OUT_DIR/lldb_backtrace.log" \
-    lldb --batch \
-    -o "run" \
-    -o "thread list" \
-    -o "bt all" \
-    -o "frame info" \
-    -o "register read" \
-    -o "disassemble --pc --count 16" \
-    -- "$PY_BIN" -X faulthandler -u -m unittest tests.test_glide_shell_integration -v
-  RC3=$?
-  echo "Capture 3 (lldb) exit code: $RC3"
+  for attempt in 1 2 3; do
+    run_with_timeout 200 "$OUT_DIR/lldb_backtrace_attempt${attempt}.log" \
+      lldb --batch \
+      -o "run" \
+      -o "thread list" \
+      -o "bt all" \
+      -o "frame info" \
+      -o "register read" \
+      -o "disassemble --pc --count 16" \
+      -- "$PY_BIN" scripts/ci_tests.py gui --group shell
+    RC_LLDB=$?
+    echo "LLDB attempt ${attempt} exit code: $RC_LLDB"
+    cp -f "$OUT_DIR/lldb_backtrace_attempt${attempt}.log" "$OUT_DIR/lldb_backtrace.log" || true
+    if grep -qE "EXC_BAD_ACCESS|SIGSEGV|stop reason = signal|Segmentation fault" "$OUT_DIR/lldb_backtrace.log" 2>/dev/null; then
+      echo "LLDB captured crash on attempt ${attempt}"
+      break
+    fi
+  done
 else
   echo "lldb not found" > "$OUT_DIR/lldb_backtrace.log"
 fi
 
-# 4. Parse captured .ips files into readable summary
+# 3. Parse all captured .ips files from native_crash and ab_matrix/cold_first
 "$PY_BIN" - "$OUT_DIR" <<'PYEOF'
 import json, pathlib, sys
 
 out_dir = pathlib.Path(sys.argv[1])
-summary_lines = []
-for p in sorted((out_dir / "crash_reports").glob("*.ips")):
-    summary_lines.append(f"=== {p.name} ===")
+diag_root = out_dir.parent
+ips_files = sorted(diag_root.rglob("*.ips"))
+summary_lines = [f"Found {len(ips_files)} .ips files"]
+for p in ips_files:
+    summary_lines.append(f"\n=== {p.relative_to(diag_root)} ===")
     raw = p.read_text(encoding="utf-8", errors="replace")
     lines = raw.splitlines()
-    # macOS .ips v2 has header JSON on line 1, payload JSON on line 2+
     payload = None
     for candidate in ("\n".join(lines[1:]), raw):
         try:
