@@ -11,6 +11,7 @@ import sys
 import time
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from diag_cc42.cold_ips_capture import _parse_ips, _snapshot_reports
 
 
