@@ -811,6 +811,15 @@ class AppearanceTransactionTest(unittest.TestCase):
         self.assertEqual(self.stored().radius_choice, "large")
 
     # 4, 5
+    def test_saving_visible_language_preview_preserves_action_widgets(self):
+        window = self.open_window()
+        target = "de" if self.app.t.locale == "en" else "en"
+        self.preview(window, locale=target)
+        button = window.view.close_button
+        self.assertTrue(window.view.save()[0])
+        self.assertIs(window.view.close_button, button)
+        self.assertEqual(self.stored().locale, target)
+
     def test_save_persists_already_visible_values_and_restart_restores_them(self):
         from chess_and_chains.ui.app import ChessApp
 

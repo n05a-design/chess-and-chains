@@ -1468,17 +1468,64 @@ class PuzzleUiTests(AppTestCase):
         self.assertEqual(app.puzzle_pack_button.cget("state"), tk.NORMAL)
         self.assertIsNone(app.settings.last_pack_id)
 
-    def test_missing_saved_pack_falls_back_to_demo_without_rewriting_preferences(self):
-        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        layout = DataLayout(root / "data")
-        update_settings(layout.settings, last_pack_id="missing-pack")
-        app = self.make_app(data_layout=layout)
+    def _close_pack_app(self, app):
+        # close() can defer final release until a queue worker has exited.
+        app.close()
+        deadline = time.monotonic() + 5.0
+        while not app._resources_released and time.monotonic() < deadline:
+            app.root.update()
+        self.assertTrue(app._resources_released, "profile still held at temporary directory cleanup")
+
+    def _assert_missing_pack(self, app, layout):
         self.pump_until(lambda: not app._pack_loading)
         app.tab_rail.set_active("puzzles")
         self.assertEqual(app.pack.manifest.pack_id, "demo")
         self.assertIsNotNone(app.puzzle)
         self.assertIn("Could not open the puzzle pack", app.puzzle_pack_feedback.get())
         self.assertEqual(load_settings(layout.settings)[0].last_pack_id, "missing-pack")
+
+    def test_missing_saved_pack_falls_back_to_demo_without_rewriting_preferences(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        layout = DataLayout(root / "data")
+        update_settings(layout.settings, last_pack_id="missing-pack")
+        app = self.make_app(data_layout=layout)
+        self.addCleanup(self._close_pack_app, app)
+        self._assert_missing_pack(app, layout)
+
+    def test_missing_pack_shutdown_releases_lease_before_cleanup(self):
+        # Exercise the original failing runtime repeatedly, without delaying other CI jobs.
+        rounds = 20 if sys.platform == "win32" and sys.version_info[:2] == (3, 11) else 1
+        for index in range(rounds):
+            with self.subTest(index=index), tempfile.TemporaryDirectory() as folder:
+                layout = DataLayout(Path(folder) / "data")
+                update_settings(layout.settings, last_pack_id="missing-pack")
+                app = self.make_app(data_layout=layout)
+                started = threading.Event()
+                release = threading.Event()
+
+                def pending(started=started, release=release):
+                    started.set()
+                    if not release.wait(5):
+                        raise RuntimeError("pack worker was not released")
+                    return load_demo_pack()
+
+                try:
+                    self._assert_missing_pack(app, layout)
+                    app._start_pack_task(pending)
+                    self.assertTrue(started.wait(5))
+                    # The worker cannot finish until Tk processes the next idle event.
+                    app.root.after_idle(release.set)
+                    self._close_pack_app(app)
+                    self.assertTrue(release.is_set())
+                    with self.assertRaises(sqlite3.ProgrammingError):
+                        app.db.list_games()
+                    with closing(acquire_profile_lock(layout.root, exclusive=True)):
+                        pass
+                finally:
+                    release.set()
+                    self._close_pack_app(app)
+            if rounds > 1:
+                print(f"CC41 cleanup iteration {index + 1}/{rounds}", flush=True)
 
     def test_puzzle_tab_uses_same_board_and_records_progress(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -371,6 +371,116 @@ class GlideShellIntegrationTests(unittest.TestCase):
             self.assertTrue(app.transitions.closed)
             self.assertEqual(window_lifetime.pending_jobs(root), frozenset())
 
+    def test_quit_releases_root_after_repeated_close(self):
+        import gc
+        import weakref
+
+        def cycle(path):
+            root = tk.Tk()
+            root.withdraw()
+            app = ChessApp(root, data_layout=DataLayout(path))
+            try:
+                if root.tk.call("tk", "windowingsystem") == "aqua":
+                    root.tk.call("::tk::mac::Quit")
+                    root.update()
+                else:
+                    root.tk.call(root.protocol("WM_DELETE_WINDOW"))
+                self.assertTrue(app._resources_released)
+                app.close()
+                self.assertTrue(app.scope.closed)
+                return weakref.ref(root)
+            finally:
+                app.close()
+
+        with tempfile.TemporaryDirectory() as tmp:
+            refs = [cycle(Path(tmp) / "data") for _ in range(3)]
+            gc.collect()
+            self.assertEqual(sum(ref() is not None for ref in refs), 0)
+
+    def test_close_preserves_replacement_quit_command(self):
+        root = create_root(self)
+        app = ChessApp(root, locale="en")
+        self.addCleanup(app.close)
+        name = "::tk::mac::Quit"
+        if root.tk.call("tk", "windowingsystem") == "aqua":
+            root.tk.createcommand(name, lambda: "replacement")
+            try:
+                app.close()
+                self.assertEqual(root.tk.call(name), "replacement")
+            finally:
+                root.tk.deletecommand(name)
+        else:
+            app.close()
+            self.assertTrue(app._resources_released)
+
+    def test_close_handles_already_destroyed_root_and_clears_quit_trace(self):
+        root = tk.Tk()
+        root.withdraw()
+        app = ChessApp(root, locale="en")
+        root.destroy()
+        app.close()
+        app.close()
+        self.assertTrue(app._resources_released)
+        self.assertFalse(app._mac_quit_installed)
+        self.assertIsNone(app._mac_quit_trace_cmd)
+
+    def test_close_unregisters_quit_delete_trace_when_replaced(self):
+        import gc
+        import weakref
+
+        def cycle():
+            root = tk.Tk()
+            root.withdraw()
+            app = ChessApp(root, locale="en")
+            trace_cmd = getattr(app, "_mac_quit_trace_cmd", None)
+            app_ref = weakref.ref(app)
+            if root.tk.call("tk", "windowingsystem") == "aqua":
+                root.tk.createcommand("::tk::mac::Quit", lambda: "replacement")
+                try:
+                    app.close()
+                    self.assertEqual(root.tk.call("::tk::mac::Quit"), "replacement")
+                    if trace_cmd:
+                        self.assertEqual(root.tk.call("info", "commands", trace_cmd), "")
+                finally:
+                    try:
+                        root.tk.deletecommand("::tk::mac::Quit")
+                    except tk.TclError:
+                        pass
+            else:
+                app.close()
+                self.assertTrue(app._resources_released)
+            self.assertIsNone(app._mac_quit_trace_cmd)
+            return app_ref
+
+        app_ref = cycle()
+        gc.collect()
+        self.assertIsNone(app_ref())
+
+    def test_create_root_aqua_tk86_anchor_does_not_retain_tk_root(self):
+        import gc
+        import weakref
+        from tests import tk_support
+
+        def cycle():
+            cleanups = []
+            dummy = type("Dummy", (), {"addCleanup": lambda _s, fn, *a, **k: cleanups.append((fn, a, k))})()
+            root = create_root(dummy)
+            root_ref = weakref.ref(root)
+            if (
+                root.tk.call("tk", "windowingsystem") == "aqua"
+                and int(root.tk.call("package", "vcompare", str(root.tk.call("package", "provide", "Tk")), "9.0")) < 0
+            ):
+                self.assertIsNotNone(tk_support._AQUA_TK86_EVENT_INTERP)
+            del root
+            for fn, a, k in reversed(cleanups):
+                fn(*a, **k)
+            cleanups.clear()
+            return root_ref
+
+        root_ref = cycle()
+        gc.collect()
+        self.assertIsNone(root_ref())
+
     def test_close_never_delivers_a_theme_error_to_the_next_tk_root(self):
         root = create_root(self)
         interpreter = root.tk

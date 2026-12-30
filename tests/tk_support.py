@@ -1,6 +1,7 @@
 """Own each test's Tk root and clean it up on the Tk thread."""
 import gc
 import os
+import sys
 import tkinter as tk
 
 from chess_and_chains.ui.theme import flush_legacy_ttk_events
@@ -45,6 +46,33 @@ if not USE_LOCAL_RESOURCES:
 
 
 TK_RUNTIME: tuple[str, str, str] | None = None
+# Aqua Tk 8.6 binds its process-global TKApplication._eventInterp pointer to
+# the first Tcl interpreter created in the process and never clears it when
+# Tcl_DeleteInterp runs (CPython #123204). On macOS 26, UIIntelligenceSupport
+# asynchronously calls -[NSMenu _simulateOpening:] ->
+# -[TKApplication(TKMenus) validateUserInterfaceItem:] -> Tcl_FindCommand on
+# that first interpreter. Retaining only the first bare _tkinter.tkapp handle
+# until process exit keeps _eventInterp valid across sequential test roots
+# without retaining any Tk widget, ChessApp, or subsequent interpreters.
+_AQUA_TK86_EVENT_INTERP: object | None = None
+
+
+def _anchor_aqua_tk86_event_interp(root: tk.Tk) -> None:
+    global _AQUA_TK86_EVENT_INTERP
+    if _AQUA_TK86_EVENT_INTERP is not None:
+        return
+    for mod_name in ("tests.tk_support", "tk_support"):
+        mod = sys.modules.get(mod_name)
+        existing = getattr(mod, "_AQUA_TK86_EVENT_INTERP", None) if mod is not None else None
+        if existing is not None:
+            _AQUA_TK86_EVENT_INTERP = existing
+            return
+    if (
+        TK_RUNTIME is not None
+        and TK_RUNTIME[2] == "aqua"
+        and int(root.tk.call("package", "vcompare", TK_RUNTIME[0], "9.0")) < 0
+    ):
+        _AQUA_TK86_EVENT_INTERP = root.tk
 
 
 def _destroy_root(root: tk.Tk) -> None:
@@ -78,6 +106,7 @@ def create_root(testcase) -> tk.Tk:
             str(root.tk.call("info", "patchlevel")),
             str(root.tk.call("tk", "windowingsystem")),
         )
+    _anchor_aqua_tk86_event_interp(root)
     return root
 
 
