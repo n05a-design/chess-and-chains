@@ -45,6 +45,15 @@ if not USE_LOCAL_RESOURCES:
 
 
 TK_RUNTIME: tuple[str, str, str] | None = None
+# Aqua Tk 8.6 binds its process-global TKApplication._eventInterp pointer to
+# the first Tcl interpreter created in the process and never clears it when
+# Tcl_DeleteInterp runs (CPython #123204). On macOS 26, UIIntelligenceSupport
+# asynchronously calls -[NSMenu _simulateOpening:] ->
+# -[TKApplication(TKMenus) validateUserInterfaceItem:] -> Tcl_FindCommand on
+# that first interpreter. Keeping only the first bare _tkinter.tkapp handle
+# alive until process exit keeps _eventInterp valid across sequential test
+# roots without retaining any Tk widget, ChessApp, or subsequent interpreters.
+_AQUA_TK86_EVENT_INTERP: object | None = None
 
 
 def _destroy_root(root: tk.Tk) -> None:
@@ -60,7 +69,7 @@ def _destroy_root(root: tk.Tk) -> None:
 
 
 def create_root(testcase) -> tk.Tk:
-    global TK_RUNTIME
+    global TK_RUNTIME, _AQUA_TK86_EVENT_INTERP
     try:
         root = tk.Tk()
     except tk.TclError as error:
@@ -78,6 +87,12 @@ def create_root(testcase) -> tk.Tk:
             str(root.tk.call("info", "patchlevel")),
             str(root.tk.call("tk", "windowingsystem")),
         )
+    if (
+        _AQUA_TK86_EVENT_INTERP is None
+        and TK_RUNTIME[2] == "aqua"
+        and int(root.tk.call("package", "vcompare", TK_RUNTIME[0], "9.0")) < 0
+    ):
+        _AQUA_TK86_EVENT_INTERP = root.tk
     return root
 
 

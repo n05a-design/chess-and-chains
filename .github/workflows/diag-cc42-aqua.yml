@@ -10,10 +10,10 @@ permissions:
   contents: read
 
 jobs:
-  diag-macos-stage1c:
-    name: Diag macOS Aqua Stage 1c (cold IPS + py3.14)
+  diag-macos-stage2a:
+    name: Diag macOS Aqua Stage 2a (fix proof + repro)
     runs-on: macos-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
       PYTHONPATH: src
       PYTHONFAULTHANDLER: "1"
@@ -27,24 +27,19 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Cold-first exact CI shell + 25s IPS capture
+      - name: Cold-first exact CI shell (WITH fix)
         run: |
-          mkdir -p diag_out/stage1c
-          python diag_cc42/cold_ips_capture.py --out-dir diag_out/stage1c
+          mkdir -p diag_out/stage2a
+          python diag_cc42/cold_ips_capture.py --out-dir diag_out/stage2a/cold_first
 
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.14"
-
-      - name: Runtime fingerprint (py3.14)
+      - name: Deterministic negative & positive proof + CC42 edge cases
         run: |
-          python diag_cc42/fingerprint.py diag_out/stage1c/RUNTIME_FINGERPRINT_py3.14.json
-          cat diag_out/stage1c/RUNTIME_FINGERPRINT_py3.14.json
+          python diag_cc42/repro_tk86_event_interp.py --out-dir diag_out/stage2a/repro
 
-      - name: Upload Stage 1c diagnostic artifacts
+      - name: Upload Stage 2a diagnostic artifacts
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: cc42-aqua-diag-1c-${{ github.run_id }}
-          path: diag_out/stage1c
+          name: cc42-aqua-diag-2a-${{ github.run_id }}
+          path: diag_out/stage2a
           retention-days: 14
