@@ -1,0 +1,64 @@
+name: Diag CC42 Aqua Crash Isolation
+
+on:
+  push:
+    branches:
+      - diag/cc42-aqua-crash-isolation
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diag-macos:
+    name: Diag macOS Aqua (py${{ matrix.python }})
+    runs-on: macos-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.14"]
+    env:
+      PYTHONPATH: src
+      PYTHONFAULTHANDLER: "1"
+      PYTHONUNBUFFERED: "1"
+      CHESS_AND_CHAINS_REQUIRE_DISPLAY: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Runtime fingerprint
+        run: |
+          mkdir -p "diag_out/py${{ matrix.python }}"
+          python diag_cc42/fingerprint.py "diag_out/py${{ matrix.python }}/RUNTIME_FINGERPRINT.json"
+          cat "diag_out/py${{ matrix.python }}/RUNTIME_FINGERPRINT.json"
+
+      - name: Minimal reproductions (A-I)
+        run: |
+          python diag_cc42/minimal_repros.py --out-dir "diag_out/py${{ matrix.python }}/minimal_repros"
+
+      - name: Sequence reduction and commit comparison
+        run: |
+          python diag_cc42/sequence_runner.py --out-dir "diag_out/py${{ matrix.python }}/sequences" --repo-root .
+
+      - name: Native crash capture (py3.11)
+        if: matrix.python == '3.11'
+        run: |
+          bash diag_cc42/capture_native_crash.sh "diag_out/py3.11/native_crash" || true
+          echo "=== NSZOMBIE TAIL ==="
+          tail -n 60 "diag_out/py3.11/native_crash/nszombie_run.log" || true
+          echo "=== LLDB BACKTRACE ==="
+          tail -n 120 "diag_out/py3.11/native_crash/lldb_backtrace.log" || true
+
+      - name: Upload diagnostic artifacts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: cc42-aqua-diag-${{ github.run_id }}-py${{ matrix.python }}
+          path: diag_out/py${{ matrix.python }}
+          retention-days: 14
