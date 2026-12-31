@@ -29,6 +29,17 @@ FIXTURE = r'''[Event "Übung \"Nord\""]
 
 
 class StudyPGNTests(unittest.TestCase):
+    def test_spaced_annotations_in_mainline_and_variations(self):
+        for nag, symbol in enumerate(("!", "?", "!!", "??", "!?", "?!"), 1):
+            with self.subTest(symbol=symbol):
+                preview = parse_study_pgn(f"1. e4 {symbol} (1. d4 {symbol}) e5 *")
+                self.assertIsNone(preview.error)
+                expected = parse_study_pgn(f"1. e4 ${nag} (1. d4 ${nag}) e5 *")
+                self.assertEqual(export_study_pgn(preview.games), export_study_pgn(expected.games))
+        for bad in ("!? 1. e4 *", "1. e4 1... ? e5 *", "1. e4 !!! *"):
+            self.assertIsNotNone(parse_study_pgn(bad).error)
+
+
     def test_multi_game_nested_tree_annotations_and_semantic_roundtrip(self):
         preview = parse_study_pgn(("\ufeff" + FIXTURE).replace("\n", "\r\n").encode("utf-8"))
         self.assertIsNone(preview.error)
