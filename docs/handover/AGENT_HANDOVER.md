@@ -6,7 +6,9 @@ IMPLEMENTED und im genannten Umfang TESTED, nicht INTEGRATED. Checkpoint `0c6639
 (Glide `9b7a7588`), Shell `0.27.1`, Bento `0.16.2`, Consumer-QA `1.2.0`, aufgesetzt auf `work/product`
 (`ade0b4e`). `main` behält Checkpoint `93c5cccf56c69cf0a`. Keine produktive Framework-Freigabe und kein
 Merge nach `main` vor Abschluss der Qualifizierung. Liefert Glide einen korrigierten Checkpoint, wird nur
-das notwendige Delta übernommen. Offen: native Prüfung unter Windows und macOS, persönliche Abnahme.
+das notwendige Delta übernommen. Der lokale Übernahmeprompt ist abgeglichen, CC48a/b und das Zurückhalten der
+Einstellungsansichten sind behoben und durch Tests gesichert. Offen: restliche native Läufe, Paketbau, persönliche
+Abnahme und das unter Tk 8.6 gehaltene `Toplevel` im `ScrollRouter` (Glide).
 [Nachweis und Rückweg](../reports/2026-12-31_E07B-checkpoint-0c663925.md).
 
 ## 29.12.2026 · Nach PR #112

@@ -2,7 +2,7 @@
   "format": "glide-framework-checkpoint",
   "version": 2,
   "manifest_order": "posix-path-codepoint",
-  "created": "2026-12-31T15:19:28+00:00",
+  "created": "2026-12-31T13:37:25+01:00",
   "shell_version": "0.27.1",
   "shell_compat_since": "0.6.2",
   "bento_version": "0.16.2",

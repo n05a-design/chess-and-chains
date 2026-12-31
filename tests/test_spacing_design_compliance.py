@@ -236,6 +236,8 @@ class SpacingDesignComplianceTests(unittest.TestCase):
                     self.assertEqual(pane.canvas.winfo_width(), pane.winfo_width())
                     x1, y1, x2, y2 = QA.widget_bounds(pane.scrollbar)
                     right = pane.winfo_rootx() + pane.winfo_width()
+                    # The margin lane must suffice; otherwise the content would need extra_inset.
+                    self.assertEqual(pane.scrollbar.place_in_margin(margin, inset=border)[2], 0)
                     self.assertGreaterEqual(x2 - x1, 8)
                     self.assertLessEqual(x2, right - border)
                     self.assertGreaterEqual(x1, right - margin)
@@ -267,6 +269,47 @@ class SpacingDesignComplianceTests(unittest.TestCase):
                         QA.assert_no_content_clipping(option.master, [option], label=category)
             window.close()
             self._settle()
+
+    def test_settings_categories_share_the_right_edge_and_a_shift_is_detected(self):
+        # CC48: Bento 0.12.0 reserved 14 px beside every category, even without scrolling.
+        window = self.app.open_settings("general")
+        view = window.view
+        for size in (window.dialog.minsize(), (640, 510), (980, 680), (1280, 800)):
+            window.dialog.geometry("{}x{}".format(*size))
+            for category in tuple(view.nav_items) + ("search",):
+                with self.subTest(size=size, category=category):
+                    if category == "search":
+                        view.search("sprache" if self.app.t.locale == "de" else "language")
+                        card = view.results_card
+                    else:
+                        view.select(category)
+                        card = view.category_card
+                    self._settle()
+                    right = QA.widget_bounds(view.header_card)[2]
+                    painted = QA.measure_surface(view.header_card, require_painted_surface=True)["polygon_box"][2]
+                    self.assertEqual(QA.widget_bounds(card)[2], right)
+                    self.assertEqual(QA.widget_bounds(view.actions_card)[2], right)
+                    self.assertEqual(
+                        QA.measure_surface(card, require_painted_surface=True)["polygon_box"][2], painted)
+                    content = [w for w in self._descendants(view.content)
+                               if isinstance(w, BentoCard) and w.winfo_ismapped()]
+                    self.assertEqual(max(QA.widget_bounds(w)[2] for w in content), right)
+            view.search_var.set("")
+        view.select("general")
+        self._settle()
+        check = lambda: QA.assert_outer_alignment(  # noqa: E731
+            view.category_card, view.header_card, [view.category_card], viewport_canvas=view.canvas,
+            scrollbar=view.scrollbar, host_window=window.dialog)
+        check()
+        surface = view.category_card.find_withtag("surface")[0]
+        view.category_card.move(surface, 5, 0)
+        with self.assertRaises(AssertionError):
+            check()
+        view.category_card.move(surface, -5, 0)
+        view.canvas.pack_configure(padx=(0, 14))
+        self._settle()
+        with self.assertRaises(AssertionError):
+            check()
 
     def test_board_edges_at_minimum_both_directions(self):
         self.app.show_board()

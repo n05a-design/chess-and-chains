@@ -972,6 +972,35 @@ class AppearanceTransactionTest(unittest.TestCase):
         self.assertEqual(window._preview_job, None)
         self.assertEqual(self.app.t.locale, "en")
 
+    def test_sixty_open_close_cycles_release_views_variables_and_timers(self):
+        import gc
+        import weakref
+
+        def state():
+            return (len(self.root.tk.splitlist(self.root.tk.call("after", "info"))),
+                    len(self.root.tk.splitlist(self.root.tk.call("info", "globals", "PY_VAR*"))),
+                    len(self.root.winfo_children()), len(self.root.bind()))
+
+        refs, dialogs = [], []
+        for round_ in range(60):
+            window = self.app.open_settings("general")
+            self.root.update()
+            refs += [weakref.ref(window), weakref.ref(window.view), weakref.ref(window.view.search_var)]
+            dialogs.append(weakref.ref(window.dialog))
+            window.close()
+            self.root.update()
+            del window
+            if round_ == 4:
+                gc.collect()
+                before = state()
+        gc.collect()
+        self.assertEqual(sum(ref() is not None for ref in refs), 0)
+        self.assertEqual(state(), before)
+        if self.root.tk.call("package", "vcompare", self.root.tk.call("info", "patchlevel"), "9.0") >= 0:
+            # Shell 0.27.1 on Tk 8.6: ScrollRouter leaves the Tcl command of the rejected
+            # <TouchpadScroll> binding behind, which keeps the bare Toplevel object (reported upstream).
+            self.assertEqual(sum(ref() is not None for ref in dialogs), 0)
+
     # 13
     def test_spatial_view_needs_marble_and_falls_back_safely(self):
         from unittest.mock import patch

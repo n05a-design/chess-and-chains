@@ -101,14 +101,14 @@
   "feedback": "docs/architecture/GLIDE_ADOPTION_MATRIX.md#kanonische-portierungsanforderungen",
   "checkpoint_manifest": {
     "path": "integrations/glide_shell/CHECKPOINT.json",
-    "sha256": "5ef5acda716ccf96c3b4fd8c25489094228dc86db96014d3226825152ed6a1c0"
+    "sha256": "3cd6d0859d90d6658a524de64ba04a988e88293d00248d6d21f09806a2ab0904"
   },
   "layout_qa": {
     "path": "integrations/glide_shell/glide_layout_qa.py",
     "contract_version": "1.2.0",
     "sha256": "2f46e0dc9b977ca48a3e9a38358e7bcb869f830937730312ab377c0a97d212c8"
   },
-  "checkpoint_archive_sha256": "bae38b070f234cd4427dc5372a83ec9a074288f70876356835406e560ef93197",
+  "checkpoint_archive_sha256": "783ae21e94e323a0769e9e3540fe49626b52a6125a06c1e471534376fcf5664a",
   "source_workflow": {
     "run_id": 52965927333,
     "headSha": "9b7a7588c0770d91ae09761fd81c7facd4b667d8",
