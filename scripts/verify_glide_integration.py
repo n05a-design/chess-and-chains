@@ -11,12 +11,12 @@ import stat
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-SNAPSHOT = "93c5cccf56c69cf0a5bd62692c0d57c1dd23e16766f86de4f9da68c1bfa50503"
-SOURCE = "e0ab6d03654093aa9934b214d33f8500b9125f95"
+SNAPSHOT = "0c663925a2d55ad0c286f0ae1bbba9c244bbbd63a45f1517662950e64fb97064"
+SOURCE = "9b7a7588c0770d91ae09761fd81c7facd4b667d8"
 EXCLUDED = {"__pycache__", "build", "dist", "venv", ".venv", ".git"}
 PACKAGES = {
-    "glide_shell": ("SHELL_MANIFEST.json", "shell_version", "0.24.1"),
-    "glide_bento": ("BENTO_MANIFEST.json", "bento_version", "0.12.0"),
+    "glide_shell": ("SHELL_MANIFEST.json", "shell_version", "0.27.1"),
+    "glide_bento": ("BENTO_MANIFEST.json", "bento_version", "0.16.2"),
 }
 DOMAIN = {"chess", "game", "engines", "puzzles", "application"}
 
@@ -63,8 +63,8 @@ def verify(root):
             or checkpoint["glide_system_version"] != contract["system_register_version"]
             or checkpoint["manifest_order"] != "posix-path-codepoint"
             or main_workflow != {
-                "run_id": 52124558942,
-                "headSha": "f0c0b711e995337b3e7f0d6a55aac762635900c2",
+                "run_id": 52965927333,
+                "headSha": SOURCE,
                 "conclusion": "success",
             }):
         raise ValueError("framework checkpoint provenance differs")
@@ -76,6 +76,14 @@ def verify(root):
         identity.update(f"{path}\t{digest}\n".encode())
     if identity.hexdigest() != SNAPSHOT:
         raise ValueError("checkpoint content does not reproduce the approved identity")
+    layout_qa = contract["layout_qa"]
+    qa_path = root / "integrations/glide_shell/glide_layout_qa.py"
+    reject_links(qa_path)
+    if (layout_qa["path"] != qa_path.relative_to(root).as_posix()
+            or layout_qa["contract_version"] != checkpoint["qa_interface"]["version"]
+            or not layout_qa["sha256"] == checkpoint_hashes["tools/glide_layout_qa.py"]
+            == hashlib.sha256(qa_path.read_bytes()).hexdigest()):
+        raise ValueError("layout QA module differs from checkpoint")
     for package, (filename, version_key, version) in PACKAGES.items():
         directory = source_dir / package
         files = {path.relative_to(directory).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()

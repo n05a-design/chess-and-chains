@@ -70,6 +70,7 @@ class BentoGridSpec:
     card_min_width: int | None = None       # Mindestbreite einer Spalte
     uniform_columns: bool = True            # Gleichmäßige Spaltenbreiten erzwingen
     full_width_first: bool = False          # 0.1.0-Verhalten: Vollbreitenkarten über dem Raster sammeln
+    max_columns: int | None = None          # Obergrenze automatischer Spaltenbildung (None = Standard 3)
 
 
 @dataclass(frozen=True, slots=True)

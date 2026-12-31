@@ -618,6 +618,7 @@ class WorkspaceHost(tk.Frame):
         self._mount_navigation(navigation_factory)
         self._build_nav()
         self._apply_sidebar()
+        self._sync_actionbar()
         self.bind("<Configure>", self._on_resize, add="+")
         self.bind("<Destroy>", self._on_destroy, add="+")
 
@@ -937,6 +938,16 @@ class WorkspaceHost(tk.Frame):
             return None
         return self.show(self.registry.neighbour(self.current, step if self.current else 1))
 
+    def _sync_actionbar(self):
+        """Keep an empty actionbar unmapped so it claims zero vertical height."""
+        if not (self.show_actionbar or self.show_status):
+            return
+        if self.show_actionbar and self.actionbar.winfo_children():
+            if not self.actionbar.winfo_manager():
+                self.actionbar.pack(side="top", fill="x", before=self.area)
+        elif self.actionbar.winfo_manager():
+            self.actionbar.pack_forget()
+
     def _build_actions(self, workspace):
         for kind in self.actionbar.winfo_children():
             if kind not in self._toggles:
@@ -944,6 +955,7 @@ class WorkspaceHost(tk.Frame):
         for label, callback in workspace.actions:
             ShellButton(self.actionbar, label, callback, self.roles, size="small", font=self.font).pack(
                 side="left", padx=(8, 0), pady=4)
+        self._sync_actionbar()
 
     # --- Status, Theme, Kürzel -------------------------------------------------
     def set_status(self, text):
@@ -974,6 +986,8 @@ class WorkspaceHost(tk.Frame):
             _call(self.navigation, "set_theme", t)
         if self.current:
             self._build_actions(self.registry.get(self.current))
+        else:
+            self._sync_actionbar()
         for ansicht in self._views.values():
             if callable(getattr(ansicht, "set_theme", None)):
                 ansicht.set_theme(t)

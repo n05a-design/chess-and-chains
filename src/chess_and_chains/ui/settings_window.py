@@ -330,7 +330,9 @@ class SettingsWindow:
         """
         self.dialog.update_idletasks()
         view = self.view
-        around = 2 * (view.actions_card.pad_x + view.context.tokens.grid_margin)
+        # Bento widens the outer margin when the scrollbar lane needs it.
+        outer = view.actions_card.winfo_pixels(str(view.actions_card.pack_info()["padx"]))
+        around = 2 * (view.actions_card.pad_x + outer)
         size = (max(MIN_SIZE[0], view.action_buttons.winfo_reqwidth() + around), MIN_SIZE[1])
         if self.dialog.minsize() != size:
             self.dialog.minsize(*size)
@@ -339,8 +341,8 @@ class SettingsWindow:
     def _renderers(self) -> dict[str, Callable]:
         """Host controls: labelled dropdowns, preview rows and the engine entry.
 
-        The built-in control shows raw ids in an OptionMenu above four entries and
-        radio rows that clip in a narrow card at four entries.
+        The built-in control shows raw ids in an OptionMenu above four entries.
+        Up to three options use its radio group, which wraps in a narrow card.
         """
         renderers: dict[str, Callable] = {
             key: self._dropdown for key in SETTING_KEYS

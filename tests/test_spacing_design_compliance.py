@@ -19,9 +19,11 @@ from glide_bento.tokens import BentoTokens  # noqa: E402
 
 from chess_and_chains.storage import DataLayout  # noqa: E402
 from chess_and_chains.ui.app import PANEL_GAP, ChessApp, EngineDialog  # noqa: E402
-from chess_and_chains.ui.glide_views import WORKSPACE_MARGIN, software_view  # noqa: E402
+from chess_and_chains.ui.glide_views import WORKSPACE_MARGIN, ScrollPane, software_view  # noqa: E402
 from chess_and_chains.ui.studio_actions import StudioActionRows  # noqa: E402
-from tk_support import create_root  # noqa: E402
+from tk_support import create_root, load_layout_qa  # noqa: E402
+
+QA = load_layout_qa()
 
 
 class SpacingDesignComplianceTests(unittest.TestCase):
@@ -186,13 +188,19 @@ class SpacingDesignComplianceTests(unittest.TestCase):
         right = max(w.winfo_rootx() + w.winfo_width() for w in cards)
         self.assertEqual(right, header.winfo_rootx() + header.winfo_width())
         top = min(card.winfo_rooty() for card in cards)
-        if hasattr(view, "dashboard"):
-            # Bento 0.12.0 packs an empty compatibility header ahead of its
-            # first band. Check the host boundary separately from that frame.
-            self.assertEqual(view.dashboard.winfo_rooty(), desktop.area.winfo_rooty())
-            self.assertIn(top - view.dashboard.winfo_rooty(), (0, 1))
-        else:
-            self.assertEqual(top, desktop.area.winfo_rooty())
+        self.assertEqual(top, desktop.area.winfo_rooty())
+        panes = [w for w in self._descendants(view) if isinstance(w, ScrollPane) and w.winfo_ismapped()]
+        for pane in panes:
+            # The QA contract measures painted outlines, which end short of the
+            # widget edge; the exact navigation gap is asserted on widgets below.
+            QA.assert_outer_alignment(
+                header, header, [card for card in cards if str(card).startswith(str(pane) + ".")],
+                nav_widget=desktop.sidebar, scrollbar=pane.scrollbar,
+                host_window=self.root, viewport_canvas=pane.canvas, actionbar=desktop.actionbar,
+                bento_grid=getattr(view, "dashboard", None) or getattr(view, "_grid", None),
+                check_card_padding=True, label=str(pane),
+            )
+            QA.assert_no_layout_jump(pane.winfo_width(), pane.canvas.winfo_width(), label=str(pane))
         if desktop.sidebar.winfo_ismapped():
             self.assertEqual(desktop.sidebar.winfo_rootx(), header.winfo_rootx())
             self.assertEqual(left, desktop.sidebar.winfo_rootx() + desktop.sidebar.winfo_width() + WORKSPACE_MARGIN)
@@ -202,6 +210,63 @@ class SpacingDesignComplianceTests(unittest.TestCase):
         for card in cards:
             self.assertEqual(card.inner.winfo_rootx() - card.winfo_rootx(), card.pad_x)
             self.assertEqual(card.inner.winfo_rooty() - card.winfo_rooty(), card.pad_y)
+
+    def _descendants(self, widget):
+        yield widget
+        for child in widget.winfo_children():
+            yield from self._descendants(child)
+
+    def test_scroll_pane_lane_keeps_the_viewport_width_and_focus_border(self):
+        for margin in (WORKSPACE_MARGIN, BentoTokens().grid_margin):
+            for border in (0, 2):
+                with self.subTest(margin=margin, border=border):
+                    window = tk.Toplevel(self.root)
+                    self.addCleanup(window.destroy)
+                    window.geometry("420x300")
+                    pane = ScrollPane(window, "white", margin=margin)
+                    pane.canvas.configure(highlightthickness=border)
+                    pane.pack(fill="both", expand=True)
+                    card = tk.Frame(pane.content, height=80, bg="black")
+                    card.pack(fill="x", padx=margin)
+                    self._settle()
+                    self.assertFalse(pane.scrollbar.winfo_ismapped())
+                    QA.assert_scrollability_stability(card, lambda c=card: c.configure(height=900),
+                                                      pump_widget=window)
+                    self.assertTrue(pane.scrollbar.winfo_ismapped())
+                    self.assertEqual(pane.canvas.winfo_width(), pane.winfo_width())
+                    x1, y1, x2, y2 = QA.widget_bounds(pane.scrollbar)
+                    right = pane.winfo_rootx() + pane.winfo_width()
+                    self.assertGreaterEqual(x2 - x1, 8)
+                    self.assertLessEqual(x2, right - border)
+                    self.assertGreaterEqual(x1, right - margin)
+                    self.assertGreaterEqual(y1, pane.winfo_rooty() + border)
+                    self.assertLessEqual(y2, pane.winfo_rooty() + pane.winfo_height() - border)
+
+    def test_settings_cards_actions_and_radio_options_fit_the_minimum_width(self):
+        for locale, scale in (("de", "large"), ("en", "large"), ("de", "standard")):
+            self.app.apply_appearance(locale=locale, font_scale_choice=scale, persist=False)
+            window = self.app.open_settings("general")
+            view = window.view
+            window.dialog.geometry("{}x{}".format(*window.dialog.minsize()))
+            for category in ("general", "interaction", "accessibility"):
+                with self.subTest(locale=locale, scale=scale, category=category):
+                    view.select(category)
+                    self._settle()
+                    self.assertTrue(view.close_button.winfo_ismapped())
+                    header = view.header_card
+                    QA.assert_outer_alignment(
+                        view.nav, header, [view.category_card], nav_widget=view.nav,
+                        scrollbar=view.scrollbar, viewport_canvas=view.canvas, host_window=window.dialog,
+                        bento_grid=view.grid, label=category,
+                    )
+                    options = [w for w in self._descendants(view.content)
+                               if type(w).__name__ == "GlideRadiobutton" and w.winfo_ismapped()]
+                    if category != "accessibility":
+                        self.assertTrue(options)
+                    for option in options:
+                        QA.assert_no_content_clipping(option.master, [option], label=category)
+            window.close()
+            self._settle()
 
     def test_board_edges_at_minimum_both_directions(self):
         self.app.show_board()

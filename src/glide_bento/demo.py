@@ -8,6 +8,9 @@ import sys
 import tkinter as tk
 from typing import Any
 
+from glide_shell.custom_controls import ThemedAutoScrollbar
+from glide_shell.workspaces import ScrollRouter
+
 from . import (
     BENTO_VERSION,
     BentoCard,
@@ -95,7 +98,8 @@ class BentoDemoApp:
 
     def _build_chrome(self) -> None:
         """Erzeugt Menü- und Werkzeugleiste am oberen Rand."""
-        self.toolbar = tk.Frame(self.root, bg=self.context.resolve_color("canvas_bg"), pady=8, padx=16)
+        self.toolbar = tk.Frame(self.root, bg=self.context.resolve_color("canvas_bg"),
+                                pady=8, padx=self.context.tokens.grid_margin)
         self.toolbar.pack(side="top", fill="x")
 
         # Titel in Toolbar
@@ -153,32 +157,46 @@ class BentoDemoApp:
 
     def _build_content(self) -> None:
         """Erzeugt das scrollbare BentoGrid und füllt es mit Beispielkarten."""
-        # Scrollbarer Rahmen
-        self.container = tk.Frame(self.root, bg=self.context.resolve_color("canvas_bg"))
+        margin = self.context.tokens.grid_margin
+        bg = self.context.resolve_color("canvas_bg")
+        self.container = tk.Frame(self.root, bg=bg)
         self.container.pack(side="top", fill="both", expand=True)
 
-        self.canvas = tk.Canvas(self.container, bg=self.context.resolve_color("canvas_bg"), bd=0, highlightthickness=0)
-        self.scrollbar = tk.Scrollbar(self.container, orient="vertical", command=self.canvas.yview)
-        self.canvas.configure(yscrollcommand=self.scrollbar.set)
-
-        self.scrollbar.pack(side="right", fill="y")
+        self.canvas = tk.Canvas(self.container, bg=bg, bd=0, highlightthickness=0)
+        self.scrollbar = ThemedAutoScrollbar(
+            self.container,
+            bg,
+            bg,
+            self.context.resolve_color("card_border"),
+            self.context.resolve_color("text_muted"),
+        )
+        self.scrollbar.set_command(self.canvas.yview)
+        self.canvas.configure(yscrollcommand=self._sync_scrollbar)
         self.canvas.pack(side="left", fill="both", expand=True)
 
         self.grid = BentoGrid(self.canvas, context=self.context, spec=self.grid_spec)
-        self.canvas_window = self.canvas.create_window((16, 16), window=self.grid, anchor="nw")
+        self.canvas_window = self.canvas.create_window((margin, margin), window=self.grid, anchor="nw")
 
         def on_canvas_configure(event):
-            # Grid auf die Canvasbreite minus Rand erweitern
-            w = max(1, event.width - 32)
+            # Grid auf die Canvasbreite minus beidseitigem Außenrand erweitern
+            w = max(1, event.width - 2 * margin)
             self.canvas.itemconfigure(self.canvas_window, width=w)
+            self._sync_scrollbar(*self.canvas.yview())
 
         def on_grid_configure(_event):
-            self.canvas.configure(scrollregion=self.canvas.bbox("all"))
+            self.canvas.configure(scrollregion=(0, 0, max(1, self.canvas.winfo_width()),
+                                                max(1, self.grid.winfo_reqheight() + 2 * margin)))
+            self._sync_scrollbar(*self.canvas.yview())
 
         self.canvas.bind("<Configure>", on_canvas_configure)
         self.grid.bind("<Configure>", on_grid_configure)
+        ScrollRouter.for_widget(self.canvas).register(self.canvas)
 
         self._populate_cards()
+
+    def _sync_scrollbar(self, first, last):
+        self.scrollbar.set(first, last)
+        self.scrollbar.place_in_margin(self.context.tokens.grid_margin, visible=self.scrollbar.is_scrollable())
 
     def _populate_cards(self) -> None:
         """Erzeugt repräsentative Beispielkarten zur Demonstration aller Komponenten."""
@@ -285,6 +303,12 @@ class BentoDemoApp:
         self.toolbar.configure(bg=bg)
         self.container.configure(bg=bg)
         self.canvas.configure(bg=bg)
+        self.scrollbar.set_theme(
+            bg,
+            bg,
+            self.context.resolve_color("card_border"),
+            self.context.resolve_color("text_muted"),
+        )
         if self.grid:
             self.grid.update_theme(self.context)
 

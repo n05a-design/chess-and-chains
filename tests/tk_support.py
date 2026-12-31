@@ -1,6 +1,10 @@
 """Own each test's Tk root and clean it up on the Tk thread."""
 import gc
+import hashlib
+import importlib.util
+import json
 import os
+from pathlib import Path
 import sys
 import tkinter as tk
 
@@ -43,6 +47,20 @@ def isolate_local_resources() -> None:
 
 if not USE_LOCAL_RESOURCES:
     isolate_local_resources()
+
+
+def load_layout_qa(root: Path = Path(__file__).resolve().parents[1]):
+    """Load Glide's layout QA module from the pinned checkpoint; a missing or altered file fails."""
+    pin = json.loads((root / "GLIDE_INTEGRATION_MANIFEST.json").read_bytes())["layout_qa"]
+    path = root / pin["path"]
+    if hashlib.sha256(path.read_bytes()).hexdigest() != pin["sha256"]:
+        raise RuntimeError(f"{path}: differs from the pinned Glide checkpoint")
+    spec = importlib.util.spec_from_file_location("glide_layout_qa", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    if module.QA_CONTRACT_VERSION != pin["contract_version"]:
+        raise RuntimeError(f"{path}: contract {module.QA_CONTRACT_VERSION} != {pin['contract_version']}")
+    return module
 
 
 TK_RUNTIME: tuple[str, str, str] | None = None

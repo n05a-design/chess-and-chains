@@ -15,6 +15,7 @@ Frühere Bauaufträge und CI-Zwischenstände gelten für den jeweils datierten S
 
 Neue Berichte bitte in der passenden Gruppe ergänzen. `scripts/verify_document_links.py` prüft die Verweise.
 
+- 2026-12-31 · [E07B – Glide-System V1.141.53, Shell 0.27.1 und Bento 0.16.2](2026-12-31_E07B-checkpoint-0c663925.md)
 - 2026-12-27 · [V.0.5.0 – Konsolidierter Main (`16dc0375`) & macOS-arm64-Offline-Paketqualifikation (CC13–CC17, Shell 0.24.1 / Bento 0.12.0)](2026-12-27_V050-consolidated-main-16dc0375-qualification.md)
 - 2026-12-27 · [V.0.5.0 – Packaging Hardening & macOS-arm64-Qualifikation (CC09/CC10, Tcl/Tk-Lizenzkorrektur, D110-Prozessharness)](2026-12-27_V050-macos-packaging-hardening-and-qualification.md)
 - 2026-12-27 · [V.0.5.0 – Produktfinalisierung und technische Qualifikation (CC-01–CC-08, 22-Punkte-Prüfung)](2026-12-27_V050-product-finalization-qualification.md)

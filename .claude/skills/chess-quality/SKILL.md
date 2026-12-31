@@ -1,6 +1,6 @@
 ---
 name: chess-quality
-description: Verification and quality assurance checklist for Chess & Chains and Glide Shell 0.24.1 and Glide Bento 0.12.0. Use before committing or opening a PR to run selftest, unit/GUI tests, manifest checks, policy checks, and agent bootstrap validation.
+description: Verification and quality assurance checklist for Chess & Chains and Glide Shell 0.27.1 and Glide Bento 0.16.2. Use before committing or opening a PR to run selftest, unit/GUI tests, manifest checks, policy checks, and agent bootstrap validation.
 ---
 
 # Chess & Chains Quality Assurance

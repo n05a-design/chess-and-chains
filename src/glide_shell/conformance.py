@@ -56,7 +56,9 @@ def imports(path):
             result.extend((node.lineno, alias.name) for alias in node.names)
         elif isinstance(node, ast.ImportFrom):
             base = "." * node.level + (node.module or "")
-            if node.level == 0 and node.module in (SHELL, BENTO):
+            if node.level and not node.module:
+                result.extend((node.lineno, base + alias.name) for alias in node.names)
+            elif node.level == 0 and node.module in (SHELL, BENTO):
                 result.extend((node.lineno, f"{node.module}.{alias.name}") for alias in node.names)
             else:
                 result.append((node.lineno, base))
@@ -96,7 +98,23 @@ def module_names(path):
 def host_api_findings(shell_dir, path):
     """Rule `host-api` for one host file (see module docstring)."""
     findings, cache = [], {}
-    for node in ast.walk(_tree(path)):
+    tree = _tree(path)
+    bindings = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name.split(".")[0] == SHELL:
+                    bindings.add(alias.asname or SHELL)
+        elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module == SHELL:
+            bindings.update(alias.asname or alias.name for alias in node.names)
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Attribute) and node.attr.startswith("_"):
+            base = node.value
+            while isinstance(base, ast.Attribute):
+                base = base.value
+            if isinstance(base, ast.Name) and base.id in bindings:
+                findings.append(Finding("host-api", str(path), node.lineno,
+                                        f"{node.attr} is a private shell attribute"))
         if not (isinstance(node, ast.ImportFrom) and node.level == 0 and node.module
                 and node.module.startswith(SHELL + ".") and node.module.count(".") == 1):
             continue
@@ -126,10 +144,12 @@ def _check_package(root, package, allowed, findings, rule):
     edges = {}
     for path in sorted((root / package).glob("*.py")):
         module = f"{package}.{path.stem}" if path.stem != "__init__" else package
+        if package == BENTO:
+            findings.extend(host_api_findings(root / SHELL, path))
         for line, name in imports(path):
             full = _resolve(package, name)
             top = full.split(".")[0]
-            if full.startswith(package):
+            if top == package:
                 edges.setdefault(module, set()).add(full)
                 continue
             if top in _STD:

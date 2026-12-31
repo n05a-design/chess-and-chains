@@ -84,14 +84,22 @@ class AfterScope:
             return set()
 
     def adopt(self, job):
-        """Übernimmt einen fremd angelegten Zeitgeber; gibt ihn unverändert zurück.
+        """Übernimmt nur aktive Tkinter-Aufträge des eigenen Widgets.
 
-        Bereits gelaufene Aufträge fallen dabei aus dem Bestand, damit er bei
-        lang laufenden Fenstern nicht wächst.
+        Bei Ablehnung bleibt der Aufrufer zuständig. Die Tcl-ID allein
+        identifiziert das Widget nicht, das den Python-Befehl registriert hat.
         """
-        if job is not None:
-            self.jobs.intersection_update(self._live())
-            self.jobs.add(job)
+        if self.closed or not job:
+            return None
+        self.jobs.intersection_update(self._live())
+        try:
+            tkapp = self.widget.tk
+            command, _kind = tkapp.splitlist(tkapp.call("after", "info", job))
+        except (tk.TclError, RuntimeError, ValueError):
+            return None
+        if command not in (getattr(self.widget, "_tclCommands", None) or ()):
+            return None
+        self.jobs.add(job)
         return job
 
     def pending(self):

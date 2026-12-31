@@ -189,6 +189,52 @@ def install_close(root, on_close, platform, quit_command=True, scope=None):
         root.createcommand("::tk::mac::Quit", lambda *_args: scope.after_idle(on_close))
     except tk.TclError:
         return False
+
+    tk_interp = getattr(root, "tk", None)
+    if tk_interp is not None and callable(getattr(root, "register", None)):
+        owned = True
+        trace_cmd = None
+        cleaned = False
+
+        def _lost_quit(*_args):
+            nonlocal owned
+            owned = False
+
+        def _cleanup_quit(event=None):
+            nonlocal owned, trace_cmd, cleaned
+            if cleaned or (event is not None and getattr(event, "widget", None) is not root):
+                return
+            cleaned = True
+            cmd_to_delete = trace_cmd
+            trace_cmd = None
+            if owned:
+                owned = False
+                try:
+                    if tk_interp.call("info", "commands", "::tk::mac::Quit"):
+                        tk_interp.deletecommand("::tk::mac::Quit")
+                except tk.TclError:
+                    pass
+            if cmd_to_delete:
+                try:
+                    root.deletecommand(cmd_to_delete)
+                except tk.TclError:
+                    pass
+
+        try:
+            trace_cmd = root.register(_lost_quit)
+            tk_interp.call("trace", "add", "command", "::tk::mac::Quit", "delete", trace_cmd)
+        except tk.TclError:
+            if trace_cmd:
+                try:
+                    root.deletecommand(trace_cmd)
+                except tk.TclError:
+                    pass
+            trace_cmd = None
+        if callable(getattr(root, "bind", None)):
+            try:
+                root.bind("<Destroy>", _cleanup_quit, add="+")
+            except tk.TclError:
+                pass
     return True
 
 

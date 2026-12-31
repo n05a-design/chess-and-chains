@@ -53,7 +53,7 @@ where = ["src"]
 target-version = "py311"
 # Managed Glide copies change only through the verified framework checkpoint
 # (GLIDE_DEVELOPMENT_CONTRACT.md); findings there go upstream to glide-to-do.
-extend-exclude = ["src/glide_shell", "src/glide_bento"]
+extend-exclude = ["src/glide_shell", "src/glide_bento", "integrations/glide_shell/glide_layout_qa.py"]
 
 [tool.ruff.lint]
 # Narrow gate: Pyflakes (undefined names, unused imports/variables, redefinitions)

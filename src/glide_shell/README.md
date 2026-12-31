@@ -1,6 +1,6 @@
 # Glide Shell – guide for follow-up projects
 
-Status as of 27.12.2026 · Glide 1.4.4 · Glide Shell 0.24.1 (compatible since 0.6.2) · Software catalog 2026.12.25
+Status as of 30.12.2026 · Glide 1.4.5 · Glide Shell 0.27.1 (compatible since 0.6.2) · Software catalog 2026.12.25
 
 **Software catalog & brand asset maintenance (since 0.12.0):** `ECOSYSTEM_CATALOG.json` and the shared brand logos under `glide_shell/brand_assets/<id>.{svg,png}` are maintained offline as versioned framework assets (no GitHub requests at runtime). Updates or new ecosystem products follow a four-step workflow in Glide: (1) fetch official GitHub description with fetch date and update EN + DE entries, (2) verify master SVG SHA-256, strip any external `<!DOCTYPE>` (`symbols.inspect_svg` must pass) and render a 256 px PNG fallback (`symbols.inspect_png` must pass), (3) bump `catalog_version`, (4) verify T375/T376/T378 and roll out via a new framework checkpoint.
 
@@ -11,7 +11,7 @@ The Glide Shell is the reusable Tk foundation from [Glide](../../../README.md): 
 This guide is a **controlled translation** of [`README.de.md`](README.de.md). The German text applies if the two ever differ. Limits and decisions are set in the [shell concept §7](../../../docs/GLIDE_SHELL_FRAMEWORK_KONZEPT.md#7-paket-glide_shell-und-übernahme-in-folgeprojekte-d95-20112026) (German).
 
 
-D115 requires left-aligned text and shared semantic spacing for downstream hosts. [Portable design contract](DESIGN_RICHTLINIEN.md#d115--left-aligned-text-and-shared-spacing).
+D115 requires left-aligned text and shared semantic spacing for downstream hosts. [Portable design contract](DESIGN_RICHTLINIEN.md#d115--left-aligned-text-and-shared-spacing). Since Shell 0.27.1, `ThemedAutoScrollbar.place_in_margin` and `margin_scrollbar_geometry` place scrollbars inside the existing outer margin lane (0 px content offset), and `WorkspaceHost` collapses empty `actionbar` containers.
 
 ## Requirements
 
@@ -84,7 +84,7 @@ Since Shell 0.14.3, a new installation replaces the previous process signal owne
 | `settings_registry` (0.10.0, categories 0.16.0) | Describe, validate and group settings; categories, cards, draft, navigation and search for the shared settings surface (`glide_bento.settings_view`); the host keeps its own storage | `Setting`, `SettingsRegistry`, `shell_settings`, `framework_info` |
 | `licensing` (0.17.0) | Offline licence and entitlement contract: tiers, `glide-license` document, `Entitlements` (`is_entitled`, `require`); no own cryptography, the host injects the signature verifier with a public key |
 | `controls` (0.10.0; `HeaderCard` 0.13.0) | General controls and a shared header-card surface with colour roles | `ShellButton`, `SearchField`, `Tooltip`, `Toolbar`, `HeaderCard` |
-| `workspaces` (0.10.0, sidebar 0.15.0, host adapter 0.20.0–0.21.2) | Product areas as workspaces: navigation, lazy views, actions, status line, teardown; shared sidebar Expanded → Compact → Hidden with one toggle, fixed settings footer, optional `navigation_factory`/`show_actionbar`/`show_status` (without empty `rechts` wrapper from 0.21.2)/`set_labels()`, central temporary suppression (`set_sidebar_suppressed`), `_nav_state` restore, transactional `set_sidebar_state`, responsive narrowing kept apart from the stored choice; bindtag-compliant wheel and trackpad routing with pre-class native boundary ownership (preserving horizontal `<TouchpadScroll>`). Since 0.23.0, optional `settings_button_factory(parent, host)` to style and lay out the Settings button inside the fixed footer. | `Workspace`, `WorkspaceRegistry`, `WorkspaceHost`, `next_sidebar_state`, `effective_sidebar_state`, `migrate_sidebar_state`, `ScrollRouter` |
+| `workspaces` (0.10.0, sidebar 0.16.0, host adapter 0.20.0–0.21.2) | Product areas as workspaces: navigation, lazy views, actions, status line, teardown; shared sidebar Expanded → Compact → Hidden with one toggle, fixed settings footer, optional `navigation_factory`/`show_actionbar`/`show_status` (without empty `rechts` wrapper from 0.21.2)/`set_labels()`, central temporary suppression (`set_sidebar_suppressed`), `_nav_state` restore, transactional `set_sidebar_state`, responsive narrowing kept apart from the stored choice; bindtag-compliant wheel and trackpad routing with pre-class native boundary ownership (preserving horizontal `<TouchpadScroll>`). Since 0.23.0, optional `settings_button_factory(parent, host)` to style and lay out the Settings button inside the fixed footer. | `Workspace`, `WorkspaceRegistry`, `WorkspaceHost`, `next_sidebar_state`, `effective_sidebar_state`, `migrate_sidebar_state`, `ScrollRouter` |
 | `software_catalog` (0.11.0) | Software catalogue and product manifests (`ECOSYSTEM_CATALOG.json`), app and system information, no network | `load_ecosystem`, `Product`, `Catalog`, `AppInfo`, `system_info`, `open_link` |
 | `symbols` (0.11.0) | Symbol contract, providers, favourites, safe SVG/PNG checks | `Symbol`, `SymbolRegistry`, `SymbolState`, `inspect_svg`, `inspect_png` |
 | `symbol_picker` (0.11.0) | Symbol picker with categories, search, favourites, preview and bounded cache | `SymbolPicker` |

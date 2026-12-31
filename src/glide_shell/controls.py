@@ -40,9 +40,13 @@ from __future__ import annotations
 
 import tkinter as tk
 
-from glide_shell import custom_controls, color_roles, text_fit, window_lifetime
+from glide_shell import custom_controls, color_roles, design_contract, text_fit, window_lifetime
 
-SIZES = {"small": 28, "medium": 34, "large": 42}
+SIZES = {
+    "small": design_contract.value("control.min_target"),
+    "medium": design_contract.value("control.button"),
+    "large": design_contract.value("control.field"),
+}
 VARIANTS = ("primary", "secondary", "danger", "quiet")
 
 
@@ -254,8 +258,8 @@ class ShellButton(tk.Canvas):
             pass
 
 
-FIELD_TEXT_INSET = 12
-FORM_FIELD_MIN_HEIGHT = 42
+FIELD_TEXT_INSET = design_contract.value("inset.field")[0]
+FORM_FIELD_MIN_HEIGHT = design_contract.value("control.field")
 
 
 def single_line_height(master, font):

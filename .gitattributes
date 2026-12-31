@@ -39,6 +39,7 @@ marketing/source/chess-and-chains-social-preview.svg -text
 
 # Preserve the byte-pinned framework checkpoint manifest.
 integrations/glide_shell/CHECKPOINT.json text eol=lf
+integrations/glide_shell/glide_layout_qa.py text eol=lf
 
 # Keep Git attributes in LF format.
 .gitattributes text eol=lf

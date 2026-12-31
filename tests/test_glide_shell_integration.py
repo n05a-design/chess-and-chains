@@ -413,7 +413,47 @@ class GlideShellIntegrationTests(unittest.TestCase):
             app.close()
             self.assertTrue(app._resources_released)
 
-    def test_close_handles_already_destroyed_root_and_clears_quit_trace(self):
+    def test_shell_owns_the_quit_command_until_the_root_is_gone(self):
+        """The Tcl command exists on every platform, so the macOS path is checked everywhere."""
+        import gc
+        import weakref
+        from unittest.mock import patch
+        from chess_and_chains.ui import app as app_module
+
+        name = "::tk::mac::Quit"
+        install = app_module.app_host.install_close
+
+        def as_mac(root, on_close, _platform, **options):
+            return install(root, on_close, app_module.app_host.MACOS, **options)
+
+        def cycle(replace):
+            root = tk.Tk()
+            root.withdraw()
+            with patch.object(app_module.app_host, "install_close", as_mac):
+                app = ChessApp(root, locale="en")
+            interpreter = root.tk
+            self.assertTrue(interpreter.call("info", "commands", name))
+            if replace:
+                interpreter.createcommand(name, lambda: "replacement")
+            else:
+                interpreter.call(name)
+                root.update()
+                self.assertTrue(app._resources_released)
+            app.close()
+            if replace:
+                self.assertEqual(interpreter.call(name), "replacement")
+                interpreter.deletecommand(name)
+            else:
+                self.assertFalse(interpreter.call("info", "commands", name))
+            return weakref.ref(app)
+
+        for replace in (False, True):
+            with self.subTest(replace=replace):
+                app_ref = cycle(replace)
+                gc.collect()
+                self.assertIsNone(app_ref())
+
+    def test_close_handles_already_destroyed_root(self):
         root = tk.Tk()
         root.withdraw()
         app = ChessApp(root, locale="en")
@@ -421,8 +461,6 @@ class GlideShellIntegrationTests(unittest.TestCase):
         app.close()
         app.close()
         self.assertTrue(app._resources_released)
-        self.assertFalse(app._mac_quit_installed)
-        self.assertIsNone(app._mac_quit_trace_cmd)
 
     def test_close_unregisters_quit_delete_trace_when_replaced(self):
         import gc
@@ -432,15 +470,12 @@ class GlideShellIntegrationTests(unittest.TestCase):
             root = tk.Tk()
             root.withdraw()
             app = ChessApp(root, locale="en")
-            trace_cmd = getattr(app, "_mac_quit_trace_cmd", None)
             app_ref = weakref.ref(app)
             if root.tk.call("tk", "windowingsystem") == "aqua":
                 root.tk.createcommand("::tk::mac::Quit", lambda: "replacement")
                 try:
                     app.close()
                     self.assertEqual(root.tk.call("::tk::mac::Quit"), "replacement")
-                    if trace_cmd:
-                        self.assertEqual(root.tk.call("info", "commands", trace_cmd), "")
                 finally:
                     try:
                         root.tk.deletecommand("::tk::mac::Quit")
@@ -449,7 +484,6 @@ class GlideShellIntegrationTests(unittest.TestCase):
             else:
                 app.close()
                 self.assertTrue(app._resources_released)
-            self.assertIsNone(app._mac_quit_trace_cmd)
             return app_ref
 
         app_ref = cycle()
@@ -676,7 +710,7 @@ class GlideShellIntegrationTests(unittest.TestCase):
 
     def test_18_manifest_integrity_and_negative_tamper_checks(self):
         shell_dir = ROOT / "src" / "glide_shell"
-        self.assertEqual(SHELL_VERSION, "0.24.1")
+        self.assertEqual(SHELL_VERSION, "0.27.1")
         summary = selftest.check_manifest(folder=shell_dir)
         self.assertIn("50 files match manifest", summary)
 
@@ -715,7 +749,7 @@ class GlideShellIntegrationTests(unittest.TestCase):
                 for target in re.findall(r"\[[^\]]+\]\(([^)]+)\)", text):
                     if target.startswith(("http://", "https://")):
                         continue
-                    resolved = (skill_md.parent / target).resolve()
+                    resolved = (skill_md.parent / target.split("#", 1)[0]).resolve()
                     self.assertTrue(resolved.exists(), f"Broken skill link {skill_md} -> {target}")
 
         self.assertTrue((ROOT / "src" / "glide_shell" / "DESIGN_RICHTLINIEN.md").is_file())
