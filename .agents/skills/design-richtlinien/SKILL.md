@@ -5,6 +5,8 @@ description: Verbindliche Designregeln und Sichtprüfung für Glide-Oberflächen
 
 # design-richtlinien
 
+Produktarbeit auf dem festgelegten Framework-Stand fortsetzen. Für die Entwicklung gelten [Q1–Q5](../../../GLIDE_DEVELOPMENT_CONTRACT.md#produktentwicklung-und-prüfstufen) nach Risiko. Vollprüfungen bündeln, Pflichtgates erhalten.
+
 Nutze den übernommenen [Shell-Designvertrag](../../../src/glide_shell/DESIGN_RICHTLINIEN.md)
 und den [Bento-Designvertrag](../../../src/glide_bento/BENTO_DESIGN_CONTRACT.md).
 Der [Chess-Design-Skill](../chess-design-system/SKILL.md) ergänzt Brett, Figuren und Produktmarke.

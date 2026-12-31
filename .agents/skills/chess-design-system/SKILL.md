@@ -5,6 +5,8 @@ description: Design system for Chess & Chains combining Connected System brand i
 
 # Chess & Chains Design System
 
+Produktarbeit auf dem festgelegten Framework-Stand fortsetzen. Für die Entwicklung gelten [Q1–Q5](../../../GLIDE_DEVELOPMENT_CONTRACT.md#produktentwicklung-und-prüfstufen) nach Risiko. Vollprüfungen bündeln, Pflichtgates erhalten.
+
 Combines the **Connected System** brand identity with the portable **Glide Shell Design Contract**.
 
 ## References

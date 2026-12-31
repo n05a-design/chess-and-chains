@@ -5,9 +5,13 @@ description: Verification and quality assurance checklist for Chess & Chains and
 
 # Chess & Chains Quality Assurance
 
+Produktarbeit auf dem festgelegten Framework-Stand fortsetzen. Für die Entwicklung gelten [Q1–Q5](../../../GLIDE_DEVELOPMENT_CONTRACT.md#produktentwicklung-und-prüfstufen) nach Risiko. Vollprüfungen bündeln, Pflichtgates erhalten.
+
 Every code or documentation change must be verified with actual command execution using isolated test data directories (`CHESS_AND_CHAINS_DATA_DIR`).
 
 ## Required Checks
+
+Select relevant checks during development under Q1–Q3. Run the full applicable list at Q4/Q5 and at every mandatory gate.
 
 - For figure assets, check all 63 PNG band files with `build_piece_fallback.py --check`, run `PieceAtlasUiTests` and compare at least three process runs with both genuine Tk 8.6 and Tk 9. Qualify the package data manifest and distinguish forced PNG on Tk 9 from an actual Tk 8.6 run. See the [rendering contract](../../../docs/development/PIECE_RENDERING.md).
 

@@ -1,5 +1,25 @@
 # Glide-Entwicklungsvertrag für Chess & Chains
 
+## Produktentwicklung und Prüfstufen
+
+Verbindlich ab 31.12.2026 für die Arbeitsplanung. Frühere pauschale Vollprüfungen pro Änderung oder Wartepflichten zwischen Produkten entfallen. Bestehende Pflichtprüfungen, Merge-, Sicherheits-, Fach- und Release-Gates sowie Inhaberfreigaben bleiben uneingeschränkt wirksam.
+
+Priorität haben nutzbare Funktionen, Fehlerbehebung, Bedienbarkeit und Design, Leistung und Stabilität sowie regelmäßige Releases. Jedes Produkt folgt eigener Roadmap, Version und Abnahme auf seinem festgelegten Shell-/Bento-Stand. Glide First regelt die Wiederverwendung. Keine allgemeine Foundation-Arbeit ohne Produktbedarf. Pro gemeinsamem Schnitt genau ein Integrationsstand, Plattformen liefern Befunde und Gegenproben. Upgrades nur gebündelt bei konkretem Bedarf, Fehler, Kompatibilitätsänderung oder Meilenstein über bestehende Checkpoints und Verträge. Keine automatische Migration.
+
+Risiko und Auswirkungen entscheiden. Sicherheit, Datenintegrität oder grundlegende Stabilität können auch bei einer Zeile eine höhere Stufe verlangen.
+
+| Stufe | Umfang |
+|---|---|
+| Q1 isolierte Korrektur | Fachtest, betroffene Geometrie, notwendige Statik und direkte Regression |
+| Q2 Produktfunktion | Betroffene Units und Integration, Positiv- und Negativfälle, Datenintegrität und benachbarte Abläufe |
+| Q3 Komponente | Selbsttests, öffentliche API, Kompatibilität, betroffenes Layout und Design, relevante Consumer und Lieferabgleich |
+| Q4 Meilenstein | Gebündelte vollständige Produktprüfung, relevante Plattformen, Performance, Integrität, Stabilität, Dokumentation und Lieferung |
+| Q5 Release | Vollständige Releasematrix, native Pakete, Installation, Update, Wiederherstellung, persönliche Abnahmen, Release Notes, Prüfsummen und Freigaben |
+
+Vor Ausführung deckungsgleiche Prüfungen, Kopien und Builds zusammenfassen. Nachweise nur bei erlaubter Wiederverwendung, gleichen relevanten Eingaben und Verträgen, unveränderten Abhängigkeiten sowie vergleichbarer Laufzeit nutzen. Produkt, Tests, Dokumentation, Build-Metadaten und Commitbindung getrennt bewerten. Commitgebundene Belege bleiben beim geprüften Commit. Native GUI-Ressourcen exklusiv nutzen, unabhängige Arbeiten parallel planen.
+
+Eingefrorene Kandidaten unverändert lassen. Während CI auf getrennten Arbeitsständen weiterarbeiten. Keine Polling-Schleifen oder doppelten Läufe. Nur abhängige Schritte warten. Pro Regel eine führende Quelle und knappe Verweise, Spiegel synchron halten. Ergebnisse als Produktnutzen, Fehlerbehebung, Meilenstein, nächste Arbeit und konkrete Blocker berichten. Je Meilenstein Veröffentlichung, qualifizierte Vorabversion, gezielte Korrektur oder konkret begründete Bündelung entscheiden.
+
 Der Inhaberauftrag E07-B setzt **GLIDE FIRST**. Bei allgemeinen Aufgaben prüft die Entwicklung
 zuerst die öffentlichen Shell-Bausteine, anschließend Bento, den Designvertrag und die übrigen
 allgemeinen Glide-Funktionen. Danach folgen ein dünner Host-Adapter und gegebenenfalls ein

@@ -5,6 +5,8 @@ description: Leitlinien für Fachformate, Datenaustausch, Formatabdeckung und Va
 
 # glide-aufbau
 
+Produktarbeit auf dem festgelegten Framework-Stand fortsetzen. Für die Entwicklung gelten [Q1–Q5](../../../GLIDE_DEVELOPMENT_CONTRACT.md#produktentwicklung-und-prüfstufen) nach Risiko. Vollprüfungen bündeln, Pflichtgates erhalten.
+
 Prüfe bei einer Änderung an PGN, FEN, Sitzungen, SQLite oder Austauschobjekten die
 [Datenverträge](../../../docs/architecture/DATA_CONTRACTS.md) und die betroffenen Fachtests.
 Führe Feldabdeckung, Formatversionen, Rückwärtskompatibilität, Beispiele und Fehlerfälle zusammen.

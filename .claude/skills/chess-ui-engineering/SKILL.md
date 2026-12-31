@@ -5,6 +5,8 @@ description: UI engineering contract for Chess & Chains built on Glide Shell 0.2
 
 # Chess & Chains UI Engineering
 
+Produktarbeit auf dem festgelegten Framework-Stand fortsetzen. Für die Entwicklung gelten [Q1–Q5](../../../GLIDE_DEVELOPMENT_CONTRACT.md#produktentwicklung-und-prüfstufen) nach Risiko. Vollprüfungen bündeln, Pflichtgates erhalten.
+
 Chess & Chains uses **Glide Shell 0.24.1 and Glide Bento 0.12.0** (`src/glide_shell/`) as its neutral desktop host layer.
 
 ## References
