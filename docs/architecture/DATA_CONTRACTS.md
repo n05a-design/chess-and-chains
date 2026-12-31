@@ -41,14 +41,12 @@ exportierten PGN dokumentieren `SetUp` und `FEN` die abweichende
 Ausgangsstellung. Annotierungen und Varianten werden über den gesonderten
 [PGN-Studienpfad](STUDY_POSITION_CONTRACT.md) ausgetauscht.
 
-Der Regelkern erkennt tote Stellungen in Folgen von bis zu vier Halbzügen,
-wenn jeder betrachtete Zweig in Patt oder ungenügendem Material endet. Bei
-mehreren legalen Zügen verfolgt die Prüfung ausschließlich Stellungen, in
-denen sämtliche verfügbaren Züge Schläge auf besetzte Felder sind. Für
-geschlossene Bauernketten mit ausschließlich Königen und Bauern gibt
-es einen weiteren Nachweis. Alle Bauern sind dauerhaft blockiert,
-beide Könige bleiben in getrennten Bereichen und kein König erreicht
-einen Schlag, der die Sperre öffnet. [Prüfbericht](../reports/2026-11-21_W05-bauernsperren.md)
+Der Regelkern beweist tote Stellungen auf zwei Wegen. Für blockierte
+Bauernstrukturen überschätzt er, wohin jede Figur jemals gelangen kann, und
+schließt daraus für beide Seiten jedes Matt aus. Sonst verfolgt er alle legalen
+Züge über höchstens 128 Stellungen. Endet jeder Zweig in Patt, ungenügendem
+Material oder einer blockierten toten Stellung, ist die Partie remis. Ohne
+vollständigen Beweis läuft sie weiter. [Prüfbericht](../reports/2026-12-31_W05-tote-stellungen-allgemein.md)
 Der Remisgrund wird aus dem Brett neu abgeleitet. Die
 Wiedergabe alter PGN- und SQLite-Zugfolgen verwendet die bisherigen
 Abbruchprüfungen, damit bereits gespeicherte Züge und Endgründe erhalten
@@ -440,7 +438,7 @@ Entitätsidentitäten (`SavedPosition` inkl. Draft, Titel, Notiz und CAS-Revisio
 | --- | --- | --- |
 | Art. 3.1–3.10 · Zug, Angriff, Rochade, en passant, Umwandlung, Königsschutz | ChessRules.legal_moves, apply, is_in_check, position_key | Kern- und Golden-Tests, Differentiallauf mit 3.480 Stellungen. PGN und FEN bleiben Standardnotation. |
 | Art. 5.1 · Schachmatt, Aufgabe | ChessGame.outcome/resign, prove_mate_possibility | Matt vor 75-Zug-Remis. Unmittelbares gegnerisches Matt wird bei begrenzter Suche bevorzugt geprüft. Suchgrenzen bleiben tri-state. |
-| Art. 5.2 · Patt, tote Stellung, Vereinbarung | ChessGame.outcome/agree_draw, closed_pawn_barrier, GameController | Patt und belegte tote Stellung, mindestens ein Zug je Farbe für neue Vereinbarung, historischer Restore. Allgemeine Erreichbarkeit weiterer toter Stellungen offen. |
+| Art. 5.2 · Patt, tote Stellung, Vereinbarung | ChessGame.outcome/agree_draw, blocked_position_is_dead, every_line_ends_without_mate, GameController | Patt und belegte tote Stellung, mindestens ein Zug je Farbe für neue Vereinbarung, historischer Restore. Allgemeine Erreichbarkeit weiterer toter Stellungen offen. |
 | Art. 6 · Uhr, Ablauf, Wertung | GameClock und GameController._check_timeout | Kontrollierte monotone Zeitquelle, Ablauf vor neuem Zug, Mattnachweis bestimmt Sieg/Remis. Bei unbekannter Mattmöglichkeit wartet der Ablauf auf lokale Entscheidung. Schiedsrichter-, Handschlag- und physische Uhrregeln betreffen Turnierbetrieb. |
 | Art. 9 · Identität, Anträge, automatische Beendigung | ChessGame.draw_claim_options/outcome, RulesPort.position_key | Dreifach/50 auf Antrag, fünfmal/75 automatisch. Legales en passant zählt für die Identität. Zugansage verändert weder Brett noch Uhr vor dem Anspruch. |
 

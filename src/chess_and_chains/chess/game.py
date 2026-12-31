@@ -9,7 +9,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 
-from .dead_positions import closed_pawn_barrier
+from .dead_positions import blocked_position_is_dead, every_line_ends_without_mate
 from .mating import MatePossibility, prove_mate_possibility
 from .material import CapturedMaterial, calculate_captured_material
 from .model import (
@@ -26,7 +26,8 @@ from .model import (
 from .rules import ChessRules, RulesPort
 
 
-_FORCED_DRAW_MAX_PLIES = 4
+# Positions followed at most when proving that forced play cannot end in mate.
+_FORCED_DRAW_MAX_POSITIONS = 128
 
 
 @dataclass(frozen=True, slots=True)
@@ -213,7 +214,8 @@ class ChessGame:
         if self.rules.insufficient_material(self.state):
             return MoveOutcome(GameStatus.DRAW_INSUFFICIENT_MATERIAL, in_check=in_check)
         if self._adjudicate_forced_draws and (
-            self._dead_after_forced_play(self.state, legal, _FORCED_DRAW_MAX_PLIES) or closed_pawn_barrier(self.state)
+            blocked_position_is_dead(self.state)
+            or every_line_ends_without_mate(self.state, self.rules, max_positions=_FORCED_DRAW_MAX_POSITIONS)
         ):
             return MoveOutcome(GameStatus.DRAW_DEAD_POSITION, in_check=in_check)
         key = self.rules.position_key(self.state)
@@ -232,23 +234,6 @@ class ChessGame:
     def mate_possibility(self, side: Color) -> MatePossibility:
         """Conservatively decide whether a side could mate from the current position."""
         return prove_mate_possibility(self.state, side, self.rules, self._repetitions)
-
-    def _dead_after_forced_play(self, state: GameState, legal: tuple[Move, ...], depth: int) -> bool:
-        """Prove a draw in bounded forced lines or trees made only of mandatory captures."""
-        if not legal:
-            return not self.rules.is_in_check(state)
-        if depth == 0:
-            return False
-        if len(legal) > 1 and any(state.board[move.to_square] is None for move in legal):
-            return False
-        for move in legal:
-            child = self.rules.apply(state, move)
-            if self.rules.insufficient_material(child):
-                continue
-            replies = self.rules.legal_moves(child)
-            if not self._dead_after_forced_play(child, replies, depth - 1):
-                return False
-        return True
 
     def undo(self) -> GameState:
         if not self._undo:
