@@ -109,8 +109,8 @@ Linux-Container, Python 3.12.3/Tk 8.6 unter Xvfb, künstliche Daten:
 Der Fehler in der Shell-Gruppe
 (`test_19_agent_bootstrap_skills_and_20_design_contract_layouts`) tritt auf der
 unveränderten Basis `ade0b4e` ebenso auf. Der Test prüft einen Skill-Link samt
-Sprungmarke als Dateipfad. Die verlinkte Datei ist vorhanden. macOS und Windows
-wurden lokal nicht geprüft.
+Sprungmarke als Dateipfad. Die Korrektur `0811bef` aus `work/product` ist
+eingebunden, der Test besteht damit. macOS und Windows wurden lokal nicht geprüft.
 
 ## Übergabe
 
