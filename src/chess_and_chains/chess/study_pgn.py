@@ -129,7 +129,10 @@ def _tokens(text: str) -> Iterator[PGNToken]:
                 yield PGNToken("error", "Invalid or oversized PGN token.", line, column)
                 return
             value, cursor = match[0], match.end()
-            kind = "number" if number else "result" if value in RESULTS else "san"
+            if value in _NAGS:
+                kind, value = "nag", str(_NAGS[value])
+            else:
+                kind = "number" if number else "result" if value in RESULTS else "san"
         if kind:
             yield PGNToken(kind, value, line, column, tag)
         span = text[start:cursor]
