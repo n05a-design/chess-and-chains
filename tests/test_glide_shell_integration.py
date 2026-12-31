@@ -715,7 +715,7 @@ class GlideShellIntegrationTests(unittest.TestCase):
                 for target in re.findall(r"\[[^\]]+\]\(([^)]+)\)", text):
                     if target.startswith(("http://", "https://")):
                         continue
-                    resolved = (skill_md.parent / target).resolve()
+                    resolved = (skill_md.parent / target.split("#", 1)[0]).resolve()
                     self.assertTrue(resolved.exists(), f"Broken skill link {skill_md} -> {target}")
 
         self.assertTrue((ROOT / "src" / "glide_shell" / "DESIGN_RICHTLINIEN.md").is_file())
