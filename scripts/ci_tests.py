@@ -41,6 +41,7 @@ SUITES = {
         "test_game_clock",
         "test_game_controller",
         "test_game_session",
+        "test_helpmate",
         "test_home_dashboard",
         "test_i18n",
         "test_knowledge",

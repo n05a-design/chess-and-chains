@@ -158,6 +158,8 @@
         "docs/reports/2026-11-20_N02-follow-up.md",
         "tests/test_chess_golden.py",
         "tests/test_dead_positions.py",
+        "tests/test_helpmate.py",
+        "docs/reports/2027-01-01_F03-mattmoeglichkeit-zeitablauf.md",
         "docs/reports/2026-12-31_W05-tote-stellungen-allgemein.md",
         "docs/reports/2026-11-21_W00-W12-paketabgleich.md",
         "docs/reports/2026-11-21_W05-tote-stellungen-und-altpartien.md",
