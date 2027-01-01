@@ -1,8 +1,9 @@
 # F03/F06 – Ergebnis nach Zeitablauf
 
 **01.01.2027 · KI-gestützt.** Status: IMPLEMENTED und TESTED für den unten
-belegten Umfang, nicht INTEGRATED. Branch `claude/project-thread-t7mwpb` ab
-`work/product` `eb9dbd9`. Die Owner-Abnahme steht aus.
+belegten Umfang, INTEGRATED in `main` seit dem 01.01.2027
+([PR #119](https://github.com/n05a-design/chess-and-chains/pull/119), Merge
+`9e717130`). Die Owner-Abnahme steht aus.
 
 ## Ausgangslage
 
@@ -86,6 +87,23 @@ Springer gegen den König (19 von 100 Zufallsstellungen) oder eine einzelne
 Leichtfigur gegen einen Randbauern, sowie weitgehend verschlossene Stellungen.
 Der Beweis für mehrere gleichfarbige Läufer gegen Schwerfiguren fehlt.
 
+## Nachtrag: Texte zum Ergebnis (01.01.2027)
+
+Nach einem Remis durch Aufgabe meldete die App immer, die Gegenseite habe nur
+einen König. Seit dem erweiterten Materialbeweis stimmt das nicht mehr in jedem
+Fall. Der Text lautet jetzt „Die Gegenseite kann nicht mattsetzen.“ Die deutschen
+Uhrhinweise verwiesen auf ein Menü „Spiel“, das „Partie“ heißt. Beides sichern
+Tests in `test_i18n` und `test_app_integration`.
+
+## Betrieb ohne Netzwerk (01.01.2027)
+
+Die GUI-Gruppen `integration` (124 Tests) und `workflows` (118 Tests) liefen in
+einem Linux-Namensraum ohne Netzwerk, je ein Test übersprungen, Exitcode 0. Die
+Aufzeichnung der Systemaufrufe enthält keinen Verbindungsversuch über IPv4 oder
+IPv6. Das belegt für diese Abläufe den offenen Netzwerknachweis E12-F21 auf Linux
+aus dem Quellstand. Der netzlose Lauf der Installationspakete auf Windows und
+macOS bleibt offen.
+
 ## Prüfläufe
 
 Linux-Container, Python 3.12.3/Tk 8.6 unter Xvfb, künstliche Daten:
@@ -99,10 +117,10 @@ Linux-Container, Python 3.12.3/Tk 8.6 unter Xvfb, künstliche Daten:
 | `ci_tests.py gui --group shell` | 139 Tests, Exitcode 0 |
 | Ruff, mypy, Struktur-, Link- und Policy-Prüfung | bestanden |
 
-macOS und Windows wurden lokal nicht geprüft.
+macOS und Windows wurden lokal nicht geprüft. Die CI zu PR #118 bestand alle 34
+Prüfungen, darunter die GUI-Gruppen auf Windows und macOS.
 
 ## Übergabe
 
-Changelog, Agentenübergabe, Berichtsindex, README und Arbeitspaketliste ändert
-gerade PR #115. Sie sind hier bewusst unberührt und nach dessen Integration
-nachzuziehen. Rollback: Commit zurücknehmen, Nutzerdaten sind nicht betroffen.
+Die Änderung ist über PR #119 in `main`. Rollback: Commit zurücknehmen,
+Nutzerdaten sind nicht betroffen.
