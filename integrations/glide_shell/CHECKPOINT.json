@@ -2,14 +2,14 @@
   "format": "glide-framework-checkpoint",
   "version": 2,
   "manifest_order": "posix-path-codepoint",
-  "created": "2026-12-31T13:37:25+01:00",
-  "shell_version": "0.27.1",
+  "created": "2027-01-01T04:50:06+01:00",
+  "shell_version": "0.27.2",
   "shell_compat_since": "0.6.2",
   "bento_version": "0.16.2",
   "bento_shell_min_version": "0.27.1",
-  "glide_system_version": "1.141.53",
+  "glide_system_version": "1.141.55",
   "glide_app_version": "1.4.5",
-  "source_commit": "9b7a7588c0770d91ae09761fd81c7facd4b667d8",
+  "source_commit": "93811f0f1e0393e0c56c7a8e0012c51363f407eb",
   "source_byte_contract": "git-blobs",
   "source_has_local_changes": false,
   "local_changes_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -18,22 +18,22 @@
     {
       "path": "src/glide_bento/BENTO_DESIGN_CONTRACT.md",
       "size": 19403,
-      "sha256": "cb5d12536018cc7003d3da8a7ad6327a7001a8241566e39a55340815f913ff5b"
+      "sha256": "ce0ea144ad1a7d5dc085b23ad33ee6cf2e4577df837102991c92247a91f7acf4"
     },
     {
       "path": "src/glide_bento/BENTO_MANIFEST.json",
       "size": 2028,
-      "sha256": "22b74edf1f7dad8be4cd40ac6b7d043866a12b9e903f8352bd36f052022f7316"
+      "sha256": "26df8659006b66fe053b2591ad90e8c111abe65f7dab99d7cdaf653884281d3a"
     },
     {
       "path": "src/glide_bento/README.de.md",
       "size": 11299,
-      "sha256": "b52cf67b8d98dc9ed5aa6e65fb383e3a841b2ffdd87a8d81f647df38cf3ba7f5"
+      "sha256": "6486a9cf8cb362676423ea045457e480423b825b5bf7371064c3aeb7e2658be0"
     },
     {
       "path": "src/glide_bento/README.md",
       "size": 10634,
-      "sha256": "2139fbf0d2b914de98c632564e18d416f4ea2a6f8d201b2d2f3ebd68e1702c58"
+      "sha256": "f211bb7315f9eb9179cede740d7f790a85ae2e4b4d8b2872be0ff59e5db1276e"
     },
     {
       "path": "src/glide_bento/__init__.py",
@@ -128,22 +128,22 @@
     {
       "path": "src/glide_shell/AI_GUIDE_NEW_PROJECTS.md",
       "size": 35762,
-      "sha256": "551cfd2670f12e3f68051bfb1f60312a1b9a415cbed22f1953cf2a9622fa0d86"
+      "sha256": "913adf57ebea4ef4c6f5f3b56bf7d86309e7a82e761da5ad1cc0b9d880444e7b"
     },
     {
       "path": "src/glide_shell/AI_MIGRATION_EXISTING_APPS.md",
-      "size": 6754,
-      "sha256": "d1112732b0c5845fdfc1c76a9472b5a544541e20f2acc7ea573082a6712eee0d"
+      "size": 6756,
+      "sha256": "18405d446996a9689d38c8c165ffb18efe90ede4b75f6ea33277171f61078f68"
     },
     {
       "path": "src/glide_shell/AKTUALISIERUNG.md",
-      "size": 14407,
-      "sha256": "76184d358e6f03027f6b7eb21d435062cd3500c9a5f136afd0ad22b60a3217ec"
+      "size": 14641,
+      "sha256": "8cc0c997aa586b699663d4df5c2ab508eb21ee4946e2b19db46a6938ac94106a"
     },
     {
       "path": "src/glide_shell/DESIGN_RICHTLINIEN.md",
       "size": 37668,
-      "sha256": "fd563377c0a55f91bc64a6fe662f080aa05276b211aa5c5881a4bc2ccd000c1b"
+      "sha256": "14074a8ae3c2690128d83f43b74a94298d3b861c06631362999d9226d1b0cb2b"
     },
     {
       "path": "src/glide_shell/ECOSYSTEM_CATALOG.json",
@@ -153,12 +153,12 @@
     {
       "path": "src/glide_shell/KI_ANLEITUNG_NEUE_PROJEKTE.md",
       "size": 37260,
-      "sha256": "6d583311f67a9ced49d8ca4fafe6524c7f0153dd0bee3c1b685826d0127575ff"
+      "sha256": "de146e5ee60e3644eb6f8b5ca43c01f9afde44dcecf6c09dea6794486e13e4a8"
     },
     {
       "path": "src/glide_shell/KI_MIGRATION_BESTEHENDE_ANWENDUNG.md",
-      "size": 7452,
-      "sha256": "696916026a523067d75a7b302d7538253864c860b3906ce77696288c84a0f428"
+      "size": 7447,
+      "sha256": "fe236e017c70c5532608ee23a16ca49107ff0f3d4ae664fa2faa08bc89ac9e93"
     },
     {
       "path": "src/glide_shell/LICENSE",
@@ -168,12 +168,12 @@
     {
       "path": "src/glide_shell/README.de.md",
       "size": 12579,
-      "sha256": "7235b008507e5e4aeb2cfa12f65a04337b20a56aa73a18775ebc63629c354cfe"
+      "sha256": "cca144d425129be5b89cf467e811f1eb19f35bb8598cac8f794e56dfb2976f28"
     },
     {
       "path": "src/glide_shell/README.md",
       "size": 11902,
-      "sha256": "311f876679c4460b0ea25225e334a201f05b533e013bdcf457b88266907d733a"
+      "sha256": "0d977ee54b6c3a8d1a1b09220e6f3b8c32411046b07bb2f89160ec12ae404802"
     },
     {
       "path": "src/glide_shell/SETTINGS_TEXTS.json",
@@ -183,22 +183,22 @@
     {
       "path": "src/glide_shell/SHELL_MANIFEST.json",
       "size": 4876,
-      "sha256": "4e245203e81f22f98a6533c26664cc7d752cba539d7dcdd42b1f853360a9bf3d"
+      "sha256": "9393b228317dd320ea0dc2e77c9ca306cf9825e0ea937f74968895ad161e5b51"
     },
     {
       "path": "src/glide_shell/STARTPROMPT_KI.md",
       "size": 11212,
-      "sha256": "df39d2f04de1f662fc82e63b13c03a88df6e27e37ebd5264f6359f8808b0fe7b"
+      "sha256": "127f8efc85c8c71d7f8328c9e127c86a2ddaad6c4e92e97e83414052e1ce7e38"
     },
     {
       "path": "src/glide_shell/UPDATING.md",
-      "size": 13334,
-      "sha256": "0f9527ee95bf3636a770766462714fa9d112af075068e7217cd15c9918771d73"
+      "size": 13538,
+      "sha256": "fbeec420e6e0536a096571c836c4d8724613f9406c95176ef0c23a810d1a387c"
     },
     {
       "path": "src/glide_shell/__init__.py",
       "size": 4494,
-      "sha256": "7042538dfb296477c32e874dc95ae192c61eafc2951932e6b8913fed8a84b504"
+      "sha256": "5399e0b0c98ec5a48b1dd8b9e7cb36e62dd2d0ca01060fce6f1677f5acd67406"
     },
     {
       "path": "src/glide_shell/action_picker.py",
@@ -377,8 +377,8 @@
     },
     {
       "path": "src/glide_shell/workspaces.py",
-      "size": 45069,
-      "sha256": "a052b7da2987135766659be5c948749d4a4079616b7c9885e437fd3b40ce1d1e"
+      "size": 45623,
+      "sha256": "3424d9f2a0c87715b90a2a9e26658e2f7df2d012fa0b9062dcf9e96c34edcead"
     },
     {
       "path": "tools/framework_checkpoint.py",
@@ -902,5 +902,5 @@
     "In Glide produktiv: WorkspaceHost, SearchField, Fenstergeometrie, Softwarekatalog, Symbolauswahl, SettingsView, Projektübersicht mit Bento-Diagrammen; nur Galerie und Referenzhosts: Toolbar, ThemeProvider, TaskQueue.",
     "Leistung: gemessen nur in Glide und neutralen Hosts; kein Nachweis für STEPS oder Chess & Chains."
   ],
-  "snapshot_id": "0c663925a2d55ad0c286f0ae1bbba9c244bbbd63a45f1517662950e64fb97064"
+  "snapshot_id": "eddaa0e179a44cc7a4a4c9de958ce32b5ff046cd3e24e4027addba2f897273aa"
 }

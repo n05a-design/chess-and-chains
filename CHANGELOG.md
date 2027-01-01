@@ -1,8 +1,8 @@
 # Changelog
 
-## Unveröffentlicht – E07B · Glide-System V1.141.53 (31.12.2026, Entwicklungsbranch)
+## Unveröffentlicht – E07B · Glide-System V1.141.55 (31.12.2026, Entwicklungsbranch)
 
-- Framework aus Checkpoint `0c663925a2d55ad0` übernommen: Glide Shell `0.27.1`, Glide Bento `0.16.2`, Consumer-QA `1.2.0`. Nicht in `main`, keine produktive Freigabe.
+- Framework aus Checkpoint `eddaa0e179a44cc7` übernommen: Glide Shell `0.27.2`, Glide Bento `0.16.2`, Consumer-QA `1.2.0`. Nicht in `main`, keine produktive Freigabe.
 - Die Bildlaufleiste der Arbeitsbereiche und des Softwaredialogs liegt über `place_in_margin` der Shell im Außenrand. Sie ist breiter und verändert die Inhaltsbreite nicht.
 - Den macOS-Beenden-Befehl registriert und löst nur noch die Shell. Der eigene Aufräumweg aus CC42 entfällt.
 - Das Integrationswerkzeug prüft zusätzlich das unveränderte Consumer-QA-Modul. [Bericht](docs/reports/2026-12-31_E07B-checkpoint-0c663925.md)

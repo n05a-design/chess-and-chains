@@ -996,10 +996,8 @@ class AppearanceTransactionTest(unittest.TestCase):
         gc.collect()
         self.assertEqual(sum(ref() is not None for ref in refs), 0)
         self.assertEqual(state(), before)
-        if self.root.tk.call("package", "vcompare", self.root.tk.call("info", "patchlevel"), "9.0") >= 0:
-            # Shell 0.27.1 on Tk 8.6: ScrollRouter leaves the Tcl command of the rejected
-            # <TouchpadScroll> binding behind, which keeps the bare Toplevel object (reported upstream).
-            self.assertEqual(sum(ref() is not None for ref in dialogs), 0)
+        # Shell 0.27.1 still kept every closed Toplevel alive on Tk 8.6.
+        self.assertEqual(sum(ref() is not None for ref in dialogs), 0)
 
     # 13
     def test_spatial_view_needs_marble_and_falls_back_safely(self):
