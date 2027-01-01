@@ -30,6 +30,7 @@ SUITES = {
         "test_ci_tests",
         "test_daily_puzzle",
         "test_database_recovery",
+        "test_dead_positions",
         "test_dev_environment",
         "test_dialog_placement",
         "test_endgames",
