@@ -1,4 +1,6 @@
 # Changelog
+Glide 1.4.6 · Shell 0.27.3 · Bento 0.16.2 · Checkpoint `9d4ee02be0caa9b8` · G6 gibt geschlossene Suchfenster frei.
+
 
 ## Unveröffentlicht – E07B · Glide-System V1.141.55 (31.12.2026, Entwicklungsbranch)
 

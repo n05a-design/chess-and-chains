@@ -51,3 +51,7 @@ Select relevant checks during development under Q1–Q3. Run the full applicable
 - Foundation Verifier: [verify_starter.py](../../../scripts/verify_starter.py)
 
 The [Glide development contract](../../../GLIDE_DEVELOPMENT_CONTRACT.md) governs shared components and the 22-point closeout.
+
+## Gebündelte Integration
+
+Zusammengehörige freigegebene Branches auf aktueller Main-Basis in einem Kandidaten bündeln. Gemeinsamen Merge-Tree nach Q1–Q5 risikogerecht prüfen. Nachweise nur bei identischen relevanten Eingaben und zulässiger Wiederverwendung übernehmen. Pflichtgates und direkte Main-Prüfungen erhalten. Einzelmerges für dringende unabhängige Fixes, getrennte Releases, Sicherheits- oder Datenintegritätsrisiken, fachlich notwendige Trennung oder verbindliche Repository-Vorgaben.

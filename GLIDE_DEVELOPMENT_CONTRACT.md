@@ -89,3 +89,7 @@ Für die globale Header-/Content-Flucht und vollständige fachliche Kartenkompos
 gilt der [Designvertrag](docs/design/GLIDE_DESIGN_CONTRACT.md#workspace-flächen-und-außenfluchten-inhaberentscheid-vom-28122026).
 Bei Änderungen am Host den bisherigen Fehler mit einer Gegenprobe nachweisen und
 Widgetinventar, native Sichtprüfung und persönliche Abnahme getrennt führen.
+
+## Gebündelte Integration
+
+Zusammengehörige freigegebene Branches auf aktueller Main-Basis in einem Kandidaten bündeln. Gemeinsamen Merge-Tree nach Q1–Q5 risikogerecht prüfen. Nachweise nur bei identischen relevanten Eingaben und zulässiger Wiederverwendung übernehmen. Pflichtgates und direkte Main-Prüfungen erhalten. Einzelmerges für dringende unabhängige Fixes, getrennte Releases, Sicherheits- oder Datenintegritätsrisiken, fachlich notwendige Trennung oder verbindliche Repository-Vorgaben.

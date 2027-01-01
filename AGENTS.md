@@ -31,3 +31,7 @@ Glide Shell 0.27.2 and Glide Bento 0.16.2 form the shared desktop foundation. Th
 - **Skills:** `.agents/skills/glide-shell/`, `.agents/skills/chess-design-system/`, `.agents/skills/chess-ui-engineering/`, `.agents/skills/chess-quality/`
 
 **Canonical handoff:** `docs/governance/AGENT_HANDOFF_TEMPLATE.md`; **first task:** `prompts/00_MASTER_BOOTSTRAP.md`.
+
+## Gebündelte Integration
+
+Zusammengehörige freigegebene Branches auf aktueller Main-Basis in einem Kandidaten bündeln. Gemeinsamen Merge-Tree nach Q1–Q5 risikogerecht prüfen. Nachweise nur bei identischen relevanten Eingaben und zulässiger Wiederverwendung übernehmen. Pflichtgates und direkte Main-Prüfungen erhalten. Einzelmerges für dringende unabhängige Fixes, getrennte Releases, Sicherheits- oder Datenintegritätsrisiken, fachlich notwendige Trennung oder verbindliche Repository-Vorgaben.

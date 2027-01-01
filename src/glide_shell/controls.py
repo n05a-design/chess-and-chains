@@ -312,12 +312,19 @@ class SearchField(tk.Frame):
         self.hint.bind("<Button-1>", lambda _e: self.focus_entry())
         self.clear_button = ShellButton(self, "×", self.clear, self.roles, variant="quiet", size="small", icon=True)
         self.clear_button.configure(bg=self.roles["input"])
-        self.variable.trace_add("write", self._changed)
+        self._write_trace = self.variable.trace_add("write", self._changed)
+        self.bind("<Destroy>", self._dispose_search, add="+")
         self.entry.bind("<Escape>", lambda _e: (self.clear(), "break")[1])
         self.entry.bind("<Return>", self._submit)
         self.entry.bind("<FocusIn>", lambda _e: self._update_hint(), add="+")
         self.entry.bind("<FocusOut>", lambda _e: self._update_hint(), add="+")
         self._update_hint()
+
+    def _dispose_search(self, event):
+        if event.widget is self and self._write_trace is not None:
+            self.variable.trace_remove("write", self._write_trace)
+            self._write_trace = None
+            self._job = None
 
     def get(self):
         return self.variable.get()

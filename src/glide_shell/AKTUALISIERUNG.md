@@ -4,7 +4,7 @@ Shell 0.21.2 / Bento 0.10.2: lokale G6.2-Erweiterung und Review-Härtung (R01–
 
 Shell 0.19.1 / Bento 0.10.2: lokaler FW09/Ecosystem-Korrekturkandidat; Bento benötigt Shell 0.19.1. Übernahme nur aus qualifiziertem, freigegebenem Git-Blob-Checkpoint. Historische Checkpoints unverändert.
 
-Stand 01.01.2027 · Glide 1.4.5 (Quellstand nach der veröffentlichten Vorabversion 1.4.5) · Glide Shell 0.27.2 (Weg von 0.6.2) · Glide Bento 0.16.2 · Lizenz MPL-2.0 · [English version](UPDATING.md)
+Stand 01.01.2027 · Glide 1.4.6 (Entwicklungsstand; veröffentlicht ist die Vorabversion 1.4.5) · Glide Shell 0.27.3 (Weg von 0.6.2) · Glide Bento 0.16.2 · Lizenz MPL-2.0 · [English version](UPDATING.md)
 
 Dieser Vertrag gilt für Folgeprojekte, die `glide_shell` als verwaltete Kopie mit `SHELL_MANIFEST.json` führen (STEPS und Chess & Chains führen laut ihrem `SHELL_MANIFEST.json` Shell 0.6.2 aus Glide-Commit `7dcd8dc0`, geprüft am 28.11.2026). Er beschreibt, was sich ändert, wie aktualisiert wird und wie der vorherige Stand zurückkommt.
 
@@ -19,7 +19,7 @@ Dieser Vertrag gilt für Folgeprojekte, die `glide_shell` als verwaltete Kopie m
 
 | Fassung | Neu | Für Folgeprojekte |
 |---|---|---|
-| 0.27.2 | `ScrollRouter` bindet nur Radsequenzen, die das laufende Tk kennt. Geschlossene Fenster werden unter Tk 8.6 vollständig freigegeben. | Keine Anpassung nötig. Verhalten unter Tk 9 und öffentliche Schnittstelle unverändert. |
+| 0.27.3 | `ScrollRouter` bindet nur Radsequenzen, die das laufende Tk kennt. Geschlossene Fenster werden unter Tk 8.6 vollständig freigegeben. | Keine Anpassung nötig. Verhalten unter Tk 9 und öffentliche Schnittstelle unverändert. |
 | 0.27.1 | `widget_focus_inset`, `margin_scrollbar_geometry(..., right_inset=0)` und `ThemedAutoScrollbar.place_in_margin(..., inset=0, top_inset=None, bottom_inset=None, right_inset=None, min_width=8)` unter Erhalt von Canvas-Fokusrahmen (`highlightthickness=2`) und `extra_inset`-Vertrag; `design_contract` V2 (55 semantische Layoutrollen + `row_height()`); Checkpoints bündeln `tools/glide_layout_qa.py` (`QA_CONTRACT_VERSION = "1.1.0"`, 16 Fehlerklassen) revisionsgebunden. | Hosts können `ScrollPane`/`BentoViewport`-Workarounds auf `place_in_margin(..., inset=widget_focus_inset(canvas))` umstellen und direkt gegen `tools/glide_layout_qa.py` prüfen. |
 | 0.25.0 | `margin_scrollbar_geometry` und `ThemedAutoScrollbar.place_in_margin` nutzen die äußere Abstandsspur als Scrollbar-Gutter ohne Inhaltsbreitenverlust; `WorkspaceHost._sync_actionbar` blendet leere `actionbar`-Leisten auf `0 px` aus. | Hosts können eigene `ScrollPane`/`BentoViewport`-Randkompensationen auf `place_in_margin` umstellen und vermeiden doppelte Ränder. |
 | 0.24.2 | Konformitätsprüfung berücksichtigt relative Importe. Die Fensterverwaltung übernimmt nur aktive Timer des eigenen Widgets. | Keine Änderung der Host-Schnittstelle. |

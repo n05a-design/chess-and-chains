@@ -710,7 +710,7 @@ class GlideShellIntegrationTests(unittest.TestCase):
 
     def test_18_manifest_integrity_and_negative_tamper_checks(self):
         shell_dir = ROOT / "src" / "glide_shell"
-        self.assertEqual(SHELL_VERSION, "0.27.2")
+        self.assertEqual(SHELL_VERSION, "0.27.3")
         summary = selftest.check_manifest(folder=shell_dir)
         self.assertIn("50 files match manifest", summary)
 

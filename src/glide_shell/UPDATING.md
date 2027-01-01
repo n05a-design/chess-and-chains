@@ -2,7 +2,7 @@
 
 Shell 0.21.2 / Bento 0.10.2: local G6.2 extension and hardening (R01–R10) of `WorkspaceHost` (`navigation_factory`, `show_actionbar`, `show_status` omitting the unused `rechts` wrapper when both are false plus protecting a factory returning `host.area` directly, `set_labels()`, central temporary suppression via `set_sidebar_suppressed()`, external navigation restore via `_nav_state`, `_restore_nav_map()` on `sidebar_canvas` `<Map>`, transactional `on_sidebar_state`) and bindtag-compliant `ScrollRouter` routing with pre-class boundary ownership for native widgets (including horizontal `<TouchpadScroll>`), fully backward compatible since `0.6.2`. Adopt only from a qualified, approved Git-blob checkpoint. Historical checkpoints remain unchanged.
 
-Status as of 01.01.2027 · Glide 1.4.5 (development state after the published prerelease 1.4.5) · Glide Shell 0.27.2 (path from 0.6.2) · Glide Bento 0.16.2 · License MPL-2.0 · [Deutsche Fassung](AKTUALISIERUNG.md)
+Status as of 01.01.2027 · Glide 1.4.6 (development state; the published prerelease is 1.4.5) · Glide Shell 0.27.3 (path from 0.6.2) · Glide Bento 0.16.2 · License MPL-2.0 · [Deutsche Fassung](AKTUALISIERUNG.md)
 
 This contract applies to follow-up projects that keep `glide_shell` as a managed copy with `SHELL_MANIFEST.json` (STEPS and Chess & Chains record shell 0.6.2 from Glide commit `7dcd8dc0` in their `SHELL_MANIFEST.json`, checked on 28.11.2026). It describes what changes, how to update and how to return to the previous state.
 
@@ -17,7 +17,7 @@ This contract applies to follow-up projects that keep `glide_shell` as a managed
 
 | Version | New | For follow-up projects |
 |---|---|---|
-| 0.27.2 | `ScrollRouter` binds only wheel sequences known to the running Tk. Closed toplevels are fully released on Tk 8.6. | No change needed. Tk 9 behaviour and the public interface are unchanged. |
+| 0.27.3 | `ScrollRouter` binds only wheel sequences known to the running Tk. Closed toplevels are fully released on Tk 8.6. | No change needed. Tk 9 behaviour and the public interface are unchanged. |
 | 0.27.1 | `widget_focus_inset`, `margin_scrollbar_geometry(..., right_inset=0)` and `ThemedAutoScrollbar.place_in_margin(..., inset=0, top_inset=None, bottom_inset=None, right_inset=None, min_width=8)` preserving canvas focus borders (`highlightthickness=2`) and defining `extra_inset`; `design_contract` V2 (55 semantic layout roles + `row_height()`); checkpoints bundle `tools/glide_layout_qa.py` (`QA_CONTRACT_VERSION = "1.1.0"`, 16 error classes) revision-bound. | Hosts can migrate `ScrollPane`/`BentoViewport` workarounds to `place_in_margin(..., inset=widget_focus_inset(canvas))` without removing focus rings and verify against `tools/glide_layout_qa.py`. |
 | 0.25.0 | `margin_scrollbar_geometry` and `ThemedAutoScrollbar.place_in_margin` place scrollbars inside the outer margin lane without shrinking content width; `WorkspaceHost._sync_actionbar` collapses empty `actionbar` rows to `0 px`. | Hosts can replace manual `ScrollPane`/`BentoViewport` margin workarounds with `place_in_margin` and avoid double margins. |
 | 0.24.2 | Conformance checks include relative imports. Windows adopt only active timers owned by their widget. | No host API change. |

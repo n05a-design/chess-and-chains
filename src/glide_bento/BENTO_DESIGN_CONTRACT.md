@@ -2,7 +2,7 @@
 
 Bento 0.16.2 benötigt Glide Shell `0.27.1`.
 
-Stand 01.01.2027 · Glide 1.4.5 · Bento Version 0.16.2 · Glide Shell ≥ 0.27.1 · Glide-System V1.141.55 · Entscheidungen D100, D106, D110, D112, D115, D125
+Stand 01.01.2027 · Glide 1.4.6 · Bento Version 0.16.2 · Glide Shell ≥ 0.27.1 · Glide-System V1.141.56 · Entscheidungen D100, D106, D110, D112, D115, D125
 
 Ergänzend gilt der [Shell-First-Vertrag](../glide_shell/DESIGN_RICHTLINIEN.md#5-shell-first-vertrag-d105-d106) sowie das globale dimensionale Designsystem (D125) in [`glide_shell/design_contract.py`](../glide_shell/design_contract.py): Bento projiziert die gemeinsamen Rollen über `design_projection.contract_values()` (inkl. `card_min_width`, `two_column_min_width`, `three_column_min_width`), deklariert `SHELL_MIN_VERSION` und beschreibt jede Komponente in `glide_bento.showcase`.
 
