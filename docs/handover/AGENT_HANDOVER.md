@@ -1,17 +1,18 @@
 # Chess & Chains – Agentenübergabe
 
-## 01.01.2027 · Main nach PR #119
+## 01.01.2027 · Main nach PR #122
 
-INTEGRATED in `main` `9e717130` (Tree `f355ff2d`), [Main-Lauf 53135393790](https://github.com/n05a-design/chess-and-chains/actions/runs/53135393790)
+INTEGRATED in `main` `dbf17a6a` (Tree `e0c65321`), [Main-Lauf 53182374241](https://github.com/n05a-design/chess-and-chains/actions/runs/53182374241)
 mit 34 von 34 Jobs grün. Enthalten sind PR #116 (Studien-PGN, Prüfstufen Q1 bis Q5), PR #117 (W05) und die Inhalte von
-PR #115 (E07B) und PR #118 (F03), beide in PR #119 gebündelt. `work/product` ist gelöscht, neue Arbeit zweigt von `main` ab.
+PR #115 (E07B) und PR #118 (F03), beide in PR #119 gebündelt. PR #122 ergänzte
+Ergebnistexte, die Nachweise der offenen W05-Stellungen und die Dokumentation. `work/product` ist gelöscht, neue Arbeit zweigt von `main` ab.
 
 - **Framework-Pin:** Checkpoint `9d4ee02be0caa9b8` (Glide `7bd5e4d2`, System V1.141.56), Shell `0.27.3`, Bento `0.16.2`,
   Consumer-QA `1.2.0`. Der Inhaber gab Übernahme und Merge am 01.01.2027 technisch frei.
   [Nachweis und Rückweg](../reports/2026-12-31_E07B-checkpoint-0c663925.md)
 - **Regeln:** [W05, tote Stellungen](../reports/2026-12-31_W05-tote-stellungen-allgemein.md) und
   [F03, Ergebnis nach Zeitablauf](../reports/2027-01-01_F03-mattmoeglichkeit-zeitablauf.md).
-- **Offen:** persönliche Abnahme, neue Installationspakete, Herkunftsprüfung des Rätselpakets. Dock, zweiter Monitor,
+- **Offen:** persönliche Abnahme, neue Installationspakete. Dock, zweiter Monitor,
   DPI-Stufen und Screenreader sind nicht geprüft. Die Projektversion bleibt V.0.4.1.
 
 ## 29.12.2026 · Nach PR #112

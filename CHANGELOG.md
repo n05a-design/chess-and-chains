@@ -1,9 +1,10 @@
 # Changelog
 
-## Unveröffentlicht – Regeln, Studien und Glide-System V1.141.56 (01.01.2027, PR #116, #117 und #119)
+## Unveröffentlicht – Regeln, Studien und Glide-System V1.141.56 (01.01.2027, PR #116, #117, #119 und #122)
 
 - Tote Stellungen in blockierten Bauernstrukturen und in verzweigten Zugfolgen beenden die Partie sofort remis, sobald das bewiesen ist. Ohne Beweis bleibt die Partie offen. [W05](docs/reports/2026-12-31_W05-tote-stellungen-allgemein.md)
 - Nach Zeitablauf bestimmt der Regelkern das Ergebnis selbst. Nur unbewiesene Stellungen entscheiden die Spielenden weiter von Hand. Gegen einen einzelnen Läufer oder Springer kann auch eine Aufgabe remis ergeben. [F03](docs/reports/2027-01-01_F03-mattmoeglichkeit-zeitablauf.md)
+- Remis nach Aufgabe nennt den tatsächlichen Grund. Deutsche Uhrhinweise verweisen auf das Menü „Partie“.
 - Der PGN-Import von Studien liest Zugbewertungen auch mit Leerzeichen davor, in Hauptlinien und Varianten.
 - Framework aus Checkpoint `9d4ee02be0caa9b8` übernommen: Glide Shell `0.27.3`, Glide Bento `0.16.2`, Consumer-QA `1.2.0`. Geschlossene Fenster mit Bildlauf oder Suchfeld werden freigegeben. Die persönliche Abnahme ist offen.
 - Die Bildlaufleiste der Arbeitsbereiche und des Softwaredialogs liegt über `place_in_margin` der Shell im Außenrand. Sie ist breiter und verändert die Inhaltsbreite nicht.
