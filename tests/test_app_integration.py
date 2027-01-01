@@ -669,6 +669,14 @@ class BotVerticalSliceTests(AppTestCase):
         self.assertIn("Draw after resignation", app.panel_text.get())
         self.assertTrue(app._current_pgn().endswith("1/2-1/2"))
 
+    def test_resigning_a_rook_to_a_lone_bishop_names_the_real_reason(self):
+        app = self.make_app()
+        app.controller.new_game(GameSetup(initial_fen="4k3/8/8/2b5/8/8/8/R3K3 b - - 0 1"))
+        app._play_move(Move.from_uci("c5e7"))
+        with patch("chess_and_chains.ui.app.messagebox.askyesno", return_value=True):
+            app.resign_button.invoke()
+        self.assertIn("Draw after resignation. The opponent cannot checkmate.", app.panel_text.get())
+
 
 class CapturedMaterialUiTests(AppTestCase):
     def setUp(self) -> None:
