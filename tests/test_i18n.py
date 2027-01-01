@@ -55,6 +55,15 @@ class CatalogTests(unittest.TestCase):
         with self.assertRaises(KeyError):
             t("does.not.exist")
 
+    def test_result_texts_match_the_rules_and_the_menu(self):
+        for locale in SUPPORTED_LOCALES:
+            catalog = CATALOGS[locale]
+            with self.subTest(locale=locale):
+                # A draw after resignation has several causes, not only a bare king.
+                self.assertNotRegex(catalog["status.resigned_draw"], r"(?i)only a king|nur einen König")
+                for key in ("clock.flagged", "clock.paused"):
+                    self.assertIn(catalog["menu.game"], catalog[key])
+
     def test_chess_notation_is_not_localised(self):
         for locale in SUPPORTED_LOCALES:
             for text in CATALOGS[locale].values():
