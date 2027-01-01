@@ -63,8 +63,8 @@ def verify(root):
             or checkpoint["glide_system_version"] != contract["system_register_version"]
             or checkpoint["manifest_order"] != "posix-path-codepoint"
             or main_workflow != {
-                "run_id": 52965927333,
-                "headSha": "9b7a7588c0770d91ae09761fd81c7facd4b667d8",
+                "run_id": 53133542282,
+                "headSha": "e2d08d43e9d2900dfc1a4a8776e06016099cec4a",
                 "conclusion": "success",
             }):
         raise ValueError("framework checkpoint provenance differs")
