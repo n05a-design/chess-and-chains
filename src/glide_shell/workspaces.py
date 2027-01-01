@@ -181,6 +181,25 @@ def _number(value):
         return 0
 
 
+def _supported_sequences(widget, sequences):
+    """The sequences this Tk knows, e.g. `<TouchpadScroll>` only from Tk 9 on.
+
+    Tried with a plain Tcl script first: tkinter creates the Tcl command before
+    it binds, so a rejected `bind_class` would leave a command behind that keeps
+    its callback, and with it the toplevel, alive. (`bind tag sequence` without
+    a script does not report unknown events.)
+    """
+    supported = []
+    for sequence in sequences:
+        try:
+            widget.tk.call("bind", "_shell_sequence_probe", sequence, "#")
+            widget.tk.call("bind", "_shell_sequence_probe", sequence, "")
+        except tk.TclError:
+            continue
+        supported.append(sequence)
+    return tuple(supported)
+
+
 class ScrollRouter:
     """Routes wheel events of one toplevel to the nearest registered area."""
 
@@ -198,22 +217,17 @@ class ScrollRouter:
         self._probe_bindings = []
         self._probed = {}
         self._pre_scroll = None
-        for sequence in WHEEL_SEQUENCES:
-            try:
-                funcid = toplevel.bind_class(
-                    self._probe_tag, sequence, lambda e, s=sequence: self._on_pre_scroll(e, s)
-                )
-                self._probe_bindings.append((sequence, funcid))
-            except tk.TclError:  # <TouchpadScroll> exists from Tk 9 on
-                continue
+        sequences = _supported_sequences(toplevel, WHEEL_SEQUENCES)
+        for sequence in sequences:
+            funcid = toplevel.bind_class(
+                self._probe_tag, sequence, lambda e, s=sequence: self._on_pre_scroll(e, s)
+            )
+            self._probe_bindings.append((sequence, funcid))
         for sequence in ("<Map>", "<Enter>", "<FocusIn>"):
             self._bindings.append((sequence, toplevel.bind(sequence, self._on_discover, add="+")))
-        for sequence in WHEEL_SEQUENCES:
+        for sequence in sequences:
             handler = self._on_touchpad if sequence == "<TouchpadScroll>" else self._on_wheel
-            try:
-                self._bindings.append((sequence, toplevel.bind(sequence, handler, add="+")))
-            except tk.TclError:  # <TouchpadScroll> exists from Tk 9 on
-                continue
+            self._bindings.append((sequence, toplevel.bind(sequence, handler, add="+")))
         self._destroy_id = toplevel.bind("<Destroy>", self._on_destroy, add="+")
         self.closed = False
         self._scan_native(toplevel)
@@ -618,6 +632,7 @@ class WorkspaceHost(tk.Frame):
         self._mount_navigation(navigation_factory)
         self._build_nav()
         self._apply_sidebar()
+        self._sync_actionbar()
         self.bind("<Configure>", self._on_resize, add="+")
         self.bind("<Destroy>", self._on_destroy, add="+")
 
@@ -937,6 +952,16 @@ class WorkspaceHost(tk.Frame):
             return None
         return self.show(self.registry.neighbour(self.current, step if self.current else 1))
 
+    def _sync_actionbar(self):
+        """Keep an empty actionbar unmapped so it claims zero vertical height."""
+        if not (self.show_actionbar or self.show_status):
+            return
+        if self.show_actionbar and self.actionbar.winfo_children():
+            if not self.actionbar.winfo_manager():
+                self.actionbar.pack(side="top", fill="x", before=self.area)
+        elif self.actionbar.winfo_manager():
+            self.actionbar.pack_forget()
+
     def _build_actions(self, workspace):
         for kind in self.actionbar.winfo_children():
             if kind not in self._toggles:
@@ -944,6 +969,7 @@ class WorkspaceHost(tk.Frame):
         for label, callback in workspace.actions:
             ShellButton(self.actionbar, label, callback, self.roles, size="small", font=self.font).pack(
                 side="left", padx=(8, 0), pady=4)
+        self._sync_actionbar()
 
     # --- Status, Theme, Kürzel -------------------------------------------------
     def set_status(self, text):
@@ -974,6 +1000,8 @@ class WorkspaceHost(tk.Frame):
             _call(self.navigation, "set_theme", t)
         if self.current:
             self._build_actions(self.registry.get(self.current))
+        else:
+            self._sync_actionbar()
         for ansicht in self._views.values():
             if callable(getattr(ansicht, "set_theme", None)):
                 ansicht.set_theme(t)

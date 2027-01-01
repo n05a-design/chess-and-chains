@@ -23,7 +23,7 @@ from glide_bento.tokens import BentoTokens
 from glide_shell import background, modal_session, software_catalog, window_lifetime
 from glide_shell.software_catalog import AppInfo
 from glide_shell.color_roles import ThemeProvider
-from glide_shell.custom_controls import ThemedAutoScrollbar
+from glide_shell.custom_controls import ThemedAutoScrollbar, widget_focus_inset
 from glide_shell.controls import SIZES, ShellButton
 from glide_shell.showcase import ShowcaseEnv, ShowcaseRegistry, shell_entries
 
@@ -159,33 +159,26 @@ def workspace_card(parent, app, key, *, compact=False):
 class ScrollPane(tk.Frame):
     """Fit the content to the viewport width and expose vertical keyboard scrolling."""
 
-    def __init__(self, master, background, *, gutter=True):
+    def __init__(self, master, background, *, margin=WORKSPACE_MARGIN):
+        """``margin`` is the trailing distance the content keeps from the viewport edge."""
         super().__init__(master, bg=background)
+        self.margin = margin
         self.canvas = tk.Canvas(self, bg=background, borderwidth=0, highlightthickness=0, takefocus=1)
-        # Workspace cards already reserve the trailing margin. Keep the viewport
-        # full width and place the Shell thumb entirely inside that free lane.
-        if gutter:
-            width = BentoTokens().gap_compact
-            scrollbar = ThemedAutoScrollbar(self, background, background, background, background,
-                                            width=width, radius=width // 2, length=1)
-            scrollbar.set_command(self.canvas.yview)
-            scrollbar.place(relx=1, x=-(WORKSPACE_MARGIN - width) // 2, rely=0,
-                            anchor="ne", relheight=1, width=width)
+        # The content already reserves the trailing margin. The viewport keeps its
+        # full width and the Shell places the bar inside that free lane.
+        self.scrollbar = scrollbar = ThemedAutoScrollbar(self, background, background, background, background, length=1)
+        scrollbar.set_command(self.canvas.yview)
 
-            def refresh_scrollbar(_event=None):
-                style = ttk.Style(self)
-                bg = self.canvas.cget("bg")
-                scrollbar.set_theme(bg, bg, style.lookup("Glide.Muted.TLabel", "foreground") or "grey",
-                                    style.lookup("Glide.TLabel", "foreground") or "black")
+        def refresh_scrollbar(_event=None):
+            style = ttk.Style(self)
+            bg = self.canvas.cget("bg")
+            scrollbar.set_theme(bg, bg, style.lookup("Glide.Muted.TLabel", "foreground") or "grey",
+                                style.lookup("Glide.TLabel", "foreground") or "black")
 
-            self.canvas.bind("<<ThemeChanged>>", refresh_scrollbar, add="+")
-            self.canvas.bind("<Map>", refresh_scrollbar, add="+")
-        else:
-            scrollbar = ttk.Scrollbar(self, orient="vertical", command=self.canvas.yview)
-            scrollbar.pack(side="right", fill="y")
-        self.scrollbar = scrollbar
+        self.canvas.bind("<<ThemeChanged>>", refresh_scrollbar, add="+")
+        self.canvas.bind("<Map>", refresh_scrollbar, add="+")
         self.canvas.pack(side="left", fill="both", expand=True)
-        self.canvas.configure(yscrollcommand=scrollbar.set)
+        self.canvas.configure(yscrollcommand=self._sync_scrollbar)
         self.content = tk.Frame(self.canvas, bg=background)
         item = self.canvas.create_window((0, 0), window=self.content, anchor="nw")
         self.canvas.bind("<Configure>", lambda event: self.canvas.itemconfigure(item, width=event.width))
@@ -195,6 +188,10 @@ class ScrollPane(tk.Frame):
         self.canvas.bind("<Home>", lambda _event: (self.canvas.yview_moveto(0.0), "break")[1])
         self.canvas.bind("<End>", lambda _event: (self.canvas.yview_moveto(1.0), "break")[1])
         ScrollRouter.for_widget(self).register(self.canvas, target=self.canvas)
+
+    def _sync_scrollbar(self, first, last):
+        self.scrollbar.set(first, last)
+        self.scrollbar.place_in_margin(self.margin, inset=widget_focus_inset(self.canvas))
 
     def track_actions(self, widget):
         """Reveal focused controls. The wheel needs no per-widget binding any more:
@@ -1924,7 +1921,7 @@ def software_view(app, *, modal=True, system=False, opener=None, on_close=None):
     margin = context.tokens.grid_margin
     close = context.make_button(dialog, t("button.close"), dialog.destroy, "neutral")
     close.pack(side="bottom", anchor="e", padx=margin, pady=(0, margin))
-    pane = ScrollPane(dialog, app.theme.window, gutter=False)
+    pane = ScrollPane(dialog, app.theme.window, margin=margin)
     pane.pack(fill="both", expand=True)
     texts = default_texts(t.locale)
     texts["links"].update({
@@ -2008,7 +2005,7 @@ def component_gallery(app):
     picker.pack(fill="x", padx=12, pady=12)
     close = context.make_button(dialog, t("button.close"), dialog.destroy, "neutral")
     close.pack(side="bottom", anchor="e", padx=12, pady=8)
-    pane = ScrollPane(dialog, app.theme.window, gutter=False)
+    pane = ScrollPane(dialog, app.theme.window)
     pane.pack(fill="both", expand=True)
 
     def render(_event=None):

@@ -1,6 +1,6 @@
 ---
 name: chess-quality
-description: Verification and quality assurance checklist for Chess & Chains and Glide Shell 0.24.1 and Glide Bento 0.12.0. Use before committing or opening a PR to run selftest, unit/GUI tests, manifest checks, policy checks, and agent bootstrap validation.
+description: Verification and quality assurance checklist for Chess & Chains and Glide Shell 0.27.2 and Glide Bento 0.16.2. Use before committing or opening a PR to run selftest, unit/GUI tests, manifest checks, policy checks, and agent bootstrap validation.
 ---
 
 # Chess & Chains Quality Assurance
@@ -51,3 +51,7 @@ Select relevant checks during development under Q1–Q3. Run the full applicable
 - Foundation Verifier: [verify_starter.py](../../../scripts/verify_starter.py)
 
 The [Glide development contract](../../../GLIDE_DEVELOPMENT_CONTRACT.md) governs shared components and the 22-point closeout.
+
+## Gebündelte Integration
+
+Zusammengehörige freigegebene Branches auf aktueller Main-Basis in einem Kandidaten bündeln. Gemeinsamen Merge-Tree nach Q1–Q5 risikogerecht prüfen. Nachweise nur bei identischen relevanten Eingaben und zulässiger Wiederverwendung übernehmen. Pflichtgates und direkte Main-Prüfungen erhalten. Einzelmerges für dringende unabhängige Fixes, getrennte Releases, Sicherheits- oder Datenintegritätsrisiken, fachlich notwendige Trennung oder verbindliche Repository-Vorgaben.

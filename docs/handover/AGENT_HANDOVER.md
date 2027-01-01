@@ -1,5 +1,16 @@
 # Chess & Chains – Agentenübergabe
 
+## 31.12.2026 · Glide-System V1.141.56 auf Entwicklungsbranch
+
+IMPLEMENTED und im genannten Umfang TESTED, nicht INTEGRATED. Checkpoint `9d4ee02be0caa9b8`
+(Glide `7bd5e4d2`), Shell `0.27.3`, Bento `0.16.2`, Consumer-QA `1.2.0`, aufgesetzt auf `work/product`
+(`ade0b4e`). `main` behält Checkpoint `93c5cccf56c69cf0a`. Keine produktive Framework-Freigabe und kein
+Merge nach `main` vor Abschluss der Qualifizierung. Liefert Glide einen korrigierten Checkpoint, wird nur
+das notwendige Delta übernommen. Der lokale Übernahmeprompt ist abgeglichen, CC48a/b und das Zurückhalten der
+Einstellungsansichten sind behoben und durch Tests gesichert. Shell `0.27.3` gibt geschlossene
+Fenster auch unter Tk 8.6 frei. Offen: persönliche Abnahme, Freigabe des Pins und Weg nach `main`.
+[Nachweis und Rückweg](../reports/2026-12-31_E07B-checkpoint-0c663925.md).
+
 ## 29.12.2026 · Nach PR #112
 
 [CC41–47](../reports/CC41-47.md) auf Main e54893cd. Nächste Schritte sind die Windows-Prüfung von CC41, die native Stabilitätsprüfung und das getrennte Review vor einem Push. Designentscheidungen bleiben offen.

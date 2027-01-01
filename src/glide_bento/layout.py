@@ -35,8 +35,11 @@ class BentoLayoutPlanner:
         grid_spec: BentoGridSpec | None = None,
     ) -> int:
         """Ermittelt die Anzahl der Spalten anhand der gemessenen Breite."""
+        cap = 3
+        if grid_spec and grid_spec.max_columns is not None:
+            cap = min(3, max(1, int(grid_spec.max_columns)))
         if grid_spec and isinstance(grid_spec.columns, int) and grid_spec.columns > 0:
-            return min(3, max(1, grid_spec.columns))
+            return min(cap, max(1, grid_spec.columns))
 
         min_w = (grid_spec.card_min_width if grid_spec and grid_spec.card_min_width else self.tokens.card_min_width)
         gap = (grid_spec.gap if grid_spec and grid_spec.gap is not None else self.tokens.gap_relaxed)
@@ -45,9 +48,9 @@ class BentoLayoutPlanner:
         three_col_threshold = min_w * 3 + gap * 2
 
         if available_width >= three_col_threshold:
-            return 3
+            return min(cap, 3)
         if available_width >= two_col_threshold:
-            return 2
+            return min(cap, 2)
         return 1
 
     def plan(

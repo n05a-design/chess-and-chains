@@ -1365,6 +1365,57 @@ class GlideScale(tk.Canvas):
         )
 
 
+def widget_focus_inset(widget):
+    """Returns a widget's highlight/focus border thickness in pixels (scaling-safe, >= 0)."""
+    if widget is None:
+        return 0
+    raw = None
+    try:
+        raw = widget.cget("highlightthickness")
+        if raw in (None, "", 0, "0"):
+            return 0
+        return max(0, int(round(float(widget.winfo_pixels(str(raw))))))
+    except Exception:
+        try:
+            return max(0, int(float(raw)))
+        except Exception:
+            return 0
+
+
+def margin_scrollbar_geometry(
+    margin,
+    *,
+    preferred_width=14,
+    min_width=8,
+    min_clearance=1,
+    right_inset=0,
+):
+    """Computes (bar_width, right_offset, extra_inset) for a trailing margin-lane scrollbar.
+
+    `margin` is the total trailing distance between visible card edge and container edge.
+    `right_inset` reserves a trailing focus/highlight border inside the container edge so
+    the scrollbar never overlaps it. When `margin - right_inset < min_width`, the scrollbar
+    keeps `min_width` inside `right_inset` and returns `extra_inset = (right_inset + min_width) - margin`
+    so the host/viewport can shift content inward without overlap.
+    """
+    margin = max(0, int(margin))
+    min_width = max(1, int(min_width))
+    preferred_width = max(min_width, int(preferred_width))
+    min_clearance = max(0, int(min_clearance))
+    right_inset = max(0, int(right_inset))
+    available_lane = max(0, margin - right_inset)
+    if available_lane >= min_width:
+        if available_lane >= min_width + 2 * min_clearance:
+            bar_width = min(preferred_width, available_lane - 2 * min_clearance)
+            inner_right = max(min_clearance, (available_lane - bar_width) // 2)
+            return bar_width, right_inset + inner_right, 0
+        bar_width = min(preferred_width, available_lane)
+        inner_right = (available_lane - bar_width) // 2
+        return bar_width, right_inset + inner_right, 0
+    extra_inset = max(0, (right_inset + min_width) - margin)
+    return min_width, right_inset, extra_inset
+
+
 class ThemedAutoScrollbar(tk.Canvas):
     """Themebare Canvas-Scrollbar ohne native weiße Windows-/Tk-Hintergründe."""
 
@@ -1445,7 +1496,7 @@ class ThemedAutoScrollbar(tk.Canvas):
         else:
             quer = max(self.winfo_height(), self.bar_width)
             laengs = max(self.winfo_width(), 30)
-        track_pad_x = max(3, int(quer * 0.28))
+        track_pad_x = max(2, int(quer * 0.25)) if quer < 12 else max(3, int(quer * 0.28))
         track_pad_y = 4
         track_x1 = track_pad_x
         track_x2 = quer - track_pad_x
@@ -1472,6 +1523,67 @@ class ThemedAutoScrollbar(tk.Canvas):
 
     def is_scrollable(self):
         return (self.last - self.first) < self.FULLY_VISIBLE_RATIO
+
+    def place_in_margin(
+        self,
+        margin,
+        *,
+        visible=None,
+        preferred_width=None,
+        min_clearance=1,
+        rely=0.0,
+        relheight=1.0,
+        inset=0,
+        top_inset=None,
+        bottom_inset=None,
+        right_inset=None,
+        min_width=8,
+    ):
+        """Places the scrollbar inside its parent's trailing margin lane without shrinking content.
+
+        Respects optional focus/canvas border insets (`inset` or per-side `top_inset`,
+        `bottom_inset`, `right_inset`) so canvas focus frames (e.g. `highlightthickness=2`)
+        are never overlapped. Returns `(bar_width, right_offset, extra_inset)`.
+        """
+        show = self.is_scrollable() if visible is None else bool(visible)
+        if not show:
+            mgr = self.winfo_manager()
+            if mgr == "place":
+                self.place_forget()
+            elif mgr == "pack":
+                self.pack_forget()
+            elif mgr == "grid":
+                self.grid_forget()
+            return 0, 0, 0
+        base_inset = max(0, int(inset))
+        t_in = base_inset if top_inset is None else max(0, int(top_inset))
+        b_in = base_inset if bottom_inset is None else max(0, int(bottom_inset))
+        r_in = base_inset if right_inset is None else max(0, int(right_inset))
+        bar_width, right_offset, extra_inset = margin_scrollbar_geometry(
+            margin,
+            preferred_width=self.bar_width if preferred_width is None else preferred_width,
+            min_clearance=min_clearance,
+            min_width=min_width,
+            right_inset=r_in,
+        )
+        mgr = self.winfo_manager()
+        if mgr == "pack":
+            self.pack_forget()
+        elif mgr == "grid":
+            self.grid_forget()
+        v_inset = t_in + b_in
+        self.place(
+            relx=1.0,
+            x=-right_offset,
+            rely=rely,
+            y=t_in,
+            anchor="ne",
+            relheight=relheight,
+            height="" if v_inset == 0 else -v_inset,
+            width=bar_width,
+        )
+        self.tk.call("raise", str(self))
+        return bar_width, right_offset, extra_inset
 
     def _draw(self):
         self.delete("all")

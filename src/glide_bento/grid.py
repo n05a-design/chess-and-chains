@@ -45,13 +45,26 @@ class BentoGrid(tk.Frame):
         bind_resize(self, self._on_resize)
 
     def _build_scaffolding(self) -> None:
-        """Erzeugt den Bandrahmen (``_header_frame`` bleibt für 0.1.0-Aufrufer leer erhalten)."""
+        """Erzeugt den Bandrahmen (``_header_frame`` bleibt für 0.1.0-Aufrufer leer und eingeklappt)."""
         bg = self.context.resolve_color("canvas_bg")
         self._header_frame = tk.Frame(self, bg=bg, bd=0, highlightthickness=0)
-        self._header_frame.pack(side="top", fill="x")
 
         self._columns_frame = tk.Frame(self, bg=bg, bd=0, highlightthickness=0)
         self._columns_frame.pack(side="top", fill="both", expand=True)
+        self._columns_frame.bind("<Map>", lambda _e: self._sync_header_frame(), add="+")
+
+    def _sync_header_frame(self) -> None:
+        """Packt ``_header_frame`` nur bei tatsächlich befülltem Inhalt (0 px im Leerzustand)."""
+        if self._header_frame is None or self._columns_frame is None:
+            return
+        try:
+            has_children = bool(self._header_frame.winfo_children())
+            if has_children and not self._header_frame.winfo_manager():
+                self._header_frame.pack(side="top", fill="x", before=self._columns_frame)
+            elif not has_children and self._header_frame.winfo_manager():
+                self._header_frame.pack_forget()
+        except tk.TclError:
+            pass
 
     def add_card(self, widget: tk.Widget, spec: BentoCardSpec | None = None) -> None:
         """Fügt eine Karte oder ein Widget mit Spezifikation zum Raster hinzu."""
@@ -77,6 +90,7 @@ class BentoGrid(tk.Frame):
                 pass
         self._cards.clear()
         self._clear_dom()
+        self._sync_header_frame()
 
     def _clear_dom(self) -> None:
         """Baut alle Band- und Bahnrahmen ab."""
@@ -95,6 +109,7 @@ class BentoGrid(tk.Frame):
 
     def reflow(self) -> None:
         """Führt eine sofortige synchrone Neuberechnung und Platzierung aus."""
+        self._sync_header_frame()
         self._execute_layout()
 
     def schedule_layout(self) -> None:
@@ -137,6 +152,7 @@ class BentoGrid(tk.Frame):
         kaskadieren (Lehre aus dem Xvfb-Livelock, D-Regel 12).
         """
         self._layout_active = False
+        self._sync_header_frame()
         try:
             available_w = self.winfo_width()
             if available_w <= 1:
@@ -163,6 +179,7 @@ class BentoGrid(tk.Frame):
 
         if not self._columns_frame:
             return
+        self._sync_header_frame()
         bg = self.context.resolve_color("canvas_bg")
         gap = plan.gap
         card_gap = self.context.tokens.gap_default
@@ -220,4 +237,5 @@ class BentoGrid(tk.Frame):
         for _spec, widget in self._cards:
             if isinstance(widget, BentoCard):
                 widget.set_theme(context)
+        self._sync_header_frame()
         self.schedule_layout()

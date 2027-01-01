@@ -40,9 +40,13 @@ from __future__ import annotations
 
 import tkinter as tk
 
-from glide_shell import custom_controls, color_roles, text_fit, window_lifetime
+from glide_shell import custom_controls, color_roles, design_contract, text_fit, window_lifetime
 
-SIZES = {"small": 28, "medium": 34, "large": 42}
+SIZES = {
+    "small": design_contract.value("control.min_target"),
+    "medium": design_contract.value("control.button"),
+    "large": design_contract.value("control.field"),
+}
 VARIANTS = ("primary", "secondary", "danger", "quiet")
 
 
@@ -254,8 +258,8 @@ class ShellButton(tk.Canvas):
             pass
 
 
-FIELD_TEXT_INSET = 12
-FORM_FIELD_MIN_HEIGHT = 42
+FIELD_TEXT_INSET = design_contract.value("inset.field")[0]
+FORM_FIELD_MIN_HEIGHT = design_contract.value("control.field")
 
 
 def single_line_height(master, font):
@@ -308,12 +312,19 @@ class SearchField(tk.Frame):
         self.hint.bind("<Button-1>", lambda _e: self.focus_entry())
         self.clear_button = ShellButton(self, "×", self.clear, self.roles, variant="quiet", size="small", icon=True)
         self.clear_button.configure(bg=self.roles["input"])
-        self.variable.trace_add("write", self._changed)
+        self._write_trace = self.variable.trace_add("write", self._changed)
+        self.bind("<Destroy>", self._dispose_search, add="+")
         self.entry.bind("<Escape>", lambda _e: (self.clear(), "break")[1])
         self.entry.bind("<Return>", self._submit)
         self.entry.bind("<FocusIn>", lambda _e: self._update_hint(), add="+")
         self.entry.bind("<FocusOut>", lambda _e: self._update_hint(), add="+")
         self._update_hint()
+
+    def _dispose_search(self, event):
+        if event.widget is self and self._write_trace is not None:
+            self.variable.trace_remove("write", self._write_trace)
+            self._write_trace = None
+            self._job = None
 
     def get(self):
         return self.variable.get()

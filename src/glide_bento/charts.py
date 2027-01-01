@@ -27,6 +27,7 @@ recolours without rebuilding the widget.
 from __future__ import annotations
 
 import math
+import re
 import tkinter as tk
 from tkinter import font as tkfont
 
@@ -37,10 +38,10 @@ from .context import BentoContext
 
 
 def _mix(a, b, share):
-    try:
-        ra, rb = color_roles._rgb(a), color_roles._rgb(b)
-    except ValueError:
+    colours = (str(a).strip(), str(b).strip())
+    if not all(re.fullmatch(r"#[0-9a-fA-F]{6}", colour) for colour in colours):
         return a
+    ra, rb = (bytes.fromhex(colour[1:]) for colour in colours)
     return "#" + "".join(f"{round(x + (y - x) * share):02X}" for x, y in zip(ra, rb))
 
 

@@ -57,7 +57,12 @@ import tkinter as tk
 from tkinter import font as tkfont
 
 from glide_shell import color_roles, custom_controls
-from glide_shell.custom_controls import GlideCheckbutton, GlideRadiobutton, ThemedAutoScrollbar
+from glide_shell.custom_controls import (
+    GlideCheckbutton,
+    GlideRadiobutton,
+    ThemedAutoScrollbar,
+    margin_scrollbar_geometry,
+)
 from glide_shell.settings_registry import SettingsNavigation
 from glide_shell.controls import SidebarSurface, padded_entry
 from glide_shell.text_fit import follow_width
@@ -228,6 +233,123 @@ class _SettingsCategoryRow(tk.Canvas):
             self.tag_lower(ring, text)
 
 
+class _RadioFlowFrame(tk.Frame):
+    """Left-to-right wrapping container for compact radio option groups (G5)."""
+
+    def __init__(self, master, *, bg, gap_x=8, gap_y=4):
+        super().__init__(master, bg=bg, bd=0, highlightthickness=0)
+        self._gap_x = max(4, int(gap_x))
+        self._gap_y = max(2, int(gap_y))
+        self._items = []
+        self._pending = None
+        self._last_sig = None
+        self._last_height = None
+        self.bind("<Configure>", self._schedule_arrange, add="+")
+        self.bind("<Destroy>", self._on_destroy, add="+")
+
+    def add_option(self, widget):
+        nat_w = max(1, int(widget.winfo_reqwidth()))
+        self._items.append((widget, nat_w))
+        self._last_sig = None
+        self._schedule_arrange()
+
+    def arrange_now(self):
+        self._cancel_pending()
+        self._arrange()
+
+    def _cancel_pending(self):
+        pending = self._pending
+        self._pending = None
+        if pending is not None:
+            try:
+                self.after_cancel(pending)
+            except tk.TclError:
+                pass
+
+    def _on_destroy(self, event):
+        if event.widget is self:
+            self._cancel_pending()
+
+    def _schedule_arrange(self, _event=None):
+        if self._pending is None and self.winfo_exists():
+            self._pending = self.after_idle(self._run_scheduled)
+
+    def _run_scheduled(self):
+        self._pending = None
+        self._arrange()
+
+    def _arrange(self):
+        if not self.winfo_exists() or not self._items:
+            return
+        available = self.winfo_width()
+        if available <= 1:
+            try:
+                parent_w = self.master.winfo_width()
+            except tk.TclError:
+                parent_w = 1
+            if parent_w > 1:
+                available = parent_w
+            else:
+                available = sum(nat_w for _w, nat_w in self._items) + self._gap_x * max(0, len(self._items) - 1)
+        available = max(1, int(available))
+
+        measured = []
+        for item, nat_w in self._items:
+            if not item.winfo_exists():
+                continue
+            target_wrap = max(60, available) if nat_w > available else 0
+            try:
+                cur_wrap = int(float(item.cget("wraplength") or 0))
+            except (TypeError, ValueError, tk.TclError):
+                cur_wrap = 0
+            if cur_wrap != target_wrap:
+                item.configure(wraplength=target_wrap)
+            # Tk measures the text ink and the control's edge separately.
+            # Fit the requested outer width, including native font overhang.
+            while target_wrap > 60 and item.winfo_reqwidth() > available:
+                target_wrap = max(60, target_wrap - (item.winfo_reqwidth() - available))
+                item.configure(wraplength=target_wrap)
+            w = min(available, max(1, int(item.winfo_reqwidth())))
+            h = max(1, int(item.winfo_reqheight()))
+            measured.append((item, w, h))
+
+        if not measured:
+            return
+
+        rows = []
+        current = []
+        used = 0
+        for item, w, h in measured:
+            if current and used + self._gap_x + w > available:
+                rows.append(current)
+                current = [(item, w, h)]
+                used = w
+            else:
+                used = (used + self._gap_x + w) if current else w
+                current.append((item, w, h))
+        if current:
+            rows.append(current)
+
+        sig = (available, tuple((w, h) for r in rows for _it, w, h in r))
+        if sig == self._last_sig:
+            return
+        self._last_sig = sig
+
+        y = 0
+        for r_idx, r in enumerate(rows):
+            row_h = max(h for _it, _w, h in r)
+            x = 0
+            for item, w, h in r:
+                item.place(x=x, y=y + (row_h - h) // 2, width=w, height=h)
+                x += w + self._gap_x
+            y += row_h + (self._gap_y if r_idx < len(rows) - 1 else 0)
+
+        total_h = max(1, y)
+        if total_h != self._last_height:
+            self._last_height = total_h
+            self.configure(height=total_h)
+
+
 def _fit_scroll_region(canvas, window):
     """Keep the scrollable extent at least as large as the viewport."""
     bounds = canvas.bbox(window) or (0, 0, 0, 0)
@@ -238,7 +360,7 @@ def _fit_scroll_region(canvas, window):
         canvas.yview_moveto(0.0)
 
 
-def _bind_scroll_region(canvas, content, window):
+def _bind_scroll_region(canvas, content, window, on_change=None):
     """Coalesce geometry updates, including offscreen child destruction."""
     pending = None
     top = canvas.winfo_toplevel()
@@ -248,6 +370,8 @@ def _bind_scroll_region(canvas, content, window):
         pending = None
         if canvas.winfo_exists():
             _fit_scroll_region(canvas, window)
+            if callable(on_change):
+                on_change(*canvas.yview())
 
     def schedule(_event=None):
         nonlocal pending
@@ -352,12 +476,20 @@ class SettingsView(tk.Frame):
     def active(self):
         return self.navigation.active
 
+    def _trailing_margin(self):
+        """Effective outer right margin ensuring the scrollbar lane never overlaps cards."""
+        margin = max(0, int(self.context.tokens.grid_margin))
+        preferred = getattr(getattr(self, "scrollbar", None), "bar_width", 14)
+        _bar_w, _offset, extra_inset = margin_scrollbar_geometry(margin, preferred_width=preferred)
+        return margin + extra_inset
+
     # -- build -----------------------------------------------------------
     def _build(self):
         tokens = self.context.tokens
+        right_margin = self._trailing_margin()
         bg = self._c("canvas_bg")
         self.header_card = BentoCard(self, self.context, key="settings.header", fill_key="card_bg")
-        self.header_card.pack(side="top", fill="x", padx=tokens.grid_margin,
+        self.header_card.pack(side="top", fill="x", padx=right_margin,
                               pady=(tokens.grid_margin, tokens.gap_compact))
         self.header = self.header_card.body
         fill = self.header_card.fill_color
@@ -384,7 +516,7 @@ class SettingsView(tk.Frame):
         self.search_entry.bind("<Down>", self._search_enter)
 
         self.actions_card = BentoCard(self, self.context, key="settings.actions", fill_key="card_bg")
-        self.actions_card.pack(side="bottom", fill="x", padx=tokens.grid_margin,
+        self.actions_card.pack(side="bottom", fill="x", padx=right_margin,
                                pady=(tokens.gap_compact, tokens.grid_margin))
         self.actions = self.actions_card.body
         action_fill = self.actions_card.fill_color
@@ -406,7 +538,7 @@ class SettingsView(tk.Frame):
         ButtonRow(buttons, row, getattr(self, "close_button", None), gap=tokens.gap_compact)
 
         body = tk.Frame(self, bg=bg)
-        body.pack(side="top", fill="both", expand=True, padx=(tokens.grid_margin, 0))
+        body.pack(side="top", fill="both", expand=True, padx=(right_margin, 0))
         self.nav = SidebarSurface(body, background=bg, fill=self._c("card_bg"),
                                   outline=self._c("card_border"), radius=tokens.card_radius, width=self.nav_width,
                                   border_width=tokens.border_width, minimum_pad_y=tokens.gap_compact,
@@ -428,16 +560,33 @@ class SettingsView(tk.Frame):
 
         holder = tk.Frame(body, bg=bg)
         holder.pack(side="left", fill="both", expand=True, padx=(tokens.gap_relaxed, 0))
+        self._applied_extra_inset = 0
         self.canvas = tk.Canvas(holder, bg=bg, highlightthickness=0, bd=0)
         self.scrollbar = ThemedAutoScrollbar(holder, bg, bg, self._c("line"), self._c("text_muted"))
         self.scrollbar.set_command(self.canvas.yview)
-        self.scrollbar.pack(side="right", fill="y")
-        self.canvas.configure(yscrollcommand=self.scrollbar.set)
+        self.canvas.configure(yscrollcommand=self._sync_scrollbar)
         self.canvas.pack(side="left", fill="both", expand=True)
+        for seq, delta in (("<Prior>", -1), ("<Next>", 1)):
+            self.canvas.bind(seq, lambda _e, d=delta: (self.canvas.yview_scroll(d, "pages"), "break")[1], add="+")
+        self.canvas.bind("<Home>", lambda _e: (self.canvas.yview_moveto(0.0), "break")[1], add="+")
+        self.canvas.bind("<End>", lambda _e: (self.canvas.yview_moveto(1.0), "break")[1], add="+")
         self.content = tk.Frame(self.canvas, bg=bg)
         self._content_window = self.canvas.create_window(0, 0, window=self.content, anchor="nw")
-        content_scroll = _bind_scroll_region(self.canvas, self.content, self._content_window)
+        content_scroll = _bind_scroll_region(self.canvas, self.content, self._content_window,
+                                             on_change=self._sync_scrollbar)
         ScrollRouter.for_widget(self.canvas).register(self.canvas, scroll=content_scroll)
+
+    def _sync_scrollbar(self, first, last):
+        self.scrollbar.set(first, last)
+        inset = custom_controls.widget_focus_inset(self.canvas)
+        _bar_w, _right_off, extra_inset = self.scrollbar.place_in_margin(
+            self.context.tokens.grid_margin,
+            visible=self.scrollbar.is_scrollable(),
+            inset=inset,
+        )
+        # Reserve the lane symmetrically at build time, even while the bar is hidden.
+        # Applying extra_inset to the canvas again would change the viewport width.
+        self._applied_extra_inset = extra_inset
 
     @staticmethod
     def _wrap(label, reserve=8):
@@ -564,8 +713,9 @@ class SettingsView(tk.Frame):
         if not self.nav_items:
             return
         category = self.registry.category(cid)
+        right_margin = self._trailing_margin()
         self.category_card = BentoCard(self.content, self.context, key="settings.category", fill_key="card_bg")
-        self.category_card.pack(fill="x", padx=(0, tokens.grid_margin), pady=(0, tokens.gap_default))
+        self.category_card.pack(fill="x", padx=(0, right_margin), pady=(0, tokens.gap_default))
         head = self.category_card.body
         fill = self.category_card.fill_color
         tk.Label(head, text=self.registry.label(category, self.language), bg=fill, fg=self._c("text_primary"),
@@ -579,7 +729,7 @@ class SettingsView(tk.Frame):
         if cid in self.pages:
             page = self.pages[cid](self.content, self.context, self.language)
             if page is not None:
-                page.pack(fill="both", expand=True, padx=(0, tokens.grid_margin))
+                page.pack(fill="both", expand=True, padx=(0, right_margin))
         cards = self.registry.cards(cid, self.draft.values())
         self._set_enabled(self.defaults_button, bool(cards))
         if not cards and cid not in self.pages:
@@ -587,8 +737,13 @@ class SettingsView(tk.Frame):
                      font=self._f(tokens.font_size_body)).pack(fill="x", pady=(tokens.gap_compact, 0))
             return
         if cards:
-            self.grid = BentoGrid(self.content, self.context, BentoGridSpec(card_min_width=320))
-            self.grid.pack(fill="x", padx=(0, tokens.grid_margin))
+            max_columns = max(1, min(3, len(cards)))
+            self.grid = BentoGrid(
+                self.content,
+                self.context,
+                BentoGridSpec(card_min_width=320, max_columns=max_columns),
+            )
+            self.grid.pack(fill="x", padx=(0, right_margin))
             for index, (card, settings) in enumerate(cards):
                 self.grid.add_card(self._build_card(card, settings, index), None)
 
@@ -685,13 +840,16 @@ class SettingsView(tk.Frame):
             names = (setting.choice_labels or {})
             names = names.get(self.language.split("-")[0]) or names.get("en") or {}
             var = tk.StringVar(master=row, value=value)
-            frame = tk.Frame(row, bg=fill)
             if len(setting.choices) <= 4:
+                frame = _RadioFlowFrame(row, bg=fill, gap_x=tokens.gap_compact, gap_y=max(2, tokens.gap_compact // 2))
                 for choice in setting.choices:
-                    GlideRadiobutton(frame, text=names.get(choice, str(choice)), value=choice, variable=var,
-                                   selectcolor=self._c("input", fill),
-                                   command=lambda: self._write(setting.key, var.get()), **common).pack(side="left")
+                    rb = GlideRadiobutton(frame, text=names.get(choice, str(choice)), value=choice, variable=var,
+                                          selectcolor=self._c("input", fill),
+                                          command=lambda: self._write(setting.key, var.get()), **common)
+                    frame.add_option(rb)
+                frame.arrange_now()
             else:
+                frame = tk.Frame(row, bg=fill)
                 shown = tk.StringVar(master=row)
                 colors = dict(bg=self._c("input", fill), fg=self._c("text_primary"),
                               font=self._f(tokens.font_size_small))
@@ -706,7 +864,8 @@ class SettingsView(tk.Frame):
 
                 def show(*_args):
                     shown.set(names.get(var.get(), var.get()))
-                var.trace_add("write", show)
+                trace = var.trace_add("write", show)
+                menu.bind("<Destroy>", lambda e, v=var, t=trace: self._untrace(e, menu, v, t), add="+")
                 show()
                 menu.shown = shown
                 menu.pack(side="left")
@@ -846,7 +1005,7 @@ class SettingsView(tk.Frame):
         self._clear_content()
         tokens = self.context.tokens
         self.results_card = BentoCard(self.content, self.context, key="settings.results", fill_key="card_bg")
-        self.results_card.pack(fill="x", padx=(0, tokens.grid_margin), pady=(0, tokens.gap_default))
+        self.results_card.pack(fill="x", padx=(0, self._trailing_margin()), pady=(0, tokens.gap_default))
         results_body = self.results_card.body
         fill = self.results_card.fill_color
         tk.Label(results_body, text=self._t("results") if hits else self._t("no_results"), bg=fill,
@@ -934,10 +1093,20 @@ class SettingsView(tk.Frame):
         self.context = context
         self._rebuild()
 
+    def _clear_search_trace(self):
+        trace = getattr(self, "_search_trace", None)
+        var = getattr(self, "search_var", None)
+        self._search_trace = None
+        if trace is not None and var is not None:
+            try:
+                var.trace_remove("write", trace)
+            except tk.TclError:
+                pass
+
     def _rebuild(self):
         active = self.active
         query = self.search_var.get()
-        self.search_var.trace_remove("write", self._search_trace)
+        self._clear_search_trace()
         for child in self.winfo_children():
             child.destroy()
         self.configure(bg=self._c("canvas_bg"))
@@ -948,6 +1117,8 @@ class SettingsView(tk.Frame):
             self.search_var.set(query)
 
     def _on_destroy(self, event):
-        if event.widget is self and self._stop_draft is not None:
-            self._stop_draft()
-            self._stop_draft = None
+        if event.widget is self:
+            self._clear_search_trace()
+            if self._stop_draft is not None:
+                self._stop_draft()
+                self._stop_draft = None

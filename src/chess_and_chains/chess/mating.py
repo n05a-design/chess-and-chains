@@ -1,4 +1,4 @@
-"""Bounded proof of a specific side's ability to deliver checkmate.
+"""Conservative answers to whether a specific side could still deliver checkmate.
 
 SPDX-License-Identifier: MPL-2.0
 """
@@ -7,7 +7,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from enum import Enum, auto
 
-from .dead_positions import closed_pawn_barrier
+from .dead_positions import blocked_position_is_dead
+from .helpmate import find_cooperative_mate
 from .model import Color, GameState, PieceType
 from .rules import RulesPort
 
@@ -16,6 +17,44 @@ class MatePossibility(Enum):
     POSSIBLE = auto()
     IMPOSSIBLE = auto()
     UNKNOWN = auto()
+
+
+# Positions each search profile of the cooperative search may expand.
+_HELPMATE_MAX_POSITIONS = 300
+_HEAVY_PIECES = frozenset({PieceType.ROOK, PieceType.QUEEN})
+
+
+def lacks_mating_material(state: GameState, side: Color) -> bool:
+    """Prove from the material alone that ``side`` can never give checkmate.
+
+    A bare king cannot. Neither can a single knight against queens only, nor a
+    single bishop against rooks and queens only. The mate would need an enemy
+    piece on a flight square, and from there one of these pieces can always
+    capture the checking piece or block the check. No pawn is left that could promote
+    to another kind, so this stays true for the rest of the game.
+    """
+    own = [piece.kind for piece in state.board
+           if piece is not None and piece.color is side and piece.kind is not PieceType.KING]
+    if not own:
+        return True
+    if len(own) > 1 or own[0] not in (PieceType.KNIGHT, PieceType.BISHOP):
+        return False
+    enemies = {piece.kind for piece in state.board
+               if piece is not None and piece.color is not side and piece.kind is not PieceType.KING}
+    return enemies <= ({PieceType.QUEEN} if own[0] is PieceType.KNIGHT else _HEAVY_PIECES)
+
+
+def decide_mate_possibility(
+    state: GameState, side: Color, rules: RulesPort, repetitions: Mapping[tuple[object, ...], int],
+) -> MatePossibility:
+    """Combine the material proof, the directed search for a line and the exhaustive search."""
+    if lacks_mating_material(state, side):
+        return MatePossibility.IMPOSSIBLE
+    if not blocked_position_is_dead(state) and find_cooperative_mate(
+        state, side, rules, repetitions, max_positions=_HELPMATE_MAX_POSITIONS,
+    ) is not None:
+        return MatePossibility.POSSIBLE
+    return prove_mate_possibility(state, side, rules, repetitions)
 
 
 def prove_mate_possibility(
@@ -39,15 +78,14 @@ def prove_mate_possibility(
             return MatePossibility.UNKNOWN
         remaining -= 1
 
-        if not any(piece is not None and piece.color is side and piece.kind is not PieceType.KING
-                   for piece in position.board):
+        if lacks_mating_material(position, side):
             return MatePossibility.IMPOSSIBLE
         legal = rules.legal_moves(position)
         if not legal:
             if position.turn is side.opposite and rules.is_in_check(position):
                 return MatePossibility.POSSIBLE
             return MatePossibility.IMPOSSIBLE
-        if rules.insufficient_material(position) or closed_pawn_barrier(position):
+        if rules.insufficient_material(position) or blocked_position_is_dead(position):
             return MatePossibility.IMPOSSIBLE
         if depth <= 0 or repeat_count >= 5 or position.halfmove_clock >= 150:
             return MatePossibility.UNKNOWN

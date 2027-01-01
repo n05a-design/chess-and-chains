@@ -82,10 +82,20 @@ class TimedGameControllerTests(unittest.TestCase):
             self.controller.play_human(Move.from_uci("e2e4"))
         self.assertEqual(self.controller.game.moves, [])
         self.assertEqual(self.controller.view().flagged, Color.WHITE)
-        self.assertIs(self.controller.game.outcome().status, GameStatus.ACTIVE)
         self.assertFalse(self.controller.view().human_to_move)
-        self.controller.adjudicate_timeout(draw=False)
         self.assertEqual(self.controller.game.outcome().winner, Color.BLACK)
+        with self.assertRaises(ChessError):
+            self.controller.adjudicate_timeout(draw=True)
+
+    def test_undecided_flag_waits_for_a_manual_result(self):
+        # The only mating lines run into the automatic draw after 75 moves.
+        self.start("7k/8/5K2/6Q1/8/8/8/8 b - - 149 1")
+        self.now = 1_000_000_000
+        self.assertTrue(self.controller.poll())
+        self.assertEqual(self.controller.view().flagged, Color.BLACK)
+        self.assertIs(self.controller.game.outcome().status, GameStatus.ACTIVE)
+        self.controller.adjudicate_timeout(draw=False)
+        self.assertEqual(self.controller.game.outcome().winner, Color.WHITE)
 
     def test_flag_draw_is_automatic_for_opposing_lone_king(self):
         self.start("4k3/8/8/8/8/8/8/4K2R w - - 0 1")

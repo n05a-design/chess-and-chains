@@ -1,10 +1,10 @@
 # Bento Design Contract – Portabler Gestaltungsvertrag
 
-Bento 0.12.0 benötigt Glide Shell `0.24.0`.
+Bento 0.16.2 benötigt Glide Shell `0.27.1`.
 
-Stand 27.12.2026 · Glide 1.4.4 · Bento Version 0.12.0 · Glide Shell ≥ 0.24.0 · Glide-System V1.141.43 · Entscheidungen D100, D106, D110, D112
+Stand 01.01.2027 · Glide 1.4.6 · Bento Version 0.16.2 · Glide Shell ≥ 0.27.1 · Glide-System V1.141.56 · Entscheidungen D100, D106, D110, D112, D115, D125
 
-Ergänzend gilt der [Shell-First-Vertrag](../glide_shell/DESIGN_RICHTLINIEN.md#5-shell-first-vertrag-d105-d106): Bento nutzt nur öffentliche Shell-Module, deklariert `SHELL_MIN_VERSION` und beschreibt jede Komponente in `glide_bento.showcase`.
+Ergänzend gilt der [Shell-First-Vertrag](../glide_shell/DESIGN_RICHTLINIEN.md#5-shell-first-vertrag-d105-d106) sowie das globale dimensionale Designsystem (D125) in [`glide_shell/design_contract.py`](../glide_shell/design_contract.py): Bento projiziert die gemeinsamen Rollen über `design_projection.contract_values()` (inkl. `card_min_width`, `two_column_min_width`, `three_column_min_width`), deklariert `SHELL_MIN_VERSION` und beschreibt jede Komponente in `glide_bento.showcase`.
 
 Dieser Gestaltungsvertrag definiert die verbindlichen visuellen und interaktiven Standards für alle Bento-Komponenten (`glide_bento`). Er gilt gleichermaßen für Glide als Host sowie für jedes Folgeprojekt, das Bento übernimmt.
 
@@ -75,7 +75,7 @@ Für eine erkennbare gemeinsame Kartenfamilie liefert der Host in beiden Ebenen 
 
 Die äußeren Kanten der Kopfkarte und des Hauptinhalts fluchten links und rechts. Der Abstand zur Inhaltskarte folgt dem bereits gültigen Hostvertrag (in Glide `CONTENT_TOOLBAR_GAP = 10 px`) und darf nicht durch zusätzliche Packränder oder eine künstliche Kopfzeile vergrößert werden. Themewechsel müssen beide semantischen Flächenrollen synchron aktualisieren; Titel- und Überschrift-Widgets verwenden jeweils dieselbe semantische Kartenfläche wie ihr Träger, statt im Light-/Dark-Theme die Fensterfläche durchscheinen zu lassen. Responsive Layouts bleiben Host-/Shell-Verantwortung und verändern nicht die fachliche Konfiguration dynamischer Bento-Karten. Im Kompaktmodus entsteht keine zusätzliche Werkzeugzeile.
 
-Prüfbar sind gemeinsame Rollen und Kontur, linke/rechte Außenflucht, Abstand zur Inhaltskarte, dynamischer Themewechsel, sichtbare vorhandene Aktionen, keine leeren Zeilen und die unveränderte Bento-Unabhängigkeit. Die konkrete Glide-Geometrie gehört in den [D112-QA-Nachweis](https://github.com/n05a-design/glide-to-do/blob/b914da634b60314c054a4ea6c742e3179414dcaf/01_Repository/Glide/docs/07_QA_BERICHT.md#unified-header-card-d112); der Shell-Containervertrag steht im [Shell-Designvertrag](../glide_shell/DESIGN_RICHTLINIEN.md#headercard-shell-0130).
+Prüfbar sind gemeinsame Rollen und Kontur, linke/rechte Außenflucht (`0` logische Einheiten Sollversatz anhand tatsächlicher sichtbarer Kartenaußenkanten, nicht bloßer Tokenwerte), Abstand zur Inhaltskarte, dynamischer Themewechsel, sichtbare vorhandene Aktionen, keine leeren Zeilen (`BentoGrid._header_frame` beansprucht im Leerzustand `0 px`), `SettingsView`-Scrollbar im äußeren `grid_margin`-Gutter ohne Breitenabzug (`place_in_margin`) und die unveränderte Bento-Unabhängigkeit. Die konkrete Glide-Geometrie gehört in den [D112-QA-Nachweis](https://github.com/n05a-design/glide-to-do/blob/b914da634b60314c054a4ea6c742e3179414dcaf/01_Repository/Glide/docs/07_QA_BERICHT.md#unified-header-card-d112); der Shell-Containervertrag steht im [Shell-Designvertrag](../glide_shell/DESIGN_RICHTLINIEN.md#headercard-shell-0130).
 
 ---
 

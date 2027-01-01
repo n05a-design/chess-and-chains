@@ -91,7 +91,9 @@ class DevDependencyContractTests(unittest.TestCase):
         self.assertNotIn("ignore", ruff["lint"], "document exceptions as targeted noqa, not global ignores")
         self.assertNotIn("per-file-ignores", ruff["lint"])
         # Only the checkpoint-managed Glide copies are excluded from the project gate.
-        self.assertEqual(ruff["extend-exclude"], ["src/glide_shell", "src/glide_bento"])
+        self.assertEqual(ruff["extend-exclude"], [
+            "src/glide_shell", "src/glide_bento", "integrations/glide_shell/glide_layout_qa.py",
+        ])
 
     def test_dev_extra_matches_ci_typecheck_pin(self):
         pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
