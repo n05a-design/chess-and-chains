@@ -65,7 +65,6 @@ class NavigationArchitectureTests(unittest.TestCase):
         self.root.update()
         self.assertFalse(app._desktop.sidebar.winfo_ismapped())
         self.assertFalse(app._desktop.sidebar_applies())
-        app.toggle_nav_sidebar()  # inert on the board: no competing state change
         self.root.update()
         self.assertEqual(app.nav_state(), "compact")
         self.assertEqual(self._stored().nav_sidebar_state, "compact")
@@ -95,10 +94,12 @@ class NavigationArchitectureTests(unittest.TestCase):
 
         app.show_board()
         self.root.update()
-        self.assertFalse(app.nav_toggle_button.winfo_ismapped())
+        self.assertTrue(app.nav_toggle_button.winfo_ismapped())
         self.assertTrue(app.nav_home_button.winfo_ismapped(), "way back while the navigation is hidden")
         self.assertTrue(app.sidebar_toggle_button.winfo_ismapped())
-        app.nav_home_button.invoke() if hasattr(app.nav_home_button, "invoke") else app.show_home()
+        app.nav_toggle_button.invoke()
+        self.root.update()
+        self.assertEqual(app._desktop.sidebar_state, "expanded")
         self.root.update()
         self.assertEqual(app._desktop.current, "home")
 
