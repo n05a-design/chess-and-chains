@@ -10,7 +10,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 
 from .dead_positions import blocked_position_is_dead, every_line_ends_without_mate
-from .mating import MatePossibility, prove_mate_possibility
+from .mating import MatePossibility, decide_mate_possibility, prove_mate_possibility
 from .material import CapturedMaterial, calculate_captured_material
 from .model import (
     ChessError,
@@ -155,7 +155,9 @@ class ChessGame:
             raise ChessError("A resignation cannot end a game that has already ended.")
         resigning = color or self.state.turn
         opponent = resigning.opposite
-        winner = None if self.mate_possibility(opponent) is MatePossibility.IMPOSSIBLE else opponent
+        # Only a proven impossibility changes the result, so no mating line is searched.
+        proof = prove_mate_possibility(self.state, opponent, self.rules, self._repetitions)
+        winner = None if proof is MatePossibility.IMPOSSIBLE else opponent
         if recorded_result is not None and winner is None:
             legacy_win = "1-0" if opponent is Color.WHITE else "0-1"
             if recorded_result == legacy_win and any(
@@ -233,7 +235,7 @@ class ChessGame:
 
     def mate_possibility(self, side: Color) -> MatePossibility:
         """Conservatively decide whether a side could mate from the current position."""
-        return prove_mate_possibility(self.state, side, self.rules, self._repetitions)
+        return decide_mate_possibility(self.state, side, self.rules, self._repetitions)
 
     def undo(self) -> GameState:
         if not self._undo:

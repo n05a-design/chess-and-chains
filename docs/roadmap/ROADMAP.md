@@ -64,7 +64,8 @@ Nur offene Arbeit. Erledigte Punkte stehen unten unter „Abgeschlossen“.
 | 0 | Q-025-Migration ([ADR-009](../decisions/ADR-009_GIT_ONEDRIVE_STORAGE.md)) | Separater Windows-Klon außerhalb OneDrive, `Vor-GitHub-Abgleich-2026-12-25` (4/4 SHA-256) und 1+16 Recovery-Bundles am 27.12.2026 verifiziert; macOS-Bestand und Stilllegung gemeinsames `.git` bleiben offen. |
 | 1 | W10/W11 · Native Bedienabnahme | Manuelle Prüfung auf Windows und macOS bei 100/150/200 %, Screenreader-Stichprobe und physischer Ziffernblock. Regression und Protokollvorlage stehen im [Bediennachweis](../reports/2026-11-22_W10-W11-bedienabnahme.md). |
 | 2 | W06 · Finale Brettgestaltung | Nach Lieferung der Inhaber-SVGs: Partie, Rätsel und beide Figurenansichten mit den Brettern prüfen, Assetregister mit Hashes ergänzen. |
-| 3 | W05 · Tote Stellungen allgemein | Umgesetzt und geprüft, Integration und Owner-Abnahme offen. [Bericht](../reports/2026-12-31_W05-tote-stellungen-allgemein.md) |
+| 3 | W05 · Tote Stellungen allgemein | In `work/product` integriert (PR #117), Weg nach `main` und Owner-Abnahme offen. [Bericht](../reports/2026-12-31_W05-tote-stellungen-allgemein.md) |
+| 3 | F03/F06 · Ergebnis nach Zeitablauf | Umgesetzt und geprüft, Integration und Owner-Abnahme offen. [Bericht](../reports/2027-01-01_F03-mattmoeglichkeit-zeitablauf.md) |
 | 4 | W09 · Native Dialoge | FEN-, PGN- und Ordnerdialoge auf macOS und Linux nativ prüfen. Profile nach Q-012. [FEN-Austausch](../reports/2026-11-21_W05-W09-fen-austausch.md) |
 | Nach lokaler IV-A-Abnahme | W02/W07 · Plattformen und Kalibrierung | Native Engine-Abnahme auf weiteren Zielplattformen. Kalibrierumfang nach ADR-007 und Q-023 festlegen. |
 | Offene Prüfung in Auftrag V/VII+ | Native Sonderfälle | Separate Bedienproben für einzelne Zugarten, Zeitzonenwechsel und zurückgestellte Systemuhr sowie Remote-CI-Matrix (Windows/Linux/Python 3.11). [Integrationsgate](../reports/2026-11-29_V-final-integration-gate.md) |
