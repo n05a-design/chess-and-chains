@@ -31,7 +31,7 @@ Abgleich der vorgeschlagenen Kriterien mit dem Code auf `main` (`1acd9bd`). „A
 | ID | Stand | Beleg | Offen |
 | --- | --- | --- | --- |
 | P-01 | Automatisiert geprüft | [Brett-UI](../reports/2026-11-20_W06_board-ui.md), [Figuren V.02](../reports/2026-11-21_W06-figurenschatten-v02.md) | Native DPI- und Sichtprüfung |
-| P-02 | Automatisiert geprüft | [Regelkern](../reports/2026-11-20_W05_chess-core.md), [Bauernsperren](../reports/2026-11-21_W05-bauernsperren.md) | Allgemeine tote Stellungen, Owner-Abnahme |
+| P-02 | Automatisiert geprüft | [Regelkern](../reports/2026-11-20_W05_chess-core.md), [Tote Stellungen](../reports/2026-12-31_W05-tote-stellungen-allgemein.md) | Owner-Abnahme |
 | P-03 | Nur mit Mock-Engine | [UCI-Bereitschaft](../reports/2026-11-21_W07-uci-verbindungstest.md) | Echte Engine nach ADR-001, Offline-Partie |
 | P-04 | Teilweise | Sechs Presets ohne Kalibrierung | Benchmark nach ADR-007 |
 | P-05 | Mit Fixtures geprüft | [Lokale Pakete](../reports/2026-11-21_W08-W09-lokale-raetselpakete.md), [Qualitätsfilter](../reports/2026-11-21_W08-puzzle-qualitaetsfilter.md) | Realdaten nach Q-022 |

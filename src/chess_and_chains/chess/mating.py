@@ -7,7 +7,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from enum import Enum, auto
 
-from .dead_positions import closed_pawn_barrier
+from .dead_positions import blocked_position_is_dead
 from .model import Color, GameState, PieceType
 from .rules import RulesPort
 
@@ -47,7 +47,7 @@ def prove_mate_possibility(
             if position.turn is side.opposite and rules.is_in_check(position):
                 return MatePossibility.POSSIBLE
             return MatePossibility.IMPOSSIBLE
-        if rules.insufficient_material(position) or closed_pawn_barrier(position):
+        if rules.insufficient_material(position) or blocked_position_is_dead(position):
             return MatePossibility.IMPOSSIBLE
         if depth <= 0 or repeat_count >= 5 or position.halfmove_clock >= 150:
             return MatePossibility.UNKNOWN

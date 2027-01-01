@@ -397,12 +397,16 @@ class TerminationRuleTests(unittest.TestCase):
                 self.assertEqual(to_san(game.state, Move.from_uci(move)), "Bxa5")
             game.play_uci(move)
 
-    def test_bishop_with_a_route_to_give_check_keeps_game_active(self):
+    def test_bishop_check_without_a_possible_mate_does_not_keep_the_game_active(self):
+        # The bishop can give check, but no square of the other colour is ever covered.
+        # An exhaustive search over all 8,880 reachable positions finds no mate.
         game = ChessGame(parse_fen("7k/8/1p1p1pBp/pPpPpPpP/P1P1P1P1/8/8/K7 b - - 0 1"))
-        self.assertIs(game.outcome().status, GameStatus.ACTIVE)
-        game.play_uci("h8g8")
-        game.play_uci("g6h7")
-        self.assertTrue(RULES.is_in_check(game.state))
+        self.assertIs(game.outcome().status, GameStatus.DRAW_DEAD_POSITION)
+        with game.replay_record():
+            game.play_uci("h8g8")
+            game.play_uci("g6h7")
+            self.assertTrue(RULES.is_in_check(game.state))
+            self.assertIs(game.outcome().status, GameStatus.ACTIVE)
 
     def test_bishop_barrier_result_round_trips_and_old_pgn_keeps_moves(self):
         game = ChessGame(parse_fen("1b5k/8/1p1p1p1p/pPpPpPp1/P1P1P1PP/8/8/KB6 w - - 0 1"))

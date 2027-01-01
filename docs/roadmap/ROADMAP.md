@@ -26,7 +26,7 @@ installierten macOS-Prüfungen.
 
 | Bereich | Erreicht | Fehlt bis zur Abnahme |
 | --- | --- | --- |
-| Regeln (W05) | Legale Züge, FEN/SAN/PGN, Remisregeln, Perft, tote Stellungen bei kurzen Zwangsfolgen und geschlossenen Bauernsperren | Allgemeine Erkennung toter Stellungen, Owner-Abnahme |
+| Regeln (W05) | Legale Züge, FEN/SAN/PGN, Remisregeln, Perft, tote Stellungen in blockierten Bauernstrukturen mit allen Figuren und in begrenzten, auch verzweigten Zugfolgen | Owner-Abnahme, bekannte Lücken im [W05-Bericht](../reports/2026-12-31_W05-tote-stellungen-allgemein.md#grenzen) |
 | Brett und Figuren (W06) | Tk-Brett auf dem [integrierten Framework-Pin](../../GLIDE_INTEGRATION_MANIFEST.json) (`AppHost`, `AfterScope`, `modal_session`, Light/Dark/System-Themes), Original V.06, Draufsicht V.04.2 und Klassisch V.05.1, PNG-Fallback, SVG-Brettvorschau mit Cache | Finale Inhaber-Bretter, native Sicht- und High-DPI-Prüfung |
 | Bot (W07) | Lokale Offline-Partie mit Stockfish 19 auf Apple Silicon, sechs Presets technisch geprüft | Weitere Plattformen, statistische Kalibrierung und Distribution |
 | Rätsel (W08) | Lokal verarbeitetes `lichess-core-20k` mit Seed, Ratingbändern bis 3000+ und SQLite-Index | Offline-Bündelung beschlossen. Vollständigen Katalog im nativen Installer abnehmen. [IV-B](../reports/2026-11-28_W08-IV-B-lichess-produktdaten.md) |
@@ -64,7 +64,7 @@ Nur offene Arbeit. Erledigte Punkte stehen unten unter „Abgeschlossen“.
 | 0 | Q-025-Migration ([ADR-009](../decisions/ADR-009_GIT_ONEDRIVE_STORAGE.md)) | Separater Windows-Klon außerhalb OneDrive, `Vor-GitHub-Abgleich-2026-12-25` (4/4 SHA-256) und 1+16 Recovery-Bundles am 27.12.2026 verifiziert; macOS-Bestand und Stilllegung gemeinsames `.git` bleiben offen. |
 | 1 | W10/W11 · Native Bedienabnahme | Manuelle Prüfung auf Windows und macOS bei 100/150/200 %, Screenreader-Stichprobe und physischer Ziffernblock. Regression und Protokollvorlage stehen im [Bediennachweis](../reports/2026-11-22_W10-W11-bedienabnahme.md). |
 | 2 | W06 · Finale Brettgestaltung | Nach Lieferung der Inhaber-SVGs: Partie, Rätsel und beide Figurenansichten mit den Brettern prüfen, Assetregister mit Hashes ergänzen. |
-| 3 | W05 · Tote Stellungen allgemein | Weitere verblockte Materialkombinationen und längere oder verzweigte Zwangsfolgen. Golden-Fixtures mit Quelle. [Bauernsperren](../reports/2026-11-21_W05-bauernsperren.md) |
+| 3 | W05 · Tote Stellungen allgemein | Umgesetzt und geprüft, Integration und Owner-Abnahme offen. [Bericht](../reports/2026-12-31_W05-tote-stellungen-allgemein.md) |
 | 4 | W09 · Native Dialoge | FEN-, PGN- und Ordnerdialoge auf macOS und Linux nativ prüfen. Profile nach Q-012. [FEN-Austausch](../reports/2026-11-21_W05-W09-fen-austausch.md) |
 | Nach lokaler IV-A-Abnahme | W02/W07 · Plattformen und Kalibrierung | Native Engine-Abnahme auf weiteren Zielplattformen. Kalibrierumfang nach ADR-007 und Q-023 festlegen. |
 | Offene Prüfung in Auftrag V/VII+ | Native Sonderfälle | Separate Bedienproben für einzelne Zugarten, Zeitzonenwechsel und zurückgestellte Systemuhr sowie Remote-CI-Matrix (Windows/Linux/Python 3.11). [Integrationsgate](../reports/2026-11-29_V-final-integration-gate.md) |
