@@ -81,7 +81,7 @@ The local Tk desktop prototype includes two-player play with optional clocks, a 
 | Capability | Status |
 | --- | --- |
 | Product requirements, roadmap and documentation | Maintained; MVP contract and most ADRs are proposals awaiting owner decisions ([Roadmap](docs/roadmap/ROADMAP.md)) |
-| Headless rules domain (legal moves, FEN/SAN/PGN, draw rules, undo/redo) | Perft and golden tests cover the implemented rules, including dead positions in short forced continuations into stalemate or insufficient material and closed pawn barriers that neither king can open. General dead-position detection and owner acceptance remain open. |
+| Headless rules domain (legal moves, FEN/SAN/PGN, draw rules, undo/redo) | Perft and golden tests cover the implemented rules, including dead positions in blocked pawn structures and in bounded, branching continuations, and the result after a flag fall. Positions that cannot be proven stay playable. Owner acceptance remains open. |
 | Desktop board and local two-player UI | Tk prototype with Connected System branding; three selectable piece sets: Original V.06, Top-view V.04.2 and Classic V.05.1 (each 12 individual SVGs + PNG fallback atlas) |
 | UCI process adapter | Tested with project-owned protocol fixtures, including cancellation and invalid responses |
 | Game controller + asynchronous bot (play as White or Black) | Implemented and tested with the mock engine |

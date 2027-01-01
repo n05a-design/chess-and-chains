@@ -108,7 +108,7 @@
     "contract_version": "1.2.0",
     "sha256": "2f46e0dc9b977ca48a3e9a38358e7bcb869f830937730312ab377c0a97d212c8"
   },
-  "checkpoint_archive_sha256": "4155b051ae1539d298f3b39acdb2c0ebb96a6c8e08e8fc190deeaa31b569852f",
+  "checkpoint_archive_sha256": "bb0c64f6e841cd1ead239c2a8215dd322d6349905df6b668e674d4009a9c7fae",
   "source_workflow": {
     "run_id": 52965927333,
     "headSha": "9b7a7588c0770d91ae09761fd81c7facd4b667d8",
