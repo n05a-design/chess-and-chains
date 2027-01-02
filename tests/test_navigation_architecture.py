@@ -88,6 +88,8 @@ class NavigationArchitectureTests(unittest.TestCase):
         footer = app._desktop.settings_button
         self.assertIsNotNone(footer, "settings button at the bottom of the navigation")
         self.assertTrue(footer.winfo_ismapped())
+        self.assertEqual(app.header_card.winfo_rooty() - self.root.winfo_rooty(), 9)
+        self.assertEqual(app.header_card.winfo_rootx() - self.root.winfo_rootx(), 12)
         self.assertTrue(app.nav_toggle_button.winfo_ismapped())
         self.assertFalse(app.nav_home_button.winfo_ismapped())
         self.assertFalse(app.sidebar_toggle_button.winfo_ismapped(), "board panel control only on the board")

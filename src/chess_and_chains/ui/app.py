@@ -179,6 +179,7 @@ NAV_ICONS = {
 # there (Workspace.sidebar=False, Shell 0.15.1); owner decision 11.12.2026.
 OWN_SIDE_PANEL_WORKSPACES = frozenset({"board"})
 BOARD_PANEL_GLYPH = "\u25EB"  # board context side panel; the navigation keeps the Shell glyph
+HEADER_TOP = SPACING[9]  # Glide ListApp.WINDOW_PAD_Y[0] (D32)
 PANEL_GAP = SPACING[12]  # 12 px uniform outer margin and inter-card gap (Glide layout parity)
 PUZZLE_RATING_RANGES: tuple[tuple[int, int | None], ...] = (
     (1000, 1199), (1200, 1599), (1600, 1999), (2000, None), (2500, 2999), (3000, None),
@@ -949,7 +950,7 @@ class ChessApp:
         self.root.grid_columnconfigure(0, weight=1)
 
         self.masthead = masthead = tk.Frame(self.root, background=theme.window, padx=PANEL_GAP, pady=0)
-        masthead.grid(row=0, column=0, sticky="ew", pady=(PANEL_GAP, 0))
+        masthead.grid(row=0, column=0, sticky="ew", pady=(HEADER_TOP, 0))
         # Shell 0.13.0 HeaderCard (D112): neutral structural surface using the canonical
         # global card padding scale (card_padding_x=18, card_padding_y=15), applied once
         # on HeaderCard with zero nested padding on header_frame.
