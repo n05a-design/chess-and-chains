@@ -900,7 +900,7 @@ class GlideShellIntegrationTests(unittest.TestCase):
         density_full = app.sync_header_density(1200)
         self.assertEqual(density_full, "full")
         self.assertTrue(app.header_logo.winfo_manager())
-        self.assertTrue(app.theme_toggle_button.winfo_manager())
+        self.assertFalse(hasattr(app, "theme_toggle_button"))
 
         # 900..1119: compact
         density_compact = app.sync_header_density(1000)
@@ -1047,7 +1047,7 @@ class GlideShellIntegrationTests(unittest.TestCase):
                 self.assertEqual(app.atlas_section.fill_color, app.theme.paper)
                 self.assertEqual(app.atlas_section.radius, 12)
 
-                for btn in (app.undo_button, app.theme_toggle_button, app.tab_rail.children["play"]):
+                for btn in (app.undo_button, app.sidebar_toggle_button, app.tab_rail.children["play"]):
                     self.assertIsInstance(btn, RoundedButton)
                     self.assertEqual(tk.Canvas.cget(btn, "bg"), app.theme.paper)
                     self.assertNotEqual(tk.Canvas.cget(btn, "bg"), btn.cget("background"))
@@ -1124,8 +1124,7 @@ class GlideShellIntegrationTests(unittest.TestCase):
         app.toggle_sidebar_narrow()
         root.update()
 
-        # Header gear opens the unified Glide Settings dialog
-        self.assertIs(app.appearance_header_button, app.settings_header_button)
+        self.assertFalse(hasattr(app, "settings_header_button"))
         dlg = app.open_appearance_dialog(modal=False)
         self.addCleanup(dlg._cancel)
         root.update()
@@ -1465,8 +1464,6 @@ class GlideShellIntegrationTests(unittest.TestCase):
                 for hdr_btn in (
                     app.sidebar_toggle_button,
                     app.sidebar_narrow_button,
-                    app.theme_toggle_button,
-                    app.settings_header_button,
                 ):
                     self.assertNotIn("…", hdr_btn.cget("text"))
 
