@@ -161,7 +161,6 @@ from .theme import (
     install_shell_providers,
     install_ttk_theme,
     resolve_theme,
-    toggle_partner_theme,
 )
 
 POLL_MS = 40
@@ -1263,7 +1262,9 @@ class ChessApp:
             if self._compact_mode:
                 self.leave_compact_mode()
             self.show_home()
-            return self._desktop.set_sidebar_state("expanded")
+            if self.nav_state() == "hidden":
+                return self._desktop.set_sidebar_state("expanded")
+            return self._desktop.sidebar_state
         return self._desktop.toggle_sidebar()
 
     def set_nav_state(self, state: str) -> str:
@@ -1980,9 +1981,6 @@ class ChessApp:
                 self._apply_sidebar_visibility()
         self.sync_header_density(width)
         self.sync_height_density(height)
-
-    def _toggle_theme_mode(self) -> None:
-        self.apply_theme(toggle_partner_theme(self.theme.mode))
 
     def show_header_overflow_menu(self) -> None:
         t = self.t

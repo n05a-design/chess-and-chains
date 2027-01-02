@@ -30,13 +30,15 @@ gemeinsame `SettingsView` mit „Über diese App“, „Weitere Projekte“ und
    Schachlogik bleibt in Chess & Chains; nichts davon wandert in die Shell.
 3. Das Brett nutzt `Workspace.sidebar=False`. Der gespeicherte globale Zustand
    (`nav_sidebar_state`) bleibt unverändert; beim Verlassen des Bretts kehrt die
-   vorherige Navigation zurück. Der Navigationsumschalter ist am Brett wirkungslos.
+   vorherige Navigation zurück. Seit PR #124
+   (02.01.2027) führt der Navigationsknopf am Brett zur Startseite und zeigt dort
+   die Navigation. Nur eine ausgeblendete Navigation wird dabei ausgeklappt.
 4. Das Brett-Seitenfeld hat eigene Zustände (`sidebar_visible`,
    `sidebar_narrow`). Globale Seitenleiste und Brett-Seitenfeld werden nicht
    vermischt.
 5. Rückweg: Kopfzeile (Startseite, Navigation), Menü „Ansicht“ und
-   Befehle; Einstellungen bleiben über Kopfzeile, `Cmd/Ctrl+,` und Menü
-   erreichbar.
+   Befehle; Einstellungen bleiben über Navigationsfuß, `Cmd/Ctrl+,` und Menü
+   erreichbar. Die Kopfzeile hat seit PR #124 keinen Design- und Einstellungsknopf mehr.
 6. Navigation setzt keinen Zustand zurück: Stellung, Partieverlauf, Uhren,
    gewählte Variante, Zugposition, Brettorientierung und Arbeitskontext bleiben.
 7. Brettgröße hat Vorrang. Prüfgrößen 480×560, 860×700, 1280×800 und
@@ -57,7 +59,7 @@ gemeinsame `SettingsView` mit „Über diese App“, „Weitere Projekte“ und
 | 1 | `ui/app.py`: `WorkspaceHost(... sidebar_state=_initial_nav_state(), on_sidebar_state=_store_nav_state, on_settings=open_settings, compact_below=SIDEBAR_AUTO_NARROW_WIDTH, toggle_in_actionbar=False)` |
 | 2, 4 | `OWN_SIDE_PANEL_WORKSPACES = {"board"}`; `toggle_sidebar`/`toggle_sidebar_narrow` steuern nur das Brett-Seitenfeld |
 | 3 | `_build_workspace_registry`: `sidebar=workspace_id not in OWN_SIDE_PANEL_WORKSPACES`; Migration einmalig aus `sidebar_visible`/`sidebar_narrow` per `workspaces.migrate_sidebar_state` |
-| 3 | `set_nav_state` aus dem Einstellungsfenster am Brett: gespeichert, wirksam beim Verlassen; der Umschalter bleibt dort wirkungslos |
+| 3 | `set_nav_state` aus dem Einstellungsfenster am Brett: gespeichert, wirksam beim Verlassen; `toggle_nav_sidebar` führt dort zur Startseite |
 | 5 | `pack_header_controls` kontextabhängig; Menü „Ansicht → Navigation“, Überlaufmenü „Startseite“ |
 | 8 | `ui/scroll_routing.py` re-exportiert `glide_shell.workspaces`; `ui/settings_window.py` (`SettingsView`, `product_pages`, `license_pages`, keine Premium-Funktion) |
 

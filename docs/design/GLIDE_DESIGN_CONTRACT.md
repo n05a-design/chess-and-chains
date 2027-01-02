@@ -135,8 +135,9 @@ Verbindlich nach [ADR-010](../decisions/ADR-010_NAVIGATION_WORKSPACE_ARCHITECTUR
   Seitenfeld (Spieler, Uhren, Notation, Status, Material, Partie-, Analyse- und
   Trainingsaktionen). Dessen Zustände (`sidebar_visible`, `sidebar_narrow`)
   sind von `nav_sidebar_state` getrennt.
-- Kopfzeile am Brett: Startseite, Feld-Umschalter, Feldbreite, Darstellung,
-  Einstellungen; außerhalb des Bretts der Navigationsumschalter. Ein Wechsel
+- Der Navigationsumschalter der Shell steht in allen Bereichen ganz rechts in der
+  Kopfzeile. Am Brett kommen Startseite, Feld-Umschalter und Feldbreite hinzu.
+  Darstellung und Einstellungen liegen im Navigationsfuß und im Menü. Ein Wechsel
   der Navigation setzt keine Partie, Uhr, Variante, Zugposition oder
   Orientierung zurück.
 - Einstellungen öffnen das gemeinsame `glide_bento.settings_view.SettingsView`

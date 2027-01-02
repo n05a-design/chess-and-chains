@@ -201,20 +201,6 @@ THEME_OPTIONS: tuple[tuple[str, str], ...] = (
     ("pixel",          "theme.pixel"),
 )
 
-THEME_PAIRS = {
-    "light":           "dark",
-    "dark":            "light",
-    "glass-light":     "glass-dark",
-    "glass-dark":      "glass-light",
-    "contrast-light":  "contrast-dark",
-    "contrast-dark":   "contrast-light",
-    "minimal-light":   "minimal-dark",
-    "minimal-dark":    "minimal-light",
-    "dopamine":        "light",
-    "pixel":           "light",
-    "w06-provisional": "dark",
-}
-
 
 def normalize_theme_name(name: str | None) -> str:
     """Normalize theme aliases (underscores, high-contrast, liquid-glass)."""
@@ -249,12 +235,6 @@ def remaining_text(length: int, limit: int = TITLE_MAX_CHARS, locale: str = "en"
     if rest == 0:
         return "0 chars left"
     return "1 char over" if rest == -1 else f"{-rest} chars over"
-
-
-def toggle_partner_theme(theme_id: str | None) -> str:
-    """Return the paired light/dark variant keeping theme family intact."""
-    normalized = normalize_theme_name(theme_id)
-    return THEME_PAIRS.get(normalized, "dark")
 
 
 # ---------------------------------------------------------------------------
