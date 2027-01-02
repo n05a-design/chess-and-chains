@@ -103,6 +103,21 @@ class NavigationArchitectureTests(unittest.TestCase):
         self.root.update()
         self.assertEqual(app._desktop.current, "home")
 
+    def test_navigation_button_on_the_board_keeps_a_visible_choice(self):
+        """Leaving the board shows the stored navigation; only a hidden one has to be opened."""
+        app = self._start()
+        for stored, expected in (("compact", "compact"), ("hidden", "expanded")):
+            with self.subTest(stored=stored):
+                app.set_nav_state(stored)
+                app.show_board()
+                self.root.update()
+                app.nav_toggle_button.invoke()
+                self.root.update()
+                self.assertEqual(app._desktop.current, "home")
+                self.assertTrue(app._desktop.sidebar.winfo_ismapped())
+                self.assertEqual(app.nav_state(), expected)
+                self.assertEqual(self._stored().nav_sidebar_state, expected)
+
     def test_board_panel_state_is_separate_from_the_navigation(self):
         app = self._start()
         app.show_board()

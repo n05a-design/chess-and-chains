@@ -1,6 +1,6 @@
 # Changelog
 
-## Unveröffentlicht – Regeln, Studien und Glide-System V1.141.56 (01.01.2027, PR #116, #117, #119 und #122)
+## Unveröffentlicht – Regeln, Studien und Glide-System V1.141.56 (02.01.2027, PR #116, #117, #119, #122 und #124)
 
 - Tote Stellungen in blockierten Bauernstrukturen und in verzweigten Zugfolgen beenden die Partie sofort remis, sobald das bewiesen ist. Ohne Beweis bleibt die Partie offen. [W05](docs/reports/2026-12-31_W05-tote-stellungen-allgemein.md)
 - Nach Zeitablauf bestimmt der Regelkern das Ergebnis selbst. Nur unbewiesene Stellungen entscheiden die Spielenden weiter von Hand. Gegen einen einzelnen Läufer oder Springer kann auch eine Aufgabe remis ergeben. [F03](docs/reports/2027-01-01_F03-mattmoeglichkeit-zeitablauf.md)
@@ -9,6 +9,7 @@
 - Framework aus Checkpoint `9d4ee02be0caa9b8` übernommen: Glide Shell `0.27.3`, Glide Bento `0.16.2`, Consumer-QA `1.2.0`. Geschlossene Fenster mit Bildlauf oder Suchfeld werden freigegeben. Die persönliche Abnahme ist offen.
 - Die Bildlaufleiste der Arbeitsbereiche und des Softwaredialogs liegt über `place_in_margin` der Shell im Außenrand. Sie ist breiter und verändert die Inhaltsbreite nicht.
 - Den macOS-Beenden-Befehl registriert und löst nur noch die Shell. Der eigene Aufräumweg aus CC42 entfällt.
+- Der Navigationsknopf steht jetzt in allen Bereichen ganz rechts in der Kopfzeile. Auf dem Brett führt er zur Startseite und zeigt dort die Navigation, eine kompakte Auswahl bleibt erhalten. Design- und Einstellungsknopf entfallen in der Kopfzeile. Beides steht weiter im Menü „Ansicht“, die Einstellungen zusätzlich unten in der Navigation und über `Strg+,` oder `Cmd+,`.
 - Das Integrationswerkzeug prüft zusätzlich das unveränderte Consumer-QA-Modul. [Bericht](docs/reports/2026-12-31_E07B-checkpoint-0c663925.md)
 
 ## V.0.4.1 · Korrekturphase für V.0.5.0 (28.12.2026)
