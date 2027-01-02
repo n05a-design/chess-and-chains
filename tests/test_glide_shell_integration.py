@@ -1047,10 +1047,17 @@ class GlideShellIntegrationTests(unittest.TestCase):
                 self.assertEqual(app.atlas_section.fill_color, app.theme.paper)
                 self.assertEqual(app.atlas_section.radius, 12)
 
-                for btn in (app.undo_button, app.sidebar_toggle_button, app.tab_rail.children["play"]):
+                for btn in (app.undo_button, app.tab_rail.children["play"]):
                     self.assertIsInstance(btn, RoundedButton)
                     self.assertEqual(tk.Canvas.cget(btn, "bg"), app.theme.paper)
                     self.assertNotEqual(tk.Canvas.cget(btn, "bg"), btn.cget("background"))
+                # Header actions are outlined like the Shell navigation button beside them.
+                for btn in (app.nav_home_button, app.header_overflow_button):
+                    self.assertIsInstance(btn, RoundedButton)
+                    self.assertEqual(tk.Canvas.cget(btn, "bg"), app.theme.paper)
+                    self.assertEqual(
+                        (btn.cget("background"), btn._border_color), app.nav_toggle_button.colours()[:2],
+                    )
 
                 pal = app.apply_appearance(
                     theme_id="glass-dark",
@@ -1461,11 +1468,7 @@ class GlideShellIntegrationTests(unittest.TestCase):
                 app.apply_appearance(locale="de", persist=False)
                 root.update()
 
-                for hdr_btn in (
-                    app.sidebar_toggle_button,
-                    app.sidebar_narrow_button,
-                ):
-                    self.assertNotIn("…", hdr_btn.cget("text"))
+                self.assertNotIn("…", app.nav_home_button.cget("text"))
 
                 # Verify play panel buttons render single-line with identical heights in default layout
                 paired = (
