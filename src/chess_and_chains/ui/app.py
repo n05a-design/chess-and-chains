@@ -178,7 +178,6 @@ NAV_ICONS = {
 # Workspaces that bring their own context side panel hide the global navigation
 # there (Workspace.sidebar=False, Shell 0.15.1); owner decision 11.12.2026.
 OWN_SIDE_PANEL_WORKSPACES = frozenset({"board"})
-BOARD_PANEL_GLYPH = "\u25EB"  # board context side panel; the navigation keeps the Shell glyph
 HEADER_TOP = SPACING[9]  # Glide ListApp.WINDOW_PAD_Y[0] (D32)
 PANEL_GAP = SPACING[12]  # 12 px uniform outer margin and inter-card gap (Glide layout parity)
 PUZZLE_RATING_RANGES: tuple[tuple[int, int | None], ...] = (
@@ -1004,12 +1003,8 @@ class ChessApp:
         self.nav_slot.pack(side="right", anchor="n", before=self.title_block, padx=(SPACING[8], 0))
         self._register_theme(lambda p: self.nav_slot.configure(background=p.paper))
         self.nav_home_button = self._header_button(self.header_controls, "", self.show_home)
-        self.sidebar_toggle_button = self._header_button(self.header_controls, "", self.toggle_sidebar)
-        self.sidebar_narrow_button = self._header_button(self.header_controls, "", self.toggle_sidebar_narrow)
         self.header_overflow_button = self._header_button(self.header_controls, "⋯", self.show_header_overflow_menu)
         self._attach_tooltip(self.nav_home_button, lambda: self.t("tooltip.nav_home"))
-        self._attach_tooltip(self.sidebar_toggle_button, lambda: self.t("tooltip.sidebar_toggle"))
-        self._attach_tooltip(self.sidebar_narrow_button, lambda: self.t("tooltip.sidebar_narrow"))
         self._attach_tooltip(self.header_overflow_button, lambda: self.t("header.overflow"))
         self.about_dialog: tk.Toplevel | None = None
         self.settings_window: SettingsWindow | None = None
@@ -1918,8 +1913,6 @@ class ChessApp:
         density = self._header_density
         for btn in (
             self.nav_home_button,
-            self.sidebar_toggle_button,
-            self.sidebar_narrow_button,
             self.header_overflow_button,
         ):
             btn.pack_forget()
@@ -1928,26 +1921,14 @@ class ChessApp:
         if hasattr(self, "nav_toggle_button"):
             # A board workspace suppresses the sidebar but still offers navigation via Home.
             self.nav_toggle_button.set_enabled(True)
-        side_text = t("sidebar.hide") if (self.sidebar_visible and not self._compact_mode) else t("sidebar.show")
-        narrow_text = t("sidebar.expand") if self.sidebar_narrow() else t("sidebar.collapse")
+        home = NAV_ICONS["home"]
         if density == "full":
-            self.nav_home_button.configure(text=clip_button_text(f"{NAV_ICONS['home']} {t('nav.home')}"))
-            self.sidebar_toggle_button.configure(text=clip_button_text(f"{BOARD_PANEL_GLYPH} {side_text}"))
-            self.sidebar_narrow_button.configure(text=clip_button_text(("» " if self.sidebar_narrow() else "« ") + narrow_text))
-            lead = [self.nav_home_button, self.sidebar_toggle_button, self.sidebar_narrow_button] if board else []
-            visible = lead
-        elif density == "compact":
-            self.nav_home_button.configure(text=NAV_ICONS["home"])
-            self.sidebar_toggle_button.configure(text=BOARD_PANEL_GLYPH)
+            home = clip_button_text(f"{home} {t('nav.home')}")
+        self.nav_home_button.configure(text=home)
+        visible = [self.nav_home_button] if board else []
+        if density != "full":
             self.header_overflow_button.configure(text="⋯")
-            lead = [self.nav_home_button, self.sidebar_toggle_button] if board else []
-            visible = [*lead, self.header_overflow_button]
-        else:
-            self.nav_home_button.configure(text=NAV_ICONS["home"])
-            self.sidebar_toggle_button.configure(text="▣" if self._compact_mode else BOARD_PANEL_GLYPH)
-            self.header_overflow_button.configure(text="⋯")
-            lead = [self.nav_home_button, self.sidebar_toggle_button] if board else []
-            visible = [*lead, self.header_overflow_button]
+            visible.append(self.header_overflow_button)
 
         for idx, btn in enumerate(visible):
             pad_right = 0 if idx == len(visible) - 1 else SPACING[8]
@@ -1990,9 +1971,6 @@ class ChessApp:
         entries = [
             (chk(t("view.compact_mode"), self._compact_mode), self.toggle_compact_mode, "", "compact_mode"),
             (t("nav.home"), self.show_home, "", "home"),
-            (chk(t("view.navigation"), self._desktop.sidebar_user_state != "hidden"), self.toggle_nav_sidebar, "", "toggle_navigation"),
-            (chk(t("view.sidebar"), self.sidebar_visible and not self._compact_mode), self.toggle_sidebar, "", "toggle_sidebar"),
-            (chk(t("view.sidebar_narrow"), self.sidebar_narrow() and self.sidebar_visible), self.toggle_sidebar_narrow, "", "toggle_sidebar_narrow"),
             None,
             (t("button.engine"), self._open_engine_dialog, "", "engine_settings"),
             (t("text_board.button"), self._open_text_board, "", "text_board"),

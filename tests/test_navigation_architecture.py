@@ -93,13 +93,18 @@ class NavigationArchitectureTests(unittest.TestCase):
         self.assertEqual(app.nav_toggle_button.winfo_rooty() - self.root.winfo_rooty(), 33)
         self.assertTrue(app.nav_toggle_button.winfo_ismapped())
         self.assertFalse(app.nav_home_button.winfo_ismapped())
-        self.assertFalse(app.sidebar_toggle_button.winfo_ismapped(), "board panel control only on the board")
+        self.assertEqual(app.header_controls.pack_slaves(), [])
 
         app.show_board()
         self.root.update()
         self.assertTrue(app.nav_toggle_button.winfo_ismapped())
         self.assertTrue(app.nav_home_button.winfo_ismapped(), "way back while the navigation is hidden")
-        self.assertTrue(app.sidebar_toggle_button.winfo_ismapped())
+        self.assertEqual(app.header_controls.pack_slaves(), [app.nav_home_button])
+        self.assertTrue(app.sidebar_collapse_button.winfo_ismapped())
+        for density in ("compact", "minimal"):
+            app._header_density = density
+            app.pack_header_controls()
+            self.assertEqual(app.header_controls.pack_slaves(), [app.nav_home_button, app.header_overflow_button])
         app.nav_toggle_button.invoke()
         self.root.update()
         self.assertEqual(app._desktop.sidebar_state, "expanded")
