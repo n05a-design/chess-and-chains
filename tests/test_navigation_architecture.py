@@ -90,6 +90,7 @@ class NavigationArchitectureTests(unittest.TestCase):
         self.assertTrue(footer.winfo_ismapped())
         self.assertEqual(app.header_card.winfo_rooty() - self.root.winfo_rooty(), 9)
         self.assertEqual(app.header_card.winfo_rootx() - self.root.winfo_rootx(), 12)
+        self.assertEqual(app.nav_toggle_button.winfo_rooty() - self.root.winfo_rooty(), 33)
         self.assertTrue(app.nav_toggle_button.winfo_ismapped())
         self.assertFalse(app.nav_home_button.winfo_ismapped())
         self.assertFalse(app.sidebar_toggle_button.winfo_ismapped(), "board panel control only on the board")

@@ -1042,8 +1042,9 @@ class ChessApp:
         self.nav_toggle_button = self._desktop.make_sidebar_toggle(self.nav_slot)
         self.nav_toggle_button.variant = "secondary"
         self.nav_toggle_button.font = ("TkDefaultFont", 16)
+        self.nav_toggle_button.configure(width=50, height=38)  # Glide header action including symbol insets
         self.nav_toggle_button.command = self.toggle_nav_sidebar
-        self.nav_toggle_button.pack(pady=card_tokens.card_compact_padding_y)
+        self.nav_toggle_button.pack(pady=card_tokens.gap_compact)
         sidebar = self._desktop.sidebar
         sidebar.configure(pady=PANEL_GAP)
         sidebar.pack_configure(padx=(PANEL_GAP, 0))
