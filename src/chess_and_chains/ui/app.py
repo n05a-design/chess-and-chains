@@ -179,6 +179,7 @@ NAV_ICONS = {
 # there (Workspace.sidebar=False, Shell 0.15.1); owner decision 11.12.2026.
 OWN_SIDE_PANEL_WORKSPACES = frozenset({"board"})
 HEADER_TOP = SPACING[9]  # Glide ListApp.WINDOW_PAD_Y[0] (D32)
+HEADER_ACTION_HEIGHT = 38  # Glide header actions
 PANEL_GAP = SPACING[12]  # 12 px uniform outer margin and inter-card gap (Glide layout parity)
 PUZZLE_RATING_RANGES: tuple[tuple[int, int | None], ...] = (
     (1000, 1199), (1200, 1599), (1600, 1999), (2000, None), (2500, 2999), (3000, None),
@@ -995,10 +996,12 @@ class ChessApp:
             lambda event: self.subtitle_row.configure(wraplength=max(160, event.width - SPACING[8])),
         )
 
-        self.header_controls = tk.Frame(header, background=theme.paper, height=38)
-        self.header_controls.pack(side="right", anchor="e", padx=(SPACING[12], 0))
-        # Global navigation (Shell state machine) and the board's own side panel have
-        # separate controls; the board hides the navigation and offers the way home.
+        # Same top edge and minimum height as the navigation button; larger fonts may grow it.
+        self.header_controls = tk.Frame(header, background=theme.paper)
+        self.header_controls.grid_rowconfigure(0, minsize=HEADER_ACTION_HEIGHT)
+        self.header_controls.pack(side="right", anchor="n", padx=(SPACING[12], 0), pady=card_tokens.gap_compact)
+        # The board hides the navigation and offers the way home. Its own side panel is
+        # controlled in the panel itself and in the View menu, not in the header.
         self.nav_slot = tk.Frame(header, background=theme.paper)
         self.nav_slot.pack(side="right", anchor="n", before=self.title_block, padx=(SPACING[8], 0))
         self._register_theme(lambda p: self.nav_slot.configure(background=p.paper))
@@ -1037,7 +1040,7 @@ class ChessApp:
         self.nav_toggle_button = self._desktop.make_sidebar_toggle(self.nav_slot)
         self.nav_toggle_button.variant = "secondary"
         self.nav_toggle_button.font = ("TkDefaultFont", 16)
-        self.nav_toggle_button.configure(width=50, height=38)  # Glide header action including symbol insets
+        self.nav_toggle_button.configure(width=50, height=HEADER_ACTION_HEIGHT)  # Glide header action including symbol insets
         self.nav_toggle_button.command = self.toggle_nav_sidebar
         self.nav_toggle_button.pack(pady=card_tokens.gap_compact)
         sidebar = self._desktop.sidebar
@@ -1510,10 +1513,9 @@ class ChessApp:
     ) -> RoundedButton:
         theme = self.theme
         carrier = getattr(theme, carrier_bg_role)
-        btn_bg = theme.tab_idle if carrier_bg_role == "paper" else theme.paper
         button = RoundedButton(
             master, text=clip_button_text(label), command=command,
-            background=btn_bg, foreground=theme.ink,
+            background=theme.paper, foreground=theme.ink,
             activebackground=theme.ink, activeforeground=theme.acetate,
             disabledforeground=theme.disabled_ink,
             hover_bg=theme.hover,
@@ -1525,7 +1527,7 @@ class ChessApp:
             radius=self._field_radius(),
         )
         self._register_theme(lambda p, btn=button, role=carrier_bg_role: btn.configure(
-            background=p.tab_idle if role == "paper" else p.paper,
+            background=p.paper,
             foreground=p.ink,
             activebackground=p.ink, activeforeground=p.acetate,
             disabledforeground=p.disabled_ink,
@@ -1915,7 +1917,7 @@ class ChessApp:
             self.nav_home_button,
             self.header_overflow_button,
         ):
-            btn.pack_forget()
+            btn.grid_forget()
 
         board = self._board_context()
         if hasattr(self, "nav_toggle_button"):
@@ -1932,7 +1934,7 @@ class ChessApp:
 
         for idx, btn in enumerate(visible):
             pad_right = 0 if idx == len(visible) - 1 else SPACING[8]
-            btn.pack(side="left", fill="y", padx=(0, pad_right))
+            btn.grid(row=0, column=idx, sticky="ns", padx=(0, pad_right))
 
     def sync_header_density(self, width: int | None = None) -> str:
         self._header_density = self.header_density(width)

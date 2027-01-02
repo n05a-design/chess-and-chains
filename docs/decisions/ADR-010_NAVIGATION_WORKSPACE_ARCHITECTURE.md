@@ -35,7 +35,8 @@ gemeinsame `SettingsView` mit „Über diese App“, „Weitere Projekte“ und
    die Navigation. Nur eine ausgeblendete Navigation wird dabei ausgeklappt.
 4. Das Brett-Seitenfeld hat eigene Zustände (`sidebar_visible`,
    `sidebar_narrow`). Globale Seitenleiste und Brett-Seitenfeld werden nicht
-   vermischt.
+   vermischt. Seit PR #126 (02.01.2027, Vorgabe des Inhabers) steuern nur der Pfeil
+   im Seitenfeld und das Menü „Ansicht“ das Feld, nicht mehr die Kopfzeile.
 5. Rückweg: Kopfzeile (Startseite, Navigation), Menü „Ansicht“ und
    Befehle; Einstellungen bleiben über Navigationsfuß, `Cmd/Ctrl+,` und Menü
    erreichbar. Die Kopfzeile hat seit PR #124 keinen Design- und Einstellungsknopf mehr.

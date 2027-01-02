@@ -93,18 +93,26 @@ class NavigationArchitectureTests(unittest.TestCase):
         self.assertEqual(app.nav_toggle_button.winfo_rooty() - self.root.winfo_rooty(), 33)
         self.assertTrue(app.nav_toggle_button.winfo_ismapped())
         self.assertFalse(app.nav_home_button.winfo_ismapped())
-        self.assertEqual(app.header_controls.pack_slaves(), [])
+        app.sync_header_density(1280)  # small CI displays clamp the window and add the overflow button
+        self.assertEqual(app.header_controls.grid_slaves(), [])
 
         app.show_board()
         self.root.update()
         self.assertTrue(app.nav_toggle_button.winfo_ismapped())
         self.assertTrue(app.nav_home_button.winfo_ismapped(), "way back while the navigation is hidden")
-        self.assertEqual(app.header_controls.pack_slaves(), [app.nav_home_button])
+        app.sync_header_density(1280)
+        self.root.update()
+        self.assertEqual(app.header_controls.grid_slaves(), [app.nav_home_button])
         self.assertTrue(app.sidebar_collapse_button.winfo_ismapped())
         for density in ("compact", "minimal"):
             app._header_density = density
             app.pack_header_controls()
-            self.assertEqual(app.header_controls.pack_slaves(), [app.nav_home_button, app.header_overflow_button])
+            self.root.update()
+            shown = [app.nav_home_button, app.header_overflow_button]
+            self.assertCountEqual(app.header_controls.grid_slaves(), shown)
+            for button in shown:
+                self.assertEqual(button.winfo_rooty(), app.nav_toggle_button.winfo_rooty())
+                self.assertEqual(button.winfo_height(), app.nav_toggle_button.winfo_height())
         app.nav_toggle_button.invoke()
         self.root.update()
         self.assertEqual(app._desktop.sidebar_state, "expanded")
@@ -139,6 +147,33 @@ class NavigationArchitectureTests(unittest.TestCase):
         app.show_home()
         self.root.update()
         self.assertTrue(app._desktop.sidebar.winfo_ismapped(), "navigation unaffected by the board panel")
+
+    def test_hidden_board_panel_returns_through_the_view_menu(self):
+        """The header offers no panel control, so the real menu entry must always bring the panel back."""
+        app = self._start()
+
+        def choose_side_panel():
+            label = app.t("view.sidebar")
+            top, item = next(entry.key for entry in app.available_menu_actions() if entry.label == label)
+            app.menubar.nametowidget(app.menubar.entrycget(top, "menu")).invoke(item)
+            self.root.update()
+
+        app.show_board()
+        self.root.update()
+        for size in ("1180x820", "860x600"):
+            with self.subTest(size=size):
+                self.root.geometry(size)
+                self.root.update()
+                choose_side_panel()
+                self.assertFalse(app._side_slot.winfo_ismapped() or app._rail_slot.winfo_ismapped())
+                choose_side_panel()
+                self.assertTrue(app._side_slot.winfo_ismapped() or app._rail_slot.winfo_ismapped())
+        app.enter_compact_mode()
+        self.root.update()
+        self.assertFalse(app._side_slot.winfo_ismapped() or app._rail_slot.winfo_ismapped())
+        choose_side_panel()
+        self.assertFalse(app.compact_mode_active())
+        self.assertTrue(app._side_slot.winfo_ismapped() or app._rail_slot.winfo_ismapped())
 
     def test_game_state_survives_navigation(self):
         app = self._start()

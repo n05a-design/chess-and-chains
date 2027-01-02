@@ -12,8 +12,8 @@ Ergebnistexte, die Nachweise der offenen W05-Stellungen und die Dokumentation. `
   [Nachweis und Rückweg](../reports/2026-12-31_E07B-checkpoint-0c663925.md)
 - **Regeln:** [W05, tote Stellungen](../reports/2026-12-31_W05-tote-stellungen-allgemein.md) und
   [F03, Ergebnis nach Zeitablauf](../reports/2027-01-01_F03-mattmoeglichkeit-zeitablauf.md).
-- **Kopfzeile (PR #124, 02.01.2027):** Navigationsknopf der Shell ganz rechts in allen Bereichen, ohne Design- und
-  Einstellungsknopf. Verhalten am Brett: [ADR-010, Regeln 3 und 5](../decisions/ADR-010_NAVIGATION_WORKSPACE_ARCHITECTURE.md).
+- **Kopfzeile (PR #124 bis #126, 02.01.2027):** Navigationsknopf der Shell ganz rechts in allen Bereichen, ohne Design- und
+  Einstellungsknopf. Verhalten am Brett: [ADR-010, Regeln 3 bis 5](../decisions/ADR-010_NAVIGATION_WORKSPACE_ARCHITECTURE.md).
 - **Offen:** persönliche Abnahme, neue Installationspakete. Dock, zweiter Monitor,
   DPI-Stufen und Screenreader sind nicht geprüft. Die Projektversion bleibt V.0.4.1.
 
